@@ -31,7 +31,7 @@
     "identities": { "type": "array", "items": { "$ref": "#/$defs/identity" } },
     "agents": { "type": "array", "items": { "$ref": "#/$defs/agent" } },
     "fingerprints": {
-      "description": "How fingerprints were made. The salt is random, created on first run and kept on the user's machine, never in the snapshot: fingerprints compare between that user's scans, not across users, and cannot be reversed by guessing. salt_id = first 8 hex characters of sha-256(salt), to tell which salt was used.",
+      "description": "How fingerprints were made. The salt is random, created on first run and kept in the output folder, never in the snapshot: fingerprints compare between that user's scans, not across users, and cannot be reversed by guessing. salt_id = first 8 hex characters of sha-256(salt), to tell which salt was used.",
       "type": "object", "additionalProperties": false, "required": ["scheme", "salt_id"],
       "properties": {
         "scheme": { "const": "sha256-salted" },

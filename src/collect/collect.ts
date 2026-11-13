@@ -20,10 +20,10 @@ export function currentEnv(): Env {
     localAppData: process.env.LOCALAPPDATA ?? join(home, 'AppData', 'Local'), programData: process.env.ProgramData ?? 'C:\\ProgramData' };
 }
 
-/* The salt is random, created once and kept on this machine (~/.ascesa/salt): fingerprints compare between
-   this user's scans, not across users, and cannot be reversed by guessing. ASCESA_DIR moves it elsewhere. */
-export function localSalt(home: string): string {
-  const dir = process.env.ASCESA_DIR ?? join(home, '.ascesa'), file = join(dir, 'salt');
+/* The salt is random, created once and kept in the output folder (<out>/.salt), the only place ASCESA writes:
+   fingerprints compare between scans saved in the same folder, not across users, and cannot be reversed by guessing. */
+export function localSalt(dir: string): string {
+  const file = join(dir, '.salt');
   if (existsSync(file)) return readFileSync(file, 'utf8').trim();
   mkdirSync(dir, { recursive: true });
   const salt = randomBytes(32).toString('hex');

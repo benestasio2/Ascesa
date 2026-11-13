@@ -47,10 +47,10 @@ It reads the configuration files of the agent clients it knows (MCP servers, per
 | values of tokens, keys, passwords | their names and where they are |
 | arguments of commands | the program name and the script it runs |
 | contents of files and instructions | the folders they point to |
-| email addresses, account ids | a fingerprint salted with a random value that stays on your computer (`~/.ascesa/salt`) |
+| email addresses, account ids | a fingerprint salted with a random value kept in the output folder (`.salt`) |
 | your user name, computer name | paths start with `~` |
 
-The only thing ASCESA writes outside its output folder is that salt file.
+ASCESA writes only in its output folder; the rest of the computer is only read. The report page stores nothing in the browser: questionnaire answers are kept only if you download them.
 
 ## How it decides
 

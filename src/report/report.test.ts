@@ -27,3 +27,14 @@ test('the report page embeds the model, the engine and the questionnaire', () =>
   for (const id of ['id="model"', 'window.ASCESA', 'id="qform"', 'id="tab-questionario"']) assert.ok(html.includes(id), id);
   assert.ok(!/https?:\/\/(?!www\.w3\.org)/.test(html.replace(/github\.com\/[\w./-]+/g, '')), 'no network address in the page');
 });
+
+test('the report page stores nothing in the browser', () => {
+  const html = buildReport(loadSnapshot(join(root, 'examples', 'mockup.snapshot.json'))).html;
+  assert.ok(!/localStorage|sessionStorage|indexedDB|document\.cookie/.test(html));
+});
+
+test('without answers the report opens on the questionnaire only; with answers it opens on the summary', () => {
+  const snap = loadSnapshot(join(root, 'examples', 'mockup.snapshot.json'));
+  assert.match(buildReport(snap).html, /<body class="gated">/);
+  assert.doesNotMatch(buildReport(snap, { version: 1, context: { use: 'personal' } }).html, /<body class="gated">/);
+});

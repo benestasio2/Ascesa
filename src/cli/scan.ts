@@ -12,7 +12,8 @@ import { buildReport, readAnswers } from '../report/build.ts';
 const args = process.argv.slice(2);
 const out = resolve(args.includes('--out') ? args[args.indexOf('--out') + 1] : 'ascesa-report');
 const env = currentEnv();
-const snap = collect(env, localSalt(env.home), new Date());
+// Everything is written in the output folder, the salt included: the rest of the computer is only read.
+const snap = collect(env, localSalt(out), new Date());
 const errors = checkSnapshot(snap);
 if (errors.length) { console.error('Snapshot does not match its schema; not assessed:\n- ' + errors.join('\n- ')); process.exit(1); }
 

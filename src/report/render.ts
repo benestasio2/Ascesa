@@ -186,7 +186,7 @@ ${res.notes.length ? `<section><h2>Note</h2><ul>${res.notes.map(x => `<li>${esc(
 <title>Assessment agenti AI</title>
 <style>${assets.css}</style>
 </head>
-<body>
+<body${answers && Object.keys(answers).length > 1 ? '' : ' class="gated"'}>
 <main>
 <header>
   <h1>Assessment degli agenti AI</h1>

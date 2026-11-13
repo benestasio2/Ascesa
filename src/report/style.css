@@ -263,3 +263,6 @@ table.ctab{min-width:0}
 table.ctab td{white-space:normal}
 table.ctab td:first-child{width:34%}
 table.ctab td:nth-child(2){width:28%}
+/* Until "Vai al report", only the questionnaire tab is shown. */
+body.gated .tabs button:not([data-tab="questionario"]){display:none}
+.linkbtn{font:inherit;background:none;border:0;padding:0;color:var(--observed);text-decoration:underline;cursor:pointer}

@@ -50,13 +50,11 @@ ${allStores.length ? q('In quali di questi spazi scrive?', '', multi(['agents', 
   const block = (title: string, lead: string, qs: string[]) => (qs.length ? `<section><h2>${esc(title)}</h2><p class="small">${esc(lead)}</p>${qs.join('')}</section>` : '');
   return `
 <div class="disclaimer">
-  <h2>Prima del report: qualche domanda (facoltativa)</h2>
-  <p>La scansione ha letto la configurazione di questo computer. Alcune cose da qui non si vedono: chi altro scrive negli spazi da cui gli agenti prendono istruzioni, cosa fanno gli agenti nel cloud, in che contesto li usi. <b>Rispondere rende il report più completo</b>; puoi anche saltare e rispondere dopo, quando vuoi, da questa scheda.</p>
-  <p class="small">Nel report quello che dici resta separato da quello che abbiamo rilevato: è segnato come <b>conosciuto</b>, mai come rilevato.</p>
-  <p><button class="btn primary" type="button" id="qskip">Salta e vai al report</button></p>
+  <p><b>Rispondere rende il report più completo.</b> Le domande nascono da quello che la scansione ha trovato e chiedono solo ciò che dal computer non si vede.</p>
+  <p class="small">Facoltativo. <button class="linkbtn" type="button" id="qskip">Salta e vai al report</button></p>
 </div>
 <div class="qbar"><span id="qcount" data-total="${n}"></span><button class="btn" type="button" id="qsave">Scarica le risposte</button><button class="btn" type="button" id="qclear">Cancella le risposte</button></div>
-<p class="small">Le risposte restano nel browser. Per conservarle, scaricale come <code>answers.json</code> nella cartella del report: la prossima scansione le userà.</p>
+<p class="small">Le risposte non vengono salvate da nessuna parte: per riusarle, scaricale come <b>answers.json</b> nella cartella del report.</p>
 <form id="qform">
 ${block('Contesto', 'Serve alla scheda Compliance.', ctx)}
 ${block('Spazi con istruzioni o sincronizzati', 'Chi altro scrive dove gli agenti prendono istruzioni.', storeQs)}

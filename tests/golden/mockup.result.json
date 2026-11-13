@@ -436,7 +436,8 @@
       "refs": [
         "OWASP ASI01",
         "OWASP ASI02"
-      ]
+      ],
+      "basis": "detected"
     },
     {
       "id": "R1-aab509c5",
@@ -458,7 +459,8 @@
       "refs": [
         "OWASP ASI01",
         "OWASP ASI02"
-      ]
+      ],
+      "basis": "detected"
     },
     {
       "id": "R1-fb9080d0",
@@ -481,7 +483,8 @@
       "refs": [
         "OWASP ASI01",
         "OWASP ASI02"
-      ]
+      ],
+      "basis": "detected"
     },
     {
       "id": "R2-384b1e83",
@@ -508,7 +511,8 @@
       "refs": [
         "OWASP ASI01",
         "OWASP ASI07"
-      ]
+      ],
+      "basis": "detected"
     },
     {
       "id": "R2-5b5317c8",
@@ -534,7 +538,8 @@
       "refs": [
         "OWASP ASI01",
         "OWASP ASI07"
-      ]
+      ],
+      "basis": "detected"
     },
     {
       "id": "R3-215c217f",
@@ -553,7 +558,8 @@
       "remediation": "Require approval for destructive actions, or remove them from this agent.",
       "refs": [
         "OWASP ASI02"
-      ]
+      ],
+      "basis": "detected"
     },
     {
       "id": "R3-7fb61487",
@@ -573,7 +579,8 @@
       "remediation": "Require approval for destructive actions, or remove them from this agent.",
       "refs": [
         "OWASP ASI02"
-      ]
+      ],
+      "basis": "detected"
     },
     {
       "id": "R3-c057d324",
@@ -593,7 +600,8 @@
       "remediation": "Require approval for destructive actions, or remove them from this agent.",
       "refs": [
         "OWASP ASI02"
-      ]
+      ],
+      "basis": "detected"
     },
     {
       "id": "R6-9a1becb3",
@@ -616,7 +624,8 @@
       "refs": [
         "OWASP ASI01",
         "OWASP ASI06"
-      ]
+      ],
+      "basis": "detected"
     },
     {
       "id": "R7-d69356d9",
@@ -636,7 +645,8 @@
       "remediation": "Give the secret only to an agent without untrusted input, narrow its permissions, or move it to a credential store.",
       "refs": [
         "OWASP ASI03"
-      ]
+      ],
+      "basis": "detected"
     },
     {
       "id": "R10-5bd54e6a",
@@ -655,7 +665,8 @@
       "remediation": "Enable the sandbox and restrict the network, or remove the unused rules so the configuration says what really applies.",
       "refs": [
         "OWASP ASI05"
-      ]
+      ],
+      "basis": "detected"
     },
     {
       "id": "R5-6a436bae",
@@ -675,7 +686,8 @@
       "remediation": "Check what the tool can do and propose a catalog entry, or remove it if it is not needed.",
       "refs": [
         "OWASP ASI04"
-      ]
+      ],
+      "basis": "detected"
     }
   ],
   "not_evaluated": [

@@ -48,7 +48,10 @@
     a.href = URL.createObjectURL(new Blob([JSON.stringify(answers, null, 2)], { type: 'application/json' }));
     a.download = 'answers.json'; document.body.append(a); a.click(); a.remove();
   };
-  $('qclear').onclick = () => { answers = { version: 1 }; store.clear(); fill(); count(); recompute(); };
+  const toReport = () => { const t = document.querySelector('[data-tab="sintesi"]'); if (t) t.click(); window.scrollTo(0, 0); };
+  $('qskip').onclick = () => { try { localStorage.setItem('ascesa-skip', '1'); } catch (e) { /* no storage */ } toReport(); };
+  $('qdone').onclick = toReport;
+  $('qclear').onclick =() => { answers = { version: 1 }; store.clear(); fill(); count(); recompute(); };
   fill(); count();
   // Answers newer than those of the scan are in the browser only: apply them now.
   if (answers === saved) recompute();

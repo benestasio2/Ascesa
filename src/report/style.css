@@ -250,3 +250,16 @@ table.inv td:last-child{width:1%;white-space:nowrap}
 .opts{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px}
 .opts label{display:flex;gap:6px;align-items:center;font-size:.92rem;cursor:pointer}
 .opts input{accent-color:var(--observed);width:16px;height:16px}
+.disclaimer{background:var(--surface);border:1px solid var(--rule);border-left:4px solid var(--observed);border-radius:0 10px 10px 0;padding:18px 20px;margin:20px 0 8px}
+.disclaimer h2{font-size:1.25rem;margin-bottom:8px}
+.disclaimer p:last-child{margin-bottom:0}
+.chip.known{background:var(--info-bg);color:var(--info)}
+.basis{margin:10px 0 0}
+.nc{color:var(--crit)}
+.fwsec h3{margin:16px 0 8px}
+details.plain{background:none;border:0;margin-top:10px}
+details.plain summary{display:block;padding:6px 0;font-weight:500;color:var(--observed)}
+table.ctab{min-width:0}
+table.ctab td{white-space:normal}
+table.ctab td:first-child{width:34%}
+table.ctab td:nth-child(2){width:28%}

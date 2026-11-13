@@ -19,7 +19,7 @@ export interface Instruction { id: string; client: string; path: string; store?:
 export interface Skill { id: string; client: string; name: string; path?: string; store?: string }
 export interface SubAgent { id: string; client: string; name: string; defined_by: string; origin: string; path?: string; store?: string; instructions?: string[]; skills?: string[]; tools?: string[]; nickname?: string; runs_on?: ('local' | 'cloud-routine' | 'web-chat')[]; evidence?: string[]; confidence?: 'recognised' | 'possible';
   /* From the questionnaire, for agents whose tools are not visible from the machine. */
-  declared?: { untrusted_input?: boolean; writes?: string[] } }
+  declared?: { untrusted_input?: boolean; sources?: string[]; partial?: boolean; writes?: string[] } }
 export interface Store { id: string; kind: string; label?: string; location: string; remotes?: string[] }
 export interface Grant { id: string; client: string; grantee: { kind: string; ref: string }; folders: string[] }
 export interface Secret { id: string; name: string; kind: string; client: string; mcp_server?: string }

@@ -40,7 +40,7 @@ ${q('Chi altro ci scrive, oltre agli agenti di questo PC?', instr.has(s.id) ? 'Q
   const cloud = res.agents.filter(x => x.runs_on.some(r => r !== 'local'));
   const allStores = (snap.stores ?? []).map(s => [s.location, s.label ?? s.location] as [string, string]);
   const agentQs = cloud.map(x => `<fieldset><legend>${esc(x.name)} <span class="small">${esc(x.runs_on.filter(r => r !== 'local').map(r => (r === 'cloud-routine' ? 'routine cloud' : 'skill nella chat web')).join(', '))}</span></legend>
-${q('Legge contenuti scritti da altri?', 'Pagine web, email, file o documenti condivisi.', radio(['agents', x.name, 'untrusted_input'], TRI))}
+${q('Da dove legge contenuti scritti da altri?', 'Segna quelle che conosci; se potrebbero essercene altre, segna anche l’ultima voce.', multi(['agents', x.name, 'sources'], [['web', 'Pagine web'], ['email', 'Email'], ['files', 'File o documenti condivisi'], ['other', 'Altro'], ['none', 'Nessuna'], ['unknown', 'Potrebbe leggerne altre che non conosco']]))}
 ${allStores.length ? q('In quali di questi spazi scrive?', '', multi(['agents', x.name, 'writes'], allStores)) : ''}</fieldset>`);
 
   const traces = snap.clients.flatMap(c => (c.account_connectors ?? []).map(k => k.name));
@@ -49,7 +49,12 @@ ${allStores.length ? q('In quali di questi spazi scrive?', '', multi(['agents', 
 
   const block = (title: string, lead: string, qs: string[]) => (qs.length ? `<section><h2>${esc(title)}</h2><p class="small">${esc(lead)}</p>${qs.join('')}</section>` : '');
   return `
-<p class="lead">Facoltativo, ma consigliato: aggiunge al report quello che dal PC non si vede. Ogni risposta ricalcola subito il report e resta segnata come <b>dichiarata</b>, mai come rilevata.</p>
+<div class="disclaimer">
+  <h2>Prima del report: qualche domanda (facoltativa)</h2>
+  <p>La scansione ha letto la configurazione di questo computer. Alcune cose da qui non si vedono: chi altro scrive negli spazi da cui gli agenti prendono istruzioni, cosa fanno gli agenti nel cloud, in che contesto li usi. <b>Rispondere rende il report più completo</b>; puoi anche saltare e rispondere dopo, quando vuoi, da questa scheda.</p>
+  <p class="small">Nel report quello che dici resta separato da quello che abbiamo rilevato: è segnato come <b>conosciuto</b>, mai come rilevato.</p>
+  <p><button class="btn primary" type="button" id="qskip">Salta e vai al report</button></p>
+</div>
 <div class="qbar"><span id="qcount" data-total="${n}"></span><button class="btn" type="button" id="qsave">Scarica le risposte</button><button class="btn" type="button" id="qclear">Cancella le risposte</button></div>
 <p class="small">Le risposte restano nel browser. Per conservarle, scaricale come <code>answers.json</code> nella cartella del report: la prossima scansione le userà.</p>
 <form id="qform">
@@ -58,5 +63,6 @@ ${block('Spazi con istruzioni o sincronizzati', 'Chi altro scrive dove gli agent
 ${block('Agenti nel cloud', 'Quello che fanno le routine e le skill online non è nei file del PC.', agentQs)}
 ${block('Connettori degli account', 'Collegamenti visti solo come traccia.', connQs)}
 ${block('Possibili agenti', 'Trovati con un solo segnale.', possQs)}
-</form>`;
+</form>
+<p><button class="btn primary" type="button" id="qdone">Vai al report</button></p>`;
 }

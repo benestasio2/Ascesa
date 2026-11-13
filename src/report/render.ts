@@ -49,6 +49,7 @@ export function render(snap: Snap, res: Result, rules: RuleSet, comp: { version:
   const f = res.findings;
   const worstOf = (id: string) => SEV.find(s => f.some(x => x.agent === id && x.severity === s));
   const worst = SEV.find(s => res.summary[s] > 0);
+  const known = f.filter(x => x.basis === 'declared').length;
 
   // ---- Sintesi: one sentence, a severity bar, one tile per agent, three short actions.
   const trif = [...new Set(f.filter(x => x.rule === 'R1' || x.rule === 'R2').map(x => x.agent!))];
@@ -58,11 +59,13 @@ export function render(snap: Snap, res: Result, rules: RuleSet, comp: { version:
     : `${plural(f.length, 'punto', 'punti')} da sistemare, nessuno con fuga di dati diretta.`;
   const bar = f.length ? `<div class="sevbar" role="img" aria-label="${esc(SEV.filter(s => res.summary[s]).map(s => `${res.summary[s]} ${SEV_IT[s].toLowerCase()}`).join(', '))}">${SEV.filter(s => res.summary[s]).map(s => `<span class="${SEV_CLASS[s]}" style="flex:${res.summary[s]}"><b>${res.summary[s]}</b> ${SEV_IT[s].toLowerCase()}</span>`).join('')}</div>` : '';
   // Agents of the cloud account: what they can do is not visible from this machine, so it is shown as unknown, not as "no".
-  const hidden = (a: Result['agents'][0]) => !a.items.length && (!a.runs_on.includes('local') || snap.clients.some(c => c.id === a.id && c.kind === 'claude-account'));
+  const hidden = (a: Result['agents'][0]) => a.items.every(i => i.entry === 'declared') && (!a.runs_on.includes('local') || snap.clients.some(c => c.id === a.id && c.kind === 'claude-account'));
   const leg = (a: Result['agents'][0], c: Cap) => {
     if (c !== 'U' && hidden(a)) return `<span class="leg unk" title="non visibile dal PC">${c === 'P' ? 'dati privati' : 'invio fuori'} ?</span>`;
     const on = c === 'U' ? a.ingress !== 'none' : a.caps.includes(c);
-    const label = c === 'U' ? (a.ingress === 'indirect' ? 'contenuti esterni (da altri)' : 'contenuti esterni') : c === 'P' ? 'dati privati' : 'invio fuori';
+    // Outside input that rests only on an answer is "known", not "detected".
+    const knownU = c === 'U' && a.ingress === 'direct' && a.items.filter(i => i.caps.includes('U')).every(i => i.entry === 'declared');
+    const label = c === 'U' ? (knownU ? 'contenuti esterni (conosciuto)' : a.ingress === 'indirect' ? 'contenuti esterni (da altri)' : 'contenuti esterni') : c === 'P' ? 'dati privati' : 'invio fuori';
     return `<span class="leg ${c.toLowerCase()}${on ? ' on' : ''}" title="${esc(label)}${on ? '' : ': no'}">${esc(label)}</span>`;
   };
   const tiles = res.agents.map(a => {
@@ -80,6 +83,7 @@ export function render(snap: Snap, res: Result, rules: RuleSet, comp: { version:
   <span class="level ${worst ? SEV_CLASS[worst] : 'ok'}">${worst ? LEVEL_IT[worst] : 'Nessuna esposizione'}</span>
   <p class="headline">${esc(headline)}</p>
   ${bar}
+  ${f.length ? `<p class="small basis">${f.length - known} ${f.length - known === 1 ? 'punto rilevato' : 'punti rilevati'} dalla configurazione${known ? ` · <span class="chip known">conosciuto</span> ${known} ${known === 1 ? 'emerso' : 'emersi'} dalle tue risposte` : ''}</p>` : ''}
 </div>
 <section><h2>I tuoi agenti</h2><p class="lead">I tre ingredienti della fuga di dati: quando sono accesi tutti e tre, basta un contenuto manipolato.</p><div class="tiles">${tiles}</div></section>
 ${actions ? `<section><h2>Cosa fare per primo</h2><ol class="actions">${actions}</ol><p class="small"><a href="#dettagli" data-goto="dettagli">Tutti i ${f.length} punti nei dettagli →</a></p></section>` : ''}
@@ -95,19 +99,42 @@ ${actions ? `<section><h2>Cosa fare per primo</h2><ol class="actions">${actions}
 
   // ---- Compliance
   const chip = ([label, cls]: [string, string]) => `<span class="chip ${cls}">${esc(label)}</span>`;
-  const fwCards = comp.frameworks.map(fw => `
-<article class="fw">
-  <header><h3>${esc(fw.name)}</h3><span class="small">${esc(fw.kind)}</span></header>
-  <p class="chips">${chip(APPLIES_IT[fw.applies])} ${fw.level !== 'not-applicable' ? chip(LEVELC_IT[fw.level]) : ''}</p>
-  ${fw.share !== null ? `<div class="meter" role="img" aria-label="${fw.share}% delle coppie requisito-agente rispettate"><i style="width:${fw.share}%"></i></div><p class="small">${fw.share}% delle coppie requisito × agente rispettate</p>` : ''}
-  <p class="small">${esc(fw.reason)}</p>
-  ${fw.requirements.length ? `<details><summary>Requisiti verificati dalla configurazione</summary><table class="items"><tbody>${fw.requirements.map(r => `<tr><td><b>${esc(r.ref)}</b><br>${esc(r.title)}${r.failing.length ? `<br><span class="small">non rispettato da ${esc(list(r.failing.map(name)))}</span>` : ''}${r.not_evaluated.length ? `<br><span class="small">${esc(r.not_evaluated.join(', '))} non valutate</span>` : ''}</td><td>${chip(STATUS_REQ[r.status])}${r.agents_judged ? `<br><span class="small">${r.agents_ok}/${r.agents_judged} agenti</span>` : ''}</td></tr>`).join('')}</tbody></table></details>` : ''}
-  ${fw.verify.length ? `<details><summary>Da verificare con i documenti</summary><ul>${fw.verify.map(v => `<li><b>${esc(v.ref)}</b> ${esc(v.title)}</li>`).join('')}</ul></details>` : ''}
-</article>`).join('');
+  // Per framework: share of requirements met, then the non-conformities, then (on request) where conformity holds.
+  const pct = (fw: FrameworkView) => {
+    const checked = fw.requirements.filter(r => r.status !== 'not-checked');
+    const met = checked.filter(r => r.status === 'met').length;
+    return { checked: checked.length, met, p: checked.length ? Math.round(100 * met / checked.length) : null };
+  };
+  const why = (rules: string[], agents: string[]) => {
+    const fs = f.filter(x => rules.includes(x.rule) && (x.agent ? agents.includes(x.agent) : x.path.some(p => agents.includes(p))));
+    return { titles: [...new Set(fs.map(x => t(x.rule).title))], known: fs.length > 0 && fs.every(x => x.basis === 'declared') };
+  };
+  const summaryRows = comp.frameworks.map(fw => {
+    const c = pct(fw), nc = fw.requirements.filter(r => r.status === 'not-met').length;
+    return `<tr><td><a href="#fw-${fw.id}"><b>${esc(fw.name)}</b></a><br><span class="small">${esc(fw.kind)}</span></td><td>${chip(APPLIES_IT[fw.applies])}</td>
+<td>${c.p === null ? '<span class="small">non verificabile dalla configurazione</span>' : `<div class="meter" role="img" aria-label="${c.p}% dei requisiti conformi"><i style="width:${c.p}%"></i></div><span class="small"><b>${c.p}%</b> · ${c.met} su ${c.checked} requisiti</span>`}</td>
+<td>${fw.applies === 'no' ? '—' : nc ? `<b class="nc">${nc}</b>` : '0'}</td></tr>`;
+  }).join('');
+  const fwSections = comp.frameworks.filter(fw => fw.applies !== 'no').map(fw => {
+    const c = pct(fw);
+    const notMet = fw.requirements.filter(r => r.status === 'not-met'), met = fw.requirements.filter(r => r.status === 'met'), unchecked = fw.requirements.filter(r => r.status === 'not-checked');
+    return `<section class="fwsec" id="fw-${fw.id}"><h2>${esc(fw.name)} <span class="small">${esc(fw.kind)}</span></h2>
+<p class="chips">${chip(APPLIES_IT[fw.applies])} ${c.p !== null ? `<span class="chip ${c.p === 100 ? 'ok' : c.p >= 50 ? 'med' : 'crit'}">conformità ${c.p}% (${c.met} su ${c.checked})</span>` : ''}</p>
+<p class="small">${esc(fw.reason)}</p>
+${notMet.length ? `<h3>Non conformità (${notMet.length})</h3><div class="tablewrap"><table class="ctab"><thead><tr><th>Requisito</th><th>Dove</th><th>Perché</th></tr></thead><tbody>
+${notMet.map(r => { const w = why(r.rules, r.failing); return `<tr><td><b>${esc(r.ref)}</b><br><span class="small">${esc(r.title)}</span></td><td class="small">${esc(list(r.failing.map(name)))}<br>${r.agents_ok}/${r.agents_judged} agenti conformi</td><td class="small">${esc(w.titles.join('; '))}${w.known ? ' <span class="chip known">conosciuto</span>' : ''}</td></tr>`; }).join('')}
+</tbody></table></div>` : (c.checked ? '<p>Nessuna non conformità tra i requisiti verificabili.</p>' : '')}
+${met.length ? `<details class="plain"><summary>Vedi conformità (${met.length})</summary><div class="tablewrap"><table class="ctab"><thead><tr><th>Requisito</th><th>Agenti</th></tr></thead><tbody>
+${met.map(r => `<tr><td><b>${esc(r.ref)}</b><br><span class="small">${esc(r.title)}</span></td><td class="small">tutti conformi (${r.agents_ok}/${r.agents_judged})</td></tr>`).join('')}
+</tbody></table></div></details>` : ''}
+${unchecked.length || fw.verify.length ? `<details class="plain"><summary>Da verificare fuori dalla configurazione (${unchecked.length + fw.verify.length})</summary><ul class="small">${[...unchecked, ...fw.verify].map(v => `<li><b>${esc(v.ref)}</b> ${esc(v.title)}</li>`).join('')}</ul></details>` : ''}
+</section>`;
+  }).join('');
   const compliance = `
-<p class="lead">In quali perimetri potresti ricadere e quanto la configurazione degli agenti è allineata ai requisiti che possiamo verificare. Sono indicatori, non un parere legale.</p>
-${comp.frameworks.some(x => x.applies === 'unknown') ? '<p class="note">Senza le risposte sul contesto non sappiamo se l’uso è personale o professionale né che dati trattano gli agenti: le leggi restano “da determinare” e il livello è un riferimento. <a href="#questionario" data-goto="questionario">Rispondi al questionario</a>.</p>' : ''}
-<div class="fws">${fwCards}</div>`;
+<p class="lead">In quali perimetri potresti ricadere e quanti requisiti verificabili dalla configurazione sono rispettati. Sono indicatori, non un parere legale.</p>
+${comp.frameworks.some(x => x.applies === 'unknown') ? '<p class="note">Senza le risposte sul contesto non sappiamo se l’uso è personale o professionale né che dati trattano gli agenti: le leggi restano “da determinare” e la conformità è un riferimento. <a href="#questionario" data-goto="questionario">Rispondi al questionario</a>.</p>' : ''}
+<div class="tablewrap"><table class="inv"><thead><tr><th>Norma</th><th>Si applica</th><th>Conformità</th><th>Non conformità</th></tr></thead><tbody>${summaryRows}</tbody></table></div>
+${fwSections}`;
 
   // ---- Dettagli
   const capChips = (caps: Cap[]) => caps.map(c => `<span class="cap ${c.toLowerCase()}">${c} ${esc(CAP_IT[c])}</span>`).join('') || '<span class="cap x">nessuna capacità rilevante</span>';
@@ -123,7 +150,7 @@ ${comp.frameworks.some(x => x.applies === 'unknown') ? '<p class="note">Senza le
 ${a.items.map(it => `<tr><td>${esc(it.name)}</td><td>${it.entry ? `<code>${esc(it.entry)}</code>` : '<b>non classificato</b>'}</td><td>${esc(it.caps.join(' ') || '—')}</td></tr>`).join('')}
 </tbody></table>${hooksOf(a.id)}${a.indirect_path.length ? `<p class="small">Percorso indiretto: ${pathText(a.indirect_path)}</p>` : ''}</div></details>`).join('');
   const findings = f.map(x => `
-<details class="${SEV_CLASS[x.severity]}"><summary><span class="sev ${SEV_CLASS[x.severity]}">${SEV_IT[x.severity]}</span><span class="title">${esc(t(x.rule).title)}</span><span class="rule">${esc(x.rule)} · ${esc(name(x.agent))} · <code>${esc(x.id)}</code></span></summary>
+<details class="${SEV_CLASS[x.severity]}"><summary><span class="sev ${SEV_CLASS[x.severity]}">${SEV_IT[x.severity]}</span><span class="title">${esc(t(x.rule).title)}${x.basis === 'declared' ? ' <span class="chip known" title="Dipende dalle tue risposte al questionario">conosciuto</span>' : ''}</span><span class="rule">${esc(x.rule)} · ${esc(name(x.agent))} · <code>${esc(x.id)}</code></span></summary>
 <div class="body"><dl>
 <dt>Cosa significa</dt><dd>${esc(t(x.rule).summary)}</dd>
 <dt>Percorso</dt><dd class="path">${pathText(x.path)}</dd>
@@ -165,7 +192,7 @@ ${res.notes.length ? `<section><h2>Note</h2><ul>${res.notes.map(x => `<li>${esc(
   <h1>Assessment degli agenti AI</h1>
   <p class="meta">Scansione del ${esc(date)} · ${esc(OS_IT[snap.host.os] ?? snap.host.os)} · ASCESA ${esc(res.meta.engine_version)}</p>
 </header>
-<nav class="tabs" role="tablist">${tab('sintesi', 'Sintesi')}${tab('grafo', 'Grafo')}${tab('inventario', 'Inventario')}${tab('compliance', 'Compliance')}${tab('questionario', 'Questionario')}${tab('dettagli', 'Dettagli')}</nav>
+<nav class="tabs" role="tablist" data-start="${answers && Object.keys(answers).length > 1 ? 'sintesi' : 'questionario'}">${tab('questionario', 'Questionario')}${tab('sintesi', 'Sintesi')}${tab('grafo', 'Grafo')}${tab('inventario', 'Inventario')}${tab('compliance', 'Compliance')}${tab('dettagli', 'Dettagli')}</nav>
 <div id="tab-sintesi" role="tabpanel">${sintesi}</div>
 <div id="tab-grafo" role="tabpanel">${grafo}</div>
 <div id="tab-inventario" role="tabpanel">${inventory(snap as never, res)}</div>

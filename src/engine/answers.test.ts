@@ -49,3 +49,17 @@ test('answers never change the original snapshot', () => {
   applyAnswers(snap, { version: 1, agents: { Nightly: { untrusted_input: 'yes' } }, stores: { '~/vault': { other_writers: ['people'] } } });
   assert.equal(JSON.stringify(snap), before);
 });
+
+test('known sources, possibly incomplete, and the basis of each finding', () => {
+  const res = run({ version: 1, agents: { Nightly: { sources: ['web', 'unknown'], writes: ['~/vault'] } } });
+  const nightly = res.agents.find(a => a.id === 'ag-nightly')!;
+  assert.deepEqual(nightly.items.map(i => i.name), ['dichiarato: legge pagine web (forse altro)']);
+  const f = res.findings.find(x => x.rule === 'R6' && x.agent === 'cc')!;
+  assert.equal(f.basis, 'declared');
+  assert.ok(run().findings.every(x => x.basis === 'detected'));
+});
+
+test('"may read others I do not know" alone is not a declared outside input', () => {
+  const res = run({ version: 1, agents: { Nightly: { sources: ['unknown'] } } });
+  assert.deepEqual(res.findings.map(f => f.rule), []);
+});

@@ -5,13 +5,16 @@ import type { Context } from './compliance.ts';
 import type { Snapshot } from './types.ts';
 
 export type Tri = 'yes' | 'no' | 'unknown';
+export type Source = 'web' | 'email' | 'files' | 'other' | 'none' | 'unknown';
+const KNOWN: Source[] = ['web', 'email', 'files', 'other'];
 export interface Answers {
   version: 1;
   context?: { use?: 'personal' | 'organisation'; personal_data?: Tri; card_data?: Tri; high_risk_area?: Tri };
   /* By store location. */
   stores?: Record<string, { visibility?: 'public' | 'private' | 'unknown'; other_writers?: ('none' | 'people' | 'cloud' | 'unknown')[] }>;
   /* By agent name. */
-  agents?: Record<string, { untrusted_input?: Tri; writes?: string[] /* store locations */; is_agent?: Tri }>;
+  /* sources: where the agent reads content written by others, as far as the user knows; 'unknown' = there may be others. */
+  agents?: Record<string, { sources?: Source[]; untrusted_input?: Tri; writes?: string[] /* store locations */; is_agent?: Tri }>;
   /* By connector name. */
   connectors?: Record<string, Tri>;
 }
@@ -39,7 +42,10 @@ export function applyAnswers(snap: Snapshot, a?: Answers): Snapshot {
     if (!ans) continue;
     if (ag.confidence === 'possible' && ans.is_agent === 'yes') ag.confidence = 'recognised';
     const writes = (ans.writes ?? []).map(loc => s.stores?.find(x => x.location === loc)?.id).filter((x): x is string => !!x);
-    if (ans.untrusted_input === 'yes' || writes.length) ag.declared = { ...(ans.untrusted_input === 'yes' ? { untrusted_input: true } : {}), ...(writes.length ? { writes } : {}) };
+    const sources = (ans.sources ?? []).filter(x => KNOWN.includes(x));
+    const untrusted = sources.length > 0 || ans.untrusted_input === 'yes';
+    if (untrusted || writes.length || ans.sources?.includes('unknown')) ag.declared = { ...(untrusted ? { untrusted_input: true } : {}), ...(sources.length ? { sources } : {}),
+      ...(ans.sources?.includes('unknown') ? { partial: true } : {}), ...(writes.length ? { writes } : {}) };
   }
   for (const c of s.clients) {
     if (!c.account_connectors) continue;

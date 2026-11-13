@@ -11,7 +11,12 @@ window.ascesaGraph = function () {
   const tabs = [...document.querySelectorAll('[role=tab]')];
   const show = id => tabs.forEach(t => { const on = t.dataset.tab === id; t.setAttribute('aria-selected', on); $('tab-' + t.dataset.tab).hidden = !on; });
   tabs.forEach(t => { t.onclick = () => { show(t.dataset.tab); try { history.replaceState(null, '', '#' + t.dataset.tab); } catch (e) { /* file: URLs */ } }; });
-  show(tabs.some(t => '#' + t.dataset.tab === location.hash) ? location.hash.slice(1) : tabs[0].dataset.tab);
+  // First visit: the questionnaire, unless it was answered or skipped; on a redraw, stay on the current tab.
+  const current = tabs.find(t => t.getAttribute('aria-selected') === 'true');
+  let skipped = false, saved = false;
+  try { skipped = !!localStorage.getItem('ascesa-skip'); saved = !!localStorage.getItem('ascesa-answers'); } catch (e) { /* no storage */ }
+  const start = skipped || saved ? 'sintesi' : document.querySelector('[role=tablist]').dataset.start;
+  show(tabs.some(t => '#' + t.dataset.tab === location.hash) ? location.hash.slice(1) : current ? current.dataset.tab : start);
   document.querySelectorAll('[data-goto]').forEach(a => { a.onclick = ev => { ev.preventDefault(); show(a.dataset.goto); if (a.dataset.agent) { view = a.dataset.agent; pick(); draw(); } window.scrollTo(0, 0); }; });
 
   // Graph model: engine nodes and edges, plus a virtual source for agents that read outside content directly,

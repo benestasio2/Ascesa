@@ -9,7 +9,7 @@ const arr = (v: unknown) => (Array.isArray(v) ? v as R[] : []);
 const STATE: Record<string, [string, string]> = {
   found: ['rilevato', 'ok'], inactive: ['configurato, non attivo', 'med'], trace: ['solo traccia', 'med'],
   unclassified: ['non classificato', 'high'], possible: ['possibile, da confermare', 'med'], active: ['accesso attivo', 'high'],
-  declared: ['dichiarato', 'info'],
+  declared: ['conosciuto (dalle risposte)', 'known'],
 };
 const RUNS: Record<string, string> = { local: 'su questo PC', 'cloud-routine': 'routine cloud', 'web-chat': 'skill nella chat web' };
 
@@ -23,6 +23,8 @@ export function inventory(snap: R, res: Result): string {
   const agents: Row[] = [
     ...res.agents.map(a => ({ item: a.name, state: 'found' as const,
       detail: [a.parent ? `dentro ${name.get(a.parent) ?? a.parent}` : 'client', a.runs_on.filter(r => r !== 'local' || a.parent).map(r => RUNS[r]).join(', ')].filter(Boolean).join(' · ') })),
+    // What the answers add about an agent is a row of its own, so detected and known stay apart.
+    ...res.agents.flatMap(a => a.items.filter(i => i.entry === 'declared').map(i => ({ item: a.name, detail: i.name.replace(/^dichiarato: /, ''), state: 'declared' as const }))),
     ...res.possible_agents.map(p => ({ item: p.name, detail: p.path, state: 'possible' as const })),
   ];
   const software: Row[] = [
@@ -63,8 +65,9 @@ export function inventory(snap: R, res: Result): string {
   ];
   const chip = (s: Row['state']) => `<span class="chip ${STATE[s][1]}">${STATE[s][0]}</span>`;
   const total = sections.reduce((n, s) => n + s[3].length, 0);
+  const knownN = sections.reduce((n, s) => n + s[3].filter(r => r.state === 'declared').length, 0);
   return `
-<p class="lead">Cosa abbiamo trovato, per categoria del NIST CSF 2.0 (Identify). ${total} elementi. Lo stato dice quanto ne siamo sicuri; con il questionario si aggiunge cosa avevi dichiarato, e le differenze.</p>
+<p class="lead">Cosa abbiamo trovato, per categoria del NIST CSF 2.0 (Identify): ${total - knownN} elementi <b>rilevati</b> dalla configurazione${knownN ? `, ${knownN} <b>conosciuti</b> dalle tue risposte` : ''}. Lo stato dice quanto ne siamo sicuri.</p>
 <div class="facts">${sections.slice(0, 5).map(([, t, , rows]) => `<div><b>${rows.length}</b><span>${esc(t.toLowerCase())}</span></div>`).join('')}</div>
 ${sections.filter(s => s[3].length).map(([ref, title, lead, rows]) => `
 <section><h2>${esc(title)} <span class="small">${esc(ref)}</span></h2><p class="small">${esc(lead)}</p>

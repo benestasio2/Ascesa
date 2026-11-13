@@ -44,6 +44,8 @@ export interface Edge { from: string; to: string; type: 'reads' | 'writes' | 'in
 export interface Finding {
   id: string; rule: string; title: string; severity: Severity; base_severity: Severity;
   agent: string | null; path: string[]; evidence: string[]; detail: string; remediation: string; refs: string[];
+  /* detected: from the configuration alone; declared: it also rests on questionnaire answers (known, not detected). */
+  basis: 'detected' | 'declared';
 }
 export interface Result {
   meta: { engine_version: string; rules_version: string; snapshot_hash: string; catalog_hash: string; rules_hash: string };
@@ -158,7 +160,9 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet):
     });
     own.forEach(it => { it.caps = capsOf(it); });
     // Declared in the questionnaire: kept apart from what was found, as an item of its own.
-    if (a.declared?.untrusted_input) own.push({ id: `${a.id}:declared`, client: c.id, kind: 'client-feature', name: 'dichiarato: legge contenuti esterni', entry: 'declared', tools: null, paths: [], caps: ['U'] });
+    const SRC_IT: Record<string, string> = { web: 'pagine web', email: 'email', files: 'file condivisi', other: 'altre fonti' };
+    if (a.declared?.untrusted_input) own.push({ id: `${a.id}:declared`, client: c.id, kind: 'client-feature', entry: 'declared', tools: null, paths: [], caps: ['U'],
+      name: `dichiarato: legge ${(a.declared.sources ?? []).map(x => SRC_IT[x] ?? x).join(', ') || 'contenuti esterni'}${a.declared.partial ? ' (forse altro)' : ''}` });
     nodes.push({ id: a.id, client: c, parent: c.id, name: a.nickname ? `${a.name} (${a.nickname})` : a.name, origin: a.origin, items: own, inherits: local && !a.tools, runs_on: a.runs_on ?? ['local'], dwrites: a.declared?.writes,
       instr: uniq([...(a.store ? [a.store] : []), ...instrStores(a.instructions, a.skills)]) });
   }
@@ -244,7 +248,8 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet):
       // Writers of the store itself, or of a folder synced with it (same remote repository).
       const peers = sorted.filter(e => e.type === 'syncs' && e.to === s).map(e => e.from);
       const via = new Map(sorted.filter(e => e.type === 'writes' && [s, ...peers].includes(e.to) && !self(e.from) && origin.has(e.from)).map(e => [e.from, e.to]));
-      const bad = uniq([...via.keys()]);
+      // A writer found in the configuration is shown before one known only from the answers.
+      const bad = uniq([...via.keys()]).sort((x, y) => Number(declaredSrc.has(x)) - Number(declaredSrc.has(y)));
       if (!bad.length) return [];
       const hop = via.get(bad[0])!;
       return [{ agent: a.id, path: [...pathTo(bad[0]), ...(hop !== s ? [hop] : []), s, a.id], evidence: [s, ...bad],
@@ -275,6 +280,9 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet):
       .map(c => ({ agent: c.id, path: [c.id], evidence: [c.id], detail: `sandbox configured${c.sandbox?.filesystem ? ` with ${Object.values(c.sandbox.filesystem).flat().length} filesystem rules` : ''} but disabled` })),
   };
 
+  // Sources that exist only because of questionnaire answers: declared writers, agents whose outside input is declared.
+  const declaredSrc = new Set([...grants.filter(g => g.grantee.kind === 'other').map(granteeId),
+    ...nodes.filter(n => n.items.some(it => it.caps.includes('U')) && n.items.filter(it => it.caps.includes('U')).every(it => it.entry === 'declared')).map(n => n.id)]);
   const findings: Finding[] = [];
   const not_evaluated: Result['not_evaluated'] = [];
   for (const r of rules.rules as Rule[]) {
@@ -286,11 +294,17 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet):
         id: `${r.id}-${fnv(r.id + '|' + (h.agent ?? '') + '|' + h.path.join('>')).slice(0, 8)}`,
         rule: r.id, title: r.title, severity: reduced ? r.reduced_severity! : r.severity, base_severity: r.severity,
         agent: h.agent, path: h.path, evidence: h.evidence, detail: h.detail + (reduced ? '; severity reduced: approval of each action' : ''),
-        remediation: r.remediation, refs: r.refs ?? [],
+        remediation: r.remediation, refs: r.refs ?? [], basis: 'detected',
       });
     }
   }
   findings.sort((a, b) => SEVERITY.indexOf(a.severity) - SEVERITY.indexOf(b.severity) || cmp(a.rule, b.rule) || cmp(a.id, b.id));
+  // Known, not detected: a finding that would not exist without the questionnaire answers.
+  if (declaredSrc.size) {
+    const bare: Snapshot = { ...snap, grants: (snap.grants ?? []).filter(g => g.grantee.kind !== 'other'), agents: (snap.agents ?? []).map(a => ({ ...a, declared: undefined })) };
+    const detected = new Set(assess(bare, catalog, rules).findings.map(x => `${x.rule}|${x.agent}`));
+    findings.forEach(x => { if (!detected.has(`${x.rule}|${x.agent}`)) x.basis = 'declared'; });
+  }
 
   const graphNodes: Result['graph']['nodes'] = [
     ...agents.map(a => ({ id: a.id, kind: 'agent' as const, label: a.name, ...(a.parent ? { parent: a.parent } : {}), tainted: origin.has(a.id) })),

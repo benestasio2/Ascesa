@@ -7,7 +7,7 @@ export type Predicate = 'sandbox-network-unrestricted' | 'sandbox-network-restri
 export interface Client {
   id: string; kind: string; label?: string; identity?: string;
   working_folders?: string[]; builtin_tools?: string[];
-  permissions?: { mode: string; allow?: string[]; deny?: string[]; ask?: string[] };
+  permissions?: { mode: string; allow?: string[]; deny?: string[]; ask?: string[]; evidence?: { file: string; key: string; value: string }[] };
   sandbox?: { present: boolean; enabled: boolean | null; filesystem?: Record<string, string[]>; network?: { restricted: boolean | null } };
   features?: Record<string, boolean | null>;
   account_connectors?: { name: string; evidence: string }[];
@@ -53,6 +53,7 @@ export interface Rule {
   id: string; check: Check; title: string; severity: Severity;
   reduced_by?: 'per-action-approval'; reduced_severity?: Severity;
   summary: string; remediation: string; refs?: string[];
-  it?: { title: string; summary: string; remediation: string; fix?: string };
+  it?: { title: string; summary: string; remediation: string; fix?: string; effort?: 'low' | 'medium' | 'high';
+    fixes?: { clients?: string[]; file?: string; key?: string; value?: string; block?: string; note: string }[] };
 }
 export interface RuleSet { version: string; rules: Rule[] }

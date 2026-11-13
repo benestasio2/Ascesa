@@ -1,10 +1,10 @@
 {
   "meta": {
-    "engine_version": "0.1.0",
-    "rules_version": "0.1.0",
+    "engine_version": "0.3.0",
+    "rules_version": "0.3.0",
     "snapshot_hash": "d018889ce8fb11b6",
     "catalog_hash": "0abd675ee2fd399f",
-    "rules_hash": "f974d157367cf33e"
+    "rules_hash": "e37924b86b9f041c"
   },
   "agents": [
     {
@@ -35,6 +35,10 @@
         "st-shop-repo"
       ],
       "per_action_approval": false,
+      "approval": {
+        "status": "partial",
+        "evidence": []
+      },
       "inherits": false,
       "runs_on": [
         "local"
@@ -46,7 +50,8 @@
           "entry": "claude-code-files",
           "caps": [
             "P"
-          ]
+          ],
+          "source": "config"
         },
         {
           "id": "claude-code:claude-code-shell",
@@ -57,7 +62,8 @@
             "P",
             "E",
             "A"
-          ]
+          ],
+          "source": "config"
         },
         {
           "id": "claude-code:claude-code-web",
@@ -66,7 +72,8 @@
           "caps": [
             "U",
             "E"
-          ]
+          ],
+          "source": "config"
         },
         {
           "id": "claude-code:mcp-github",
@@ -78,7 +85,8 @@
             "E",
             "W",
             "A"
-          ]
+          ],
+          "source": "config"
         }
       ]
     },
@@ -112,6 +120,10 @@
       ],
       "instruction_stores": [],
       "per_action_approval": false,
+      "approval": {
+        "status": "unverified",
+        "evidence": []
+      },
       "inherits": false,
       "runs_on": [
         "local"
@@ -127,7 +139,8 @@
             "E",
             "W",
             "A"
-          ]
+          ],
+          "source": "declared"
         },
         {
           "id": "claude-desktop:mcp-sqlite",
@@ -137,7 +150,8 @@
             "P",
             "W",
             "A"
-          ]
+          ],
+          "source": "config"
         }
       ]
     },
@@ -173,6 +187,10 @@
       ],
       "instruction_stores": [],
       "per_action_approval": false,
+      "approval": {
+        "status": "unverified",
+        "evidence": []
+      },
       "inherits": false,
       "runs_on": [
         "local"
@@ -186,7 +204,8 @@
             "P",
             "W",
             "A"
-          ]
+          ],
+          "source": "config"
         },
         {
           "id": "cursor:mcp-filesystem",
@@ -194,7 +213,8 @@
           "entry": "mcp-filesystem",
           "caps": [
             "P"
-          ]
+          ],
+          "source": "config"
         },
         {
           "id": "cursor:mcp-fetch",
@@ -203,7 +223,8 @@
           "caps": [
             "U",
             "E"
-          ]
+          ],
+          "source": "config"
         }
       ]
     },
@@ -221,6 +242,10 @@
       "writes": [],
       "instruction_stores": [],
       "per_action_approval": false,
+      "approval": {
+        "status": "unverified",
+        "evidence": []
+      },
       "inherits": false,
       "runs_on": [
         "local"
@@ -230,7 +255,8 @@
           "id": "vscode:mcp-internal-reporting",
           "name": "mcp-internal-reporting",
           "entry": null,
-          "caps": []
+          "caps": [],
+          "source": "config"
         }
       ]
     },
@@ -260,6 +286,10 @@
         "st-shop-repo"
       ],
       "per_action_approval": false,
+      "approval": {
+        "status": "partial",
+        "evidence": []
+      },
       "inherits": false,
       "runs_on": [
         "local"
@@ -271,7 +301,8 @@
           "entry": "claude-code-files",
           "caps": [
             "P"
-          ]
+          ],
+          "source": "config"
         }
       ]
     }
@@ -437,7 +468,11 @@
         "OWASP ASI01",
         "OWASP ASI02"
       ],
-      "basis": "detected"
+      "basis": "detected",
+      "confidence": "confirmed",
+      "uncertain": [],
+      "assumptions": [],
+      "cause": "claude-code"
     },
     {
       "id": "R1-aab509c5",
@@ -460,7 +495,17 @@
         "OWASP ASI01",
         "OWASP ASI02"
       ],
-      "basis": "detected"
+      "basis": "detected",
+      "confidence": "uncertain",
+      "uncertain": [
+        {
+          "item": "Gmail",
+          "agent": "claude-desktop",
+          "source": "declared"
+        }
+      ],
+      "assumptions": [],
+      "cause": "claude-desktop"
     },
     {
       "id": "R1-fb9080d0",
@@ -484,7 +529,11 @@
         "OWASP ASI01",
         "OWASP ASI02"
       ],
-      "basis": "detected"
+      "basis": "detected",
+      "confidence": "confirmed",
+      "uncertain": [],
+      "assumptions": [],
+      "cause": "cursor"
     },
     {
       "id": "R2-384b1e83",
@@ -512,7 +561,17 @@
         "OWASP ASI01",
         "OWASP ASI07"
       ],
-      "basis": "detected"
+      "basis": "detected",
+      "confidence": "uncertain",
+      "uncertain": [
+        {
+          "item": "Gmail",
+          "agent": "claude-desktop",
+          "source": "declared"
+        }
+      ],
+      "assumptions": [],
+      "cause": "cursor"
     },
     {
       "id": "R2-5b5317c8",
@@ -539,7 +598,17 @@
         "OWASP ASI01",
         "OWASP ASI07"
       ],
-      "basis": "detected"
+      "basis": "detected",
+      "confidence": "uncertain",
+      "uncertain": [
+        {
+          "item": "Gmail",
+          "agent": "claude-desktop",
+          "source": "declared"
+        }
+      ],
+      "assumptions": [],
+      "cause": "claude-desktop"
     },
     {
       "id": "R3-215c217f",
@@ -559,7 +628,11 @@
       "refs": [
         "OWASP ASI02"
       ],
-      "basis": "detected"
+      "basis": "detected",
+      "confidence": "confirmed",
+      "uncertain": [],
+      "assumptions": [],
+      "cause": "cursor"
     },
     {
       "id": "R3-7fb61487",
@@ -580,7 +653,11 @@
       "refs": [
         "OWASP ASI02"
       ],
-      "basis": "detected"
+      "basis": "detected",
+      "confidence": "confirmed",
+      "uncertain": [],
+      "assumptions": [],
+      "cause": "claude-code"
     },
     {
       "id": "R3-c057d324",
@@ -601,7 +678,17 @@
       "refs": [
         "OWASP ASI02"
       ],
-      "basis": "detected"
+      "basis": "detected",
+      "confidence": "confirmed",
+      "uncertain": [
+        {
+          "item": "Gmail",
+          "agent": "claude-desktop",
+          "source": "declared"
+        }
+      ],
+      "assumptions": [],
+      "cause": "claude-desktop"
     },
     {
       "id": "R6-9a1becb3",
@@ -625,7 +712,11 @@
         "OWASP ASI01",
         "OWASP ASI06"
       ],
-      "basis": "detected"
+      "basis": "detected",
+      "confidence": "confirmed",
+      "uncertain": [],
+      "assumptions": [],
+      "cause": "st-shop-repo|claude-code"
     },
     {
       "id": "R7-d69356d9",
@@ -646,7 +737,11 @@
       "refs": [
         "OWASP ASI03"
       ],
-      "basis": "detected"
+      "basis": "detected",
+      "confidence": "confirmed",
+      "uncertain": [],
+      "assumptions": [],
+      "cause": "claude-code"
     },
     {
       "id": "R10-5bd54e6a",
@@ -666,7 +761,11 @@
       "refs": [
         "OWASP ASI05"
       ],
-      "basis": "detected"
+      "basis": "detected",
+      "confidence": "confirmed",
+      "uncertain": [],
+      "assumptions": [],
+      "cause": "claude-code"
     },
     {
       "id": "R5-6a436bae",
@@ -687,14 +786,188 @@
       "refs": [
         "OWASP ASI04"
       ],
-      "basis": "detected"
+      "basis": "detected",
+      "confidence": "confirmed",
+      "uncertain": [],
+      "assumptions": [],
+      "cause": "vscode"
+    }
+  ],
+  "causes": [
+    {
+      "id": "R1-0374ba",
+      "rule": "R1",
+      "key": "claude-code",
+      "severity": "critical",
+      "confidence": "confirmed",
+      "basis": "detected",
+      "entities": [
+        "claude-code"
+      ],
+      "findings": [
+        "R1-789fea3b"
+      ]
+    },
+    {
+      "id": "R1-695843",
+      "rule": "R1",
+      "key": "claude-desktop",
+      "severity": "critical",
+      "confidence": "uncertain",
+      "basis": "detected",
+      "entities": [
+        "claude-desktop"
+      ],
+      "findings": [
+        "R1-aab509c5"
+      ]
+    },
+    {
+      "id": "R1-afdc21",
+      "rule": "R1",
+      "key": "cursor",
+      "severity": "critical",
+      "confidence": "confirmed",
+      "basis": "detected",
+      "entities": [
+        "cursor"
+      ],
+      "findings": [
+        "R1-fb9080d0"
+      ]
+    },
+    {
+      "id": "R2-10516b",
+      "rule": "R2",
+      "key": "cursor",
+      "severity": "critical",
+      "confidence": "uncertain",
+      "basis": "detected",
+      "entities": [
+        "cursor"
+      ],
+      "findings": [
+        "R2-384b1e83"
+      ]
+    },
+    {
+      "id": "R2-b6f1d9",
+      "rule": "R2",
+      "key": "claude-desktop",
+      "severity": "critical",
+      "confidence": "uncertain",
+      "basis": "detected",
+      "entities": [
+        "claude-desktop"
+      ],
+      "findings": [
+        "R2-5b5317c8"
+      ]
+    },
+    {
+      "id": "R3-18ee5f",
+      "rule": "R3",
+      "key": "claude-desktop",
+      "severity": "high",
+      "confidence": "confirmed",
+      "basis": "detected",
+      "entities": [
+        "claude-desktop"
+      ],
+      "findings": [
+        "R3-c057d324"
+      ]
+    },
+    {
+      "id": "R3-3f4a6f",
+      "rule": "R3",
+      "key": "claude-code",
+      "severity": "high",
+      "confidence": "confirmed",
+      "basis": "detected",
+      "entities": [
+        "claude-code"
+      ],
+      "findings": [
+        "R3-7fb61487"
+      ]
+    },
+    {
+      "id": "R3-9f552f",
+      "rule": "R3",
+      "key": "cursor",
+      "severity": "high",
+      "confidence": "confirmed",
+      "basis": "detected",
+      "entities": [
+        "cursor"
+      ],
+      "findings": [
+        "R3-215c217f"
+      ]
+    },
+    {
+      "id": "R6-923dcf",
+      "rule": "R6",
+      "key": "st-shop-repo|claude-code",
+      "severity": "high",
+      "confidence": "confirmed",
+      "basis": "detected",
+      "entities": [
+        "ag-shop-reviewer"
+      ],
+      "findings": [
+        "R6-9a1becb3"
+      ]
+    },
+    {
+      "id": "R7-84113c",
+      "rule": "R7",
+      "key": "claude-code",
+      "severity": "high",
+      "confidence": "confirmed",
+      "basis": "detected",
+      "entities": [
+        "claude-code"
+      ],
+      "findings": [
+        "R7-d69356d9"
+      ]
+    },
+    {
+      "id": "R10-86b104",
+      "rule": "R10",
+      "key": "claude-code",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "basis": "detected",
+      "entities": [
+        "claude-code"
+      ],
+      "findings": [
+        "R10-5bd54e6a"
+      ]
+    },
+    {
+      "id": "R5-cc0f54",
+      "rule": "R5",
+      "key": "vscode",
+      "severity": "review",
+      "confidence": "confirmed",
+      "basis": "detected",
+      "entities": [
+        "vscode"
+      ],
+      "findings": [
+        "R5-6a436bae"
+      ]
     }
   ],
   "not_evaluated": [
     {
       "rule": "R4",
       "title": "Latent capability",
-      "reason": "Needs to know what tasks use; not evaluated in this version."
+      "reason": "Serve sapere cosa usano davvero i compiti: non valutata in questa versione."
     }
   ],
   "notes": [],

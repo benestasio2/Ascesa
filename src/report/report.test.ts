@@ -38,3 +38,24 @@ test('without answers the report opens on the questionnaire only; with answers i
   assert.match(buildReport(snap).html, /<body class="gated">/);
   assert.doesNotMatch(buildReport(snap, { version: 1, context: { use: 'personal' } }).html, /<body class="gated">/);
 });
+
+test('--redact hides personal identifiers and keeps the findings', () => {
+  const snap = loadSnapshot(join(root, 'examples', 'mockup.snapshot.json'));
+  const withGrant = { ...snap, grants: [{ id: 'grant-session_abc123', client: 'claude-desktop', grantee: { kind: 'remote-session', ref: 'session_ABC123' }, folders: ['~/code/shop'] }] };
+  const plain = buildReport(withGrant);
+  const red = buildReport(withGrant, undefined, { salt: 'test-salt', username: 'mario' });
+  assert.equal(red.res.findings.length, plain.res.findings.length);
+  assert.deepEqual(red.res.findings.map(f => f.rule).sort(), plain.res.findings.map(f => f.rule).sort());
+  for (const s of ['session_ABC123', '~/code/shop', 'example-srl', 'tickets.db']) assert.ok(!red.html.includes(s), s);
+  assert.ok(red.html.includes('oscurato'));
+  assert.ok(plain.html.includes('Contiene identificatori personali'));
+  // Stable: the same salt gives the same placeholders.
+  assert.equal(buildReport(withGrant, undefined, { salt: 'test-salt' }).html, buildReport(withGrant, undefined, { salt: 'test-salt' }).html);
+});
+
+test('compliance never counts conformity without a positive proof', () => {
+  const html = buildReport(loadSnapshot(join(root, 'examples', 'mockup.snapshot.json')), { version: 1, context: { use: 'organisation', personal_data: true, card_data: false } } as never).html;
+  const tab = html.slice(html.indexOf('id="tab-compliance"'), html.indexOf('id="tab-questionario"'));
+  assert.ok(!/\d+%/.test(tab), 'no percentages');
+  assert.ok(!tab.includes('rispettato, con prova') && tab.includes('non valutabile'), 'nothing met without proof in the mockup');
+});

@@ -45,9 +45,25 @@ test('a sandbox present but disabled protects nothing', () => {
   assert.deepEqual(rulesOf(s), ['R1:cc:critical', 'R3:cc:high', 'R10:cc:medium']);
 });
 
+const proof = [{ file: '~/.claude/settings.json', key: 'permissions.defaultMode', value: 'default' }];
 test('approval of each action lowers the trifecta, a broad shell allow cancels it', () => {
-  assert.deepEqual(rulesOf(base({ permissions: { mode: 'ask' } })), ['R1:cc:high', 'R3:cc:medium']);
-  assert.deepEqual(rulesOf(base({ permissions: { mode: 'ask', allow: ['Bash'] } })), ['R1:cc:critical', 'R3:cc:high']);
+  assert.deepEqual(rulesOf(base({ permissions: { mode: 'ask', evidence: proof } })), ['R1:cc:high', 'R3:cc:medium']);
+  assert.deepEqual(rulesOf(base({ permissions: { mode: 'ask', allow: ['Bash'], evidence: proof } })), ['R1:cc:critical', 'R3:cc:high']);
+});
+
+test('approval without a file and key that prove it is not verified and lowers nothing', () => {
+  const res = run(base({ permissions: { mode: 'ask' } }));
+  assert.equal(res.agents.find(a => a.id === 'cc')!.approval.status, 'unverified');
+  assert.deepEqual(res.findings.map(f => `${f.rule}:${f.severity}`), ['R1:critical', 'R3:high']);
+});
+
+test('built-in tools deduced from the catalog make the finding uncertain, and one cause per platform', () => {
+  const res = run({ ...base({ builtin_tools: undefined }) });
+  const r1 = res.findings.find(f => f.rule === 'R1')!;
+  assert.equal(r1.confidence, 'uncertain');
+  assert.ok(r1.uncertain.every(u => u.source === 'catalog'));
+  assert.equal(run(base()).findings.find(f => f.rule === 'R1')!.confidence, 'confirmed');
+  assert.deepEqual(res.causes.map(c => c.rule), ['R1', 'R3']);
 });
 
 test('a denied tool is not counted', () => {

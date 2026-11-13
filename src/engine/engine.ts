@@ -5,7 +5,7 @@
    Everything configured counts as usable: the snapshot cannot tell what a task actually uses. */
 import type { Cap, CatalogEntry, Check, Client, Predicate, Rule, RuleSet, Severity, Snapshot, Store } from './types.ts';
 
-export const ENGINE_VERSION = '0.1.0';
+export const ENGINE_VERSION = '0.3.0';
 const CAPS: Cap[] = ['U', 'P', 'E', 'W', 'A'];
 const SEVERITY: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
 const IMPLEMENTED: Check[] = ['direct-trifecta', 'indirect-trifecta', 'integrity', 'unclassified', 'contaminable-instructions', 'reachable-secret', 'shared-identity', 'folder-grant', 'disabled-sandbox'];
@@ -28,17 +28,21 @@ const uniq = (a: string[]) => [...new Set(a)].sort(cmp);
 const lc = (s: string) => s.toLowerCase();
 const capsSorted = (s: Set<Cap>) => CAPS.filter(c => s.has(c));
 
+/* Where an item comes from: config = read in the configuration; catalog = deduced from the catalog (built-in tools
+   not listed by the collector); trace = a file shows it existed once; declared = questionnaire answer. */
+export type Source = 'config' | 'catalog' | 'trace' | 'declared';
 export interface Item {
   id: string; client: string; kind: CatalogEntry['kind']; name: string;
-  entry: string | null; tools: string[] | null; paths: string[]; caps: Cap[];
+  entry: string | null; tools: string[] | null; paths: string[]; caps: Cap[]; source: Source;
 }
+export interface Approval { status: 'yes' | 'no' | 'partial' | 'unverified'; evidence: { file: string; key: string; value: string }[] }
 export interface AgentResult {
   id: string; client: string; parent: string | null; name: string; origin: string | null;
   caps: Cap[]; ingress: 'direct' | 'indirect' | 'none'; taint_path: string[]; indirect_path: string[];
-  reads: string[]; writes: string[]; instruction_stores: string[]; per_action_approval: boolean;
+  reads: string[]; writes: string[]; instruction_stores: string[]; per_action_approval: boolean; approval: Approval;
   /* A sub-agent with all its client's tools: same exposure as the client, so the agent-level rules are reported once, on the client. */
   inherits: boolean; runs_on: string[];
-  items: { id: string; name: string; entry: string | null; caps: Cap[] }[];
+  items: { id: string; name: string; entry: string | null; caps: Cap[]; source: Source }[];
 }
 export interface Edge { from: string; to: string; type: 'reads' | 'writes' | 'instructs' | 'delegates' | 'egress' | 'syncs' }
 export interface Finding {
@@ -46,19 +50,33 @@ export interface Finding {
   agent: string | null; path: string[]; evidence: string[]; detail: string; remediation: string; refs: string[];
   /* detected: from the configuration alone; declared: it also rests on questionnaire answers (known, not detected). */
   basis: 'detected' | 'declared';
+  /* confirmed: it holds with the detected elements alone; uncertain: it rests on deduced, trace or declared elements. */
+  confidence: 'confirmed' | 'uncertain';
+  uncertain: { item: string; agent: string; source: Source }[];
+  /* Assumptions the finding rests on, in plain words (inherited tools, untrusted grantees, synced folders). */
+  assumptions: string[];
+  cause: string;
+}
+/* Findings with the same cause (same rule and same thing to fix) grouped; finding ids stay traceable inside. */
+export interface Cause {
+  id: string; rule: string; key: string; severity: Severity; confidence: 'confirmed' | 'uncertain'; basis: 'detected' | 'declared';
+  entities: string[]; findings: string[];
 }
 export interface Result {
   meta: { engine_version: string; rules_version: string; snapshot_hash: string; catalog_hash: string; rules_hash: string };
   agents: AgentResult[];
   graph: { nodes: { id: string; kind: 'agent' | 'store' | 'grantee' | 'egress'; label: string; parent?: string; tainted: boolean }[]; edges: Edge[] };
   findings: Finding[];
+  causes: Cause[];
   possible_agents: { id: string; name: string; path: string; evidence: string[] }[];
   not_evaluated: { rule: string; title: string; reason: string }[];
   notes: string[];
   summary: Record<Severity, number>;
 }
 
-export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet): Result {
+/* opts.strict: only what was read in the configuration (no deduced, trace or declared elements); used to tell
+   confirmed findings from uncertain ones. opts.inner: a re-run inside assess, which does not re-run again. */
+export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, opts: { strict?: boolean; inner?: boolean } = {}): Result {
   const caseless = snap.host.os !== 'linux';
   const key = (p: string) => { const s = p.replace(/\\/g, '/').replace(/\/+$/, ''); return caseless ? lc(s) : s; };
   const overlaps = (a: string, b: string) => { const x = key(a), y = key(b); return x === y || x.startsWith(y + '/') || y.startsWith(x + '/'); };
@@ -76,24 +94,26 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet):
       && (!e.match.url_hosts || (!!host && e.match.url_hosts.some(h => lc(h) === lc(host))))
       && !!(e.match.names || e.match.packages || e.match.url_hosts)) ?? null;
   const items: Item[] = [];
-  const add = (c: Client, kind: CatalogEntry['kind'], name: string, entry: CatalogEntry | null, tools: string[] | null, paths: string[]) =>
-    items.push({ id: `${c.id}:${entry ? entry.id : lc(name)}`, client: c.id, kind, name, entry: entry?.id ?? null, tools, paths, caps: [] });
+  const add = (c: Client, kind: CatalogEntry['kind'], name: string, entry: CatalogEntry | null, tools: string[] | null, paths: string[], source: Source = 'config') => {
+    if (!opts.strict || source === 'config') items.push({ id: `${c.id}:${entry ? entry.id : lc(name)}`, client: c.id, kind, name, entry: entry?.id ?? null, tools, paths, caps: [], source });
+  };
   for (const c of [...snap.clients].sort((a, b) => cmp(a.id, b.id))) {
     const deny = c.permissions?.deny ?? [];
     let builtins = c.builtin_tools;
+    const deduced = !builtins;
     if (!builtins) {
       builtins = catalog.filter(e => e.kind === 'builtin-tool' && e.match.client_kinds?.includes(c.kind)).flatMap(e => e.match.names ?? []);
-      if (builtins.length) notes.push(`${c.id}: built-in tools not listed by the collector; catalog list used (may be incomplete for newer client versions).`);
+      if (builtins.length) notes.push(`${c.label ?? c.kind}: gli strumenti integrati non sono elencati nella configurazione; usato l’elenco del catalogo (può essere incompleto per le versioni più recenti).`);
     }
     const groups = new Map<string, string[]>();
     for (const t of builtins.filter(t => !deny.includes(t) && !deny.includes(`${t}(*)`))) {
       const e = match('builtin-tool', c, t);
       if (e) groups.set(e.id, [...(groups.get(e.id) ?? []), t]);
-      else add(c, 'builtin-tool', t, null, [t], []);
+      else add(c, 'builtin-tool', t, null, [t], [], deduced ? 'catalog' : 'config');
     }
-    for (const [id, tools] of [...groups].sort((a, b) => cmp(a[0], b[0]))) add(c, 'builtin-tool', entries.get(id)!.title, entries.get(id)!, tools, c.working_folders ?? []);
+    for (const [id, tools] of [...groups].sort((a, b) => cmp(a[0], b[0]))) add(c, 'builtin-tool', entries.get(id)!.title, entries.get(id)!, tools, c.working_folders ?? [], deduced ? 'catalog' : 'config');
     for (const [f, on] of Object.entries(c.features ?? {}).sort((a, b) => cmp(a[0], b[0]))) if (on) add(c, 'client-feature', f, match('client-feature', c, f), null, []);
-    for (const ac of c.account_connectors ?? []) add(c, 'account-connector', ac.name, match('account-connector', c, ac.name), null, []);
+    for (const ac of c.account_connectors ?? []) add(c, 'account-connector', ac.name, match('account-connector', c, ac.name), null, [], ac.evidence === 'trace' ? 'trace' : ac.evidence === 'declared' ? 'declared' : 'config');
     for (const m of (snap.mcp_servers ?? []).filter(m => m.client === c.id))
       add(c, 'mcp-server', m.name, match('mcp-server', c, m.name, m.package, m.url_host), null, m.allowed_paths ?? []);
   }
@@ -104,7 +124,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet):
   const condApplies = (it: Item, tools?: string[]) => !tools || (it.tools === null && !entryOf(it)?.tools) || toolNames(it).some(n => tools.includes(n));
   const canWrite = (it: Item) => (entryOf(it)?.conditions ?? []).some(k => k.when === 'writes-shared-store' && condApplies(it, k.tools));
   const reach = (it: Item) => stores.filter(s => it.paths.some(p => overlaps(p, s.location)));
-  const grants = [...(snap.grants ?? [])].sort((a, b) => cmp(a.id, b.id));
+  const grants = [...(snap.grants ?? [])].filter(g => !opts.strict || g.grantee.kind !== 'other').sort((a, b) => cmp(a.id, b.id));
   const granteeId = (g: { id: string }) => `grant:${g.id}`;
   const touchers = (s: Store) => uniq([...items.filter(it => reach(it).includes(s)).map(it => it.client), ...grants.filter(g => g.folders.some(f => overlaps(f, s.location))).map(granteeId)]);
   const writersOf = (s: Store) => uniq([...items.filter(it => canWrite(it) && reach(it).includes(s)).map(it => it.client), ...grants.filter(g => g.folders.some(f => overlaps(f, s.location))).map(granteeId)]);
@@ -161,7 +181,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet):
     own.forEach(it => { it.caps = capsOf(it); });
     // Declared in the questionnaire: kept apart from what was found, as an item of its own.
     const SRC_IT: Record<string, string> = { web: 'pagine web', email: 'email', files: 'file condivisi', other: 'altre fonti' };
-    if (a.declared?.untrusted_input) own.push({ id: `${a.id}:declared`, client: c.id, kind: 'client-feature', entry: 'declared', tools: null, paths: [], caps: ['U'],
+    if (a.declared?.untrusted_input && !opts.strict) own.push({ id: `${a.id}:declared`, client: c.id, kind: 'client-feature', entry: 'declared', tools: null, paths: [], caps: ['U'], source: 'declared',
       name: `dichiarato: legge ${(a.declared.sources ?? []).map(x => SRC_IT[x] ?? x).join(', ') || 'contenuti esterni'}${a.declared.partial ? ' (forse altro)' : ''}` });
     nodes.push({ id: a.id, client: c, parent: c.id, name: a.nickname ? `${a.name} (${a.nickname})` : a.name, origin: a.origin, items: own, inherits: local && !a.tools, runs_on: a.runs_on ?? ['local'], dwrites: a.declared?.writes,
       instr: uniq([...(a.store ? [a.store] : []), ...instrStores(a.instructions, a.skills)]) });
@@ -211,17 +231,27 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet):
   // a path through a shared store: removing the direct input would leave that path in place.
   const indirect = (id: string) => { const o = spread(sources.filter(x => x !== id)); return o.has(id) && o.get(id) !== null ? trace(o, id) : []; };
 
-  const approval = (c: Client) => ['ask', 'plan'].includes(c.permissions?.mode ?? '')
-    && !(c.permissions?.allow ?? []).some(a => /^(Bash|PowerShell)(\(\*\))?$/.test(a));
+  // Approval of each action: "no" and "yes" need a positive proof (file, key, value); otherwise it is unverified.
+  const approvalOf = (c: Client): Approval => {
+    const p = c.permissions, ev = p?.evidence ?? [];
+    const broad = (p?.allow ?? []).filter(a => /^(Bash|PowerShell)(\(\*\))?$/.test(a));
+    const modeEv = ev.filter(e => e.key.endsWith('defaultMode'));
+    if (broad.length) return { status: 'no', evidence: ev.filter(e => broad.includes(e.value)) };
+    if (p?.mode === 'bypass' || p?.mode === 'auto') return { status: 'no', evidence: modeEv };
+    if (p?.mode === 'accept-edits') return { status: 'partial', evidence: modeEv };
+    if ((p?.mode === 'ask' || p?.mode === 'plan') && modeEv.length) return { status: 'yes', evidence: modeEv };
+    return { status: 'unverified', evidence: [] };
+  };
+  const approval = (c: Client) => approvalOf(c).status === 'yes';
   const agents: AgentResult[] = nodes.map(n => {
     const caps = capsOfNode(n);
     return {
       id: n.id, client: n.client.id, parent: n.parent, name: n.name, origin: n.origin, caps,
       ingress: caps.includes('U') && !n.inherits ? 'direct' : origin.has(n.id) ? 'indirect' : 'none',
       taint_path: origin.has(n.id) ? pathTo(n.id) : [], indirect_path: indirect(n.id),
-      reads: readsOf(n), writes: writesOf(n), instruction_stores: n.instr, per_action_approval: approval(n.client),
+      reads: readsOf(n), writes: writesOf(n), instruction_stores: n.instr, per_action_approval: approval(n.client), approval: approvalOf(n.client),
       inherits: !!n.inherits, runs_on: n.runs_on ?? ['local'],
-      items: n.items.map(it => ({ id: it.id, name: it.name, entry: it.entry, caps: it.caps })),
+      items: n.items.map(it => ({ id: it.id, name: it.name, entry: it.entry, caps: it.caps, source: it.source })),
     };
   });
 
@@ -283,10 +313,14 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet):
   // Sources that exist only because of questionnaire answers: declared writers, agents whose outside input is declared.
   const declaredSrc = new Set([...grants.filter(g => g.grantee.kind === 'other').map(granteeId),
     ...nodes.filter(n => n.items.some(it => it.caps.includes('U')) && n.items.filter(it => it.caps.includes('U')).every(it => it.entry === 'declared')).map(n => n.id)]);
+  // Same cause, same thing to fix: R6 = same instruction store and same exposed writer; R9 = same platform and
+  // same folder; otherwise one cause per component.
+  const causeKey = (rule: string, h: { agent: string | null; path: string[]; evidence: string[] }) =>
+    rule === 'R6' ? `${h.evidence[0]}|${h.evidence[1]}` : rule === 'R9' ? `${h.agent}|${h.path[h.path.length - 1]}` : `${h.agent ?? h.path.join('>')}`;
   const findings: Finding[] = [];
   const not_evaluated: Result['not_evaluated'] = [];
   for (const r of rules.rules as Rule[]) {
-    if (!IMPLEMENTED.includes(r.check)) { not_evaluated.push({ rule: r.id, title: r.title, reason: 'Needs to know what tasks use; not evaluated in this version.' }); continue; }
+    if (!IMPLEMENTED.includes(r.check)) { not_evaluated.push({ rule: r.id, title: r.title, reason: 'Serve sapere cosa usano davvero i compiti: non valutata in questa versione.' }); continue; }
     for (const h of checks[r.check]()) {
       const a = h.agent ? agents.find(x => x.id === h.agent) : undefined;
       const reduced = !!(r.reduced_by && a?.per_action_approval);
@@ -294,17 +328,46 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet):
         id: `${r.id}-${fnv(r.id + '|' + (h.agent ?? '') + '|' + h.path.join('>')).slice(0, 8)}`,
         rule: r.id, title: r.title, severity: reduced ? r.reduced_severity! : r.severity, base_severity: r.severity,
         agent: h.agent, path: h.path, evidence: h.evidence, detail: h.detail + (reduced ? '; severity reduced: approval of each action' : ''),
-        remediation: r.remediation, refs: r.refs ?? [], basis: 'detected',
+        remediation: r.remediation, refs: r.refs ?? [], basis: 'detected', confidence: 'confirmed', uncertain: [], assumptions: [], cause: causeKey(r.id, h),
       });
     }
   }
   findings.sort((a, b) => SEVERITY.indexOf(a.severity) - SEVERITY.indexOf(b.severity) || cmp(a.rule, b.rule) || cmp(a.id, b.id));
   // Known, not detected: a finding that would not exist without the questionnaire answers.
-  if (declaredSrc.size) {
+  if (declaredSrc.size && !opts.inner) {
     const bare: Snapshot = { ...snap, grants: (snap.grants ?? []).filter(g => g.grantee.kind !== 'other'), agents: (snap.agents ?? []).map(a => ({ ...a, declared: undefined })) };
-    const detected = new Set(assess(bare, catalog, rules).findings.map(x => `${x.rule}|${x.agent}`));
+    const detected = new Set(assess(bare, catalog, rules, { inner: true }).findings.map(x => `${x.rule}|${x.agent}`));
     findings.forEach(x => { if (!detected.has(`${x.rule}|${x.agent}`)) x.basis = 'declared'; });
   }
+  // Confidence: a finding is confirmed when it also holds with only what was read in the configuration.
+  if (!opts.inner) {
+    const skey = (x: Finding) => `${x.rule}|${x.agent}${x.rule === 'R6' ? '|' + x.evidence[0] : ''}`;
+    const strict = new Set(assess(snap, catalog, rules, { strict: true, inner: true }).findings.map(skey));
+    const byId = new Map(agents.map(a => [a.id, a]));
+    const inherited = (id: string) => { const a = byId.get(id); return a?.inherits && a.parent ? `${a.name} usa gli strumenti di ${byId.get(a.parent)?.name ?? a.parent}: la sua definizione non li limita.` : null; };
+    for (const x of findings) {
+      const involved = uniq([...(x.agent ? [x.agent] : []), ...x.path, ...x.evidence].filter(id => byId.has(id)));
+      // Uncertain elements: those named in the evidence; for a component with none there, those that make it a source or a writer.
+      x.uncertain = involved.flatMap(id => {
+        const its = byId.get(id)!.items, named = its.filter(it => x.evidence.includes(it.id));
+        return (named.length ? named : its.filter(it => it.caps.includes('U') || it.caps.includes('W'))).filter(it => it.source !== 'config').map(it => ({ item: it.name, agent: id, source: it.source }));
+      });
+      x.confidence = strict.has(skey(x)) ? 'confirmed' : 'uncertain';
+      x.assumptions = uniq(involved.map(inherited).filter((s): s is string => !!s));
+    }
+  }
+  const causes: Cause[] = [];
+  for (const x of findings) {
+    const k = `${x.rule}|${x.cause}`;
+    let c = causes.find(y => `${y.rule}|${y.key}` === k);
+    if (!c) { c = { id: `${x.rule}-${fnv(k).slice(0, 6)}`, rule: x.rule, key: x.cause, severity: x.severity, confidence: x.confidence, basis: x.basis, entities: [], findings: [] }; causes.push(c); }
+    if (SEVERITY.indexOf(x.severity) < SEVERITY.indexOf(c.severity)) c.severity = x.severity;
+    if (x.confidence === 'confirmed') c.confidence = 'confirmed';
+    if (x.basis === 'detected') c.basis = 'detected';
+    c.entities = uniq([...c.entities, ...(x.agent ? [x.agent] : [])]);
+    c.findings.push(x.id);
+  }
+  causes.sort((a, b) => SEVERITY.indexOf(a.severity) - SEVERITY.indexOf(b.severity) || cmp(a.rule, b.rule) || cmp(a.id, b.id));
 
   const graphNodes: Result['graph']['nodes'] = [
     ...agents.map(a => ({ id: a.id, kind: 'agent' as const, label: a.name, ...(a.parent ? { parent: a.parent } : {}), tainted: origin.has(a.id) })),
@@ -315,7 +378,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet):
 
   return {
     meta: { engine_version: ENGINE_VERSION, rules_version: rules.version, snapshot_hash: fnv(canonical(snap)), catalog_hash: fnv(canonical([...catalog].sort((a, b) => cmp(a.id, b.id)))), rules_hash: fnv(canonical(rules)) },
-    agents, possible_agents, graph: { nodes: graphNodes, edges: sorted }, findings, not_evaluated, notes,
+    agents, possible_agents, graph: { nodes: graphNodes, edges: sorted }, findings, causes, not_evaluated, notes,
     summary: Object.fromEntries(SEVERITY.map(s => [s, findings.filter(f => f.severity === s).length])) as Record<Severity, number>,
   };
 }

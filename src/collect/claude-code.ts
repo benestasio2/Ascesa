@@ -23,14 +23,16 @@ export function claudeCode(b: Builder) {
   const id = 'claude-code';
   const settings = [managed, local, user].filter((x): x is Record<string, unknown> => !!x);
   [managed, local, user].forEach((s, i) => { if (s) b.settingsSecrets(id, s.env, files[i]); });
-  const perms = settings.map(s => obj(s.permissions));
   const allow: string[] = [], deny: string[] = [], ask: string[] = [];
   const modes: string[] = [];
-  const addPerms = (p: Record<string, unknown>) => {
+  // Where the approval mode and broad shell allows come from: the report cites file and key (C3).
+  const permEvidence: { file: string; key: string; value: string }[] = [];
+  const addPerms = (p: Record<string, unknown>, file: string) => {
     allow.push(...strs(p.allow)); deny.push(...strs(p.deny)); ask.push(...strs(p.ask));
-    if (typeof p.defaultMode === 'string') modes.push(MODES[p.defaultMode] ?? 'unknown');
+    if (typeof p.defaultMode === 'string') { modes.push(MODES[p.defaultMode] ?? 'unknown'); permEvidence.push({ file: tilde(env, file), key: 'permissions.defaultMode', value: p.defaultMode }); }
+    for (const a of strs(p.allow).filter(a => /^(Bash|PowerShell)(\(\*\))?$/.test(a))) permEvidence.push({ file: tilde(env, file), key: 'permissions.allow', value: a });
   };
-  perms.forEach(addPerms);
+  [managed, local, user].forEach((s, i) => { if (s) addPerms(obj(s.permissions), files[i]); });
   // The mode can be switched in each session: without a configured default it is unknown, not "ask".
   const sb = obj(settings.find(s => s.sandbox)?.sandbox);
   const sbFs = obj(sb.filesystem), sbNet = obj(sb.network);
@@ -97,7 +99,7 @@ export function claudeCode(b: Builder) {
     const store = b.store(p);
     for (const [n, raw] of Object.entries(obj(proj.mcpServers)).sort()) servers.push(b.mcp(id, n, raw, 'project', statePath));
     const projSettings = [readJson(cov, SRC, join(p, '.claude', 'settings.json')), readJson(cov, SRC, join(p, '.claude', 'settings.local.json'))].filter((x): x is Record<string, unknown> => !!x);
-    projSettings.forEach(s => { addPerms(obj(s.permissions)); b.settingsSecrets(id, s.env, join(p, '.claude', 'settings.json')); });
+    projSettings.forEach(s => { addPerms(obj(s.permissions), join(p, '.claude', 'settings.json')); b.settingsSecrets(id, s.env, join(p, '.claude', 'settings.json')); });
     projSettings.forEach(s => hooks.push(...hooksFrom(b, s, 'project', { CLAUDE_PROJECT_DIR: p })));
     allSettings.push(...projSettings);
     // Project servers in .mcp.json run only once approved: configured is not enabled.
@@ -128,7 +130,7 @@ export function claudeCode(b: Builder) {
   Object.assign(client, {
     config_files: configFiles,
     ...(working.length ? { working_folders: working } : {}),
-    permissions: { mode, allow: [...new Set(allow)].sort(), deny: [...new Set(deny)].sort(), ask: [...new Set(ask)].sort() },
+    permissions: { mode, allow: [...new Set(allow)].sort(), deny: [...new Set(deny)].sort(), ask: [...new Set(ask)].sort(), ...(permEvidence.length ? { evidence: permEvidence } : {}) },
     sandbox: {
       present: Object.keys(sb).length > 0, enabled: Object.keys(sb).length ? enabled : false,
       ...(Object.keys(sbFs).length ? { filesystem: {

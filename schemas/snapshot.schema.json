@@ -66,7 +66,13 @@
             "mode": { "description": "How actions are approved: ask = each action, accept-edits = file edits without asking, auto and bypass = without asking.", "enum": ["ask", "accept-edits", "plan", "auto", "bypass", "unknown"] },
             "allow": { "type": "array", "items": { "type": "string" } },
             "deny": { "type": "array", "items": { "type": "string" } },
-            "ask": { "type": "array", "items": { "type": "string" } }
+            "ask": { "type": "array", "items": { "type": "string" } },
+            "evidence": {
+              "description": "Where the approval mode and broad shell allows were read: file, key and value. Without it, approval is reported as not verified.",
+              "type": "array",
+              "items": { "type": "object", "additionalProperties": false, "required": ["file", "key", "value"],
+                "properties": { "file": { "$ref": "#/$defs/path" }, "key": { "type": "string" }, "value": { "type": "string" } } }
+            }
           }
         },
         "sandbox": {

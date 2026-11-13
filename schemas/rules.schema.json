@@ -26,7 +26,11 @@
           "it": {
             "description": "Italian texts for the report, in plain language for readers outside the field.",
             "type": "object", "additionalProperties": false, "required": ["title", "summary", "remediation"],
-            "properties": { "title": { "type": "string" }, "summary": { "type": "string" }, "remediation": { "type": "string" }, "fix": { "description": "The action in a few words, for the executive summary.", "type": "string", "maxLength": 60 } }
+            "properties": { "title": { "type": "string" }, "summary": { "type": "string" }, "remediation": { "type": "string" }, "fix": { "description": "The action in a few words, for the executive summary.", "type": "string", "maxLength": 60 },
+              "effort": { "description": "Effort of the remedy.", "enum": ["low", "medium", "high"] },
+              "fixes": { "description": "Concrete remedies, by platform. {spazio} in the note is replaced by the space involved; file is matched against the configuration files read.",
+                "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["note"],
+                  "properties": { "clients": { "type": "array", "items": { "type": "string" } }, "file": { "type": "string" }, "key": { "type": "string" }, "value": { "type": "string" }, "block": { "type": "string" }, "note": { "type": "string" } } } } }
           }
         },
         "dependentRequired": { "reduced_by": ["reduced_severity"] }

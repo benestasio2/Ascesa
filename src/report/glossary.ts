@@ -1,0 +1,69 @@
+/* The single glossary of the report: one Italian term per concept, used everywhere (texts, evidence, graph).
+   Technical identifiers and configuration keys keep their original form. */
+import type { Cap, Severity } from '../engine/types.ts';
+
+export const CAP: Record<Cap, string> = {
+  U: 'contenuti non fidati', P: 'dati privati', E: 'invio all’esterno', W: 'scrittura in spazi condivisi', A: 'azioni irreversibili',
+};
+/* Severity scale (D-2): low and review are shown as Info. */
+export const SEV_LABEL: Record<Severity, string> = { critical: 'Critica', high: 'Alta', medium: 'Media', low: 'Info', review: 'Info' };
+export const SEV_PLURAL: Record<Severity, [string, string]> = {
+  critical: ['critica', 'critiche'], high: ['alta', 'alte'], medium: ['media', 'medie'], low: ['info', 'info'], review: ['info', 'info'],
+};
+export const LEVEL: Record<Severity, string> = { critical: 'Critico', high: 'Alto', medium: 'Medio', low: 'Info', review: 'Info' };
+
+export const GLOSSARY: [string, string][] = [
+  ['Piattaforma', 'Il software o l’account che esegue gli agenti e ne possiede strumenti e permessi: Claude Code, Claude Desktop, VS Code, l’account Claude nel cloud.'],
+  ['Agente', 'Un’entità con istruzioni proprie che lavora attraverso una piattaforma: sotto-agenti, skill, routine, ruoli definiti nelle istruzioni.'],
+  ['Componente', 'Piattaforma o agente, quando la regola vale per entrambi.'],
+  ['Contenuti non fidati', 'Testi che altri possono scrivere: pagine web, email, file e documenti condivisi, messaggi, issue, risultati di ricerca.'],
+  ['Dati privati', 'File, posta, documenti e altri dati dell’utente o di terzi che uno strumento può leggere.'],
+  ['Invio all’esterno', 'La possibilità di far uscire dati dal computer: richieste web, invio di email, pubblicazione, scrittura su un servizio remoto.'],
+  ['Scrittura in spazi condivisi', 'Scrivere in uno spazio letto anche da altri componenti.'],
+  ['Azioni irreversibili', 'Cancellare, sovrascrivere, unire, pubblicare.'],
+  ['Spazio', 'Una cartella, un repository o un database che i componenti leggono o scrivono.'],
+  ['Trifecta', 'Contenuti non fidati, dati privati e invio all’esterno sullo stesso componente: basta un contenuto manipolato per far uscire i dati.'],
+  ['Rilievo', 'Un problema trovato da una regola, con il percorso, le evidenze e il rimedio.'],
+  ['Rilevato', 'Letto nella configurazione del computer.'],
+  ['Dedotto', 'Ricavato dal catalogo, non dalla configurazione (per esempio gli strumenti integrati di una piattaforma).'],
+  ['Solo traccia', 'Un file mostra che c’è stato in passato, non che esiste ora.'],
+  ['Configurato, non attivo', 'Presente nei file ma spento o non approvato.'],
+  ['Conosciuto', 'Dichiarato da te nel questionario. Affianca le evidenze, non le sostituisce.'],
+];
+
+/* Severity scale (A2): criteria and an example for each level. */
+export const SCALE: [string, string, string][] = [
+  ['Critica', 'Basta un contenuto manipolato per far uscire i dati privati: contenuti non fidati, dati privati e invio all’esterno sullo stesso componente o lungo lo stesso percorso.', 'Una piattaforma legge pagine web, vede i file del progetto e può fare richieste di rete.'],
+  ['Alta', 'Un contenuto manipolato può causare un danno duraturo o irreversibile, senza però un’uscita diretta dei dati.', 'Istruzioni di un agente modificabili da un componente esposto; azioni irreversibili senza conferma.'],
+  ['Media', 'Un controllo manca o è più largo del necessario: da solo non basta a un attacco, ma lo rende più facile o più difficile da scoprire.', 'Sandbox scritta ma spenta; una cartella aperta a sessioni cloud.'],
+  ['Info', 'Da rivedere: manca un’informazione per giudicare.', 'Uno strumento che non è nel catalogo.'],
+];
+
+/* Areas the collector could not cover, in plain Italian; unknown areas are shown as written. */
+export const NOT_COVERED_IT: Record<string, string> = {
+  'Cloud routines and SaaS agents': 'Routine cloud e agenti online (visti solo dagli accessi alle cartelle)',
+  'Runtime behaviour': 'Cosa fanno davvero gli agenti mentre lavorano',
+  'Claude Code plugins': 'Plugin di Claude Code',
+  'Claude Desktop extensions': 'Estensioni di Claude Desktop',
+  'Connectors of the Claude Desktop account': 'Connettori dell’account di Claude Desktop (Gmail, Drive…)',
+  'Connectors of web accounts': 'Connettori degli account web',
+  'Agents running in the Claude account': 'Strumenti e permessi degli agenti che girano nell’account Claude (routine, skill)',
+};
+
+/* Coverage notes written by the collector, in Italian; names and keys stay as they are. */
+const DETAIL_IT: [RegExp, string][] = [
+  [/^project folder listed by Claude Code no longer exists$/, 'cartella di progetto elencata da Claude Code ma non più esistente'],
+  [/^server "(.+)" configured but not approved$/, 'server "$1" configurato ma non approvato'],
+  [/^extension (.+) installed but disabled$/, 'estensione $1 installata ma disattivata'],
+  [/^agent extensions: (.*)$/, 'estensioni con agenti: $1'],
+  [/^client found, not read in this version$/, 'piattaforma trovata, non letta in questa versione'],
+  [/^agents in instructions: (\d+) recognised, (\d+) possible \(generic signals; folders searched: (\d+) and their subfolders\)$/, 'agenti nelle istruzioni: $1 riconosciuti, $2 possibili (segnali generici; cartelle esaminate: $3 e sottocartelle)'],
+  [/^marketplace catalogues only: no plugin enabled$/, 'solo cataloghi di marketplace: nessun plugin attivo'],
+  [/^plugin (.+) enabled but not found on disk$/, 'plugin $1 attivo ma non trovato sul disco'],
+  [/^plugin (.+)$/, 'plugin $1'],
+  [/^Claude account used by (.+)$/, 'Account Claude usato da $1'],
+];
+export const detailIt = (s: string) => { for (const [re, to] of DETAIL_IT) if (re.test(s)) return s.replace(re, to); return s; };
+
+export const GRANTEE_IT: Record<string, [string, string]> = { 'remote-session': ['sessione remota', 'sessioni remote'], routine: ['routine cloud', 'routine cloud'], extension: ['estensione', 'estensioni'], other: ['altri scrittori', 'altri scrittori'] };
+export const EFFORT_IT: Record<string, string> = { low: 'basso', medium: 'medio', high: 'alto' };

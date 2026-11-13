@@ -213,17 +213,25 @@ figure.graph{margin:0}
 .graph .gn.egress rect{fill:var(--high-bg);stroke:var(--e)}
 .graph .gn.focus rect{stroke-width:3}
 .graph .gn text{stroke:none}
-.graph .gt{font-size:13px;font-weight:600;fill:var(--ink)}
-.graph .gs{font-size:11px;fill:var(--ink-2)}
+.graph .gt{font-size:14px;font-weight:600;fill:var(--ink)}
+.graph .gs{font-size:12px;fill:var(--ink-2)}
 .graph .gs.crit{fill:var(--crit)}
-.graph .ge{fill:none;stroke-width:1.6}
-.graph .ge.dat{stroke:var(--ink-2);opacity:.6}.graph .ge.unt{stroke:var(--u)}.graph .ge.ins{stroke:var(--ins);stroke-dasharray:5 3}.graph .ge.egr{stroke:var(--e)}
+/* Line style as well as colour (E3): data solid thin, instructions dashed, untrusted dotted, egress solid thick. */
+.graph .ge,.glegend .ge{fill:none;stroke-width:1.6;stroke-linecap:round}
+.graph .ge.dat,.glegend .ge.dat{stroke:var(--ink-2);opacity:.7}
+.graph .ge.unt,.glegend .ge.unt{stroke:var(--u);stroke-width:2.2;stroke-dasharray:0.5 4.5}
+.graph .ge.ins,.glegend .ge.ins{stroke:var(--ins);stroke-dasharray:7 4;stroke-linecap:butt}
+.graph .ge.egr,.glegend .ge.egr{stroke:var(--e);stroke-width:2.8}
+.graph .ge.hl{stroke-width:4;opacity:1}
+.glegend span::before{display:none}
+.glegend span{display:inline-flex;align-items:center;gap:6px}
+.gpaths li{cursor:default;padding:2px 0}
+.gpaths li:focus{outline:2px solid var(--observed);outline-offset:2px}
 .graph .mk.dat{fill:var(--ink-2)}.graph .mk.unt{fill:var(--u)}.graph .mk.ins{fill:var(--ins)}.graph .mk.egr{fill:var(--e)}
 .playing .ge{opacity:.07}.playing .ge.pv{opacity:.45}.playing .gn{opacity:.3}.playing .gn.pv,.playing .gn.pl{opacity:1}
 .playing .ge.pl{opacity:1;stroke-width:3;stroke-dasharray:7 5;animation:flow .7s linear infinite}
 @keyframes flow{to{stroke-dashoffset:-12}}
 @media (prefers-reduced-motion:reduce){.playing .ge.pl{animation:none;stroke-dasharray:none}}
-.legend .l-unt::before{background:var(--u)}.legend .l-ins::before{background:var(--ins)}.legend .l-egr::before{background:var(--e)}.legend .l-dat::before{background:var(--ink-2)}
 .fws{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin-top:14px}
 .fw{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:16px}
 .fw header{display:flex;justify-content:space-between;align-items:baseline}
@@ -233,8 +241,6 @@ figure.graph{margin:0}
 .chips{margin:8px 0}
 .chip{display:inline-block;font-size:.78rem;font-weight:600;padding:2px 8px;border-radius:4px;margin:0 4px 4px 0}
 .chip.ok{background:var(--ok-bg);color:var(--ok)}.chip.crit{background:var(--crit-bg);color:var(--crit)}.chip.high{background:var(--high-bg);color:var(--high)}.chip.med{background:var(--med-bg);color:var(--med)}.chip.info{background:var(--info-bg);color:var(--info)}
-.meter{height:8px;background:var(--rule);border-radius:4px;overflow:hidden;margin-top:6px}
-.meter i{display:block;height:100%;background:var(--observed)}
 .tile.unk{border-top-color:var(--info)}.tile.unk .tsev{color:var(--info)}
 .leg.unk{border-style:dotted;color:var(--info);opacity:1}
 table.inv{min-width:0}
@@ -266,3 +272,38 @@ table.ctab td:nth-child(2){width:28%}
 /* Until "Vai al report", only the questionnaire tab is shown. */
 body.gated .tabs button:not([data-tab="questionario"]){display:none}
 .linkbtn{font:inherit;background:none;border:0;padding:0;color:var(--observed);text-decoration:underline;cursor:pointer}
+
+.chip.observed{background:color-mix(in srgb,var(--observed) 14%,transparent);color:var(--observed)}
+.chip.deduced{background:color-mix(in srgb,var(--declared) 14%,transparent);color:var(--declared)}
+.chip.known{background:transparent;color:var(--declared);border:1px dashed var(--declared)}
+.deduced-note{border-left:3px solid var(--declared);padding-left:8px}
+.tile .why{display:block;margin-top:2px}
+.st.unk{color:var(--info)}
+.assume{border-left:3px solid var(--declared);padding-left:8px}
+ul.ents{margin:0;padding-left:1.1em}
+code.fid{font-size:.78em;color:var(--ink-2)}
+ul.fixes{margin:6px 0 0;padding-left:1.1em}
+ul.fixes li{margin-bottom:6px}
+pre.block{background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:8px 10px;margin:6px 0 0;overflow-x:auto;font-size:.85rem;white-space:pre}
+p.expand{display:flex;gap:6px;margin:8px 0}
+dl.method dt,dl.gloss dt{font-weight:600;margin-top:8px}
+dl.method dd,dl.gloss dd{margin:0 0 4px}
+details.tech{margin-top:8px}
+details.tech summary{font-size:.85rem}
+/* Print (A4): every tab in sequence, each on a new page; controls hidden; findings opened by graph.js. */
+@media print{
+  body{background:#fff}
+  [role=tabpanel],[role=tabpanel][hidden]{display:block!important;break-before:page}
+  #tab-sintesi{break-before:auto}
+  .tabs,.playbar,.pick,p.expand,#tab-questionario[role=tabpanel]{display:none!important}
+  [role=tabpanel]::before{content:attr(data-title);display:block;font-size:1.5rem;font-weight:700;margin:0 0 12px}
+  details,tr,.tile,figure.graph,section h2{break-inside:avoid}
+  .graph{overflow:visible;border:0}
+  .graph svg{min-width:0}
+  *{animation:none!important;transition:none!important}
+  a{color:inherit;text-decoration:none}
+}
+table.scale{min-width:0}
+table.scale td{white-space:normal;vertical-align:top}
+table.scale td:first-child{width:12%}
+table.scale td:nth-child(2){width:48%}

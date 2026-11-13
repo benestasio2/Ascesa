@@ -8,7 +8,7 @@ import { root } from '../engine/load.ts';
 
 const MODULES: [string, string][] = [
   ['engine', 'src/engine/engine.ts'], ['compliance', 'src/engine/compliance.ts'], ['answers', 'src/engine/answers.ts'],
-  ['inventory', 'src/report/inventory.ts'], ['questionnaire-view', 'src/report/questionnaire-view.ts'], ['render', 'src/report/render.ts'],
+  ['glossary', 'src/report/glossary.ts'], ['inventory', 'src/report/inventory.ts'], ['questionnaire-view', 'src/report/questionnaire-view.ts'], ['render', 'src/report/render.ts'],
 ];
 
 /* stripTypeScriptTypes prints an "experimental" warning on every run: not useful to someone running a scan. */

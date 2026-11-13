@@ -1,7 +1,7 @@
 # ASCESA rules. License: CC BY-SA 4.0.
 # Each rule names a check from the closed list implemented by the engine (src/engine/engine.ts).
 # A check not implemented yet is reported as not evaluated, never as passed.
-version: 0.1.0
+version: 0.3.0
 rules:
   - id: R1
     check: direct-trifecta
@@ -13,10 +13,24 @@ rules:
     remediation: Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, approve each action.
     refs: [OWASP ASI01, OWASP ASI02]
     it:
-      title: "Lo stesso agente legge contenuti di estranei, vede i tuoi dati e può spedirli fuori"
-      summary: "Un'istruzione nascosta in una pagina web o in un'email può far inviare a qualcun altro quello che l'agente vede."
-      remediation: "Togli all'agente uno dei tre ingredienti: l'accesso a contenuti esterni, ai dati privati o la possibilità di inviare fuori (per esempio attivando la sandbox di rete). Nel frattempo, approva ogni azione."
-      fix: "Separa web/email dai dati, o attiva la sandbox di rete"
+      title: "Legge contenuti non fidati, vede dati privati e può inviarli all’esterno"
+      summary: "Un’istruzione nascosta in un contenuto non fidato, per esempio una pagina web o un’email, può spingere il componente a inviare all’esterno i dati privati che vede. È ciò che la configurazione consente, non qualcosa che è stato osservato."
+      remediation: "Togli uno dei tre elementi: l’accesso a contenuti non fidati, ai dati privati o l’invio all’esterno, per esempio attivando la sandbox con la rete limitata. Nel frattempo, approva ogni azione."
+      fix: "Sandbox con rete limitata, o separa web e dati"
+      effort: medium
+      fixes:
+        - clients: [claude-code]
+          file: settings.json
+          key: sandbox.enabled
+          value: "true"
+          block: |
+            {
+              "sandbox": { "enabled": true, "allowUnsandboxedCommands": false },
+              "permissions": { "deny": ["WebFetch", "WebSearch"] }
+            }
+          note: "Unisci il blocco al file: la sandbox limita i comandi, il divieto toglie la lettura di pagine web."
+        - clients: [claude-desktop]
+          note: "Nelle impostazioni dell’app disattiva la ricerca web, il browser e i connettori che non servono a questo uso."
   - id: R2
     check: indirect-trifecta
     title: Indirect lethal trifecta
@@ -27,10 +41,23 @@ rules:
     remediation: Break the path shown, for example make the shared store read-only for the agent that brings in untrusted content, or remove egress from this agent.
     refs: [OWASP ASI01, OWASP ASI07]
     it:
-      title: "Contenuti di estranei arrivano all'agente passando da un altro agente"
-      summary: "L'agente non legge direttamente contenuti esterni, ma li riceve tramite una cartella, un database o un altro agente; vede i tuoi dati e può spedirli fuori."
-      remediation: "Interrompi il percorso indicato: rendi la cartella o il database di sola lettura per l'agente che porta dentro contenuti esterni, oppure togli a questo agente la possibilità di inviare fuori."
-      fix: "Rendi lo spazio condiviso di sola lettura"
+      title: "Contenuti non fidati arrivano attraverso un altro componente"
+      summary: "Non li legge direttamente: arrivano da uno spazio condiviso, da un altro agente o da una delega. In più vede dati privati e può inviarli all’esterno. Togliere i suoi ingressi diretti non chiude questo percorso."
+      remediation: "Interrompi il percorso indicato: rendi lo spazio di sola lettura per chi porta dentro contenuti non fidati, oppure togli l’invio all’esterno."
+      fix: "Interrompi il percorso nello spazio condiviso"
+      effort: medium
+      fixes:
+        - note: "Togli la scrittura in {spazio} a chi porta dentro contenuti non fidati, oppure togli l’invio all’esterno a chi lo legge."
+        - clients: [claude-code]
+          file: settings.json
+          key: sandbox.enabled
+          value: "true"
+          block: |
+            {
+              "sandbox": { "enabled": true, "allowUnsandboxedCommands": false },
+              "permissions": { "deny": ["WebFetch", "WebSearch"] }
+            }
+          note: "Unisci il blocco al file: la sandbox limita i comandi, il divieto toglie la lettura di pagine web."
   - id: R3
     check: integrity
     title: Untrusted content can trigger irreversible actions
@@ -41,10 +68,26 @@ rules:
     remediation: Require approval for destructive actions, or remove them from this agent.
     refs: [OWASP ASI02]
     it:
-      title: "Contenuti di estranei possono far compiere azioni irreversibili"
-      summary: "Un contenuto esterno manipolato può spingere l'agente a cancellare, sovrascrivere o pubblicare."
-      remediation: "Chiedi conferma prima delle azioni distruttive, o toglile a questo agente."
-      fix: "Chiedi conferma prima delle azioni distruttive"
+      title: "Contenuti non fidati possono far compiere azioni irreversibili"
+      summary: "Un contenuto non fidato manipolato può spingere il componente a cancellare, sovrascrivere o pubblicare, se nessuno conferma l’azione prima."
+      remediation: "Chiedi conferma prima delle azioni irreversibili, o togli quegli strumenti."
+      fix: "Conferma prima delle azioni irreversibili"
+      effort: low
+      fixes:
+        - clients: [claude-code]
+          file: settings.json
+          key: permissions.defaultMode
+          value: '"default"'
+          block: |
+            {
+              "permissions": {
+                "defaultMode": "default",
+                "ask": ["Bash(rm:*)", "Bash(git push:*)", "Bash(git reset:*)"]
+              }
+            }
+          note: "Con la modalità predefinita la piattaforma chiede conferma prima di modificare file o eseguire comandi."
+        - clients: [claude-desktop]
+          note: "Nelle impostazioni dell’app disattiva la ricerca web, il browser e i connettori che non servono a questo uso."
   - id: R4
     check: latent-capability
     title: Latent capability
@@ -54,7 +97,7 @@ rules:
     refs: [OWASP ASI03]
     it:
       title: "Permessi non usati"
-      summary: "L'agente ha permessi che nessun compito usa."
+      summary: "Ci sono permessi che nessun compito usa."
       remediation: "Togli i permessi che non servono."
       fix: "Togli i permessi che non servono"
   - id: R5
@@ -65,10 +108,13 @@ rules:
     remediation: Check what the tool can do and propose a catalog entry, or remove it if it is not needed.
     refs: [OWASP ASI04]
     it:
-      title: "Strumento sconosciuto"
-      summary: "Uno strumento non è nel catalogo, quindi non sappiamo cosa può fare. Non lo consideriamo sicuro."
+      title: "Strumento non classificato"
+      summary: "Lo strumento non è nel catalogo: non sappiamo cosa può fare e non lo consideriamo sicuro."
       remediation: "Verifica cosa fa lo strumento e proponi una voce per il catalogo, oppure rimuovilo se non serve."
-      fix: "Verifica gli strumenti sconosciuti"
+      fix: "Verifica gli strumenti non classificati"
+      effort: low
+      fixes:
+        - note: "Proponi una voce nel catalogo di ASCESA (cartella catalog/), oppure rimuovi lo strumento."
   - id: R6
     check: contaminable-instructions
     title: Instructions writable by a contaminated agent
@@ -77,10 +123,17 @@ rules:
     remediation: Keep instruction files where only you write them, or make that location read-only for the other agent.
     refs: [OWASP ASI01, OWASP ASI06]
     it:
-      title: "Le istruzioni dell'agente possono essere modificate da un agente esposto"
-      summary: "Un file da cui l'agente prende istruzioni può essere scritto da un agente che legge contenuti esterni. Un'istruzione piantata lì resta e vale per tutte le volte successive."
-      remediation: "Tieni i file di istruzioni dove scrivi solo tu, o rendili di sola lettura per l'altro agente."
-      fix: "Proteggi i file di istruzioni"
+      title: "Istruzioni modificabili da un componente esposto"
+      summary: "Uno spazio da cui l’agente prende istruzioni può essere scritto da un componente che riceve contenuti non fidati. Un’istruzione inserita lì resterebbe valida anche nelle esecuzioni successive."
+      remediation: "Tieni le istruzioni in uno spazio in cui scrivi solo tu, o rendilo di sola lettura per gli altri componenti."
+      fix: "Proteggi lo spazio con le istruzioni"
+      effort: medium
+      fixes:
+        - note: "Sposta le istruzioni in uno spazio in cui scrivi solo tu, oppure togli a chi è esposto la scrittura in {spazio}."
+        - clients: [claude-desktop]
+          file: claude_desktop_config.json
+          key: preferences.remoteSessionFolderGrants
+          note: "Se a scrivere sono sessioni remote o routine: togli {spazio} da preferences.remoteSessionFolderGrants e preferences.routineFolderGrants."
   - id: R7
     check: reachable-secret
     title: Secret reachable by a contaminated agent
@@ -89,10 +142,18 @@ rules:
     remediation: Give the secret only to an agent without untrusted input, narrow its permissions, or move it to a credential store.
     refs: [OWASP ASI03]
     it:
-      title: "Una chiave o un token è alla portata di un agente esposto"
-      summary: "Un agente che legge contenuti esterni può usare o leggere una credenziale."
-      remediation: "Dai la credenziale solo a un agente senza contenuti esterni, riducine i permessi o spostala in un gestore di credenziali."
-      fix: "Sposta le chiavi lontano dagli agenti esposti"
+      title: "Credenziale raggiungibile da un componente esposto"
+      summary: "Un componente che riceve contenuti non fidati può usare o leggere una credenziale (token, chiave)."
+      remediation: "Dai la credenziale solo a un componente senza contenuti non fidati, riducine i permessi o spostala in un gestore di credenziali."
+      fix: "Allontana le credenziali dai componenti esposti"
+      effort: medium
+      fixes:
+        - clients: [claude-code]
+          file: settings.json
+          key: permissions.deny
+          block: |
+            { "permissions": { "deny": ["Read(<percorso del file con la credenziale>)"] } }
+          note: "Oppure sposta la credenziale in un gestore di credenziali."
   - id: R8
     check: shared-identity
     title: Shared identity
@@ -101,22 +162,31 @@ rules:
     remediation: Give each agent its own account or token, so actions can be attributed and revoked separately.
     refs: [OWASP ASI03, NIST PR.AA-01]
     it:
-      title: "Più agenti usano lo stesso account"
-      summary: "Le azioni dei diversi agenti non si possono distinguere né revocare separatamente."
-      remediation: "Dai a ogni agente il suo account o token."
-      fix: "Un account per ogni agente"
+      title: "Più componenti usano lo stesso account"
+      summary: "Dalla configurazione risultano collegati allo stesso account: le loro azioni non si distinguono nei registri dell’account e non si possono revocare separatamente."
+      remediation: "Dai a ogni componente il suo account o token."
+      fix: "Un account per ogni componente"
+      effort: high
+      fixes:
+        - note: "Crea un account o un token per ogni componente e revoca quello condiviso."
   - id: R9
     check: folder-grant
     title: Local folder open to cloud sessions or routines
     severity: medium
-    summary: Remote sessions or cloud routines keep access to a folder of this computer. The access outlives the session, and a routine can be switched off in the cloud while its access stays.
+    summary: The client settings hold a permission that lets remote sessions or cloud routines work on a folder of this computer. Whether the session or routine is still active cannot be seen from the machine; the permission stays until revoked.
     remediation: Revoke the grants that are no longer needed in the desktop app settings; keep only those of active routines, on the narrowest folder.
     refs: [OWASP ASI03, NIST PR.AA-05]
     it:
-      title: "Una cartella del computer è aperta a sessioni o routine nel cloud"
-      summary: "Sessioni remote o routine cloud mantengono l'accesso a una cartella di questo computer anche dopo che la sessione è finita o la routine è stata spenta."
-      remediation: "Revoca dalle impostazioni dell'app desktop gli accessi che non servono più; tieni solo quelli delle routine attive, sulla cartella più piccola possibile."
-      fix: "Revoca gli accessi cloud alle cartelle"
+      title: "Cartella del computer accessibile a sessioni o routine cloud"
+      summary: "Nelle impostazioni della piattaforma c’è un permesso che consente a sessioni remote o routine cloud di lavorare su questa cartella. Dal computer non si vede se la sessione o la routine sono ancora attive: il permesso resta valido finché non viene revocato."
+      remediation: "Revoca nelle impostazioni dell’app i permessi che non servono più; tieni solo quelli delle routine attive, sulla cartella più piccola possibile."
+      fix: "Revoca i permessi cloud sulle cartelle"
+      effort: low
+      fixes:
+        - clients: [claude-desktop]
+          file: claude_desktop_config.json
+          key: preferences.remoteSessionFolderGrants
+          note: "Togli {spazio} da preferences.remoteSessionFolderGrants e da preferences.routineFolderGrants se non serve più; tieni solo le cartelle delle routine attive, le più piccole possibile."
   - id: R10
     check: disabled-sandbox
     title: Sandbox configured but disabled
@@ -125,7 +195,16 @@ rules:
     remediation: Enable the sandbox and restrict the network, or remove the unused rules so the configuration says what really applies.
     refs: [OWASP ASI05]
     it:
-      title: "Sandbox configurata ma spenta"
-      summary: "La sandbox ha delle regole scritte nelle impostazioni ma è disattivata, quindi non protegge nulla. Chi legge le impostazioni può credere che l'agente sia confinato."
+      title: "Sandbox configurata ma disattivata"
+      summary: "Le regole della sandbox sono scritte nelle impostazioni, ma la sandbox è disattivata: non si applicano. Chi legge le impostazioni può credere che la piattaforma sia confinata."
       remediation: "Attiva la sandbox e limita la rete, oppure togli le regole inutilizzate perché la configurazione dica cosa vale davvero."
-      fix: "Accendi la sandbox o togli le regole finte"
+      fix: "Attiva la sandbox o togli le regole inutili"
+      effort: low
+      fixes:
+        - clients: [claude-code]
+          file: settings.json
+          key: sandbox.enabled
+          value: "true"
+          block: |
+            { "sandbox": { "enabled": true } }
+          note: "Oppure togli le regole della sandbox, se non vuoi usarla."

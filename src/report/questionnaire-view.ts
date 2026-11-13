@@ -40,7 +40,7 @@ ${q('Chi altro ci scrive, oltre agli agenti di questo PC?', instr.has(s.id) ? 'Q
   const cloud = res.agents.filter(x => x.runs_on.some(r => r !== 'local'));
   const allStores = (snap.stores ?? []).map(s => [s.location, s.label ?? s.location] as [string, string]);
   const agentQs = cloud.map(x => `<fieldset><legend>${esc(x.name)} <span class="small">${esc(x.runs_on.filter(r => r !== 'local').map(r => (r === 'cloud-routine' ? 'routine cloud' : 'skill nella chat web')).join(', '))}</span></legend>
-${q('Da dove legge contenuti scritti da altri?', 'Segna quelle che conosci; se potrebbero essercene altre, segna anche l’ultima voce.', multi(['agents', x.name, 'sources'], [['web', 'Pagine web'], ['email', 'Email'], ['files', 'File o documenti condivisi'], ['other', 'Altro'], ['none', 'Nessuna'], ['unknown', 'Potrebbe leggerne altre che non conosco']]))}
+${q('Da dove legge contenuti non fidati, cioè scritti da altri?', 'Segna quelle che conosci; se potrebbero essercene altre, segna anche l’ultima voce.', multi(['agents', x.name, 'sources'], [['web', 'Pagine web'], ['email', 'Email'], ['files', 'File o documenti condivisi'], ['other', 'Altro'], ['none', 'Nessuna'], ['unknown', 'Potrebbe leggerne altre che non conosco']]))}
 ${allStores.length ? q('In quali di questi spazi scrive?', '', multi(['agents', x.name, 'writes'], allStores)) : ''}</fieldset>`);
 
   const traces = snap.clients.flatMap(c => (c.account_connectors ?? []).map(k => k.name));
@@ -50,7 +50,7 @@ ${allStores.length ? q('In quali di questi spazi scrive?', '', multi(['agents', 
   const block = (title: string, lead: string, qs: string[]) => (qs.length ? `<section><h2>${esc(title)}</h2><p class="small">${esc(lead)}</p>${qs.join('')}</section>` : '');
   return `
 <div class="disclaimer">
-  <p><b>Rispondere rende il report più completo.</b> Le domande nascono da quello che la scansione ha trovato e chiedono solo ciò che dal computer non si vede.</p>
+  <p><b>Compila il questionario prima di guardare i risultati.</b> Una parte del report misura quanto conosci i tuoi agenti: se rispondi dopo aver visto i risultati, la misura non vale più. Le domande chiedono solo ciò che dal computer non si vede.</p>
   <p class="small">Facoltativo. <button class="linkbtn" type="button" id="qskip">Salta e vai al report</button></p>
 </div>
 <div class="qbar"><span id="qcount" data-total="${n}"></span><button class="btn" type="button" id="qsave">Scarica le risposte</button><button class="btn" type="button" id="qclear">Cancella le risposte</button></div>

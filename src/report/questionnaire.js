@@ -27,10 +27,11 @@
     const snap = A.applyAnswers(model.snap, answers);
     const res = A.assess(snap, model.catalog, model.rules);
     const comp = A.compliance(res, model.map, A.contextOf(answers));
-    const doc = new DOMParser().parseFromString(A.render(snap, res, model.rules, comp, { css: '', js: '' }, answers), 'text/html');
+    const doc = new DOMParser().parseFromString(A.render(snap, res, model.rules, comp, { css: '', js: '', redacted: !!model.redacted }, answers), 'text/html');
     ['tab-sintesi', 'tab-grafo', 'tab-inventario', 'tab-compliance', 'tab-dettagli'].forEach(id => { $(id).innerHTML = doc.getElementById(id).innerHTML; });
     $('data').textContent = doc.getElementById('data').textContent;
     document.querySelector('footer').innerHTML = doc.querySelector('footer').innerHTML;
+    document.querySelector('header .meta').innerHTML = doc.querySelector('header .meta').innerHTML;
     if (window.ascesaGraph) window.ascesaGraph();
   }
   $('qform').addEventListener('change', () => { answers = read(); count(); recompute(); });

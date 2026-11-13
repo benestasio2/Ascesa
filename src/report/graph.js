@@ -1,4 +1,4 @@
-/* Report page script: tabs, data-flow graph, shared stores view, Play of one agent's run.
+/* Report page script: tabs, data-flow graph, shared stores view, Play of one agent's run, print and expand.
    Plain browser JavaScript, no dependencies, no network. Reads its data from <script id="data">. */
 window.ascesaGraph = function () {
   'use strict';
@@ -16,7 +16,28 @@ window.ascesaGraph = function () {
   const gated = document.body.classList.contains('gated');
   const start = document.querySelector('[role=tablist]').dataset.start;
   show(gated ? 'questionario' : tabs.some(t => '#' + t.dataset.tab === location.hash) ? location.hash.slice(1) : current ? current.dataset.tab : start);
-  document.querySelectorAll('[data-goto]').forEach(a => { a.onclick = ev => { ev.preventDefault(); show(a.dataset.goto); if (a.dataset.agent) { view = a.dataset.agent; pick(); draw(); } window.scrollTo(0, 0); }; });
+  // Links to a tab, optionally to an element in it (a cause, the method): the element is opened and scrolled to.
+  const reveal = id => {
+    const t = id && $(id);
+    if (!t) { window.scrollTo(0, 0); return; }
+    for (let d = t; d; d = d.parentElement) if (d.tagName === 'DETAILS') d.open = true;
+    t.scrollIntoView({ block: 'start' });
+  };
+  document.querySelectorAll('[data-goto], a[data-scroll]').forEach(a => {
+    a.onclick = ev => {
+      ev.preventDefault();
+      if (a.dataset.goto) show(a.dataset.goto);
+      if (a.dataset.agent) { view = a.dataset.agent; pick(); draw(); }
+      reveal(a.dataset.scroll);
+    };
+  });
+  document.querySelectorAll('[data-expand]').forEach(b => {
+    b.onclick = () => b.closest('[role=tabpanel]').querySelectorAll('details').forEach(d => { d.open = b.dataset.expand === 'open'; });
+  });
+  // Print: every tab in sequence (style.css), every finding open, the graph still; restored afterwards.
+  let closed = [];
+  window.onbeforeprint = () => { stopPlay(); $('graph').classList.remove('playing'); closed = [...document.querySelectorAll('details:not([open])')]; closed.forEach(d => { d.open = true; }); };
+  window.onafterprint = () => { closed.forEach(d => { d.open = false; }); closed = []; };
 
   // Graph model: engine nodes and edges, plus a virtual source for agents that read outside content directly,
   // and grantees of the same kind on the same folders merged into one node.
@@ -33,16 +54,22 @@ window.ascesaGraph = function () {
     nodes[key] = nodes[key] || { id: key, kind: 'grantee', n: 0, gkind: kind, refs: [] };
     nodes[key].n++; nodes[key].refs.push(g.label.split(' ').slice(1).join(' '));
   }
-  for (const k in nodes) { const g = nodes[k]; g.label = g.n + ' ' + (g.gkind === 'routine' ? (g.n > 1 ? 'routine cloud' : 'routine cloud') : g.gkind === 'remote-session' ? (g.n > 1 ? 'sessioni remote' : 'sessione remota') : g.gkind === 'other' ? 'altri scrittori (dichiarato)' : g.gkind); g.tainted = true; }
+  for (const k in nodes) { const g = nodes[k]; g.label = g.n + ' ' + (g.gkind === 'routine' ? 'routine cloud' : g.gkind === 'remote-session' ? (g.n > 1 ? 'sessioni remote' : 'sessione remota') : g.gkind === 'other' ? 'altri scrittori (conosciuto)' : g.gkind); g.tainted = true; }
   D.graph.nodes.filter(n => n.kind !== 'grantee').forEach(n => { nodes[n.id] = Object.assign({}, n); });
   const direct = D.agents.filter(a => a.ingress === 'direct');
-  if (direct.length) nodes.ext = { id: 'ext', kind: 'source', label: 'Contenuti esterni', tainted: true };
+  if (direct.length) nodes.ext = { id: 'ext', kind: 'source', label: 'Contenuti non fidati', tainted: true };
   const seen = new Set();
   const addE = (from, to, type) => { const k = from + '>' + to + '>' + type; if (!seen.has(k)) { seen.add(k); edges.push({ from, to, type }); } };
   direct.forEach(a => addE('ext', a.id, 'untrusted'));
   D.graph.edges.forEach(e => addE(gmap[e.from] || e.from, e.to, e.type));
   const name = id => (nodes[id] ? nodes[id].label : id);
   const capItems = (a, c) => a.items.filter(i => i.caps.includes(c)).map(i => i.name);
+  const subOf = n => {
+    const sev = n.kind === 'agent' ? sevOf(n.id) : null;
+    return n.kind === 'agent' ? (A[n.id].parent ? 'agente su ' + name(A[n.id].parent) : 'piattaforma') + (sev ? ' · ' + D.sevIt[sev].toLowerCase() : '')
+      : n.kind === 'store' ? (n.tainted ? 'raggiungibile da contenuti non fidati' : 'spazio')
+      : n.kind === 'grantee' ? 'accesso dal cloud' : n.kind === 'source' ? 'pagine web, email, file' : 'invio all’esterno';
+  };
 
   // Views
   const ALL = '__all', SHARED = '__shared';
@@ -71,76 +98,140 @@ window.ascesaGraph = function () {
     if (view === SHARED) { const sh = sharedStores(); return new Set(edges.filter(e => sh[e.from] || sh[e.to]).map(e => e.from + '>' + e.to)); }
     return new Set(edges.filter(e => vis.has(e.from) && vis.has(e.to) && (e.from === view || e.to === view || nodes[e.from].kind !== 'agent' || nodes[e.to].kind !== 'agent' || e.type === 'delegates')).map(e => e.from + '>' + e.to));
   };
+  // Reading and writing the same store is drawn as one line with two arrowheads; two synced folders, likewise.
+  const rw = t => t === 'reads' || t === 'writes';
+  const both = e => (rw(e.type) && edges.some(x => x.from === e.to && x.to === e.from && rw(x.type))) || (e.type === 'syncs' && edges.some(x => x.from === e.to && x.to === e.from && x.type === 'syncs'));
+  const drawable = (vis, on) => edges.filter(e => {
+    if (vis && !(vis.has(e.from) && vis.has(e.to))) return false;
+    if (on && !on.has(e.from + '>' + e.to)) return false;
+    // In the whole graph the parent is in each sub-agent's subtitle; the delegation lines would only cross everything.
+    if (view === ALL && e.type === 'delegates') return false;
+    return !(both(e) && (e.type === 'syncs' ? e.from > e.to : nodes[e.from].kind === 'store'));
+  });
 
-  function layout(vis) {
-    const cols = [[], [], [], [], []];
-    Object.values(nodes).filter(n => !vis || vis.has(n.id)).sort((x, y) => (x.label < y.label ? -1 : 1)).forEach(n => {
-      if (n.kind === 'source' || n.kind === 'grantee') cols[0].push(n);
-      else if (n.kind === 'agent') cols[A[n.id].ingress === 'direct' && !A[n.id].parent ? 1 : 3].push(n);
-      else if (n.kind === 'store') cols[2].push(n);
-      else cols[4].push(n);
+  // Layout (E1, E2): five columns on a grid of rows; labels wrap inside the node; between rows and between
+  // columns there are free corridors, and every edge runs only in them, so no edge passes under a node.
+  const W = 1100, NW = 168, GUT = 55, X = [0, 1, 2, 3, 4].map(i => 20 + NW / 2 + i * (NW + GUT)), GAP = 30, TOP = 20;
+  const wrap = (s, max, lines) => {
+    const out = []; let cur = '';
+    String(s).split(/\s+/).forEach(w => {
+      while (w.length > max) { if (cur) { out.push(cur); cur = ''; } out.push(w.slice(0, max)); w = w.slice(max); }
+      if (!cur) cur = w; else if ((cur + ' ' + w).length <= max) cur += ' ' + w; else { out.push(cur); cur = w; }
     });
-    const X = [92, 296, 500, 704, 908], rows = Math.max(1, ...cols.map(c => c.length)), H = Math.max(260, rows * 70 + 40), pos = {};
-    cols.forEach((c, i) => { const gap = (H - 40) / Math.max(c.length, 1); c.forEach((n, j) => { pos[n.id] = { x: X[i], y: 20 + gap * (j + 0.5), n }; }); });
-    return { pos, H };
+    if (cur) out.push(cur);
+    return out.length > lines ? [...out.slice(0, lines - 1), out.slice(lines - 1).join(' ').slice(0, max - 1) + '…'] : out;
+  };
+  const colOf = n => (n.kind === 'source' || n.kind === 'grantee' ? 0 : n.kind === 'agent' ? (A[n.id].ingress === 'direct' && !A[n.id].parent ? 1 : 3) : n.kind === 'store' ? 2 : 4);
+  function layout(ids) {
+    const cols = [[], [], [], [], []];
+    ids.map(id => nodes[id]).sort((x, y) => (x.label < y.label ? -1 : 1)).forEach(n => {
+      n.tl = wrap(n.label, 19, 3); n.sl = wrap(subOf(n), 25, 2); n.h = 12 + 17 * n.tl.length + 15 * n.sl.length;
+      cols[colOf(n)].push(n);
+    });
+    const rows = Math.max(1, ...cols.map(c => c.length)), rowH = Math.max(...ids.map(id => nodes[id].h), 44) + GAP, pos = {};
+    cols.forEach((c, i) => { const off = Math.floor((rows - c.length) / 2); c.forEach((n, j) => { pos[n.id] = { x: X[i], y: TOP + (off + j + 0.5) * rowH, c: i, r: off + j, n }; }); });
+    return { pos, rowH, H: TOP * 2 + rows * rowH };
   }
+  // A polyline with rounded corners.
+  const rounded = pts => {
+    pts = pts.filter((p, i) => !i || p[0] !== pts[i - 1][0] || p[1] !== pts[i - 1][1]);
+    let d = `M${pts[0][0]},${pts[0][1]}`;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const [px, py] = pts[i - 1], [x, y] = pts[i], [nx, ny] = pts[i + 1];
+      const r = Math.min(6, Math.hypot(x - px, y - py) / 2, Math.hypot(nx - x, ny - y) / 2);
+      const a = [x - Math.sign(x - px) * r, y - Math.sign(y - py) * r], b = [x + Math.sign(nx - x) * r, y + Math.sign(ny - y) * r];
+      d += ` L${a[0]},${a[1]} Q${x},${y} ${b[0]},${b[1]}`;
+    }
+    const l = pts[pts.length - 1];
+    return d + ` L${l[0]},${l[1]}`;
+  };
 
-  const NW = 172, NH = 44;
+  // The text list of the connections (E6) mirrors the drawn edges; hovering or focusing an item lights its edge.
+  const verb = (e, two) => (two ? (e.type === 'syncs' ? 'si sincronizza con' : 'legge e scrive') : D.edgeIt[e.type] || e.type);
   function draw() {
-    const vis = visible(), on = lit(vis), svg = $('graph'), { pos, H } = layout(vis);
-    svg.replaceChildren(); svg.setAttribute('viewBox', `0 0 1000 ${H}`); svg.classList.remove('playing');
+    const vis = visible(), on = lit(vis), svg = $('graph');
+    const es = drawable(vis, on);
+    const linked = new Set(es.flatMap(e => [e.from, e.to]));
+    const ids = Object.keys(nodes).filter(id => (!vis || vis.has(id)) && (linked.has(id) || id === view));
+    // Components with no line in this view are listed under the graph instead of floating in it (E4).
+    const isolated = Object.keys(nodes).filter(id => (!vis || vis.has(id)) && !ids.includes(id));
+    const { pos, rowH, H } = layout(ids);
+    svg.replaceChildren(); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.classList.remove('playing');
     const defs = el('defs', {}, svg);
     ['dat', 'unt', 'ins', 'egr'].forEach(k => { const m = el('marker', { id: 'm-' + k, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, defs); el('path', { d: 'M0,0 L10,5 L0,10 z', class: 'mk ' + k }, m); });
-    const ge = el('g', {}, svg);
-    // Reading and writing the same store is drawn as one line with two arrowheads.
-    // Two folders synced with the same repository, likewise.
-    const rw = t => t === 'reads' || t === 'writes';
-    const both = e => (rw(e.type) && edges.some(x => x.from === e.to && x.to === e.from && rw(x.type))) || (e.type === 'syncs' && edges.some(x => x.from === e.to && x.to === e.from && x.type === 'syncs'));
-    edges.forEach(e => {
+    // Ports: the edges on one side of a node are spread along it, so they do not leave from one point.
+    const side = {}, lane = {};
+    const plan = es.map(e => {
       const a = pos[e.from], b = pos[e.to];
-      if (!a || !b || (on && !on.has(e.from + '>' + e.to))) return;
-      // In the whole graph the parent is in each sub-agent's subtitle; the delegation lines would only cross everything.
-      if (view === ALL && e.type === 'delegates') return;
-      if (both(e) && (e.type === 'syncs' ? e.from > e.to : nodes[e.from].kind === 'store')) return;
-      let d;
-      if (Math.abs(a.x - b.x) < 5) { const xa = a.x - NW / 2; d = `M${xa},${a.y} C${xa - 60},${a.y} ${xa - 60},${b.y} ${xa},${b.y}`; }
-      else if (b.x > a.x) { const xa = a.x + NW / 2, xb = b.x - NW / 2; d = `M${xa},${a.y} C${xa + 60},${a.y} ${xb - 60},${b.y} ${xb},${b.y}`; }
-      else { const xa = a.x - NW / 2, xb = b.x + NW / 2; d = `M${xa},${a.y + 8} C${xa - 70},${a.y + 34} ${xb + 70},${b.y + 34} ${xb},${b.y + 8}`; }
+      const fwd = b.c > a.c;
+      const sa = fwd ? 'R' : 'L', sb = fwd ? 'L' : b.c < a.c ? 'R' : 'L';
+      (side[e.from + sa] = side[e.from + sa] || []).push(e); (side[e.to + sb] = side[e.to + sb] || []).push(e);
+      return { e, a, b, sa, sb };
+    });
+    const portY = (id, s, e) => { const arr = side[id + s], i = arr.indexOf(e), n = arr.length, h = pos[id].n.h; return pos[id].y + (n < 2 ? 0 : (i - (n - 1) / 2) * Math.min(8, (h - 16) / (n - 1))); };
+    const laneOf = (key, max) => { lane[key] = (lane[key] || 0) + 1; const k = lane[key] - 1; return ((k % (2 * max + 1)) - max); };
+    const gutterR = c => X[c] + NW / 2 + GUT / 2, gutterL = c => X[c] - NW / 2 - (c ? GUT / 2 : 10);
+    const ge = el('g', {}, svg), items = [];
+    plan.forEach(({ e, a, b, sa, sb }) => {
+      const ya = portY(e.from, sa, e), yb = portY(e.to, sb, e);
+      const xa = sa === 'R' ? a.x + NW / 2 : a.x - NW / 2, xb = sb === 'L' ? b.x - NW / 2 : b.x + NW / 2;
+      let pts;
+      if (b.c === a.c) { const g = gutterL(a.c) + laneOf('L' + a.c, 1) * 4; pts = [[xa, ya], [g, ya], [g, yb], [xb, yb]]; }
+      else if (Math.abs(b.c - a.c) === 1) { const g = (b.c > a.c ? gutterR(a.c) : gutterL(a.c)) + laneOf('G' + Math.min(a.c, b.c), 3) * 6; pts = [[xa, ya], [g, ya], [g, yb], [xb, yb]]; }
+      else {
+        const g1 = (b.c > a.c ? gutterR(a.c) : gutterL(a.c)) + laneOf('G' + (b.c > a.c ? a.c : a.c - 1), 3) * 6;
+        const g2 = (b.c > a.c ? gutterL(b.c) : gutterR(b.c)) + laneOf('G' + (b.c > a.c ? b.c - 1 : b.c), 3) * 6;
+        // The corridor between rows nearest to the target, above it unless the source is below.
+        const r = b.r + (a.r > b.r ? 1 : 0);
+        const yc = TOP + r * rowH + laneOf('R' + r, 2) * 4;
+        pts = [[xa, ya], [g1, ya], [g1, yc], [g2, yc], [g2, yb], [xb, yb]];
+      }
       const k = e.type === 'instructs' ? 'ins' : e.type === 'egress' ? 'egr' : (nodes[e.from].tainted ? 'unt' : 'dat');
       const two = both(e);
-      const p = el('path', Object.assign({ d, class: 'ge ' + k, 'marker-end': `url(#m-${k})` }, two ? { 'marker-start': `url(#m-${k})` } : {}), ge);
+      const p = el('path', Object.assign({ d: rounded(pts), class: 'ge ' + k, 'marker-end': `url(#m-${k})` }, two ? { 'marker-start': `url(#m-${k})` } : {}), ge);
       p.dataset.k = e.from + '>' + e.to;
       if (two) p.dataset.k2 = e.to + '>' + e.from;
-      el('title', {}, p, two ? `${name(e.from)} legge e scrive ${name(e.to)}` : `${name(e.from)} → ${name(e.to)}: ${D.edgeIt[e.type] || e.type}`);
+      const txt = `${name(e.from)} ${verb(e, two)} ${name(e.to)}`;
+      el('title', {}, p, txt);
+      items.push({ k: p.dataset.k, txt, kind: k });
     });
     const gn = el('g', {}, svg);
     Object.values(pos).forEach(({ x, y, n }) => {
       const sev = n.kind === 'agent' ? sevOf(n.id) : null;
       const g = el('g', { class: 'gn ' + n.kind + (n.tainted ? ' tainted' : '') + (n.id === view ? ' focus' : '') }, gn);
       g.dataset.id = n.id;
-      el('rect', { x: x - NW / 2, y: y - NH / 2, width: NW, height: NH, rx: n.kind === 'agent' ? 22 : 6 }, g);
-      el('text', { x, y: y - 3, 'text-anchor': 'middle', class: 'gt' }, g, n.label.length > 24 ? n.label.slice(0, 23) + '…' : n.label);
-      const sub = n.kind === 'agent' ? (A[n.id].parent ? 'dentro ' + name(A[n.id].parent) : 'agente') + (sev ? ' · ' + D.sevIt[sev].toLowerCase() : '')
-        : n.kind === 'store' ? (n.tainted ? 'raggiungibile da estranei' : 'spazio di lavoro')
-        : n.kind === 'grantee' ? 'accesso dal cloud' : n.kind === 'source' ? 'web, email, pagine' : 'uscita dei dati';
-      el('text', { x, y: y + 13, 'text-anchor': 'middle', class: 'gs' + (sev === 'critical' ? ' crit' : '') }, g, sub);
+      el('rect', { x: x - NW / 2, y: y - n.h / 2, width: NW, height: n.h, rx: n.kind === 'agent' ? 18 : 6 }, g);
+      let ty = y - n.h / 2 + 6 + 14;
+      n.tl.forEach(l => { el('text', { x, y: ty, 'text-anchor': 'middle', class: 'gt' }, g, l); ty += 17; });
+      ty += 1;
+      n.sl.forEach(l => { el('text', { x, y: ty, 'text-anchor': 'middle', class: 'gs' + (sev === 'critical' ? ' crit' : '') }, g, l); ty += 15; });
       el('title', {}, g, n.kind === 'grantee' ? n.label + ': ' + n.refs.join(', ') : n.label);
       if (A[n.id]) { g.style.cursor = 'pointer'; g.onclick = () => { view = n.id; pick(); draw(); }; }
     });
+    svg.setAttribute('aria-label', `Grafo: ${Object.keys(pos).length} elementi e ${items.length} collegamenti. L’elenco in forma di testo è sotto il grafo.`);
+    const ul = $('gpaths'); ul.replaceChildren();
+    const KIND = { unt: 'contenuti non fidati', ins: 'istruzioni', egr: 'invio all’esterno', dat: 'lettura e scrittura' };
+    items.forEach(it => {
+      const li = document.createElement('li'); li.tabIndex = 0; li.textContent = `${it.txt} (${KIND[it.kind]})`;
+      const hl = v => svg.querySelectorAll('.ge').forEach(p => p.classList.toggle('hl', v && (p.dataset.k === it.k)));
+      li.onmouseenter = li.onfocus = () => hl(true); li.onmouseleave = li.onblur = () => hl(false);
+      ul.append(li);
+    });
+    $('gisol').textContent = isolated.length ? `Senza collegamenti in questa vista: ${list(isolated.map(name))}. Non leggono né scrivono spazi usati da altri componenti${view === ALL ? ', oppure le loro capacità non sono visibili dal PC' : ''}.` : '';
     stopPlay(); steps = null;
     $('playbar').hidden = !A[view];
-    $('pstep').textContent = A[view] ? 'Premi Play per seguire, passo dopo passo, cosa fa questo agente ogni volta che lavora.' : '';
+    $('pstep').textContent = A[view] ? `Premi Play per seguire, passo dopo passo, cosa potrebbe fare ${A[view].parent ? 'questo agente' : 'questa piattaforma'} quando lavora: è ciò che la configurazione consente, non ciò che è stato osservato.` : '';
     $('gcap').textContent = caption();
   }
   function caption() {
-    if (view === ALL) return 'Tutti gli agenti e i loro flussi. Clicca un agente, o scegli una vista qui sopra.';
+    if (view === ALL) return 'Tutte le piattaforme e gli agenti con i loro flussi. Clicca un nodo, o scegli una vista qui sopra.';
     if (view === SHARED) {
       const sh = sharedStores(), ks = Object.keys(sh);
       return ks.length ? ks.map(k => `${name(k)}: ci scrive ${list(sh[k].w.map(name))}, lo legge ${list(sh[k].r.map(name)) || 'nessun altro agente'}`).join(' · ') + '. Gli agenti non si parlano direttamente: si incontrano qui, e quello che uno scrive gli altri lo leggono.'
         : 'Nessuno spazio è usato da più di un agente.';
     }
     const a = A[view];
-    return `${a.name}: ${a.ingress === 'direct' ? 'legge direttamente contenuti esterni' : a.ingress === 'indirect' ? 'riceve contenuti esterni da altri' : 'nessun contenuto esterno'}${a.caps.includes('E') ? ', può inviare dati fuori' : ''}. Sono mostrati solo i nodi dei suoi flussi.`;
+    return `${a.name}: ${a.ingress === 'direct' ? 'legge direttamente contenuti non fidati' : a.ingress === 'indirect' ? 'riceve contenuti non fidati in modo indiretto' : 'nessun contenuto non fidato'}${a.caps.includes('E') ? ', può inviare dati all’esterno' : ''}. Sono mostrati solo i nodi dei suoi flussi.`;
   }
   function pick() {
     const p = $('pick'); p.replaceChildren();
@@ -158,22 +249,22 @@ window.ascesaGraph = function () {
     const S = [], key = (f, t) => f + '>' + t;
     const ins = edges.filter(e => e.to === a.id && e.type === 'instructs');
     const r6 = D.findings.filter(f => f.agent === a.id && f.rule === 'R6');
-    if (ins.length) S.push({ k: ins.map(e => key(e.from, e.to)), n: [a.id, ...ins.map(e => e.from)], t: `Parte e carica le istruzioni da ${list(ins.map(e => name(e.from)))}.` + (r6.length ? ` Attenzione: ci può scrivere anche ${list(r6.flatMap(f => f.evidence.slice(1)).map(x => name(gmap[x] || x)))}.` : '') });
+    if (ins.length) S.push({ k: ins.map(e => key(e.from, e.to)), n: [a.id, ...ins.map(e => e.from)], t: `All’avvio carica le istruzioni da ${list(ins.map(e => name(e.from)))}.` + (r6.length ? ` Attenzione: ci può scrivere anche ${list(r6.flatMap(f => f.evidence.slice(1)).map(x => name(gmap[x] || x)))}.` : '') });
     const del = edges.filter(e => e.to === a.id && e.type === 'delegates');
-    if (del.length) S.push({ k: del.map(e => key(e.from, e.to)), n: [a.id, ...del.map(e => e.from)], t: `Riceve il compito da ${list(del.map(e => name(e.from)))}: quello che l’altro agente ha letto può arrivare fin qui.` });
-    if (a.ingress === 'direct') S.push({ k: [key('ext', a.id)], n: [a.id, 'ext'], t: `Legge contenuti scritti da estranei con ${list(capItems(a, 'U'))}. Possono contenere istruzioni nascoste.` });
+    if (del.length) S.push({ k: del.map(e => key(e.from, e.to)), n: [a.id, ...del.map(e => e.from)], t: `Riceve il compito da ${list(del.map(e => name(e.from)))}: quello che l’altro componente ha letto può arrivare fin qui.` });
+    if (a.ingress === 'direct') S.push({ k: [key('ext', a.id)], n: [a.id, 'ext'], t: `Può leggere contenuti non fidati con ${list(capItems(a, 'U'))}. Possono contenere istruzioni nascoste.` });
     edges.filter(e => e.to === a.id && e.type === 'reads').forEach(e => {
       const by = edges.filter(x => x.to === e.from && x.type === 'writes' && x.from !== a.id).map(x => x.from);
       const bad = by.filter(x => nodes[x] && nodes[x].tainted);
-      S.push({ k: [key(e.from, e.to), ...bad.map(x => key(x, e.from))], n: [a.id, e.from, ...bad], t: `Legge ${name(e.from)}.` + (bad.length ? ` Ci scrive anche ${list(bad.map(name))}, che è esposto: i contenuti esterni possono arrivare qui.` : '') });
+      S.push({ k: [key(e.from, e.to), ...bad.map(x => key(x, e.from))], n: [a.id, e.from, ...bad], t: `Può leggere ${name(e.from)}.` + (bad.length ? ` Ci scrive anche ${list(bad.map(name))}, che è esposto: i contenuti non fidati possono arrivare qui.` : '') });
     });
     edges.filter(e => e.from === a.id && e.type === 'writes').forEach(e => {
       const rd = edges.filter(x => x.from === e.to && (x.type === 'reads' || x.type === 'instructs') && x.to !== a.id);
-      S.push({ k: [key(e.from, e.to), ...rd.map(x => key(x.from, x.to))], n: [a.id, e.to, ...rd.map(x => x.to)], t: `Scrive in ${name(e.to)}.` + (rd.length ? ` Lo legge ${list(rd.map(x => name(x.to)))}${rd.some(x => x.type === 'instructs') ? ' come istruzioni' : ''}: così questo agente può influenzarl${rd.length > 1 ? 'i' : 'o'}.` : '') });
+      S.push({ k: [key(e.from, e.to), ...rd.map(x => key(x.from, x.to))], n: [a.id, e.to, ...rd.map(x => x.to)], t: `Può scrivere in ${name(e.to)}.` + (rd.length ? ` Lo legge ${list(rd.map(x => name(x.to)))}${rd.some(x => x.type === 'instructs') ? ' come istruzioni' : ''}: così può influenzarl${rd.length > 1 ? 'i' : 'o'}.` : '') });
     });
-    if (a.caps.includes('E')) S.push({ k: [key(a.id, 'internet')], n: [a.id, 'internet'], t: `Può inviare dati fuori con ${list(capItems(a, 'E'))}.` });
+    if (a.caps.includes('E')) S.push({ k: [key(a.id, 'internet')], n: [a.id, 'internet'], t: `Può inviare dati all’esterno con ${list(capItems(a, 'E'))}.` });
     const sev = sevOf(a.id);
-    S.push({ k: S.flatMap(s => s.k), n: S.flatMap(s => s.n), t: `Fine. ${sev ? 'Esposizione ' + D.sevIt[sev].toLowerCase() + ': ' : ''}${a.ingress === 'none' ? 'nessun contenuto esterno lo raggiunge' : a.ingress === 'direct' ? 'i contenuti esterni lo raggiungono direttamente' : 'i contenuti esterni lo raggiungono attraverso altri'}${a.caps.includes('E') ? ' e può inviare dati fuori.' : ', ma non può inviare dati fuori.'}` });
+    S.push({ k: S.flatMap(s => s.k), n: S.flatMap(s => s.n), t: `Fine. ${sev ? 'Esposizione ' + D.sevIt[sev].toLowerCase() + ': ' : ''}${a.ingress === 'none' ? 'nessun contenuto non fidato lo raggiunge' : a.ingress === 'direct' ? 'i contenuti non fidati lo raggiungono direttamente' : 'i contenuti non fidati lo raggiungono attraverso altri componenti'}${a.caps.includes('E') ? ' e può inviare dati all’esterno.' : ', ma non può inviare dati all’esterno.'}` });
     return S;
   }
   function step(i) {

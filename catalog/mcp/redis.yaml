@@ -1,0 +1,11 @@
+id: mcp-redis
+kind: mcp-server
+title: "Redis MCP server"
+match:
+  packages: ["@modelcontextprotocol/server-redis"]
+capabilities: ["P", "A"]
+conditions:
+  - when: writes-shared-store
+    add: ["W"]
+notes: "Can set and delete keys."
+reviewed: 2026-11-13

@@ -1,0 +1,8 @@
+id: mcp-hubspot
+kind: mcp-server
+title: "HubSpot MCP server"
+match:
+  packages: ["@hubspot/mcp-server"]
+capabilities: ["U", "P", "W"]
+notes: "CRM records include content written by contacts (emails, forms)."
+reviewed: 2026-11-13

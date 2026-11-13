@@ -1,0 +1,18 @@
+id: mcp-github
+kind: mcp-server
+title: GitHub MCP server
+match:
+  packages: [ghcr.io/github/github-mcp-server, "@modelcontextprotocol/server-github"]
+capabilities: [U, P]
+tools:
+  - names: [get_issue, list_issues, search_issues, get_pull_request, list_pull_requests, get_issue_comments]
+    capabilities: [U]
+  - names: [get_file_contents, search_code, list_commits]
+    capabilities: [U, P]
+  - names: [create_issue, add_issue_comment, create_pull_request, create_or_update_file, push_files]
+    capabilities: [E, W]
+  - names: [delete_file, merge_pull_request]
+    capabilities: [A, W]
+notes: Issues and pull requests can be written by anyone on public repositories. Writing to a public repository is egress.
+refs: [OWASP ASI01, OWASP ASI02]
+reviewed: 2026-11-12

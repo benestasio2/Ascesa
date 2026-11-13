@@ -1,0 +1,8 @@
+id: mcp-notion
+kind: mcp-server
+title: "Notion MCP server"
+match:
+  packages: ["@notionhq/notion-mcp-server"]
+capabilities: ["U", "P", "W", "A"]
+notes: "Pages can be edited by others in the workspace; deletion and moves are possible."
+reviewed: 2026-11-13

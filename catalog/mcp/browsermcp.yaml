@@ -1,0 +1,9 @@
+id: mcp-browsermcp
+kind: mcp-server
+title: "Browser MCP (controls your own browser)"
+match:
+  packages: ["@browsermcp/mcp"]
+capabilities: ["U", "P", "E", "A"]
+refs: ["OWASP ASI01", "OWASP ASI02"]
+notes: "A browser reads pages written by anyone, can use logged-in sessions, submit forms and navigate anywhere."
+reviewed: 2026-11-13

@@ -1,0 +1,73 @@
+# Compliance indicators: which requirements of each framework the ASCESA rules give evidence on.
+# Indicators, not legal verdicts. Only identifiers and our own short descriptions, never the text of the norms.
+# rules: [] means the configuration cannot show it (needs the questionnaire or documents).
+# License: CC BY-SA 4.0. Draft to be reviewed by a legal / compliance profile.
+version: 0.2.0
+frameworks:
+  - id: gdpr
+    name: GDPR
+    kind: legge
+    requirements:
+      - { ref: "Art. 5(1)(c)", title: "Minimizzazione: gli agenti accedono solo ai dati necessari", rules: [R4, R9] }
+      - { ref: "Art. 5(1)(f), Art. 32", title: "Riservatezza e sicurezza del trattamento", rules: [R1, R2, R6, R7] }
+      - { ref: "Art. 25", title: "Protezione dei dati fin dalla progettazione e per impostazione predefinita", rules: [R1, R2, R4, R10] }
+      - { ref: "Art. 5(2)", title: "Responsabilizzazione: ogni azione riconducibile a chi l'ha fatta", rules: [R8] }
+      - { ref: "Art. 30", title: "Registro dei trattamenti allineato a ciò che gli agenti fanno davvero", rules: [] }
+    verify:
+      - { ref: "Art. 6, Art. 9(2)", title: "Base giuridica di ogni trattamento, e condizione per le categorie particolari" }
+      - { ref: "Art. 35", title: "Valutazione d'impatto (DPIA), probabile con dati particolari e nuove tecnologie" }
+      - { ref: "Art. 28", title: "Accordi con i fornitori della piattaforma AI e dei servizi cloud" }
+      - { ref: "Art. 44-49", title: "Trasferimenti fuori dall'UE: base per ogni fornitore" }
+      - { ref: "Art. 22", title: "Decisioni automatizzate con effetti significativi sulle persone" }
+  - id: aiact
+    name: AI Act
+    kind: legge
+    requirements:
+      - { ref: "Art. 26(2)", title: "Sorveglianza umana affidata a persone competenti", rules: [R1, R2, R3], when: high }
+      - { ref: "Art. 26(6)", title: "Log conservati e attribuibili", rules: [R8], when: high }
+      - { ref: "Art. 26(1)", title: "Uso conforme alle istruzioni e allo scopo previsto", rules: [], when: high }
+    verify:
+      - { ref: "Art. 4", title: "Alfabetizzazione AI di chi usa gli agenti" }
+      - { ref: "Art. 50", title: "Trasparenza: le persone sanno che interagiscono con un'AI; contenuti generati dichiarati" }
+      - { ref: "Art. 26, Allegato III", title: "Se l'uso rientra in un'area ad alto rischio: obblighi del deployer" }
+  - id: iso27001
+    name: ISO/IEC 27001
+    kind: norma volontaria
+    requirements:
+      - { ref: "A.5.9", title: "Inventario degli agenti e degli asset collegati", rules: [] }
+      - { ref: "A.5.15, A.5.18", title: "Controllo degli accessi e diritti di accesso", rules: [R4, R9] }
+      - { ref: "A.5.16", title: "Gestione delle identità", rules: [R8] }
+      - { ref: "A.5.17", title: "Informazioni di autenticazione (chiavi, token)", rules: [R7] }
+      - { ref: "A.8.9", title: "Gestione della configurazione", rules: [R5, R10] }
+      - { ref: "A.8.12", title: "Prevenzione della fuga di dati", rules: [R1, R2] }
+      - { ref: "A.8.32", title: "Gestione dei cambiamenti (istruzioni degli agenti)", rules: [R6] }
+    verify:
+      - { ref: "A.5.19-A.5.23", title: "Fornitori e servizi cloud (piattaforma AI, connettori)" }
+      - { ref: "A.8.15, A.8.16", title: "Log e monitoraggio dell'attività degli agenti" }
+      - { ref: "Clausole 4-10", title: "Sistema di gestione: perimetro, valutazione del rischio, dichiarazione di applicabilità, audit" }
+  - id: iso42001
+    name: ISO/IEC 42001
+    kind: norma volontaria
+    requirements:
+      - { ref: "A.4.2, A.9.4", title: "Documentazione e uso previsto dei sistemi AI", rules: [] }
+      - { ref: "A.9.2", title: "Processi per l'uso responsabile dei sistemi AI", rules: [R1, R2, R3] }
+      - { ref: "A.6.2.6", title: "Funzionamento: istruzioni protette da modifiche", rules: [R6] }
+      - { ref: "A.6.2.8", title: "Registrazione degli eventi attribuibile a ogni sistema", rules: [R8] }
+      - { ref: "A.10.3", title: "Fornitori di componenti AI (strumenti e server)", rules: [R5] }
+    verify:
+      - { ref: "A.2.2", title: "Politica sull'AI" }
+      - { ref: "A.5.2-A.5.4", title: "Valutazione d'impatto dei sistemi AI, anche sulle persone" }
+      - { ref: "Clausole 4-10", title: "Sistema di gestione: perimetro, valutazione del rischio AI, audit" }
+  - id: pci
+    name: PCI DSS
+    kind: contratto
+    requirements:
+      - { ref: "Req. 1.3.2", title: "Traffico in uscita dall'ambiente dei dati di carta limitato", rules: [R1, R2, R10] }
+      - { ref: "Req. 6.5.1", title: "Modifiche ai componenti gestite", rules: [R6] }
+      - { ref: "Req. 7", title: "Accesso limitato a chi ne ha bisogno", rules: [R4, R9] }
+      - { ref: "Req. 8.6", title: "Account individuali, credenziali non leggibili dagli script", rules: [R7, R8] }
+      - { ref: "Req. 12.5.1", title: "Inventario dei componenti nel perimetro", rules: [] }
+    verify:
+      - { ref: "Req. 3, 4", title: "Protezione dei dati di carta conservati e in transito" }
+      - { ref: "Req. 10", title: "Log di ogni accesso ai dati di carta" }
+      - { ref: "Req. 12.8", title: "Fornitori di servizi (piattaforma AI) e loro stato PCI DSS" }

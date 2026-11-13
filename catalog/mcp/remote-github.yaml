@@ -1,0 +1,8 @@
+id: mcp-remote-github
+kind: mcp-server
+title: "GitHub remote MCP"
+match:
+  url_hosts: ["api.githubcopilot.com"]
+capabilities: ["U", "P", "E", "W", "A"]
+notes: "Same tools as the GitHub MCP server."
+reviewed: 2026-11-13

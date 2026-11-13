@@ -1,0 +1,8 @@
+id: mcp-supabase
+kind: mcp-server
+title: "Supabase MCP server"
+match:
+  packages: ["@supabase/mcp-server-supabase"]
+capabilities: ["P", "W", "A"]
+notes: "Can run SQL and change the project; rows written by app users are untrusted content."
+reviewed: 2026-11-13

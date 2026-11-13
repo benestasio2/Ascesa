@@ -1,0 +1,9 @@
+id: feature-claude-desktop-scheduled-tasks
+kind: client-feature
+title: Claude Desktop scheduled tasks
+match:
+  client_kinds: [claude-desktop]
+  names: [scheduled_tasks]
+capabilities: []
+notes: Adds no capability by itself, but tasks run without the user watching, so approval at run time cannot be relied on.
+reviewed: 2026-11-12

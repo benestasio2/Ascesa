@@ -1,0 +1,8 @@
+id: mcp-everything
+kind: mcp-server
+title: "Everything (test) MCP server"
+match:
+  packages: ["@modelcontextprotocol/server-everything"]
+capabilities: []
+notes: "Test server for MCP clients; it should not be configured in daily use."
+reviewed: 2026-11-13

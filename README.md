@@ -1,0 +1,74 @@
+# ASCESA
+
+**Evidence-based exposure self-assessment for AI agents.** ASCESA reads how the AI agents on your computer are configured (Claude Code, Claude Desktop, VS Code, Cursor and others), works out what each one can do, and shows where a manipulated web page, email or file could make an agent leak your data or act on your behalf.
+
+It is read-only and offline: it starts nothing, changes nothing, sends nothing.
+
+> Beta. Windows is tested; macOS and Linux paths are in place but not yet verified.
+
+## What you get
+
+A single HTML report, opened in your browser:
+
+| Tab | For whom | What |
+|---|---|---|
+| Sintesi | anyone | exposure level, the three "ingredients" of a data leak per agent, the three actions to take first |
+| Grafo | anyone | who reads what, who writes where, where outside content comes in and data can go out; **Play** follows one agent step by step |
+| Inventario | IT, GRC | what was found, by NIST CSF 2.0 Identify category, with how sure we are |
+| Compliance | legal, compliance | GDPR, AI Act, ISO/IEC 27001 and 42001, PCI DSS: whether they may apply and how far the configuration is aligned (indicators, not legal advice) |
+| Questionario | you | optional questions on what the computer cannot show; every answer recomputes the report |
+| Dettagli | whoever fixes things | findings with path, evidence and remedy; agents and their tools; coverage of every place checked |
+
+## Run it
+
+Requirements: [Node.js](https://nodejs.org) 22.18 or newer.
+
+```
+npx ascesa
+```
+
+The report opens in your browser. Files are written to `./ascesa-report`:
+
+| File | What |
+|---|---|
+| `report.html` | the report; a local file, it loads nothing from the network |
+| `snapshot.json` | what was read, in a documented format (`schemas/snapshot.schema.json`); open it to see exactly what ASCESA kept |
+| `result.json` | the full result of the engine |
+| `answers.json` | your questionnaire answers, if you save them there: the next scan uses them |
+
+Options: `--out <folder>`, `--no-open`. `npx ascesa report <snapshot.json>` builds a report from a saved snapshot. `npx ascesa --help` for the rest.
+
+## What it reads, and what it never keeps
+
+It reads the configuration files of the agent clients it knows (MCP servers, permissions, sandbox, hooks, plugins, extensions, instruction files such as `CLAUDE.md`, folder grants to cloud sessions) and the project folders those clients list. It never walks the whole disk.
+
+| Never kept | Kept instead |
+|---|---|
+| values of tokens, keys, passwords | their names and where they are |
+| arguments of commands | the program name and the script it runs |
+| contents of files and instructions | the folders they point to |
+| email addresses, account ids | a fingerprint salted with a random value that stays on your computer (`~/.ascesa/salt`) |
+| your user name, computer name | paths start with `~` |
+
+The only thing ASCESA writes outside its output folder is that salt file.
+
+## How it decides
+
+- **Capabilities** of every tool come from an open catalog (`catalog/`, one YAML file per tool): untrusted input (U), private data (P), egress (E), writes to a shared place (W), irreversible actions (A). Anything not in the catalog is reported as unclassified, never assumed safe.
+- **Rules** (`rules/rules.yaml`) look for the lethal trifecta (U + P + E on one agent, directly or through a shared folder), instructions that a contaminated agent can rewrite, reachable secrets, folders open to cloud sessions, sandboxes configured but disabled, and more.
+- **Deterministic**: the same snapshot with the same catalog and rules always gives the same result. No AI is used to detect or judge.
+- **Coverage is explicit**: the report lists every place checked and what was not covered. A clean result holds only for what was read.
+
+## Limits
+
+- It reads configuration, not behaviour: what agents actually do needs red teaming.
+- Agents running in the cloud (scheduled routines, skills of web chats) are seen only through what the local configuration says about them; the questionnaire can add the rest, marked as declared.
+- Folders synced with the same remote repository are assumed to be in sync.
+
+## Contributing
+
+The catalog is the part that benefits most from contributions: a server or connector that ASCESA reports as unclassified is a missing YAML file in `catalog/` (schema in `schemas/catalog-entry.schema.json`, check with `npm run validate`).
+
+## License
+
+Code: Apache License 2.0 (`LICENSE`). Catalog and rules: CC BY-SA 4.0 (`LICENSE-CATALOG.md`).

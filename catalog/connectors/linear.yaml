@@ -1,0 +1,7 @@
+id: connector-linear
+kind: account-connector
+title: "Linear connector of a web account"
+match:
+  names: ["Linear", "claude.ai Linear"]
+capabilities: ["U", "P", "W"]
+reviewed: 2026-11-13

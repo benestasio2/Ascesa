@@ -1,0 +1,27 @@
+/* The ascesa command. Usage:
+     ascesa [scan] [--out <folder>] [--no-open]       scan this computer and open the report
+     ascesa report <snapshot.json> [<out.html>] [--answers <answers.json>]
+     ascesa --help | --version */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { root } from '../engine/load.ts';
+
+const HELP = `ASCESA: exposure self-assessment for AI agents (read-only, offline).
+
+  ascesa [scan] [--out <folder>] [--no-open]
+      Reads the configuration of the AI agents on this computer, writes snapshot.json, result.json
+      and report.html in <folder> (default: ./ascesa-report) and opens the report.
+      Nothing is sent anywhere; secret values and file contents are never kept.
+      Optional questionnaire answers saved as <folder>/answers.json are used.
+
+  ascesa report <snapshot.json> [<out.html>] [--answers <answers.json>]
+      Builds the report from a saved snapshot.
+
+  ascesa --help | --version
+`;
+
+const cmd = process.argv[2];
+if (cmd === '--help' || cmd === '-h' || cmd === 'help') console.log(HELP);
+else if (cmd === '--version' || cmd === '-v') console.log((JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { version: string }).version);
+else if (cmd === 'report') { process.argv.splice(2, 1); await import('./report.ts'); }
+else { if (cmd === 'scan') process.argv.splice(2, 1); await import('./scan.ts'); }

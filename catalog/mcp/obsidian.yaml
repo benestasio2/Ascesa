@@ -1,0 +1,10 @@
+id: mcp-obsidian
+kind: mcp-server
+title: "Obsidian vault MCP server"
+match:
+  packages: ["mcp-obsidian"]
+capabilities: ["P"]
+conditions:
+  - when: writes-shared-store
+    add: ["W"]
+reviewed: 2026-11-13

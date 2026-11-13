@@ -1,0 +1,8 @@
+id: mcp-remote-atlassian
+kind: mcp-server
+title: "Atlassian remote MCP (Jira, Confluence)"
+match:
+  url_hosts: ["mcp.atlassian.com"]
+capabilities: ["U", "P", "W"]
+notes: "Tickets and pages are written by colleagues and, for service desks, by customers."
+reviewed: 2026-11-13

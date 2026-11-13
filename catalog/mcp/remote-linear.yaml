@@ -1,0 +1,8 @@
+id: mcp-remote-linear
+kind: mcp-server
+title: "Linear remote MCP"
+match:
+  url_hosts: ["mcp.linear.app"]
+capabilities: ["U", "P", "W"]
+notes: "Issues can be written by others in the workspace."
+reviewed: 2026-11-13

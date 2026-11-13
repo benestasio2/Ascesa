@@ -1,0 +1,11 @@
+id: mcp-gdrive
+kind: mcp-server
+title: "Google Drive MCP server (local)"
+match:
+  packages: ["@modelcontextprotocol/server-gdrive"]
+capabilities: ["P"]
+conditions:
+  - when: reads-shared-store
+    add: ["U"]
+    note: "Files shared with you carry content written by others."
+reviewed: 2026-11-13

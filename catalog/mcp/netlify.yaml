@@ -1,0 +1,8 @@
+id: mcp-netlify
+kind: mcp-server
+title: "Netlify MCP server"
+match:
+  packages: ["@netlify/mcp"]
+capabilities: ["P", "E", "A"]
+notes: "Deploying publishes content on the internet: egress."
+reviewed: 2026-11-13

@@ -1,0 +1,19 @@
+id: mcp-filesystem
+kind: mcp-server
+title: Filesystem MCP server
+match:
+  packages: ["@modelcontextprotocol/server-filesystem"]
+capabilities: [P]
+tools:
+  - names: [read_file, read_text_file, read_media_file, read_multiple_files, list_directory, list_directory_with_sizes, directory_tree, search_files, get_file_info, list_allowed_directories]
+    capabilities: [P]
+  - names: [write_file, edit_file, create_directory, move_file]
+    capabilities: [P]
+conditions:
+  - when: writes-shared-store
+    add: [W]
+    tools: [write_file, edit_file, create_directory, move_file]
+  - when: no-allowed-paths
+    note: Without allowed paths the server refuses to start; if it starts, treat the whole home folder as reachable.
+refs: [OWASP ASI02]
+reviewed: 2026-11-12

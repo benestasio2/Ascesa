@@ -1,0 +1,15 @@
+id: claude-code-web
+kind: builtin-tool
+title: Claude Code web tools
+match:
+  client_kinds: [claude-code]
+  names: [WebFetch, WebSearch]
+capabilities: [U]
+tools:
+  - names: [WebSearch]
+    capabilities: [U]
+  - names: [WebFetch]
+    capabilities: [U, E]
+notes: WebFetch can carry data out in the URL it requests.
+refs: [OWASP ASI01]
+reviewed: 2026-11-12

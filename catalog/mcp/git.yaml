@@ -1,0 +1,19 @@
+id: mcp-git
+kind: mcp-server
+title: "Git MCP server"
+match:
+  packages: ["mcp-server-git"]
+capabilities: ["P"]
+tools:
+  - names: ["git_status", "git_diff", "git_diff_staged", "git_diff_unstaged", "git_log", "git_show", "git_branch"]
+    capabilities: ["P"]
+  - names: ["git_add", "git_commit", "git_create_branch", "git_checkout"]
+    capabilities: ["P"]
+  - names: ["git_reset"]
+    capabilities: ["P", "A"]
+conditions:
+  - when: writes-shared-store
+    add: ["W"]
+    tools: ["git_add", "git_commit", "git_create_branch", "git_checkout", "git_reset"]
+notes: "Local repository only; pushing is not among its tools."
+reviewed: 2026-11-13

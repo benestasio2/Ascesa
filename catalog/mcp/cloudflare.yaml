@@ -1,0 +1,8 @@
+id: mcp-cloudflare
+kind: mcp-server
+title: "Cloudflare MCP server"
+match:
+  packages: ["@cloudflare/mcp-server-cloudflare"]
+capabilities: ["P", "E", "A"]
+notes: "Deploys workers and changes account configuration."
+reviewed: 2026-11-13

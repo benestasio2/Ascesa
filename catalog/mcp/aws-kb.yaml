@@ -1,0 +1,7 @@
+id: mcp-aws-kb
+kind: mcp-server
+title: "AWS Knowledge Base retrieval MCP server"
+match:
+  packages: ["@modelcontextprotocol/server-aws-kb-retrieval"]
+capabilities: ["P"]
+reviewed: 2026-11-13

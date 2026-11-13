@@ -1,0 +1,10 @@
+id: feature-claude-desktop-web-search
+kind: client-feature
+title: Claude Desktop web search
+match:
+  client_kinds: [claude-desktop]
+  names: [web_search]
+capabilities: [U]
+notes: Search results and pages are written by anyone.
+refs: [OWASP ASI01]
+reviewed: 2026-11-12

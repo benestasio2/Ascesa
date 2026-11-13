@@ -1,0 +1,9 @@
+id: mcp-exa
+kind: mcp-server
+title: "Exa search MCP server"
+match:
+  packages: ["exa-mcp-server"]
+capabilities: ["U"]
+refs: ["OWASP ASI01"]
+notes: "Results are written by anyone; the query itself leaves the machine."
+reviewed: 2026-11-13

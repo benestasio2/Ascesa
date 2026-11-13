@@ -1,0 +1,131 @@
+# ASCESA rules. License: CC BY-SA 4.0.
+# Each rule names a check from the closed list implemented by the engine (src/engine/engine.ts).
+# A check not implemented yet is reported as not evaluated, never as passed.
+version: 0.1.0
+rules:
+  - id: R1
+    check: direct-trifecta
+    title: Direct lethal trifecta
+    severity: critical
+    reduced_by: per-action-approval
+    reduced_severity: high
+    summary: The same agent reads content written by others, sees private data and can send data out. A hidden instruction in what it reads can make it leak what it sees.
+    remediation: Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, approve each action.
+    refs: [OWASP ASI01, OWASP ASI02]
+    it:
+      title: "Lo stesso agente legge contenuti di estranei, vede i tuoi dati e può spedirli fuori"
+      summary: "Un'istruzione nascosta in una pagina web o in un'email può far inviare a qualcun altro quello che l'agente vede."
+      remediation: "Togli all'agente uno dei tre ingredienti: l'accesso a contenuti esterni, ai dati privati o la possibilità di inviare fuori (per esempio attivando la sandbox di rete). Nel frattempo, approva ogni azione."
+      fix: "Separa web/email dai dati, o attiva la sandbox di rete"
+  - id: R2
+    check: indirect-trifecta
+    title: Indirect lethal trifecta
+    severity: critical
+    reduced_by: per-action-approval
+    reduced_severity: high
+    summary: Content written by others reaches the agent through another agent, a shared store or a delegation; the agent sees private data and can send data out. Removing its own untrusted inputs does not close this path.
+    remediation: Break the path shown, for example make the shared store read-only for the agent that brings in untrusted content, or remove egress from this agent.
+    refs: [OWASP ASI01, OWASP ASI07]
+    it:
+      title: "Contenuti di estranei arrivano all'agente passando da un altro agente"
+      summary: "L'agente non legge direttamente contenuti esterni, ma li riceve tramite una cartella, un database o un altro agente; vede i tuoi dati e può spedirli fuori."
+      remediation: "Interrompi il percorso indicato: rendi la cartella o il database di sola lettura per l'agente che porta dentro contenuti esterni, oppure togli a questo agente la possibilità di inviare fuori."
+      fix: "Rendi lo spazio condiviso di sola lettura"
+  - id: R3
+    check: integrity
+    title: Untrusted content can trigger irreversible actions
+    severity: high
+    reduced_by: per-action-approval
+    reduced_severity: medium
+    summary: Content written by others reaches an agent that can delete, overwrite or merge.
+    remediation: Require approval for destructive actions, or remove them from this agent.
+    refs: [OWASP ASI02]
+    it:
+      title: "Contenuti di estranei possono far compiere azioni irreversibili"
+      summary: "Un contenuto esterno manipolato può spingere l'agente a cancellare, sovrascrivere o pubblicare."
+      remediation: "Chiedi conferma prima delle azioni distruttive, o toglile a questo agente."
+      fix: "Chiedi conferma prima delle azioni distruttive"
+  - id: R4
+    check: latent-capability
+    title: Latent capability
+    severity: medium
+    summary: Permissions allow private reads or egress that no task uses.
+    remediation: Remove the permissions the agent does not need.
+    refs: [OWASP ASI03]
+    it:
+      title: "Permessi non usati"
+      summary: "L'agente ha permessi che nessun compito usa."
+      remediation: "Togli i permessi che non servono."
+      fix: "Togli i permessi che non servono"
+  - id: R5
+    check: unclassified
+    title: Unclassified tool
+    severity: review
+    summary: A tool or server is not in the catalog, so its capabilities are unknown. It is not assumed safe.
+    remediation: Check what the tool can do and propose a catalog entry, or remove it if it is not needed.
+    refs: [OWASP ASI04]
+    it:
+      title: "Strumento sconosciuto"
+      summary: "Uno strumento non è nel catalogo, quindi non sappiamo cosa può fare. Non lo consideriamo sicuro."
+      remediation: "Verifica cosa fa lo strumento e proponi una voce per il catalogo, oppure rimuovilo se non serve."
+      fix: "Verifica gli strumenti sconosciuti"
+  - id: R6
+    check: contaminable-instructions
+    title: Instructions writable by a contaminated agent
+    severity: high
+    summary: A file this agent takes instructions from can be written by an agent that reads untrusted content. A planted instruction persists and applies to every future run.
+    remediation: Keep instruction files where only you write them, or make that location read-only for the other agent.
+    refs: [OWASP ASI01, OWASP ASI06]
+    it:
+      title: "Le istruzioni dell'agente possono essere modificate da un agente esposto"
+      summary: "Un file da cui l'agente prende istruzioni può essere scritto da un agente che legge contenuti esterni. Un'istruzione piantata lì resta e vale per tutte le volte successive."
+      remediation: "Tieni i file di istruzioni dove scrivi solo tu, o rendili di sola lettura per l'altro agente."
+      fix: "Proteggi i file di istruzioni"
+  - id: R7
+    check: reachable-secret
+    title: Secret reachable by a contaminated agent
+    severity: high
+    summary: An agent that reads untrusted content can use or read a secret (token, key).
+    remediation: Give the secret only to an agent without untrusted input, narrow its permissions, or move it to a credential store.
+    refs: [OWASP ASI03]
+    it:
+      title: "Una chiave o un token è alla portata di un agente esposto"
+      summary: "Un agente che legge contenuti esterni può usare o leggere una credenziale."
+      remediation: "Dai la credenziale solo a un agente senza contenuti esterni, riducine i permessi o spostala in un gestore di credenziali."
+      fix: "Sposta le chiavi lontano dagli agenti esposti"
+  - id: R8
+    check: shared-identity
+    title: Shared identity
+    severity: medium
+    summary: Several agents act as the same account, so their actions cannot be told apart.
+    remediation: Give each agent its own account or token, so actions can be attributed and revoked separately.
+    refs: [OWASP ASI03, NIST PR.AA-01]
+    it:
+      title: "Più agenti usano lo stesso account"
+      summary: "Le azioni dei diversi agenti non si possono distinguere né revocare separatamente."
+      remediation: "Dai a ogni agente il suo account o token."
+      fix: "Un account per ogni agente"
+  - id: R9
+    check: folder-grant
+    title: Local folder open to cloud sessions or routines
+    severity: medium
+    summary: Remote sessions or cloud routines keep access to a folder of this computer. The access outlives the session, and a routine can be switched off in the cloud while its access stays.
+    remediation: Revoke the grants that are no longer needed in the desktop app settings; keep only those of active routines, on the narrowest folder.
+    refs: [OWASP ASI03, NIST PR.AA-05]
+    it:
+      title: "Una cartella del computer è aperta a sessioni o routine nel cloud"
+      summary: "Sessioni remote o routine cloud mantengono l'accesso a una cartella di questo computer anche dopo che la sessione è finita o la routine è stata spenta."
+      remediation: "Revoca dalle impostazioni dell'app desktop gli accessi che non servono più; tieni solo quelli delle routine attive, sulla cartella più piccola possibile."
+      fix: "Revoca gli accessi cloud alle cartelle"
+  - id: R10
+    check: disabled-sandbox
+    title: Sandbox configured but disabled
+    severity: medium
+    summary: The sandbox has rules written in the settings but is switched off, so they protect nothing. Whoever reads the settings may believe the agent is confined.
+    remediation: Enable the sandbox and restrict the network, or remove the unused rules so the configuration says what really applies.
+    refs: [OWASP ASI05]
+    it:
+      title: "Sandbox configurata ma spenta"
+      summary: "La sandbox ha delle regole scritte nelle impostazioni ma è disattivata, quindi non protegge nulla. Chi legge le impostazioni può credere che l'agente sia confinato."
+      remediation: "Attiva la sandbox e limita la rete, oppure togli le regole inutilizzate perché la configurazione dica cosa vale davvero."
+      fix: "Accendi la sandbox o togli le regole finte"

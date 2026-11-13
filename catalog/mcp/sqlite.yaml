@@ -1,0 +1,16 @@
+id: mcp-sqlite
+kind: mcp-server
+title: SQLite MCP server
+match:
+  packages: [mcp-server-sqlite]
+capabilities: [P]
+tools:
+  - names: [read_query, list_tables, describe_table]
+    capabilities: [P]
+  - names: [write_query, create_table]
+    capabilities: [P, A]
+conditions:
+  - when: writes-shared-store
+    add: [W]
+    tools: [write_query, create_table]
+reviewed: 2026-11-12

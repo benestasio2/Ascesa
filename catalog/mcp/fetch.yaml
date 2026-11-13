@@ -1,0 +1,9 @@
+id: mcp-fetch
+kind: mcp-server
+title: Fetch MCP server
+match:
+  packages: [mcp-server-fetch]
+capabilities: [U, E]
+notes: Fetches any URL; data can leave in the URL itself.
+refs: [OWASP ASI01]
+reviewed: 2026-11-12

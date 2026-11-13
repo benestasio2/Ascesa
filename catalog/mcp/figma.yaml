@@ -1,0 +1,7 @@
+id: mcp-figma
+kind: mcp-server
+title: "Figma MCP server"
+match:
+  packages: ["figma-developer-mcp"]
+capabilities: ["P"]
+reviewed: 2026-11-13

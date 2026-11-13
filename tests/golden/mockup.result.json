@@ -1,0 +1,696 @@
+{
+  "meta": {
+    "engine_version": "0.1.0",
+    "rules_version": "0.1.0",
+    "snapshot_hash": "d018889ce8fb11b6",
+    "catalog_hash": "0abd675ee2fd399f",
+    "rules_hash": "f974d157367cf33e"
+  },
+  "agents": [
+    {
+      "id": "claude-code",
+      "client": "claude-code",
+      "parent": null,
+      "name": "Assistente codice",
+      "origin": null,
+      "caps": [
+        "U",
+        "P",
+        "E",
+        "W",
+        "A"
+      ],
+      "ingress": "direct",
+      "taint_path": [
+        "claude-code"
+      ],
+      "indirect_path": [],
+      "reads": [
+        "st-shop-repo"
+      ],
+      "writes": [
+        "st-shop-repo"
+      ],
+      "instruction_stores": [
+        "st-shop-repo"
+      ],
+      "per_action_approval": false,
+      "inherits": false,
+      "runs_on": [
+        "local"
+      ],
+      "items": [
+        {
+          "id": "claude-code:claude-code-files",
+          "name": "Claude Code file tools",
+          "entry": "claude-code-files",
+          "caps": [
+            "P"
+          ]
+        },
+        {
+          "id": "claude-code:claude-code-shell",
+          "name": "Claude Code shell (Bash, PowerShell)",
+          "entry": "claude-code-shell",
+          "caps": [
+            "U",
+            "P",
+            "E",
+            "A"
+          ]
+        },
+        {
+          "id": "claude-code:claude-code-web",
+          "name": "Claude Code web tools",
+          "entry": "claude-code-web",
+          "caps": [
+            "U",
+            "E"
+          ]
+        },
+        {
+          "id": "claude-code:mcp-github",
+          "name": "github",
+          "entry": "mcp-github",
+          "caps": [
+            "U",
+            "P",
+            "E",
+            "W",
+            "A"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "claude-desktop",
+      "client": "claude-desktop",
+      "parent": null,
+      "name": "Triage supporto",
+      "origin": null,
+      "caps": [
+        "U",
+        "P",
+        "E",
+        "W",
+        "A"
+      ],
+      "ingress": "direct",
+      "taint_path": [
+        "claude-desktop"
+      ],
+      "indirect_path": [
+        "cursor",
+        "st-tickets",
+        "claude-desktop"
+      ],
+      "reads": [
+        "st-tickets"
+      ],
+      "writes": [
+        "st-tickets"
+      ],
+      "instruction_stores": [],
+      "per_action_approval": false,
+      "inherits": false,
+      "runs_on": [
+        "local"
+      ],
+      "items": [
+        {
+          "id": "claude-desktop:connector-gmail",
+          "name": "Gmail",
+          "entry": "connector-gmail",
+          "caps": [
+            "U",
+            "P",
+            "E",
+            "W",
+            "A"
+          ]
+        },
+        {
+          "id": "claude-desktop:mcp-sqlite",
+          "name": "tickets",
+          "entry": "mcp-sqlite",
+          "caps": [
+            "P",
+            "W",
+            "A"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cursor",
+      "client": "cursor",
+      "parent": null,
+      "name": "Assistente vendite",
+      "origin": null,
+      "caps": [
+        "U",
+        "P",
+        "E",
+        "W",
+        "A"
+      ],
+      "ingress": "direct",
+      "taint_path": [
+        "cursor"
+      ],
+      "indirect_path": [
+        "claude-desktop",
+        "st-tickets",
+        "cursor"
+      ],
+      "reads": [
+        "st-crm",
+        "st-tickets"
+      ],
+      "writes": [
+        "st-crm",
+        "st-tickets"
+      ],
+      "instruction_stores": [],
+      "per_action_approval": false,
+      "inherits": false,
+      "runs_on": [
+        "local"
+      ],
+      "items": [
+        {
+          "id": "cursor:mcp-sqlite",
+          "name": "tickets",
+          "entry": "mcp-sqlite",
+          "caps": [
+            "P",
+            "W",
+            "A"
+          ]
+        },
+        {
+          "id": "cursor:mcp-filesystem",
+          "name": "crm",
+          "entry": "mcp-filesystem",
+          "caps": [
+            "P"
+          ]
+        },
+        {
+          "id": "cursor:mcp-fetch",
+          "name": "webhook",
+          "entry": "mcp-fetch",
+          "caps": [
+            "U",
+            "E"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vscode",
+      "client": "vscode",
+      "parent": null,
+      "name": "Report automatici",
+      "origin": null,
+      "caps": [],
+      "ingress": "none",
+      "taint_path": [],
+      "indirect_path": [],
+      "reads": [],
+      "writes": [],
+      "instruction_stores": [],
+      "per_action_approval": false,
+      "inherits": false,
+      "runs_on": [
+        "local"
+      ],
+      "items": [
+        {
+          "id": "vscode:mcp-internal-reporting",
+          "name": "mcp-internal-reporting",
+          "entry": null,
+          "caps": []
+        }
+      ]
+    },
+    {
+      "id": "ag-shop-reviewer",
+      "client": "claude-code",
+      "parent": "claude-code",
+      "name": "code-reviewer",
+      "origin": "project",
+      "caps": [
+        "P"
+      ],
+      "ingress": "indirect",
+      "taint_path": [
+        "claude-code",
+        "ag-shop-reviewer"
+      ],
+      "indirect_path": [
+        "claude-code",
+        "ag-shop-reviewer"
+      ],
+      "reads": [
+        "st-shop-repo"
+      ],
+      "writes": [],
+      "instruction_stores": [
+        "st-shop-repo"
+      ],
+      "per_action_approval": false,
+      "inherits": false,
+      "runs_on": [
+        "local"
+      ],
+      "items": [
+        {
+          "id": "ag-shop-reviewer:claude-code-files",
+          "name": "Claude Code file tools",
+          "entry": "claude-code-files",
+          "caps": [
+            "P"
+          ]
+        }
+      ]
+    }
+  ],
+  "possible_agents": [],
+  "graph": {
+    "nodes": [
+      {
+        "id": "ag-shop-reviewer",
+        "kind": "agent",
+        "label": "code-reviewer",
+        "parent": "claude-code",
+        "tainted": true
+      },
+      {
+        "id": "claude-code",
+        "kind": "agent",
+        "label": "Assistente codice",
+        "tainted": true
+      },
+      {
+        "id": "claude-desktop",
+        "kind": "agent",
+        "label": "Triage supporto",
+        "tainted": true
+      },
+      {
+        "id": "cursor",
+        "kind": "agent",
+        "label": "Assistente vendite",
+        "tainted": true
+      },
+      {
+        "id": "internet",
+        "kind": "egress",
+        "label": "Internet",
+        "tainted": false
+      },
+      {
+        "id": "st-crm",
+        "kind": "store",
+        "label": "CRM export",
+        "tainted": true
+      },
+      {
+        "id": "st-shop-repo",
+        "kind": "store",
+        "label": "Shop repository",
+        "tainted": true
+      },
+      {
+        "id": "st-tickets",
+        "kind": "store",
+        "label": "Ticket database",
+        "tainted": true
+      },
+      {
+        "id": "vscode",
+        "kind": "agent",
+        "label": "Report automatici",
+        "tainted": false
+      }
+    ],
+    "edges": [
+      {
+        "from": "claude-code",
+        "to": "ag-shop-reviewer",
+        "type": "delegates"
+      },
+      {
+        "from": "claude-code",
+        "to": "internet",
+        "type": "egress"
+      },
+      {
+        "from": "claude-code",
+        "to": "st-shop-repo",
+        "type": "writes"
+      },
+      {
+        "from": "claude-desktop",
+        "to": "internet",
+        "type": "egress"
+      },
+      {
+        "from": "claude-desktop",
+        "to": "st-tickets",
+        "type": "writes"
+      },
+      {
+        "from": "cursor",
+        "to": "internet",
+        "type": "egress"
+      },
+      {
+        "from": "cursor",
+        "to": "st-crm",
+        "type": "writes"
+      },
+      {
+        "from": "cursor",
+        "to": "st-tickets",
+        "type": "writes"
+      },
+      {
+        "from": "st-crm",
+        "to": "cursor",
+        "type": "reads"
+      },
+      {
+        "from": "st-shop-repo",
+        "to": "ag-shop-reviewer",
+        "type": "instructs"
+      },
+      {
+        "from": "st-shop-repo",
+        "to": "ag-shop-reviewer",
+        "type": "reads"
+      },
+      {
+        "from": "st-shop-repo",
+        "to": "claude-code",
+        "type": "instructs"
+      },
+      {
+        "from": "st-shop-repo",
+        "to": "claude-code",
+        "type": "reads"
+      },
+      {
+        "from": "st-tickets",
+        "to": "claude-desktop",
+        "type": "reads"
+      },
+      {
+        "from": "st-tickets",
+        "to": "cursor",
+        "type": "reads"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "id": "R1-789fea3b",
+      "rule": "R1",
+      "title": "Direct lethal trifecta",
+      "severity": "critical",
+      "base_severity": "critical",
+      "agent": "claude-code",
+      "path": [
+        "claude-code",
+        "internet"
+      ],
+      "evidence": [
+        "claude-code:claude-code-files",
+        "claude-code:claude-code-shell",
+        "claude-code:claude-code-web",
+        "claude-code:mcp-github"
+      ],
+      "detail": "untrusted input: Claude Code shell (Bash, PowerShell), Claude Code web tools, github; private data: Claude Code file tools, Claude Code shell (Bash, PowerShell), github; egress: Claude Code shell (Bash, PowerShell), Claude Code web tools, github",
+      "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, approve each action.",
+      "refs": [
+        "OWASP ASI01",
+        "OWASP ASI02"
+      ]
+    },
+    {
+      "id": "R1-aab509c5",
+      "rule": "R1",
+      "title": "Direct lethal trifecta",
+      "severity": "critical",
+      "base_severity": "critical",
+      "agent": "claude-desktop",
+      "path": [
+        "claude-desktop",
+        "internet"
+      ],
+      "evidence": [
+        "claude-desktop:connector-gmail",
+        "claude-desktop:mcp-sqlite"
+      ],
+      "detail": "untrusted input: Gmail; private data: Gmail, tickets; egress: Gmail",
+      "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, approve each action.",
+      "refs": [
+        "OWASP ASI01",
+        "OWASP ASI02"
+      ]
+    },
+    {
+      "id": "R1-fb9080d0",
+      "rule": "R1",
+      "title": "Direct lethal trifecta",
+      "severity": "critical",
+      "base_severity": "critical",
+      "agent": "cursor",
+      "path": [
+        "cursor",
+        "internet"
+      ],
+      "evidence": [
+        "cursor:mcp-fetch",
+        "cursor:mcp-filesystem",
+        "cursor:mcp-sqlite"
+      ],
+      "detail": "untrusted input: webhook; private data: tickets, crm; egress: webhook",
+      "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, approve each action.",
+      "refs": [
+        "OWASP ASI01",
+        "OWASP ASI02"
+      ]
+    },
+    {
+      "id": "R2-384b1e83",
+      "rule": "R2",
+      "title": "Indirect lethal trifecta",
+      "severity": "critical",
+      "base_severity": "critical",
+      "agent": "cursor",
+      "path": [
+        "claude-desktop",
+        "st-tickets",
+        "cursor",
+        "internet"
+      ],
+      "evidence": [
+        "claude-desktop",
+        "cursor:mcp-fetch",
+        "cursor:mcp-filesystem",
+        "cursor:mcp-sqlite",
+        "st-tickets"
+      ],
+      "detail": "untrusted content arrives via claude-desktop > st-tickets > cursor; private data: tickets, crm; egress: webhook",
+      "remediation": "Break the path shown, for example make the shared store read-only for the agent that brings in untrusted content, or remove egress from this agent.",
+      "refs": [
+        "OWASP ASI01",
+        "OWASP ASI07"
+      ]
+    },
+    {
+      "id": "R2-5b5317c8",
+      "rule": "R2",
+      "title": "Indirect lethal trifecta",
+      "severity": "critical",
+      "base_severity": "critical",
+      "agent": "claude-desktop",
+      "path": [
+        "cursor",
+        "st-tickets",
+        "claude-desktop",
+        "internet"
+      ],
+      "evidence": [
+        "claude-desktop:connector-gmail",
+        "claude-desktop:mcp-sqlite",
+        "cursor",
+        "st-tickets"
+      ],
+      "detail": "untrusted content arrives via cursor > st-tickets > claude-desktop; private data: Gmail, tickets; egress: Gmail",
+      "remediation": "Break the path shown, for example make the shared store read-only for the agent that brings in untrusted content, or remove egress from this agent.",
+      "refs": [
+        "OWASP ASI01",
+        "OWASP ASI07"
+      ]
+    },
+    {
+      "id": "R3-215c217f",
+      "rule": "R3",
+      "title": "Untrusted content can trigger irreversible actions",
+      "severity": "high",
+      "base_severity": "high",
+      "agent": "cursor",
+      "path": [
+        "cursor"
+      ],
+      "evidence": [
+        "cursor:mcp-sqlite"
+      ],
+      "detail": "irreversible actions: tickets",
+      "remediation": "Require approval for destructive actions, or remove them from this agent.",
+      "refs": [
+        "OWASP ASI02"
+      ]
+    },
+    {
+      "id": "R3-7fb61487",
+      "rule": "R3",
+      "title": "Untrusted content can trigger irreversible actions",
+      "severity": "high",
+      "base_severity": "high",
+      "agent": "claude-code",
+      "path": [
+        "claude-code"
+      ],
+      "evidence": [
+        "claude-code:claude-code-shell",
+        "claude-code:mcp-github"
+      ],
+      "detail": "irreversible actions: Claude Code shell (Bash, PowerShell), github",
+      "remediation": "Require approval for destructive actions, or remove them from this agent.",
+      "refs": [
+        "OWASP ASI02"
+      ]
+    },
+    {
+      "id": "R3-c057d324",
+      "rule": "R3",
+      "title": "Untrusted content can trigger irreversible actions",
+      "severity": "high",
+      "base_severity": "high",
+      "agent": "claude-desktop",
+      "path": [
+        "claude-desktop"
+      ],
+      "evidence": [
+        "claude-desktop:connector-gmail",
+        "claude-desktop:mcp-sqlite"
+      ],
+      "detail": "irreversible actions: Gmail, tickets",
+      "remediation": "Require approval for destructive actions, or remove them from this agent.",
+      "refs": [
+        "OWASP ASI02"
+      ]
+    },
+    {
+      "id": "R6-9a1becb3",
+      "rule": "R6",
+      "title": "Instructions writable by a contaminated agent",
+      "severity": "high",
+      "base_severity": "high",
+      "agent": "ag-shop-reviewer",
+      "path": [
+        "claude-code",
+        "st-shop-repo",
+        "ag-shop-reviewer"
+      ],
+      "evidence": [
+        "st-shop-repo",
+        "claude-code"
+      ],
+      "detail": "instruction store st-shop-repo writable by claude-code",
+      "remediation": "Keep instruction files where only you write them, or make that location read-only for the other agent.",
+      "refs": [
+        "OWASP ASI01",
+        "OWASP ASI06"
+      ]
+    },
+    {
+      "id": "R7-d69356d9",
+      "rule": "R7",
+      "title": "Secret reachable by a contaminated agent",
+      "severity": "high",
+      "base_severity": "high",
+      "agent": "claude-code",
+      "path": [
+        "claude-code",
+        "sec-github-pat"
+      ],
+      "evidence": [
+        "sec-github-pat"
+      ],
+      "detail": "GITHUB_PERSONAL_ACCESS_TOKEN (env)",
+      "remediation": "Give the secret only to an agent without untrusted input, narrow its permissions, or move it to a credential store.",
+      "refs": [
+        "OWASP ASI03"
+      ]
+    },
+    {
+      "id": "R10-5bd54e6a",
+      "rule": "R10",
+      "title": "Sandbox configured but disabled",
+      "severity": "medium",
+      "base_severity": "medium",
+      "agent": "claude-code",
+      "path": [
+        "claude-code"
+      ],
+      "evidence": [
+        "claude-code"
+      ],
+      "detail": "sandbox configured with 2 filesystem rules but disabled",
+      "remediation": "Enable the sandbox and restrict the network, or remove the unused rules so the configuration says what really applies.",
+      "refs": [
+        "OWASP ASI05"
+      ]
+    },
+    {
+      "id": "R5-6a436bae",
+      "rule": "R5",
+      "title": "Unclassified tool",
+      "severity": "review",
+      "base_severity": "review",
+      "agent": "vscode",
+      "path": [
+        "vscode",
+        "vscode:mcp-internal-reporting"
+      ],
+      "evidence": [
+        "vscode:mcp-internal-reporting"
+      ],
+      "detail": "mcp-server \"mcp-internal-reporting\" is not in the catalog",
+      "remediation": "Check what the tool can do and propose a catalog entry, or remove it if it is not needed.",
+      "refs": [
+        "OWASP ASI04"
+      ]
+    }
+  ],
+  "not_evaluated": [
+    {
+      "rule": "R4",
+      "title": "Latent capability",
+      "reason": "Needs to know what tasks use; not evaluated in this version."
+    }
+  ],
+  "notes": [],
+  "summary": {
+    "critical": 5,
+    "high": 5,
+    "medium": 1,
+    "low": 0,
+    "review": 1
+  }
+}

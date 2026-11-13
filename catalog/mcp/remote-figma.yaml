@@ -1,0 +1,7 @@
+id: mcp-remote-figma
+kind: mcp-server
+title: "Figma remote MCP"
+match:
+  url_hosts: ["mcp.figma.com"]
+capabilities: ["P"]
+reviewed: 2026-11-13

@@ -1,0 +1,91 @@
+/* Accumulates the snapshot sections while client modules read their files. */
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { Coverage, Ids, SECRET_NAME, isAbsolute, isDir, obj, strs, tilde, untilde } from './util.ts';
+import type { Env } from './util.ts';
+
+type Rec = Record<string, unknown>;
+
+export class Builder {
+  env: Env; cov: Coverage; ids = new Ids();
+  clients: Rec[] = []; mcp_servers: Rec[] = []; instructions: Rec[] = []; skills: Rec[] = []; agents: Rec[] = [];
+  stores: Rec[] = []; grants: Rec[] = []; secrets: Rec[] = []; identities: Rec[] = [];
+  /* Salted fingerprint of an account identifier (see collect.ts). */
+  fp: (value: string) => string;
+  constructor(env: Env, fp: (value: string) => string) { this.env = env; this.cov = new Coverage(env); this.fp = fp; }
+
+  /* A store per folder, deduplicated by path. Git repositories carry their remotes (host and path only). */
+  store(path: string, label?: string): string {
+    const loc = tilde(this.env, path);
+    const k = this.env.os === 'linux' ? loc : loc.toLowerCase();
+    const have = this.stores.find(s => ((this.env.os === 'linux' ? s.location : String(s.location).toLowerCase()) === k));
+    if (have) return have.id as string;
+    const abs = untilde(this.env, loc);
+    const remotes = gitRemotes(abs);
+    const id = this.ids.make('st', loc.split('/').filter(Boolean).slice(-1)[0] ?? 'home');
+    // Label: the folder name, which is what people recognise; the full path stays in location.
+    const name = label ?? (loc.split('/').filter(Boolean).slice(-1)[0] ?? loc);
+    this.stores.push({ id, kind: remotes ? 'git-repo' : 'folder', label: name === '~' ? 'Cartella utente' : name, location: loc, ...(remotes?.length ? { remotes } : {}) });
+    return id;
+  }
+  tildePath(p: string): string { return tilde(this.env, p); }
+
+  /* The deepest known store containing a path, if any. */
+  storeOf(path: string): string | undefined {
+    const p = tilde(this.env, path).toLowerCase();
+    return this.stores.map(s => ({ id: s.id as string, loc: String(s.location).toLowerCase() }))
+      .filter(s => p === s.loc || p.startsWith(s.loc + '/')).sort((a, b) => b.loc.length - a.loc.length)[0]?.id;
+  }
+
+  /* An MCP server entry as found in any client file. Values of args, env and headers are never kept. */
+  mcp(client: string, name: string, raw: unknown, scope: 'user' | 'project' | 'managed' | 'extension', file: string): string {
+    const r = obj(raw);
+    const args = strs(r.args);
+    const cmd = typeof r.command === 'string' ? r.command : undefined;
+    const url = typeof r.url === 'string' ? r.url : typeof r.serverUrl === 'string' ? r.serverUrl : undefined;
+    const type = typeof r.type === 'string' ? r.type : undefined;
+    const transport = type === 'http' || type === 'streamable-http' ? 'http' : type === 'sse' ? 'sse' : cmd ? 'stdio' : url ? 'http' : 'unknown';
+    const base = cmd ? cmd.replace(/\\/g, '/').split('/').pop()!.replace(/\.(exe|cmd|bat)$/i, '') : undefined;
+    const pkg = base ? packageOf(base, args) : undefined;
+    const paths = args.filter(a => /^([A-Za-z]:[\\/]|~[\\/]|\/|\.{1,2}[\\/])/.test(a) && !a.startsWith('//')).map(a => tilde(this.env, a));
+    const env = Object.keys(obj(r.env)).sort(), headers = Object.keys(obj(r.headers)).sort();
+    let host: string | undefined;
+    try { host = url ? new URL(url).host : undefined; } catch { host = undefined; }
+    const id = this.ids.make('srv', `${client}-${name}`);
+    this.mcp_servers.push({ id, name, client, scope, transport, ...(base ? { command: base } : {}), ...(pkg ? { package: pkg } : {}),
+      args_count: args.length, ...(host ? { url_host: host } : {}), ...(paths.length ? { allowed_paths: paths } : {}),
+      ...(env.length ? { env_names: env } : {}), ...(headers.length ? { header_names: headers } : {}) });
+    // Every env variable and header of a server counts: its name does not say whether the value is secret.
+    for (const n of env) this.secrets.push({ id: this.ids.make('sec', n), name: n, kind: 'env', client, mcp_server: id, file: tilde(this.env, file) });
+    for (const n of headers) this.secrets.push({ id: this.ids.make('sec', n), name: n, kind: 'header', client, mcp_server: id, file: tilde(this.env, file) });
+    for (const p of paths) this.store(untilde(this.env, p));
+    return id;
+  }
+
+  settingsSecrets(client: string, env: unknown, file: string) {
+    for (const n of Object.keys(obj(env)).sort().filter(n => SECRET_NAME.test(n)))
+      this.secrets.push({ id: this.ids.make('sec', n), name: n, kind: 'settings-env', client, file: tilde(this.env, file) });
+  }
+}
+
+/* Package launched by a runner (npx, uvx, docker...), without version. */
+function packageOf(cmd: string, args: string[]): string | undefined {
+  const runners = ['npx', 'uvx', 'bunx', 'pnpx', 'pipx'];
+  let cand: string | undefined;
+  if (runners.includes(cmd)) cand = args.find(a => !a.startsWith('-') && a !== 'run');
+  else if ((cmd === 'pnpm' || cmd === 'yarn') && args[0] === 'dlx') cand = args.slice(1).find(a => !a.startsWith('-'));
+  else if (cmd === 'docker' || cmd === 'podman') cand = args.filter(a => !a.startsWith('-') && /[a-z0-9]\/|^[a-z0-9-]+(:[\w.-]+)?$/.test(a) && a !== 'run' && !a.includes('=')).pop();
+  if (!cand) return undefined;
+  return cand.replace(/(.)@[^/@]+$/, '$1').replace(/==.*$/, '').replace(/:[\w.-]+$/, '');
+}
+
+/* Remotes from .git/config: host and path only, credentials removed. */
+function gitRemotes(dir: string): string[] | undefined {
+  const cfg = join(dir, '.git', 'config');
+  if (!isDir(join(dir, '.git')) || !existsSync(cfg)) return undefined;
+  try {
+    return [...readFileSync(cfg, 'utf8').matchAll(/^\s*url\s*=\s*(\S+)/gm)].map(m => m[1])
+      .map(u => u.replace(/^[a-z+]+:\/\/([^@/]*@)?/i, '').replace(/^[^@]+@([^:]+):/, '$1/').replace(/\.git$/, ''))
+      .filter(u => !isAbsolute(u)).sort();
+  } catch { return []; }
+}

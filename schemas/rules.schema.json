@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ascesa.dev/schemas/rules/0.1.0",
+  "title": "ASCESA rules",
+  "description": "Rules applied by the engine. Each rule names a check from a closed list implemented in code; texts are ours, frameworks only by identifier. License: CC BY-SA 4.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "rules"],
+  "properties": {
+    "version": { "type": "string" },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "check", "title", "severity", "summary", "remediation"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^R[0-9]+$" },
+          "check": { "enum": ["direct-trifecta", "indirect-trifecta", "integrity", "latent-capability", "unclassified", "contaminable-instructions", "reachable-secret", "shared-identity", "folder-grant", "disabled-sandbox"] },
+          "title": { "type": "string" },
+          "severity": { "$ref": "#/$defs/severity" },
+          "reduced_by": { "description": "Compensating control found in the configuration. per-action-approval: the client asks before every action and the shell is not broadly allowed.", "enum": ["per-action-approval"] },
+          "reduced_severity": { "$ref": "#/$defs/severity" },
+          "summary": { "type": "string" },
+          "remediation": { "type": "string" },
+          "refs": { "type": "array", "items": { "type": "string" } },
+          "it": {
+            "description": "Italian texts for the report, in plain language for readers outside the field.",
+            "type": "object", "additionalProperties": false, "required": ["title", "summary", "remediation"],
+            "properties": { "title": { "type": "string" }, "summary": { "type": "string" }, "remediation": { "type": "string" }, "fix": { "description": "The action in a few words, for the executive summary.", "type": "string", "maxLength": 60 } }
+          }
+        },
+        "dependentRequired": { "reduced_by": ["reduced_severity"] }
+      }
+    }
+  },
+  "$defs": { "severity": { "enum": ["critical", "high", "medium", "low", "review"] } }
+}

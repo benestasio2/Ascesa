@@ -1,0 +1,8 @@
+id: mcp-sequential-thinking
+kind: mcp-server
+title: "Sequential thinking MCP server"
+match:
+  packages: ["@modelcontextprotocol/server-sequential-thinking"]
+capabilities: []
+notes: "Structures reasoning; no access to data or network."
+reviewed: 2026-11-13

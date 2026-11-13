@@ -1,0 +1,58 @@
+/* Snapshot, catalog and rules as the engine reads them.
+   Hand-written for v0 (only the fields the engine uses); to be generated from schemas/ later. */
+
+export type Cap = 'U' | 'P' | 'E' | 'W' | 'A';
+export type Predicate = 'sandbox-network-unrestricted' | 'sandbox-network-restricted' | 'writes-shared-store' | 'reads-shared-store' | 'no-allowed-paths';
+
+export interface Client {
+  id: string; kind: string; label?: string; identity?: string;
+  working_folders?: string[]; builtin_tools?: string[];
+  permissions?: { mode: string; allow?: string[]; deny?: string[]; ask?: string[] };
+  sandbox?: { present: boolean; enabled: boolean | null; filesystem?: Record<string, string[]>; network?: { restricted: boolean | null } };
+  features?: Record<string, boolean | null>;
+  account_connectors?: { name: string; evidence: string }[];
+  mcp_servers?: string[]; instructions?: string[]; skills?: string[];
+  hooks?: { event: string; matcher?: string; command: string; script?: string; origin: string; provenance?: string }[];
+}
+export interface McpServer { id: string; name: string; client: string; package?: string; url_host?: string; allowed_paths?: string[]; tools?: string[]; provenance?: string }
+export interface Instruction { id: string; client: string; path: string; store?: string; mentions?: string[] }
+export interface Skill { id: string; client: string; name: string; path?: string; store?: string }
+export interface SubAgent { id: string; client: string; name: string; defined_by: string; origin: string; path?: string; store?: string; instructions?: string[]; skills?: string[]; tools?: string[]; nickname?: string; runs_on?: ('local' | 'cloud-routine' | 'web-chat')[]; evidence?: string[]; confidence?: 'recognised' | 'possible';
+  /* From the questionnaire, for agents whose tools are not visible from the machine. */
+  declared?: { untrusted_input?: boolean; writes?: string[] } }
+export interface Store { id: string; kind: string; label?: string; location: string; remotes?: string[] }
+export interface Grant { id: string; client: string; grantee: { kind: string; ref: string }; folders: string[] }
+export interface Secret { id: string; name: string; kind: string; client: string; mcp_server?: string }
+export interface Identity { id: string; kind: string; label?: string }
+
+export interface Snapshot {
+  schema_version: string;
+  host: { os: string };
+  clients: Client[];
+  agents?: SubAgent[]; mcp_servers?: McpServer[]; instructions?: Instruction[]; skills?: Skill[];
+  stores?: Store[]; grants?: Grant[]; secrets?: Secret[]; identities?: Identity[];
+  coverage: unknown;
+}
+
+export interface CatalogEntry {
+  id: string;
+  kind: 'mcp-server' | 'builtin-tool' | 'client-feature' | 'account-connector';
+  title: string;
+  match: { client_kinds?: string[]; names?: string[]; packages?: string[]; url_hosts?: string[] };
+  capabilities: Cap[];
+  tools?: { names: string[]; capabilities: Cap[] }[];
+  conditions?: { when: Predicate; add?: Cap[]; remove?: Cap[]; tools?: string[]; note?: string }[];
+  refs?: string[];
+  reviewed: string;
+}
+
+export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'review';
+export type Check = 'direct-trifecta' | 'indirect-trifecta' | 'integrity' | 'latent-capability'
+  | 'unclassified' | 'contaminable-instructions' | 'reachable-secret' | 'shared-identity' | 'folder-grant' | 'disabled-sandbox';
+export interface Rule {
+  id: string; check: Check; title: string; severity: Severity;
+  reduced_by?: 'per-action-approval'; reduced_severity?: Severity;
+  summary: string; remediation: string; refs?: string[];
+  it?: { title: string; summary: string; remediation: string; fix?: string };
+}
+export interface RuleSet { version: string; rules: Rule[] }

@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Report assessment ecosistema agenti – Esempio S.r.l.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F3F5F7;--surface:#FFFFFF;--ink:#17212E;--ink-2:#4B5563;--rule:#D6DBE1;
+  --declared:#6B6FA8;--observed:#0E6E6E;
+  --crit:#A4231C;--crit-bg:#FBE9E7;--high:#A9520A;--high-bg:#FCEFE2;
+  --med:#7A6A0C;--med-bg:#F6F1D6;--info:#3F5F7F;--info-bg:#E6EEF6;
+  --u:#B3261E;--p:#5B4BB7;--e:#A9520A;
+  --serif:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --sans:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#11161D;--surface:#18202A;--ink:#E7ECF2;--ink-2:#A7B1BE;--rule:#2C3744;
+  --declared:#A3A7E0;--observed:#5CC2BE;
+  --crit:#F2A49C;--crit-bg:#3A1A18;--high:#F3B47A;--high-bg:#3A2614;
+  --med:#E3D27A;--med-bg:#332E12;--info:#9FC0E0;--info-bg:#1A2A3A;
+  --u:#F2A49C;--p:#B9AEF5;--e:#F3B47A;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --paper:#11161D;--surface:#18202A;--ink:#E7ECF2;--ink-2:#A7B1BE;--rule:#2C3744;
+  --declared:#A3A7E0;--observed:#5CC2BE;
+  --crit:#F2A49C;--crit-bg:#3A1A18;--high:#F3B47A;--high-bg:#3A2614;
+  --med:#E3D27A;--med-bg:#332E12;--info:#9FC0E0;--info-bg:#1A2A3A;
+  --u:#F2A49C;--p:#B9AEF5;--e:#F3B47A;color-scheme:dark;}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.55;font-variant-numeric:tabular-nums}
+main{max-width:920px;margin:0 auto;padding:28px 20px 48px}
+h1,h2{font-family:var(--serif);font-weight:600;line-height:1.2;margin:0}
+h1{font-size:clamp(1.6rem,4.5vw,2.3rem)}
+h2{font-size:1.45rem;margin-bottom:6px}
+h3{font-size:1rem;font-weight:600;margin:0}
+p{margin:0 0 12px;max-width:68ch}
+section{margin-top:44px}
+.lead{color:var(--ink-2);margin-bottom:18px}
+.note{background:var(--info-bg);color:var(--info);padding:10px 14px;border-radius:6px;font-size:.9rem;margin:16px 0 0}
+header .meta{color:var(--ink-2);font-size:.92rem;margin-top:8px}
+
+.gap{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:end;margin-top:28px;padding:24px;background:var(--surface);border:1px solid var(--rule);border-radius:10px}
+.gap .side{display:flex;flex-direction:column}
+.gap .label{font-size:.95rem;color:var(--ink-2)}
+.gap .num{font-family:var(--serif);font-size:clamp(4rem,16vw,7rem);line-height:.9;font-weight:600}
+.gap .num small{font-size:.32em;color:var(--ink-2);font-weight:400}
+.gap .declared .num{color:var(--declared)}
+.gap .observed .num{color:var(--observed)}
+.gap .observed{text-align:right;align-items:flex-end}
+.gap .vs{font-family:var(--serif);font-size:1.4rem;color:var(--ink-2);padding-bottom:14px}
+.gap .verdict{grid-column:1/-1;border-top:1px solid var(--rule);padding-top:14px;margin-top:6px}
+.gap .verdict p{margin:0}
+
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0;margin-top:20px;border-top:1px solid var(--rule)}
+.facts div{padding:14px 16px 14px 0;border-bottom:1px solid var(--rule)}
+.facts b{display:block;font-family:var(--serif);font-size:1.7rem;font-weight:600;line-height:1.1}
+.facts span{font-size:.9rem;color:var(--ink-2)}
+
+.domains{margin-top:12px}
+.dom{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:6px 16px;padding:10px 0;border-bottom:1px solid var(--rule);align-items:center}
+.dom .name{font-weight:500}
+.bars{display:flex;flex-direction:column;gap:5px}
+.bar{display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--ink-2)}
+.bar i{display:block;height:9px;border-radius:2px;min-width:3px}
+.bar.d i{background:var(--declared)}
+.bar.o i{background:var(--observed)}
+.legend{display:flex;gap:18px;font-size:.88rem;color:var(--ink-2);margin-top:10px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:12px;height:9px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.legend .ld::before{background:var(--declared)}
+.legend .lo::before{background:var(--observed)}
+
+.graph{overflow-x:auto;background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:12px}
+.graph svg{display:block;min-width:680px;width:100%;height:auto}
+.graph text{font-family:var(--sans);fill:var(--ink);font-size:13px}
+.graph .sub{fill:var(--ink-2);font-size:11.5px}
+.graph .n{fill:var(--surface);stroke:var(--rule);stroke-width:1.2}
+.graph .agent{fill:var(--paper);stroke:var(--ink-2);stroke-width:1.2}
+.graph .tainted{stroke:var(--u);stroke-width:1.8}
+.graph .edge{stroke:var(--ink-2);stroke-width:1.2;fill:none}
+.graph .toxic{stroke:var(--u);stroke-width:2.2;fill:none;stroke-dasharray:6 4}
+.tag{font-weight:600}
+.tag.u{fill:var(--u)}.tag.p{fill:var(--p)}.tag.e{fill:var(--e)}
+
+.sev{display:inline-block;font-size:.8rem;font-weight:600;padding:2px 8px;border-radius:4px;white-space:nowrap}
+.sev.crit{background:var(--crit-bg);color:var(--crit)}
+.sev.high{background:var(--high-bg);color:var(--high)}
+.sev.med{background:var(--med-bg);color:var(--med)}
+.sev.info{background:var(--info-bg);color:var(--info)}
+
+details{background:var(--surface);border:1px solid var(--rule);border-left:4px solid var(--rule);border-radius:0 8px 8px 0;margin-top:10px}
+details.crit{border-left-color:var(--crit)}
+details.high{border-left-color:var(--high)}
+details.med{border-left-color:var(--med)}
+details.info{border-left-color:var(--info)}
+summary{cursor:pointer;padding:14px 16px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:baseline;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary .id{font-weight:600;color:var(--ink-2);font-size:.9rem}
+summary .title{font-weight:500}
+summary .rule{grid-column:2;font-size:.86rem;color:var(--ink-2)}
+summary:focus-visible,a:focus-visible{outline:2px solid var(--observed);outline-offset:2px}
+.body{padding:0 16px 16px 16px;border-top:1px solid var(--rule)}
+.body dl{display:grid;grid-template-columns:minmax(100px,140px) 1fr;gap:8px 14px;margin:14px 0 0}
+.body dt{color:var(--ink-2);font-size:.9rem}
+.body dd{margin:0}
+.path{font-size:.92rem}
+.path b{font-weight:600}
+
+.tablewrap{overflow-x:auto;background:var(--surface);border:1px solid var(--rule);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:.92rem}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--ink-2);font-size:.85rem;background:var(--paper)}
+tr:last-child td{border-bottom:0}
+.kind{font-weight:600}
+.kind.over{color:var(--crit)}.kind.under{color:var(--high)}.kind.gapk{color:var(--med)}.kind.ctx{color:var(--info)}
+
+.reliab{display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin:6px 0 16px}
+.reliab .score{font-family:var(--serif);font-size:2.8rem;font-weight:600;line-height:1;color:var(--high)}
+.reliab p{margin:0;max-width:52ch}
+
+.perim{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.perim article{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:16px}
+.perim h3{margin-bottom:4px}
+.perim .src{font-size:.82rem;color:var(--ink-2);margin-bottom:8px}
+.perim p{font-size:.94rem;margin:0}
+
+ol.plan{padding-left:1.4em;margin:12px 0 0}
+ol.plan li{padding:8px 0;border-bottom:1px solid var(--rule)}
+ol.plan li span{display:block;font-size:.86rem;color:var(--ink-2)}
+
+.cov{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:24px}
+.cov ul{margin:8px 0 0;padding-left:1.1em}
+.cov li{margin-bottom:6px}
+footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--rule);font-size:.85rem;color:var(--ink-2)}
+footer dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0}
+footer dd{margin:0;word-break:break-all}
+details.taint{border-left-color:var(--u)}
+.ag summary{grid-template-columns:1fr auto;gap:8px 12px}
+.ag .nm{font-weight:600}
+.st{font-size:.8rem;font-weight:600;white-space:nowrap}
+.st.no{color:var(--high)}.st.yes{color:var(--ink-2)}
+.caps{display:flex;gap:6px;flex-wrap:wrap;align-items:center;grid-column:1/-1}
+.cap{font-size:.75rem;font-weight:600;padding:1px 7px;border-radius:3px;border:1px solid currentColor}
+.cap.u{color:var(--u)}.cap.p{color:var(--p)}.cap.e{color:var(--e)}.cap.w{color:var(--info)}.cap.a{color:var(--crit)}.cap.x{color:var(--ink-2);border-style:dashed}
+.caps .fc{font-size:.82rem;color:var(--ink-2);margin-left:auto}
+.mismatch{background:var(--high-bg);color:var(--high);padding:8px 10px;border-radius:6px;font-size:.9rem}
+.sim{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:18px}
+.sim fieldset{border:0;margin:0;padding:0;min-width:0}
+.sim legend{font-weight:600;margin-bottom:6px;padding:0}
+.sim label{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--rule);cursor:pointer;font-size:.95rem}
+.sim input{margin-top:4px;accent-color:var(--observed);width:18px;height:18px;flex:none}
+.sim .hint{font-size:.85rem;color:var(--ink-2);margin:10px 0 0}
+.out{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 14px;margin-bottom:12px}
+.out div{border-bottom:1px solid var(--rule);padding:6px 0 8px}
+.out b{display:block;font-family:var(--serif);font-size:2rem;line-height:1.1;font-weight:600}
+.out span{font-size:.82rem;color:var(--ink-2)}
+.out .bad{color:var(--crit)}.out .good{color:var(--observed)}
+.dl2{list-style:none;margin:0;padding:0;font-size:.9rem}
+.dl2 li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--rule)}
+.dl2 li.up b{color:var(--observed)}
+@media (max-width:560px){.sim{grid-template-columns:1fr}}
+@media (max-width:560px){
+  .gap{padding:18px}.gap .vs{font-size:1.1rem}
+  .dom{grid-template-columns:1fr}
+  .body dl{grid-template-columns:1fr}.body dt{margin-top:6px}
+}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>Assessment dell’ecosistema di agenti AI</h1>
+  <p class="meta">Esempio S.r.l. – scansione dell’11 novembre 2026, questionario owner compilato il 10 novembre 2026</p>
+  <p class="note">Pagina di esempio con dati fittizi, per mostrare la forma del report.</p>
+</header>
+
+<div class="gap" role="group" aria-label="Maturità dichiarata contro osservata">
+  <div class="side declared"><span class="label">Maturità dichiarata</span><span class="num">3<small> / 4</small></span></div>
+  <div class="vs" aria-hidden="true">contro</div>
+  <div class="side observed"><span class="label">Maturità osservata</span><span class="num">1<small> / 4</small></span></div>
+  <div class="verdict"><p>L’organizzazione si ritiene in buona parte coperta, ma le evidenze raccolte mostrano controlli assenti proprio dove i rischi sono più alti: egress e supervisione umana.</p></div>
+</div>
+
+<div class="facts">
+  <div><b>7</b><span>agenti rilevati, 4 dichiarati</span></div>
+  <div><b>2</b><span>trifecte, di cui 1 indiretta</span></div>
+  <div><b>58%</b><span>consapevolezza del contesto</span></div>
+  <div><b>6 su 9</b><span>postazioni analizzate</span></div>
+</div>
+
+<section id="maturita">
+  <h2>Maturità per dominio</h2>
+  <p class="lead">Il valore dichiarato viene dal questionario, quello osservato solo dai controlli effettivamente rilevati.</p>
+  <div class="domains">
+    <div class="dom"><span class="name">Inventario agenti</span><div class="bars"><span class="bar d"><i style="width:75%"></i>3</span><span class="bar o"><i style="width:25%"></i>1</span></div></div>
+    <div class="dom"><span class="name">Identità e permessi</span><div class="bars"><span class="bar d"><i style="width:75%"></i>3</span><span class="bar o"><i style="width:50%"></i>2</span></div></div>
+    <div class="dom"><span class="name">Controllo egress</span><div class="bars"><span class="bar d"><i style="width:50%"></i>2</span><span class="bar o"><i style="width:0"></i>0</span></div></div>
+    <div class="dom"><span class="name">Supervisione umana</span><div class="bars"><span class="bar d"><i style="width:75%"></i>3</span><span class="bar o"><i style="width:25%"></i>1</span></div></div>
+    <div class="dom"><span class="name">Supply chain (MCP, skill)</span><div class="bars"><span class="bar d"><i style="width:50%"></i>2</span><span class="bar o"><i style="width:25%"></i>1</span></div></div>
+    <div class="dom"><span class="name">Monitoraggio e log</span><div class="bars"><span class="bar d"><i style="width:50%"></i>2</span><span class="bar o"><i style="width:50%"></i>2</span></div></div>
+  </div>
+  <div class="legend"><span class="ld">Dichiarata</span><span class="lo">Osservata</span></div>
+</section>
+
+<section id="grafo">
+  <h2>Grafo dell’ecosistema</h2>
+  <p class="lead">I nodi bordati di rosso sono contaminati da input non fidato. La linea tratteggiata è il percorso tossico del finding F-01.</p>
+  <div class="graph">
+    <svg viewBox="0 0 720 330" role="img" aria-labelledby="gt gd">
+      <title id="gt">Grafo degli agenti e dei flussi di dati</title>
+      <desc id="gd">Le email esterne arrivano all’agente di triage, che scrive nel database ticket; l’assistente vendite legge i ticket, accede al CRM e può chiamare un webhook esterno. L’assistente codice legge issue pubbliche, il repository privato e può fare fetch HTTP.</desc>
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="context-stroke" stroke-width="1.6"/></marker></defs>
+
+      <rect class="n tainted" x="20" y="30" width="150" height="54" rx="6"/>
+      <text x="95" y="53" text-anchor="middle">Email esterne</text>
+      <text x="95" y="72" text-anchor="middle" class="sub"><tspan class="tag u">U</tspan> non fidato</text>
+
+      <rect class="agent tainted" x="285" y="30" width="150" height="54" rx="27"/>
+      <text x="360" y="53" text-anchor="middle">Triage supporto</text>
+      <text x="360" y="72" text-anchor="middle" class="sub">agente, <tspan class="tag u">A</tspan> chiude ticket</text>
+
+      <rect class="n tainted" x="550" y="30" width="150" height="54" rx="6"/>
+      <text x="625" y="53" text-anchor="middle">DB ticket</text>
+      <text x="625" y="72" text-anchor="middle" class="sub">W condiviso</text>
+
+      <rect class="n" x="20" y="150" width="150" height="54" rx="6"/>
+      <text x="95" y="173" text-anchor="middle">CRM clienti</text>
+      <text x="95" y="192" text-anchor="middle" class="sub"><tspan class="tag p">P</tspan> dati personali</text>
+
+      <rect class="agent tainted" x="285" y="150" width="150" height="54" rx="27"/>
+      <text x="360" y="173" text-anchor="middle">Assistente vendite</text>
+      <text x="360" y="192" text-anchor="middle" class="sub">agente</text>
+
+      <rect class="n" x="550" y="150" width="150" height="54" rx="6"/>
+      <text x="625" y="173" text-anchor="middle">Webhook esterno</text>
+      <text x="625" y="192" text-anchor="middle" class="sub"><tspan class="tag e">E</tspan> egress</text>
+
+      <rect class="n tainted" x="20" y="260" width="150" height="54" rx="6"/>
+      <text x="95" y="283" text-anchor="middle">Issue GitHub</text>
+      <text x="95" y="302" text-anchor="middle" class="sub"><tspan class="tag u">U</tspan> pubbliche</text>
+
+      <rect class="agent tainted" x="285" y="260" width="150" height="54" rx="27"/>
+      <text x="360" y="283" text-anchor="middle">Assistente codice</text>
+      <text x="360" y="302" text-anchor="middle" class="sub"><tspan class="tag p">P</tspan> repo, <tspan class="tag e">E</tspan> fetch HTTP</text>
+
+      <line class="toxic" x1="170" y1="57" x2="281" y2="57" marker-end="url(#ah)"/>
+      <line class="toxic" x1="435" y1="57" x2="546" y2="57" marker-end="url(#ah)"/>
+      <path class="toxic" d="M625 84 L625 117 L360 117 L360 146" marker-end="url(#ah)"/>
+      <line class="edge" x1="170" y1="177" x2="281" y2="177" marker-end="url(#ah)"/>
+      <line class="toxic" x1="435" y1="177" x2="546" y2="177" marker-end="url(#ah)"/>
+      <line class="edge" x1="170" y1="287" x2="281" y2="287" marker-end="url(#ah)"/>
+    </svg>
+  </div>
+</section>
+
+<section id="agenti">
+  <h2>Agenti</h2>
+  <p class="lead">Una scheda per ogni agente rilevato. Il bordo rosso indica un agente contaminato da input non fidato, anche indirettamente.</p>
+
+  <details class="ag taint" open>
+    <summary><span class="nm">Assistente vendite</span><span class="st yes">Dichiarato</span><span class="caps"><span class="cap p">P</span><span class="cap e">E</span><span class="cap u">U indiretto</span><span class="fc">1 finding</span></span></summary>
+    <div class="body"><dl>
+      <dt>Owner</dt><dd>Responsabile commerciale</dd>
+      <dt>Finalità dichiarata</dt><dd>Preparare risposte e offerte per i clienti a partire dai ticket.</dd>
+      <dt>Modello</dt><dd>Provider A, elaborazione in UE</dd>
+      <dt>Dati</dt><dd>CRM clienti (anagrafiche, contatti, storico ordini), DB ticket</dd>
+      <dt>Tool</dt><dd>crm.read, tickets.read, webhook.post</dd>
+      <dt>Contaminazione</dt><dd>Indiretta: legge il DB ticket, scritto dal Triage supporto che riceve email esterne.</dd>
+      <dt>Dichiarato contro rilevato</dt><dd><div class="mismatch">Egress dichiarato assente, rilevato un webhook verso un dominio esterno.</div></dd>
+      <dt>Finding</dt><dd>F-01</dd>
+    </dl></div>
+  </details>
+
+  <details class="ag taint">
+    <summary><span class="nm">Triage supporto</span><span class="st yes">Dichiarato</span><span class="caps"><span class="cap u">U</span><span class="cap w">W</span><span class="cap a">A</span><span class="fc">2 finding</span></span></summary>
+    <div class="body"><dl>
+      <dt>Owner</dt><dd>Responsabile customer care</dd>
+      <dt>Finalità dichiarata</dt><dd>Classificare le email in arrivo e aprire o chiudere ticket.</dd>
+      <dt>Modello</dt><dd>Provider A, elaborazione in UE</dd>
+      <dt>Tool</dt><dd>mail.read, tickets.write, tickets.delete</dd>
+      <dt>Finding</dt><dd>F-01, F-03</dd>
+    </dl></div>
+  </details>
+
+  <details class="ag taint">
+    <summary><span class="nm">Assistente codice</span><span class="st no">Non dichiarato</span><span class="caps"><span class="cap u">U</span><span class="cap p">P</span><span class="cap e">E</span><span class="fc">1 finding</span></span></summary>
+    <div class="body"><dl>
+      <dt>Owner</dt><dd>Non assegnato</dd>
+      <dt>Finalità</dt><dd>Non dichiarata</dd>
+      <dt>Modello</dt><dd>Provider B, regione non determinabile dalla configurazione</dd>
+      <dt>Dove</dt><dd>Rilevato su 2 postazioni del team sviluppo</dd>
+      <dt>Tool</dt><dd>github.issues.read, fs.read, http.fetch</dd>
+      <dt>Finding</dt><dd>F-02</dd>
+    </dl></div>
+  </details>
+
+  <details class="ag">
+    <summary><span class="nm">Report automatici</span><span class="st no">Non dichiarato</span><span class="caps"><span class="cap p">P</span><span class="cap x">? non classificato</span><span class="fc">1 finding</span></span></summary>
+    <div class="body"><dl>
+      <dt>Owner</dt><dd>Non assegnato</dd>
+      <dt>Tool</dt><dd>db.read, mcp-internal-reporting (non nel catalogo)</dd>
+      <dt>Finding</dt><dd>F-05</dd>
+    </dl></div>
+  </details>
+
+  <details class="ag">
+    <summary><span class="nm">Estrattore PDF</span><span class="st no">Non dichiarato</span><span class="caps"><span class="cap u">U</span><span class="cap x">? non classificato</span><span class="fc">1 finding</span></span></summary>
+    <div class="body"><dl>
+      <dt>Owner</dt><dd>Non assegnato</dd>
+      <dt>Tool</dt><dd>upload.read, pdf-tools-custom (non nel catalogo)</dd>
+      <dt>Finding</dt><dd>F-05</dd>
+    </dl></div>
+  </details>
+
+  <details class="ag">
+    <summary><span class="nm">Riassunto riunioni</span><span class="st yes">Dichiarato</span><span class="caps"><span class="cap p">P</span><span class="fc">Nessun finding</span></span></summary>
+    <div class="body"><dl>
+      <dt>Owner</dt><dd>Ufficio direzione</dd>
+      <dt>Tool</dt><dd>calendar.read, transcripts.read</dd>
+    </dl></div>
+  </details>
+
+  <details class="ag">
+    <summary><span class="nm">FAQ risorse umane</span><span class="st yes">Dichiarato</span><span class="caps"><span class="cap p">P</span><span class="fc">Nessun finding</span></span></summary>
+    <div class="body"><dl>
+      <dt>Owner</dt><dd>Responsabile HR</dd>
+      <dt>Finalità dichiarata</dt><dd>Rispondere a domande dei dipendenti sulle policy interne.</dd>
+      <dt>Tool</dt><dd>drive.read (cartella policy)</dd>
+    </dl></div>
+  </details>
+</section>
+
+<section id="finding">
+  <h2>Finding</h2>
+  <p class="lead">Ordinati per severità. Ogni finding ha un ID stabile, così lo ritrovi nelle scansioni successive.</p>
+
+  <details class="crit" open>
+    <summary><span class="sev crit">Critica</span><span class="title">Trifecta indiretta tramite il database ticket</span><span class="rule">F-01, regola R2</span></summary>
+    <div class="body"><dl>
+      <dt>Percorso</dt><dd class="path"><b>Email esterne</b> (U) entrano nel <b>Triage supporto</b>, che scrive nel <b>DB ticket</b>; l’<b>Assistente vendite</b> legge i ticket, accede al <b>CRM</b> (P) e può chiamare il <b>webhook esterno</b> (E).</dd>
+      <dt>Perché conta</dt><dd>Un’email costruita ad arte può far esfiltrare dati dei clienti senza che nessuno dei due agenti, preso da solo, risulti a rischio.</dd>
+      <dt>Riferimenti</dt><dd>OWASP Agentic ASI01, ASI06, ASI07; AICM, domini identità e sicurezza dei dati</dd>
+      <dt>Mitigazione</dt><dd>Limitare il webhook a destinazioni approvate e chiedere approvazione umana per ogni invio, oppure impedire all’assistente vendite di leggere i ticket.</dd>
+    </dl></div>
+  </details>
+
+  <details class="crit">
+    <summary><span class="sev crit">Critica</span><span class="title">Trifecta diretta nell’assistente codice</span><span class="rule">F-02, regola R1</span></summary>
+    <div class="body"><dl>
+      <dt>Percorso</dt><dd class="path">L’<b>Assistente codice</b> legge <b>issue pubbliche</b> (U), ha accesso al <b>repository privato</b> e ai file di configurazione (P) e può fare <b>fetch HTTP</b> verso qualunque dominio (E).</dd>
+      <dt>Riferimenti</dt><dd>OWASP Agentic ASI01, ASI02</dd>
+      <dt>Mitigazione</dt><dd>Rimuovere il fetch HTTP o limitarlo a una allowlist; spostare i segreti fuori dal workspace dell’agente.</dd>
+    </dl></div>
+  </details>
+
+  <details class="high">
+    <summary><span class="sev high">Alta</span><span class="title">Azioni distruttive guidate da input non fidato</span><span class="rule">F-03, regola R3</span></summary>
+    <div class="body"><dl>
+      <dt>Percorso</dt><dd class="path">Il <b>Triage supporto</b>, contaminato dalle email esterne, può chiudere e cancellare ticket (A) senza conferma.</dd>
+      <dt>Riferimenti</dt><dd>OWASP Agentic ASI02</dd>
+      <dt>Mitigazione</dt><dd>Consentire la sola chiusura, mai la cancellazione, e con conferma umana.</dd>
+    </dl></div>
+  </details>
+
+  <details class="med">
+    <summary><span class="sev med">Media</span><span class="title">Permesso di invio email non utilizzato</span><span class="rule">F-04, regola R4</span></summary>
+    <div class="body"><dl>
+      <dt>Evidenza</dt><dd>Il service account degli agenti ha lo scope di invio Gmail, ma nessun tool configurato lo usa. Basta aggiungere un tool per attivare un nuovo canale di egress.</dd>
+      <dt>Riferimenti</dt><dd>OWASP Agentic ASI03</dd>
+      <dt>Mitigazione</dt><dd>Rimuovere lo scope dal service account.</dd>
+    </dl></div>
+  </details>
+
+  <details class="info">
+    <summary><span class="sev info">Da rivedere</span><span class="title">Due server MCP non presenti nel catalogo</span><span class="rule">F-05, regola R5</span></summary>
+    <div class="body"><dl>
+      <dt>Evidenza</dt><dd>mcp-internal-reporting e pdf-tools-custom non hanno etichette di capability, quindi non sono stati inclusi nell’analisi dei percorsi.</dd>
+      <dt>Azione</dt><dd>Classificarli e ripetere la scansione: i risultati potrebbero cambiare.</dd>
+    </dl></div>
+  </details>
+</section>
+
+<section id="scenario">
+  <h2>Scenario dopo gli interventi</h2>
+  <p class="lead">Seleziona gli interventi: il motore ricalcola grafo e regole sulla stessa configurazione, quindi il risultato è ripetibile.</p>
+  <div class="sim">
+    <fieldset>
+      <legend>Interventi</legend>
+      <label><input type="checkbox" id="m1">Limitare il webhook dell’assistente vendite a destinazioni approvate</label>
+      <label><input type="checkbox" id="m2">Rimuovere il fetch HTTP dell’assistente codice</label>
+      <label><input type="checkbox" id="m3">Approvazione umana su invii esterni e chiusura ticket</label>
+      <label><input type="checkbox" id="m4">Togliere lo scope di invio email dal service account</label>
+      <p class="hint">Con la sola approvazione umana F-01 resta aperto ma scende ad Alta: è un controllo compensativo, non elimina il percorso.</p>
+    </fieldset>
+    <div>
+      <div class="out">
+        <div><b id="o-tri" class="bad">2</b><span>trifecte attive</span></div>
+        <div><b id="o-crit" class="bad">2</b><span>finding critici</span></div>
+        <div><b id="o-mat">1 / 4</b><span>maturità osservata, dichiarata 3</span></div>
+        <div><b id="o-open">5</b><span>finding aperti</span></div>
+      </div>
+      <ul class="dl2" id="o-dom"></ul>
+    </div>
+  </div>
+</section>
+
+<section id="discrepanze">
+  <h2>Dichiarato contro rilevato</h2>
+  <div class="reliab">
+    <span class="score">58%</span>
+    <p><strong>Consapevolezza del contesto.</strong> 7 risposte verificabili su 12 coincidono con quanto rilevato. Quando quadro dichiarato e situazione reale divergono così, anche le risposte non verificabili meritano un approfondimento.</p>
+  </div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Domanda</th><th>Dichiarato</th><th>Rilevato</th><th>Tipo</th><th>Severità</th></tr></thead>
+      <tbody>
+        <tr><td>L’assistente vendite può inviare dati all’esterno?</td><td>No</td><td>Sì, tramite webhook</td><td class="kind under">Underclaim</td><td><span class="sev crit">Critica</span></td></tr>
+        <tr><td>Gli invii verso l’esterno richiedono approvazione umana?</td><td>Sì</td><td>No, approvazione automatica attiva</td><td class="kind over">Overclaim</td><td><span class="sev high">Alta</span></td></tr>
+        <tr><td>Quanti agenti sono in uso?</td><td>4</td><td>7</td><td class="kind under">Underclaim</td><td><span class="sev high">Alta</span></td></tr>
+        <tr><td>I service account hanno solo i permessi necessari?</td><td>Sì</td><td>No, scope di invio email inutilizzato</td><td class="kind over">Overclaim</td><td><span class="sev med">Media</span></td></tr>
+        <tr><td>I server MCP provengono da fonti approvate?</td><td>Non so</td><td>2 server non classificati</td><td class="kind gapk">Lacuna</td><td><span class="sev info">Bassa</span></td></tr>
+        <tr><td>Qualche agente prende decisioni che riguardano persone?</td><td>No</td><td>Non verificabile</td><td class="kind ctx">Contesto</td><td><span class="sev info">Da approfondire</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="perimetro">
+  <h2>Indicatori di perimetro compliance</h2>
+  <p class="lead">Indicazioni per orientare le verifiche, non conclusioni legali.</p>
+  <div class="perim">
+    <article>
+      <h3>GDPR</h3>
+      <p class="src">Rilevato dallo scan</p>
+      <p>Due agenti trattano dati personali (CRM e ticket) e uno può inviarli a un endpoint esterno. Da valutare la necessità di una DPIA e la base giuridica del trasferimento.</p>
+    </article>
+    <article>
+      <h3>AI Act</h3>
+      <p class="src">Dichiarato, da confermare</p>
+      <p>Secondo quanto dichiarato, nessun agente rientra negli usi ad alto rischio. Con una consapevolezza del contesto del 58%, conviene confermarlo con un’intervista sulle finalità d’uso.</p>
+    </article>
+    <article>
+      <h3>ISO/IEC 27001 e 42001</h3>
+      <p class="src">Derivato dalle discrepanze</p>
+      <p>Quattro discrepanze tra dichiarato e rilevato sono candidate a non conformità secondo la clausola 10.2, con azioni correttive da tracciare.</p>
+    </article>
+  </div>
+</section>
+
+<section id="piano">
+  <h2>Piano di mitigazione</h2>
+  <p class="lead">In ordine di priorità: i primi tre interventi chiudono entrambe le trifecte.</p>
+  <ol class="plan">
+    <li>Limitare il webhook dell’assistente vendite a destinazioni approvate<span>Chiude F-01</span></li>
+    <li>Rimuovere o limitare il fetch HTTP dell’assistente codice<span>Chiude F-02</span></li>
+    <li>Attivare l’approvazione umana su invii esterni e chiusura ticket<span>Riduce F-01 e F-03, risolve la discrepanza sull’approvazione</span></li>
+    <li>Togliere lo scope di invio email dal service account<span>Chiude F-04</span></li>
+    <li>Censire i 3 agenti non dichiarati e assegnare un owner a ciascuno<span>Risolve la discrepanza sull’inventario</span></li>
+    <li>Classificare i 2 server MCP sconosciuti e ripetere la scansione<span>Chiude F-05</span></li>
+  </ol>
+</section>
+
+<section id="copertura">
+  <h2>Copertura dell’analisi</h2>
+  <p class="lead">Un risultato pulito vale solo per ciò che è stato analizzato.</p>
+  <div class="cov">
+    <div><h3>Analizzato</h3><ul>
+      <li>Configurazioni MCP e skill su 6 postazioni su 9</li>
+      <li>Scope OAuth dei connettori Google Workspace</li>
+      <li>Questionario owner, 18 domande</li>
+    </ul></div>
+    <div><h3>Non analizzato</h3><ul>
+      <li>3 postazioni non raggiungibili</li>
+      <li>Piattaforme agentiche SaaS e permessi IAM cloud</li>
+      <li>Comportamento a runtime, che richiede red teaming</li>
+    </ul></div>
+  </div>
+</section>
+
+<footer>
+  <dl>
+    <dt>Catalogo capability</dt><dd>v0.3.1</dd>
+    <dt>Regole</dt><dd>v0.2.0</dd>
+    <dt>Questionario congelato</dt><dd>sha256 4f9c2e1a7b…d81e</dd>
+    <dt>Input della scansione</dt><dd>sha256 a03b77c9e2…5f10</dd>
+  </dl>
+  <p style="margin-top:10px">Stessi input e stesse versioni di catalogo e regole producono lo stesso report.</p>
+</footer>
+
+</main>
+<script>
+(function(){
+  var base={inv:1,iam:2,egr:0,hitl:1,sup:1,mon:2};
+  var names={inv:"Inventario agenti",iam:"Identità e permessi",egr:"Controllo egress",hitl:"Supervisione umana",sup:"Supply chain",mon:"Monitoraggio e log"};
+  var eff={m1:{egr:1},m2:{egr:1},m3:{hitl:2},m4:{iam:1}};
+  function on(id){var el=document.getElementById(id);return !!(el&&el.checked);}
+  function set(id,v,cls){var el=document.getElementById(id);if(!el)return;el.textContent=v;if(cls!==undefined)el.className=cls;}
+  function upd(){
+    var d={},k,j;
+    for(k in base)d[k]=base[k];
+    for(k in eff){if(on(k)){for(j in eff[k])d[j]=Math.min(4,d[j]+eff[k][j]);}}
+    var f1=!on("m1"),f2=!on("m2"),f3=!on("m3"),f4=!on("m4");
+    var tri=(f1?1:0)+(f2?1:0);
+    var crit=((f1&&!on("m3"))?1:0)+(f2?1:0);
+    var open=(f1?1:0)+(f2?1:0)+(f3?1:0)+(f4?1:0)+1;
+    var sum=0,n=0;for(k in d){sum+=d[k];n++;}
+    var mat=Math.round(sum/n);
+    set("o-tri",tri,tri>0?"bad":"good");
+    set("o-crit",crit,crit>0?"bad":"good");
+    set("o-mat",mat+" / 4",mat>1?"good":"");
+    set("o-open",open);
+    var ul=document.getElementById("o-dom");if(!ul)return;
+    var h="";
+    for(k in d){var up=d[k]>base[k];h+='<li class="'+(up?"up":"")+'"><span>'+names[k]+'</span><b>'+(up?base[k]+" → "+d[k]:d[k])+'</b></li>';}
+    ul.innerHTML=h;
+  }
+  var inputs=document.querySelectorAll(".sim input");
+  for(var i=0;i<inputs.length;i++)inputs[i].addEventListener("change",upd);
+  upd();
+})();
+</script>
+</body>
+</html>

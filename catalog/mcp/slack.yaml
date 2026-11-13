@@ -1,0 +1,14 @@
+id: mcp-slack
+kind: mcp-server
+title: "Slack MCP server"
+match:
+  packages: ["@modelcontextprotocol/server-slack", "@zencoderai/slack-mcp-server"]
+capabilities: ["U", "P"]
+tools:
+  - names: ["slack_list_channels", "slack_get_channel_history", "slack_get_thread_replies", "slack_get_users", "slack_get_user_profile"]
+    capabilities: ["U", "P"]
+  - names: ["slack_post_message", "slack_reply_to_thread", "slack_add_reaction"]
+    capabilities: ["E", "W"]
+refs: ["OWASP ASI01"]
+notes: "Anyone in the workspace, and guests, write the messages it reads."
+reviewed: 2026-11-13

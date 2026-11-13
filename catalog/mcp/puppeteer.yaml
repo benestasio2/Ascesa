@@ -1,0 +1,9 @@
+id: mcp-puppeteer
+kind: mcp-server
+title: "Puppeteer browser MCP server"
+match:
+  packages: ["@modelcontextprotocol/server-puppeteer"]
+capabilities: ["U", "P", "E", "A"]
+refs: ["OWASP ASI01", "OWASP ASI02"]
+notes: "A browser reads pages written by anyone, can use logged-in sessions, submit forms and navigate anywhere."
+reviewed: 2026-11-13

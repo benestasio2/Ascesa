@@ -1,0 +1,12 @@
+id: mcp-desktop-commander
+kind: mcp-server
+title: "Desktop Commander (terminal and files)"
+match:
+  packages: ["@wonderwhy-er/desktop-commander"]
+capabilities: ["U", "P", "E", "A"]
+conditions:
+  - when: writes-shared-store
+    add: ["W"]
+refs: ["OWASP ASI02", "OWASP ASI05"]
+notes: "Runs commands like a shell: reads any file the user can, can fetch pages and send data anywhere, can delete."
+reviewed: 2026-11-13

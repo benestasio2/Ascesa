@@ -1,0 +1,279 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ascesa.dev/schemas/snapshot/0.1.0",
+  "title": "ASCESA snapshot",
+  "description": "What a collector saw on one machine: configuration only, never data handled by the agents, never secret values. Facts, not judgements: trust, capabilities and risk are added by the engine from the catalog and the questionnaire. Paths use forward slashes and start with ~ for the user's home.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "collector", "collected_at", "host", "clients", "coverage"],
+  "properties": {
+    "schema_version": { "const": "0.1.0" },
+    "collector": {
+      "type": "object", "additionalProperties": false, "required": ["name", "version"],
+      "properties": { "name": { "type": "string" }, "version": { "type": "string" } }
+    },
+    "collected_at": { "type": "string", "format": "date-time" },
+    "host": {
+      "description": "No host name, no user name: they are not needed and would identify the person.",
+      "type": "object", "additionalProperties": false, "required": ["os"],
+      "properties": {
+        "os": { "enum": ["windows", "macos", "linux"] },
+        "os_version": { "type": "string" }
+      }
+    },
+    "clients": { "type": "array", "items": { "$ref": "#/$defs/client" } },
+    "mcp_servers": { "type": "array", "items": { "$ref": "#/$defs/mcp_server" } },
+    "instructions": { "type": "array", "items": { "$ref": "#/$defs/instruction" } },
+    "skills": { "type": "array", "items": { "$ref": "#/$defs/skill" } },
+    "stores": { "type": "array", "items": { "$ref": "#/$defs/store" } },
+    "grants": { "type": "array", "items": { "$ref": "#/$defs/grant" } },
+    "secrets": { "type": "array", "items": { "$ref": "#/$defs/secret" } },
+    "identities": { "type": "array", "items": { "$ref": "#/$defs/identity" } },
+    "agents": { "type": "array", "items": { "$ref": "#/$defs/agent" } },
+    "fingerprints": {
+      "description": "How fingerprints were made. The salt is random, created on first run and kept on the user's machine, never in the snapshot: fingerprints compare between that user's scans, not across users, and cannot be reversed by guessing. salt_id = first 8 hex characters of sha-256(salt), to tell which salt was used.",
+      "type": "object", "additionalProperties": false, "required": ["scheme", "salt_id"],
+      "properties": {
+        "scheme": { "const": "sha256-salted" },
+        "salt_id": { "type": "string", "pattern": "^[0-9a-f]{8}$" }
+      }
+    },
+    "coverage": { "$ref": "#/$defs/coverage" },
+    "extensions": {
+      "description": "Sections added by optional plugins (for example the cloud plugin), each under its own name and with its own schema.",
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$" },
+    "ref": { "$ref": "#/$defs/id" },
+    "path": { "type": "string", "minLength": 1 },
+    "client": {
+      "description": "An agent client installed on the machine. The client is the main agent; agents built inside it are listed under agents, with the client as parent.",
+      "type": "object", "additionalProperties": false, "required": ["id", "kind", "config_files"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "kind": { "enum": ["claude-code", "claude-desktop", "claude-account", "vscode", "cursor", "cline", "windsurf", "continue", "gemini-cli", "codex-cli", "zed", "goose", "lm-studio", "other"] },
+        "label": { "type": "string" },
+        "version": { "type": "string" },
+        "identity": { "$ref": "#/$defs/ref" },
+        "config_files": { "type": "array", "items": { "$ref": "#/$defs/path" } },
+        "working_folders": { "description": "Folders the client is used in (projects).", "type": "array", "items": { "$ref": "#/$defs/path" } },
+        "builtin_tools": { "description": "Tools available without MCP, when the collector can list them; otherwise the catalog default for the client kind applies.", "type": "array", "items": { "type": "string" } },
+        "permissions": {
+          "type": "object", "additionalProperties": false, "required": ["mode"],
+          "properties": {
+            "mode": { "description": "How actions are approved: ask = each action, accept-edits = file edits without asking, auto and bypass = without asking.", "enum": ["ask", "accept-edits", "plan", "auto", "bypass", "unknown"] },
+            "allow": { "type": "array", "items": { "type": "string" } },
+            "deny": { "type": "array", "items": { "type": "string" } },
+            "ask": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "sandbox": {
+          "description": "present = configured in a file; enabled = actually switched on. A sandbox present but not enabled protects nothing.",
+          "type": "object", "additionalProperties": false, "required": ["present", "enabled"],
+          "properties": {
+            "present": { "type": "boolean" },
+            "enabled": { "type": ["boolean", "null"] },
+            "filesystem": {
+              "type": "object", "additionalProperties": false,
+              "properties": {
+                "allow_read": { "type": "array", "items": { "$ref": "#/$defs/path" } },
+                "deny_read": { "type": "array", "items": { "$ref": "#/$defs/path" } },
+                "allow_write": { "type": "array", "items": { "$ref": "#/$defs/path" } },
+                "deny_write": { "type": "array", "items": { "$ref": "#/$defs/path" } }
+              }
+            },
+            "network": {
+              "type": "object", "additionalProperties": false, "required": ["restricted"],
+              "properties": {
+                "restricted": { "type": ["boolean", "null"] },
+                "allowed_domains": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          }
+        },
+        "features": {
+          "description": "Switches kept in the client preferences rather than in an MCP list. null = not determinable.",
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "browser": { "type": ["boolean", "null"] },
+            "web_search": { "type": ["boolean", "null"] },
+            "scheduled_tasks": { "type": ["boolean", "null"] },
+            "remote_access": { "type": ["boolean", "null"] }
+          }
+        },
+        "account_connectors": {
+          "description": "Connectors of a web account that the client can use but that are not in its local configuration. trace = a local file shows they were connected once; declared = from the questionnaire; observed = seen live.",
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["name", "evidence"],
+            "properties": {
+              "name": { "type": "string" },
+              "evidence": { "enum": ["trace", "declared", "observed"] }
+            }
+          }
+        },
+        "mcp_servers": { "type": "array", "items": { "$ref": "#/$defs/ref" } },
+        "instructions": { "type": "array", "items": { "$ref": "#/$defs/ref" } },
+        "skills": { "type": "array", "items": { "$ref": "#/$defs/ref" } },
+        "hooks": {
+          "description": "Commands the client runs by itself on events (before or after a tool, at session start...). Only the executable name and the script path are kept, never the arguments.",
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["event", "command", "origin"],
+            "properties": {
+              "event": { "type": "string" },
+              "matcher": { "type": "string" },
+              "command": { "description": "Base name of the executable.", "type": "string" },
+              "script": { "description": "Local script the command runs, when one is named.", "$ref": "#/$defs/path" },
+              "origin": { "enum": ["user", "project", "plugin", "managed"] },
+              "provenance": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "mcp_server": {
+      "description": "An MCP server as configured. Never started. Arguments are not kept: only their number and the ones that are local paths.",
+      "type": "object", "additionalProperties": false, "required": ["id", "name", "client", "scope", "transport"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string" },
+        "client": { "$ref": "#/$defs/ref" },
+        "scope": { "enum": ["user", "project", "managed", "extension"] },
+        "transport": { "enum": ["stdio", "http", "sse", "unknown"] },
+        "command": { "description": "Base name of the executable (npx, uvx, node, docker, …).", "type": "string" },
+        "package": { "description": "Package launched by npx, uvx or similar, when it can be read from the arguments.", "type": "string" },
+        "args_count": { "type": "integer", "minimum": 0 },
+        "url_host": { "type": "string" },
+        "allowed_paths": { "type": "array", "items": { "$ref": "#/$defs/path" } },
+        "env_names": { "type": "array", "items": { "type": "string" } },
+        "header_names": { "type": "array", "items": { "type": "string" } },
+        "tools": { "description": "Tool names declared by the server's package or manifest, when available (the server is never started).", "type": "array", "items": { "type": "string" } },
+        "provenance": { "description": "Where the server comes from when it is not configured by hand: plugin name@marketplace, desktop extension id.", "type": "string" }
+      }
+    },
+    "instruction": {
+      "description": "A file the client reads as instructions. Its content is not kept; only the paths it mentions, used to find instruction stores.",
+      "type": "object", "additionalProperties": false, "required": ["id", "client", "kind", "scope", "path"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "client": { "$ref": "#/$defs/ref" },
+        "kind": { "enum": ["claude-md", "agents-md", "rules", "system-prompt", "other"] },
+        "scope": { "enum": ["user", "project", "managed"] },
+        "path": { "$ref": "#/$defs/path" },
+        "store": { "description": "Store the file lives in, when it is inside one (for example a synced vault).", "$ref": "#/$defs/ref" },
+        "mentions": { "description": "Local folders the instructions point to: they become instruction sources too.", "type": "array", "items": { "$ref": "#/$defs/path" } }
+      }
+    },
+    "skill": {
+      "type": "object", "additionalProperties": false, "required": ["id", "client", "name", "source"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "client": { "$ref": "#/$defs/ref" },
+        "name": { "type": "string" },
+        "source": { "enum": ["user", "project", "plugin", "synced", "extension"] },
+        "path": { "$ref": "#/$defs/path" },
+        "store": { "$ref": "#/$defs/ref" },
+        "provenance": { "type": "string" }
+      }
+    },
+    "store": {
+      "description": "A place where agents read or write: folders, repositories, databases, mailboxes. Who else can write it is decided by the engine and the questionnaire.",
+      "type": "object", "additionalProperties": false, "required": ["id", "kind", "location"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "kind": { "enum": ["folder", "git-repo", "database", "mailbox", "cloud-drive", "web", "other"] },
+        "label": { "type": "string" },
+        "location": { "description": "Local path, or host for remote stores.", "type": "string" },
+        "remotes": { "description": "For git repositories: host and path of each remote, no credentials.", "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "grant": {
+      "description": "Access a client gives to someone else: a remote session, a cloud routine, an extension.",
+      "type": "object", "additionalProperties": false, "required": ["id", "client", "grantee", "folders"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "client": { "$ref": "#/$defs/ref" },
+        "grantee": {
+          "type": "object", "additionalProperties": false, "required": ["kind", "ref"],
+          "properties": {
+            "kind": { "enum": ["remote-session", "routine", "extension", "other"] },
+            "ref": { "description": "Identifier as written by the client (for example a routine id).", "type": "string" }
+          }
+        },
+        "folders": { "type": "array", "items": { "$ref": "#/$defs/path" } }
+      }
+    },
+    "secret": {
+      "description": "Where a secret is, never its value.",
+      "type": "object", "additionalProperties": false, "required": ["id", "name", "kind", "client"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string" },
+        "kind": { "enum": ["env", "header", "settings-env", "file"] },
+        "client": { "$ref": "#/$defs/ref" },
+        "mcp_server": { "$ref": "#/$defs/ref" },
+        "file": { "$ref": "#/$defs/path" }
+      }
+    },
+    "agent": {
+      "description": "An agent built inside a client: a sub-agent file, a skill that drives a specific task, or an agent defined in instruction files. A sub-node of its client: it inherits the client's tools and permissions unless it restricts them.",
+      "type": "object", "additionalProperties": false, "required": ["id", "client", "name", "defined_by", "origin"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "client": { "$ref": "#/$defs/ref" },
+        "name": { "type": "string" },
+        "defined_by": { "description": "subagent-file = a file the client loads as an agent (for example .claude/agents/*.md); skill = a skill; instruction = a section or file of instructions that defines a role.", "enum": ["subagent-file", "skill", "instruction"] },
+        "origin": { "description": "Who built it: user (the person, in their home), project (a repository, possibly written by others), plugin or extension (third party), managed (organisation policy), unknown.", "enum": ["user", "project", "plugin", "extension", "managed", "unknown"] },
+        "path": { "$ref": "#/$defs/path" },
+        "store": { "$ref": "#/$defs/ref" },
+        "instructions": { "type": "array", "items": { "$ref": "#/$defs/ref" } },
+        "skills": { "type": "array", "items": { "$ref": "#/$defs/ref" } },
+        "tools": { "description": "Tools the agent is restricted to, when its definition lists them; absent = all the client's tools.", "type": "array", "items": { "type": "string" } },
+        "nickname": { "type": "string" },
+        "provenance": { "description": "Plugin name@marketplace when the agent comes from a plugin.", "type": "string" },
+        "runs_on": { "description": "Where the agent runs. local = inside its client on this machine; cloud-routine = a scheduled routine of the account; web-chat = a skill used in the web chat. Absent = local.", "type": "array", "uniqueItems": true, "items": { "enum": ["local", "cloud-routine", "web-chat"] } },
+        "evidence": { "description": "Why the collector recognised it as an agent.", "type": "array", "uniqueItems": true,
+          "items": { "enum": ["subagent-file", "collection", "role-content", "role-section", "registry", "mentioned-in-instructions", "trigger-phrase", "skill-package", "skill-mentioned", "routine-mentioned"] } },
+        "confidence": { "description": "recognised = at least two independent signals; possible = one signal, reported for confirmation and not assessed. Absent = recognised (for example a sub-agent file).", "enum": ["recognised", "possible"] }
+      }
+    },
+    "identity": {
+      "description": "Who a client acts as. Emails and account ids are stored only as a salted fingerprint (see fingerprints), enough to tell accounts apart.",
+      "type": "object", "additionalProperties": false, "required": ["id", "kind"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "kind": { "enum": ["local-user", "web-account", "service-account"] },
+        "label": { "type": "string" },
+        "fingerprint": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "coverage": {
+      "description": "What the collector looked for and what happened. A clean report holds only for what is listed as found.",
+      "type": "object", "additionalProperties": false, "required": ["searched", "not_covered"],
+      "properties": {
+        "searched": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["source", "location", "status"],
+            "properties": {
+              "source": { "type": "string" },
+              "location": { "$ref": "#/$defs/path" },
+              "status": { "enum": ["found", "absent", "unreadable", "unparsable", "skipped", "unsupported"] },
+              "detail": { "type": "string" }
+            }
+          }
+        },
+        "not_covered": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["area", "reason"],
+            "properties": { "area": { "type": "string" }, "reason": { "type": "string" } }
+          }
+        }
+      }
+    }
+  }
+}

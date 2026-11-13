@@ -1,0 +1,9 @@
+id: mcp-brave-search
+kind: mcp-server
+title: "Brave Search MCP server"
+match:
+  packages: ["@modelcontextprotocol/server-brave-search", "@brave/brave-search-mcp-server"]
+capabilities: ["U"]
+refs: ["OWASP ASI01"]
+notes: "Results are written by anyone; the query itself leaves the machine."
+reviewed: 2026-11-13

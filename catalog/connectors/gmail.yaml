@@ -1,0 +1,18 @@
+id: connector-gmail
+kind: account-connector
+title: Gmail connector of a web account
+match:
+  names: [Gmail, claude.ai Gmail]
+capabilities: [U, P]
+tools:
+  - names: [search_threads, get_thread, get_message, list_labels, list_drafts, get_draft]
+    capabilities: [U, P]
+  - names: [send_message, reply, forward]
+    capabilities: [E]
+  - names: [create_draft, update_draft, label_message, label_thread, create_label]
+    capabilities: [W]
+  - names: [trash_message, trash_thread, delete_draft, delete_label]
+    capabilities: [A]
+notes: Anyone can write to a mailbox, so reading mail is untrusted input. Not visible in local configuration.
+refs: [OWASP ASI01]
+reviewed: 2026-11-12

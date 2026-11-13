@@ -1,0 +1,8 @@
+id: mcp-time
+kind: mcp-server
+title: "Time MCP server"
+match:
+  packages: ["mcp-server-time"]
+capabilities: []
+notes: "Time and time zones only."
+reviewed: 2026-11-13

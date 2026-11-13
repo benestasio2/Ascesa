@@ -1,0 +1,7 @@
+id: connector-canva
+kind: account-connector
+title: "Canva connector of a web account"
+match:
+  names: ["Canva", "claude.ai Canva"]
+capabilities: ["P", "W"]
+reviewed: 2026-11-13

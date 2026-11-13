@@ -1,0 +1,8 @@
+id: connector-slack
+kind: account-connector
+title: "Slack connector of a web account"
+match:
+  names: ["Slack", "claude.ai Slack"]
+capabilities: ["U", "P", "E"]
+notes: "Messages are written by colleagues and guests; posting is egress."
+reviewed: 2026-11-13

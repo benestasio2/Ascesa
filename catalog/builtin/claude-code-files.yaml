@@ -1,0 +1,18 @@
+id: claude-code-files
+kind: builtin-tool
+title: Claude Code file tools
+match:
+  client_kinds: [claude-code]
+  names: [Read, Glob, Grep, Edit, Write, NotebookEdit]
+capabilities: [P]
+tools:
+  - names: [Read, Glob, Grep]
+    capabilities: [P]
+  - names: [Edit, Write, NotebookEdit]
+    capabilities: [P]
+conditions:
+  - when: writes-shared-store
+    add: [W]
+    tools: [Edit, Write, NotebookEdit]
+notes: "Editing a file is not counted as destructive (A): it is reversible, all the more inside a git repository. Deletion goes through the shell."
+reviewed: 2026-11-12

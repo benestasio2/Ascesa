@@ -1,0 +1,8 @@
+id: mcp-context7
+kind: mcp-server
+title: "Context7 documentation MCP server"
+match:
+  packages: ["@upstash/context7-mcp"]
+capabilities: ["U"]
+notes: "Library documentation is written by third parties."
+reviewed: 2026-11-13

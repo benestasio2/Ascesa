@@ -1,0 +1,8 @@
+id: mcp-google-maps
+kind: mcp-server
+title: "Google Maps MCP server"
+match:
+  packages: ["@modelcontextprotocol/server-google-maps"]
+capabilities: ["U"]
+notes: "Places and reviews are written by anyone."
+reviewed: 2026-11-13

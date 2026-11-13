@@ -1,0 +1,7 @@
+id: connector-notion
+kind: account-connector
+title: "Notion connector of a web account"
+match:
+  names: ["Notion", "claude.ai Notion"]
+capabilities: ["U", "P", "W"]
+reviewed: 2026-11-13

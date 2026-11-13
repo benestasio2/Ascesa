@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ascesa.dev/schemas/catalog-entry/0.1.0",
+  "title": "ASCESA catalog entry",
+  "description": "Maps something an agent can use (an MCP server, a built-in tool, a client feature, an account connector) to capabilities. One YAML file per entry. Anything that matches no entry is reported as unclassified (fail-closed), never guessed. License of the catalog: CC BY-SA 4.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "kind", "title", "match", "capabilities", "reviewed"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*$" },
+    "kind": { "enum": ["mcp-server", "builtin-tool", "client-feature", "account-connector"] },
+    "title": { "type": "string" },
+    "match": {
+      "description": "How a snapshot item is recognised. At least one criterion; all given criteria must match.",
+      "type": "object", "additionalProperties": false, "minProperties": 1,
+      "properties": {
+        "client_kinds": { "description": "For built-in tools and features: the clients that have them.", "type": "array", "items": { "type": "string" } },
+        "names": { "description": "Exact names (tool name, feature name, connector name). Case-insensitive.", "type": "array", "items": { "type": "string" } },
+        "packages": { "description": "Package launched by the server (npm, PyPI, container image).", "type": "array", "items": { "type": "string" } },
+        "url_hosts": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "capabilities": {
+      "description": "Capabilities of the whole entry, before conditions. U untrusted input, P private data, E egress, W write to a shared store, A destructive or irreversible action.",
+      "$ref": "#/$defs/caps"
+    },
+    "tools": {
+      "description": "Finer grain, when the entry exposes tools with different capabilities. A tool listed here replaces the entry-level capabilities for that tool; unlisted tools take the entry level.",
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["names", "capabilities"],
+        "properties": {
+          "names": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+          "capabilities": { "$ref": "#/$defs/caps" }
+        }
+      }
+    },
+    "conditions": {
+      "description": "Capabilities that depend on configuration. Predicates are a closed list evaluated by the engine on the snapshot.",
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["when"],
+        "properties": {
+          "when": {
+            "enum": [
+              "sandbox-network-unrestricted",
+              "sandbox-network-restricted",
+              "writes-shared-store",
+              "reads-shared-store",
+              "no-allowed-paths"
+            ],
+            "description": "sandbox-network-unrestricted: no sandbox, sandbox disabled, or network not restricted. writes-shared-store / reads-shared-store: a path the item can write or read is a store another agent uses. no-allowed-paths: a filesystem-like server configured without any allowed path."
+          },
+          "add": { "$ref": "#/$defs/caps" },
+          "remove": { "$ref": "#/$defs/caps" },
+          "tools": { "description": "Limit the condition to these tools.", "type": "array", "items": { "type": "string" } },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "refs": { "description": "Identifiers only (for example OWASP ASI01), never the text of a framework.", "type": "array", "items": { "type": "string" } },
+    "notes": { "type": "string" },
+    "reviewed": { "description": "Date of the last review of this entry.", "type": "string", "format": "date" }
+  },
+  "$defs": {
+    "caps": { "type": "array", "uniqueItems": true, "items": { "enum": ["U", "P", "E", "W", "A"] } }
+  }
+}

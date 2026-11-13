@@ -1,0 +1,8 @@
+id: mcp-stripe
+kind: mcp-server
+title: "Stripe MCP server"
+match:
+  packages: ["@stripe/mcp"]
+capabilities: ["P", "W", "A"]
+notes: "Payment data and actions (refunds, payment links). Relevant to PCI DSS."
+reviewed: 2026-11-13

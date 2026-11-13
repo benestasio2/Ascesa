@@ -1,0 +1,9 @@
+id: connector-google-calendar
+kind: account-connector
+title: "Google Calendar connector of a web account"
+match:
+  names: ["Google Calendar", "claude.ai Google Calendar"]
+capabilities: ["U", "P"]
+refs: ["OWASP ASI01"]
+notes: "Invitations are written by anyone; creating events can notify other people."
+reviewed: 2026-11-13

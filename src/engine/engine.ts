@@ -1,0 +1,307 @@
+/* ASCESA engine: snapshot + catalog + rules -> graph -> taint -> findings.
+   Pure and deterministic: no I/O, no clock, no Node APIs, so the same code runs in the CLI and in the report.
+   Conservative: inside an agent the context is shared (any input can drive any tool); between agents
+   contamination travels only along explicit edges (shared stores, instruction files, delegation, grants).
+   Everything configured counts as usable: the snapshot cannot tell what a task actually uses. */
+import type { Cap, CatalogEntry, Check, Client, Predicate, Rule, RuleSet, Severity, Snapshot, Store } from './types.ts';
+
+export const ENGINE_VERSION = '0.1.0';
+const CAPS: Cap[] = ['U', 'P', 'E', 'W', 'A'];
+const SEVERITY: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
+const IMPLEMENTED: Check[] = ['direct-trifecta', 'indirect-trifecta', 'integrity', 'unclassified', 'contaminable-instructions', 'reachable-secret', 'shared-identity', 'folder-grant', 'disabled-sandbox'];
+const INTERNET = 'internet';
+
+// JSON with sorted keys: equal content gives equal bytes, hence equal hashes.
+export function canonical(v: unknown): string {
+  if (Array.isArray(v)) return '[' + v.map(canonical).join(',') + ']';
+  if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canonical((v as Record<string, unknown>)[k])).join(',') + '}';
+  return JSON.stringify(v === undefined ? null : v);
+}
+// FNV-1a 64: stable ids and repeatability hashes without crypto APIs. Not a security hash.
+export function fnv(s: string): string {
+  let h = 0xcbf29ce484222325n;
+  for (const b of new TextEncoder().encode(s)) h = ((h ^ BigInt(b)) * 0x100000001b3n) & 0xffffffffffffffffn;
+  return h.toString(16).padStart(16, '0');
+}
+const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+const uniq = (a: string[]) => [...new Set(a)].sort(cmp);
+const lc = (s: string) => s.toLowerCase();
+const capsSorted = (s: Set<Cap>) => CAPS.filter(c => s.has(c));
+
+export interface Item {
+  id: string; client: string; kind: CatalogEntry['kind']; name: string;
+  entry: string | null; tools: string[] | null; paths: string[]; caps: Cap[];
+}
+export interface AgentResult {
+  id: string; client: string; parent: string | null; name: string; origin: string | null;
+  caps: Cap[]; ingress: 'direct' | 'indirect' | 'none'; taint_path: string[]; indirect_path: string[];
+  reads: string[]; writes: string[]; instruction_stores: string[]; per_action_approval: boolean;
+  /* A sub-agent with all its client's tools: same exposure as the client, so the agent-level rules are reported once, on the client. */
+  inherits: boolean; runs_on: string[];
+  items: { id: string; name: string; entry: string | null; caps: Cap[] }[];
+}
+export interface Edge { from: string; to: string; type: 'reads' | 'writes' | 'instructs' | 'delegates' | 'egress' | 'syncs' }
+export interface Finding {
+  id: string; rule: string; title: string; severity: Severity; base_severity: Severity;
+  agent: string | null; path: string[]; evidence: string[]; detail: string; remediation: string; refs: string[];
+}
+export interface Result {
+  meta: { engine_version: string; rules_version: string; snapshot_hash: string; catalog_hash: string; rules_hash: string };
+  agents: AgentResult[];
+  graph: { nodes: { id: string; kind: 'agent' | 'store' | 'grantee' | 'egress'; label: string; parent?: string; tainted: boolean }[]; edges: Edge[] };
+  findings: Finding[];
+  possible_agents: { id: string; name: string; path: string; evidence: string[] }[];
+  not_evaluated: { rule: string; title: string; reason: string }[];
+  notes: string[];
+  summary: Record<Severity, number>;
+}
+
+export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet): Result {
+  const caseless = snap.host.os !== 'linux';
+  const key = (p: string) => { const s = p.replace(/\\/g, '/').replace(/\/+$/, ''); return caseless ? lc(s) : s; };
+  const overlaps = (a: string, b: string) => { const x = key(a), y = key(b); return x === y || x.startsWith(y + '/') || y.startsWith(x + '/'); };
+  const clients = new Map(snap.clients.map(c => [c.id, c]));
+  const stores = [...(snap.stores ?? [])].sort((a, b) => cmp(a.id, b.id));
+  const entries = new Map(catalog.map(e => [e.id, e]));
+  const notes: string[] = [];
+
+  // 1. Items: what each client can use, matched to the catalog. All given match criteria must hold.
+  const match = (kind: CatalogEntry['kind'], c: Client, name: string, pkg?: string, host?: string) =>
+    catalog.find(e => e.kind === kind
+      && (!e.match.client_kinds || e.match.client_kinds.includes(c.kind))
+      && (!e.match.names || e.match.names.some(n => lc(n) === lc(name)))
+      && (!e.match.packages || (!!pkg && e.match.packages.some(p => lc(p) === lc(pkg))))
+      && (!e.match.url_hosts || (!!host && e.match.url_hosts.some(h => lc(h) === lc(host))))
+      && !!(e.match.names || e.match.packages || e.match.url_hosts)) ?? null;
+  const items: Item[] = [];
+  const add = (c: Client, kind: CatalogEntry['kind'], name: string, entry: CatalogEntry | null, tools: string[] | null, paths: string[]) =>
+    items.push({ id: `${c.id}:${entry ? entry.id : lc(name)}`, client: c.id, kind, name, entry: entry?.id ?? null, tools, paths, caps: [] });
+  for (const c of [...snap.clients].sort((a, b) => cmp(a.id, b.id))) {
+    const deny = c.permissions?.deny ?? [];
+    let builtins = c.builtin_tools;
+    if (!builtins) {
+      builtins = catalog.filter(e => e.kind === 'builtin-tool' && e.match.client_kinds?.includes(c.kind)).flatMap(e => e.match.names ?? []);
+      if (builtins.length) notes.push(`${c.id}: built-in tools not listed by the collector; catalog list used (may be incomplete for newer client versions).`);
+    }
+    const groups = new Map<string, string[]>();
+    for (const t of builtins.filter(t => !deny.includes(t) && !deny.includes(`${t}(*)`))) {
+      const e = match('builtin-tool', c, t);
+      if (e) groups.set(e.id, [...(groups.get(e.id) ?? []), t]);
+      else add(c, 'builtin-tool', t, null, [t], []);
+    }
+    for (const [id, tools] of [...groups].sort((a, b) => cmp(a[0], b[0]))) add(c, 'builtin-tool', entries.get(id)!.title, entries.get(id)!, tools, c.working_folders ?? []);
+    for (const [f, on] of Object.entries(c.features ?? {}).sort((a, b) => cmp(a[0], b[0]))) if (on) add(c, 'client-feature', f, match('client-feature', c, f), null, []);
+    for (const ac of c.account_connectors ?? []) add(c, 'account-connector', ac.name, match('account-connector', c, ac.name), null, []);
+    for (const m of (snap.mcp_servers ?? []).filter(m => m.client === c.id))
+      add(c, 'mcp-server', m.name, match('mcp-server', c, m.name, m.package, m.url_host), null, m.allowed_paths ?? []);
+  }
+
+  // 2. Reach: which stores each item touches, and which items can write. Independent of capabilities.
+  const entryOf = (it: Item) => (it.entry ? entries.get(it.entry)! : null);
+  const toolNames = (it: Item) => it.tools ?? entryOf(it)?.tools?.flatMap(t => t.names) ?? [];
+  const condApplies = (it: Item, tools?: string[]) => !tools || (it.tools === null && !entryOf(it)?.tools) || toolNames(it).some(n => tools.includes(n));
+  const canWrite = (it: Item) => (entryOf(it)?.conditions ?? []).some(k => k.when === 'writes-shared-store' && condApplies(it, k.tools));
+  const reach = (it: Item) => stores.filter(s => it.paths.some(p => overlaps(p, s.location)));
+  const grants = [...(snap.grants ?? [])].sort((a, b) => cmp(a.id, b.id));
+  const granteeId = (g: { id: string }) => `grant:${g.id}`;
+  const touchers = (s: Store) => uniq([...items.filter(it => reach(it).includes(s)).map(it => it.client), ...grants.filter(g => g.folders.some(f => overlaps(f, s.location))).map(granteeId)]);
+  const writersOf = (s: Store) => uniq([...items.filter(it => canWrite(it) && reach(it).includes(s)).map(it => it.client), ...grants.filter(g => g.folders.some(f => overlaps(f, s.location))).map(granteeId)]);
+
+  // 3. Capabilities: entry or tool level, then the closed list of predicates.
+  const pred: Record<Predicate, (it: Item) => boolean> = {
+    'sandbox-network-unrestricted': it => { const sb = clients.get(it.client)!.sandbox; return !(sb?.enabled === true && sb.network?.restricted === true); },
+    'sandbox-network-restricted': it => !pred['sandbox-network-unrestricted'](it),
+    'writes-shared-store': it => canWrite(it) && reach(it).some(s => touchers(s).some(p => p !== it.client)),
+    'reads-shared-store': it => reach(it).some(s => writersOf(s).some(p => p !== it.client)),
+    'no-allowed-paths': it => it.kind === 'mcp-server' && it.paths.length === 0,
+  };
+  const capsOf = (it: Item): Cap[] => {
+    const e = entryOf(it);
+    if (!e) return [];
+    const caps = new Set<Cap>();
+    const listed = e.tools ?? [];
+    listed.filter(t => !it.tools || t.names.some(n => it.tools!.includes(n))).forEach(t => t.capabilities.forEach(x => caps.add(x)));
+    if (!listed.length || !it.tools || it.tools.some(n => !listed.some(t => t.names.includes(n)))) e.capabilities.forEach(x => caps.add(x));
+    for (const k of e.conditions ?? []) {
+      if (!condApplies(it, k.tools) || !pred[k.when](it)) continue;
+      k.add?.forEach(x => caps.add(x));
+      k.remove?.forEach(x => caps.delete(x));
+    }
+    return capsSorted(caps);
+  };
+  items.forEach(it => { it.caps = capsOf(it); });
+
+  // 4. Agents: each client, plus the agents built inside it, which keep only the tools their definition lists.
+  interface Node { id: string; client: Client; parent: string | null; name: string; origin: string | null; items: Item[]; instr: string[]; inherits?: boolean; runs_on?: string[]; dwrites?: string[] }
+  const storesAt = (paths: string[]) => stores.filter(s => paths.some(p => overlaps(p, s.location))).map(s => s.id);
+  const instrStores = (ids: string[] = [], skillIds: string[] = []) => [
+    ...(snap.instructions ?? []).filter(i => ids.includes(i.id)).flatMap(i => [...(i.store ? [i.store] : []), ...storesAt(i.mentions ?? [])]),
+    ...(snap.skills ?? []).filter(k => skillIds.includes(k.id) && k.store).map(k => k.store!)];
+  const nodes: Node[] = [...snap.clients].sort((a, b) => cmp(a.id, b.id)).map(c => ({
+    id: c.id, client: c, parent: null, name: c.label ?? c.kind, origin: null,
+    // Hook scripts run by themselves on every event: whoever can change them changes what the client does.
+    items: items.filter(it => it.client === c.id), instr: uniq([...instrStores(c.instructions, c.skills), ...storesAt((c.hooks ?? []).flatMap(h => (h.script ? [h.script] : [])))]) }));
+  // Possible agents (one signal) are listed for confirmation, not assessed.
+  const possible_agents = (snap.agents ?? []).filter(a => a.confidence === 'possible').map(a => ({ id: a.id, name: a.name, path: a.path ?? '', evidence: a.evidence ?? [] }));
+  for (const a of [...(snap.agents ?? [])].filter(a => a.confidence !== 'possible').sort((x, y) => cmp(x.id, y.id))) {
+    const c = clients.get(a.client)!;
+    // An agent that does not run inside its client on this machine (cloud routine, web chat) gets none of its tools.
+    const local = !a.runs_on || a.runs_on.includes('local');
+    const own = items.filter(it => local && it.client === c.id).flatMap((it): Item[] => {
+      if (!a.tools) return [{ ...it, id: `${a.id}:${it.id.split(':')[1]}` }];
+      const mcp = a.tools.some(t => lc(t).startsWith('mcp__') && lc(t).includes(lc(it.name).replace(/\W+/g, '_')));
+      if (it.kind === 'builtin-tool') {
+        const keep = (it.tools ?? []).filter(t => a.tools!.includes(t));
+        return keep.length ? [{ ...it, id: `${a.id}:${it.id.split(':')[1]}`, tools: keep }] : [];
+      }
+      return (it.kind === 'mcp-server' || it.kind === 'account-connector') && mcp ? [{ ...it, id: `${a.id}:${it.id.split(':')[1]}` }] : [];
+    });
+    own.forEach(it => { it.caps = capsOf(it); });
+    // Declared in the questionnaire: kept apart from what was found, as an item of its own.
+    if (a.declared?.untrusted_input) own.push({ id: `${a.id}:declared`, client: c.id, kind: 'client-feature', name: 'dichiarato: legge contenuti esterni', entry: 'declared', tools: null, paths: [], caps: ['U'] });
+    nodes.push({ id: a.id, client: c, parent: c.id, name: a.nickname ? `${a.name} (${a.nickname})` : a.name, origin: a.origin, items: own, inherits: local && !a.tools, runs_on: a.runs_on ?? ['local'], dwrites: a.declared?.writes,
+      instr: uniq([...(a.store ? [a.store] : []), ...instrStores(a.instructions, a.skills)]) });
+  }
+  const capsOfNode = (n: Node) => capsSorted(new Set(n.items.flatMap(it => it.caps)));
+  const readsOf = (n: Node) => uniq(n.items.filter(it => it.caps.includes('P') || it.caps.includes('U')).flatMap(it => reach(it).map(s => s.id)));
+  const writesOf = (n: Node) => uniq([...n.items.filter(canWrite).flatMap(it => reach(it).map(s => s.id)), ...(n.dwrites ?? [])]);
+
+  // 5. Graph and taint (breadth-first, so each tainted node keeps its shortest origin).
+  const edges: Edge[] = [];
+  for (const n of nodes) {
+    n.instr.forEach(s => edges.push({ from: s, to: n.id, type: 'instructs' }));
+    if (n.parent) edges.push({ from: n.parent, to: n.id, type: 'delegates' });
+    // A sub-agent with all its client's tools acts in the client's context: its reads, writes and egress are the client's.
+    if (n.inherits) continue;
+    readsOf(n).forEach(s => edges.push({ from: s, to: n.id, type: 'reads' }));
+    writesOf(n).forEach(s => edges.push({ from: n.id, to: s, type: 'writes' }));
+    if (capsOfNode(n).includes('E')) edges.push({ from: n.id, to: INTERNET, type: 'egress' });
+  }
+  for (const g of grants) storesAt(g.folders).forEach(s => edges.push({ from: granteeId(g), to: s, type: 'writes' }));
+  // Folders synced with the same remote repository are one store in two places: what is written in one reaches
+  // the other. Assumed both ways, since the machine cannot tell whether sync runs.
+  for (const a of stores) for (const b of stores) {
+    if (a.id !== b.id && (a.remotes ?? []).some(r => (b.remotes ?? []).map(lc).includes(lc(r)))) edges.push({ from: a.id, to: b.id, type: 'syncs' });
+  }
+  const key3 = (e: Edge) => [e.from, e.to, e.type].join('|');
+  const sorted = [...new Map(edges.map(e => [key3(e), e])).values()].sort((a, b) => cmp(key3(a), key3(b)));
+
+  // Sources: agents with untrusted input, grantees (remote sessions and routines: their input is unknown,
+  // so treated as untrusted), mailboxes and web stores.
+  const sources = [...nodes.filter(n => !n.inherits && capsOfNode(n).includes('U')).map(n => n.id), ...grants.map(granteeId),
+    ...stores.filter(s => s.kind === 'mailbox' || s.kind === 'web').map(s => s.id)];
+  const spread = (from: string[]) => {
+    const o = new Map<string, string | null>();
+    const queue = [...from];
+    from.forEach(n => o.set(n, null));
+    while (queue.length) {
+      const n = queue.shift()!;
+      for (const e of sorted) if (e.from === n && e.type !== 'egress' && !o.has(e.to)) { o.set(e.to, n); queue.push(e.to); }
+    }
+    return o;
+  };
+  const trace = (o: Map<string, string | null>, n: string) => { const p = [n]; while (o.get(p[0]) != null) p.unshift(o.get(p[0])!); return p; };
+  const origin = spread(sources);
+  const pathTo = (n: string) => trace(origin, n);
+  // Indirect contamination is computed without the agent as a source, so a direct input does not hide
+  // a path through a shared store: removing the direct input would leave that path in place.
+  const indirect = (id: string) => { const o = spread(sources.filter(x => x !== id)); return o.has(id) && o.get(id) !== null ? trace(o, id) : []; };
+
+  const approval = (c: Client) => ['ask', 'plan'].includes(c.permissions?.mode ?? '')
+    && !(c.permissions?.allow ?? []).some(a => /^(Bash|PowerShell)(\(\*\))?$/.test(a));
+  const agents: AgentResult[] = nodes.map(n => {
+    const caps = capsOfNode(n);
+    return {
+      id: n.id, client: n.client.id, parent: n.parent, name: n.name, origin: n.origin, caps,
+      ingress: caps.includes('U') && !n.inherits ? 'direct' : origin.has(n.id) ? 'indirect' : 'none',
+      taint_path: origin.has(n.id) ? pathTo(n.id) : [], indirect_path: indirect(n.id),
+      reads: readsOf(n), writes: writesOf(n), instruction_stores: n.instr, per_action_approval: approval(n.client),
+      inherits: !!n.inherits, runs_on: n.runs_on ?? ['local'],
+      items: n.items.map(it => ({ id: it.id, name: it.name, entry: it.entry, caps: it.caps })),
+    };
+  });
+
+  // 6. Checks: the closed list named by the rules.
+  interface Hit { agent: string | null; path: string[]; evidence: string[]; detail: string }
+  const withCap = (a: AgentResult, c: Cap) => a.items.filter(it => it.caps.includes(c)).map(it => it.name);
+  const legs = (a: AgentResult) => `untrusted input: ${withCap(a, 'U').join(', ') || 'via ' + a.taint_path.join(' > ')}; private data: ${withCap(a, 'P').join(', ')}; egress: ${withCap(a, 'E').join(', ')}`;
+  const ev = (a: AgentResult, caps: Cap[]) => uniq(a.items.filter(it => it.caps.some(c => caps.includes(c))).map(it => it.id));
+  const checks: Record<Check, () => Hit[]> = {
+    'direct-trifecta': () => agents.filter(a => !a.inherits && ['U', 'P', 'E'].every(c => a.caps.includes(c as Cap)))
+      .map(a => ({ agent: a.id, path: [a.id, INTERNET], evidence: ev(a, ['U', 'P', 'E']), detail: legs(a) })),
+    'indirect-trifecta': () => agents.filter(a => !a.inherits && a.indirect_path.length && a.caps.includes('P') && a.caps.includes('E'))
+      .map(a => ({ agent: a.id, path: [...a.indirect_path, INTERNET], evidence: uniq([...a.indirect_path.slice(0, -1), ...ev(a, ['P', 'E'])]),
+        detail: `untrusted content arrives via ${a.indirect_path.join(' > ')}; private data: ${withCap(a, 'P').join(', ')}; egress: ${withCap(a, 'E').join(', ')}` })),
+    'integrity': () => agents.filter(a => !a.inherits && a.ingress !== 'none' && a.caps.includes('A'))
+      .map(a => ({ agent: a.id, path: a.taint_path, evidence: ev(a, ['A']), detail: `irreversible actions: ${withCap(a, 'A').join(', ')}` })),
+    'latent-capability': () => [],
+    'unclassified': () => items.filter(it => !it.entry)
+      .map(it => ({ agent: it.client, path: [it.client, it.id], evidence: [it.id], detail: `${it.kind} "${it.name}" is not in the catalog` })),
+    'contaminable-instructions': () => agents.flatMap(a => a.instruction_stores.flatMap(s => {
+      // The parent rewriting the file of a sub-agent that runs only inside it is the agent changing itself;
+      // it counts when the instructions are also run elsewhere (a cloud routine, a web-chat skill).
+      const self = (w: string) => w === a.id || (w === a.parent && a.inherits && a.runs_on.every(r => r === 'local'));
+      // Writers of the store itself, or of a folder synced with it (same remote repository).
+      const peers = sorted.filter(e => e.type === 'syncs' && e.to === s).map(e => e.from);
+      const via = new Map(sorted.filter(e => e.type === 'writes' && [s, ...peers].includes(e.to) && !self(e.from) && origin.has(e.from)).map(e => [e.from, e.to]));
+      const bad = uniq([...via.keys()]);
+      if (!bad.length) return [];
+      const hop = via.get(bad[0])!;
+      return [{ agent: a.id, path: [...pathTo(bad[0]), ...(hop !== s ? [hop] : []), s, a.id], evidence: [s, ...bad],
+        detail: `instruction store ${s} writable by ${bad.join(', ')}${[...via.values()].some(t => t !== s) ? ' (some through a folder synced with the same repository)' : ''}` }];
+    })),
+    'reachable-secret': () => (snap.secrets ?? []).filter(s => origin.has(s.client)).sort((a, b) => cmp(a.id, b.id))
+      .map(s => ({ agent: s.client, path: [...pathTo(s.client), s.id], evidence: [s.id], detail: `${s.name} (${s.kind})` })),
+    'shared-identity': () => (snap.identities ?? []).filter(i => i.kind !== 'local-user').sort((a, b) => cmp(a.id, b.id)).flatMap(i => {
+      const users = snap.clients.filter(c => c.identity === i.id).map(c => c.id).sort(cmp);
+      return users.length > 1 ? [{ agent: null, path: [i.id, ...users], evidence: [i.id, ...users], detail: `${users.length} clients act as ${i.label ?? i.id}` }] : [];
+    }),
+    // One finding per client, kind of grantee and folder: seven sessions on the same folder are one exposure.
+    'folder-grant': () => {
+      const groups = new Map<string, typeof grants>();
+      // Writers declared in the questionnaire are not access granted by a client.
+      for (const g of grants.filter(x => x.grantee.kind !== 'other')) for (const f of g.folders) {
+        const k = [g.client, g.grantee.kind, f].join('|');
+        groups.set(k, [...(groups.get(k) ?? []), g]);
+      }
+      return [...groups].sort((a, b) => cmp(a[0], b[0])).map(([k, gs]) => {
+        const [client, kind, folder] = k.split('|');
+        const store = storesAt([folder])[0];
+        return { agent: client, path: [...gs.map(granteeId), store ?? folder], evidence: gs.map(granteeId),
+          detail: `${gs.length} ${kind}${gs.length > 1 ? 's' : ''} can work on ${folder}: ${gs.map(g => g.grantee.ref).join(', ')}` };
+      });
+    },
+    'disabled-sandbox': () => snap.clients.filter(c => c.sandbox?.present && c.sandbox.enabled === false).sort((a, b) => cmp(a.id, b.id))
+      .map(c => ({ agent: c.id, path: [c.id], evidence: [c.id], detail: `sandbox configured${c.sandbox?.filesystem ? ` with ${Object.values(c.sandbox.filesystem).flat().length} filesystem rules` : ''} but disabled` })),
+  };
+
+  const findings: Finding[] = [];
+  const not_evaluated: Result['not_evaluated'] = [];
+  for (const r of rules.rules as Rule[]) {
+    if (!IMPLEMENTED.includes(r.check)) { not_evaluated.push({ rule: r.id, title: r.title, reason: 'Needs to know what tasks use; not evaluated in this version.' }); continue; }
+    for (const h of checks[r.check]()) {
+      const a = h.agent ? agents.find(x => x.id === h.agent) : undefined;
+      const reduced = !!(r.reduced_by && a?.per_action_approval);
+      findings.push({
+        id: `${r.id}-${fnv(r.id + '|' + (h.agent ?? '') + '|' + h.path.join('>')).slice(0, 8)}`,
+        rule: r.id, title: r.title, severity: reduced ? r.reduced_severity! : r.severity, base_severity: r.severity,
+        agent: h.agent, path: h.path, evidence: h.evidence, detail: h.detail + (reduced ? '; severity reduced: approval of each action' : ''),
+        remediation: r.remediation, refs: r.refs ?? [],
+      });
+    }
+  }
+  findings.sort((a, b) => SEVERITY.indexOf(a.severity) - SEVERITY.indexOf(b.severity) || cmp(a.rule, b.rule) || cmp(a.id, b.id));
+
+  const graphNodes: Result['graph']['nodes'] = [
+    ...agents.map(a => ({ id: a.id, kind: 'agent' as const, label: a.name, ...(a.parent ? { parent: a.parent } : {}), tainted: origin.has(a.id) })),
+    ...stores.map(s => ({ id: s.id, kind: 'store' as const, label: s.label ?? s.location, tainted: origin.has(s.id) })),
+    ...grants.map(g => ({ id: granteeId(g), kind: 'grantee' as const, label: `${g.grantee.kind} ${g.grantee.ref}`, tainted: true })),
+    ...(sorted.some(e => e.type === 'egress') ? [{ id: INTERNET, kind: 'egress' as const, label: 'Internet', tainted: false }] : []),
+  ].sort((a, b) => cmp(a.id, b.id));
+
+  return {
+    meta: { engine_version: ENGINE_VERSION, rules_version: rules.version, snapshot_hash: fnv(canonical(snap)), catalog_hash: fnv(canonical([...catalog].sort((a, b) => cmp(a.id, b.id)))), rules_hash: fnv(canonical(rules)) },
+    agents, possible_agents, graph: { nodes: graphNodes, edges: sorted }, findings, not_evaluated, notes,
+    summary: Object.fromEntries(SEVERITY.map(s => [s, findings.filter(f => f.severity === s).length])) as Record<Severity, number>,
+  };
+}

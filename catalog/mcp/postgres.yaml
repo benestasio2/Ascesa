@@ -1,0 +1,8 @@
+id: mcp-postgres
+kind: mcp-server
+title: "PostgreSQL MCP server"
+match:
+  packages: ["@modelcontextprotocol/server-postgres"]
+capabilities: ["P"]
+notes: "Read-only queries; the database is reachable with the credentials in its connection string."
+reviewed: 2026-11-13

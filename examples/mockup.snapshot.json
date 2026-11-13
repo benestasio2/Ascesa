@@ -1,0 +1,339 @@
+{
+  "schema_version": "0.1.0",
+  "collector": {
+    "name": "ascesa",
+    "version": "0.0.1-example"
+  },
+  "collected_at": "2026-11-11T09:00:00Z",
+  "host": {
+    "os": "windows",
+    "os_version": "11"
+  },
+  "fingerprints": {
+    "scheme": "sha256-salted",
+    "salt_id": "3fa91c07"
+  },
+  "clients": [
+    {
+      "id": "claude-desktop",
+      "kind": "claude-desktop",
+      "label": "Triage supporto",
+      "identity": "id-support-account",
+      "config_files": [
+        "~/AppData/Roaming/Claude/claude_desktop_config.json"
+      ],
+      "permissions": {
+        "mode": "unknown"
+      },
+      "sandbox": {
+        "present": false,
+        "enabled": null
+      },
+      "features": {
+        "browser": false,
+        "web_search": false,
+        "scheduled_tasks": false,
+        "remote_access": false
+      },
+      "account_connectors": [
+        {
+          "name": "Gmail",
+          "evidence": "declared"
+        }
+      ],
+      "mcp_servers": [
+        "srv-tickets-desktop"
+      ]
+    },
+    {
+      "id": "cursor",
+      "kind": "cursor",
+      "label": "Assistente vendite",
+      "identity": "id-local",
+      "config_files": [
+        "~/.cursor/mcp.json"
+      ],
+      "permissions": {
+        "mode": "unknown"
+      },
+      "sandbox": {
+        "present": false,
+        "enabled": null
+      },
+      "mcp_servers": [
+        "srv-tickets-cursor",
+        "srv-crm",
+        "srv-webhook"
+      ]
+    },
+    {
+      "id": "claude-code",
+      "kind": "claude-code",
+      "label": "Assistente codice",
+      "identity": "id-local",
+      "config_files": [
+        "~/.claude/settings.json",
+        "~/.claude.json"
+      ],
+      "working_folders": [
+        "~/code/shop"
+      ],
+      "builtin_tools": [
+        "Bash",
+        "Read",
+        "Glob",
+        "Grep",
+        "Edit",
+        "Write",
+        "WebFetch",
+        "WebSearch"
+      ],
+      "permissions": {
+        "mode": "accept-edits",
+        "allow": [],
+        "deny": [
+          "Read(~/.ssh/**)"
+        ],
+        "ask": []
+      },
+      "sandbox": {
+        "present": true,
+        "enabled": false,
+        "filesystem": {
+          "allow_read": [
+            "~/code"
+          ],
+          "deny_read": [
+            "~"
+          ]
+        },
+        "network": {
+          "restricted": null
+        }
+      },
+      "mcp_servers": [
+        "srv-github"
+      ],
+      "instructions": [
+        "ins-shop-claude-md"
+      ]
+    },
+    {
+      "id": "vscode",
+      "kind": "vscode",
+      "label": "Report automatici",
+      "identity": "id-local",
+      "config_files": [
+        "~/AppData/Roaming/Code/User/mcp.json"
+      ],
+      "mcp_servers": [
+        "srv-reporting"
+      ]
+    }
+  ],
+  "agents": [
+    {
+      "id": "ag-shop-reviewer",
+      "client": "claude-code",
+      "name": "code-reviewer",
+      "defined_by": "subagent-file",
+      "origin": "project",
+      "path": "~/code/shop/.claude/agents/code-reviewer.md",
+      "store": "st-shop-repo",
+      "tools": [
+        "Read",
+        "Grep",
+        "Glob"
+      ]
+    }
+  ],
+  "mcp_servers": [
+    {
+      "id": "srv-tickets-desktop",
+      "name": "tickets",
+      "client": "claude-desktop",
+      "scope": "user",
+      "transport": "stdio",
+      "command": "uvx",
+      "package": "mcp-server-sqlite",
+      "args_count": 3,
+      "allowed_paths": [
+        "~/Shared/support/tickets.db"
+      ]
+    },
+    {
+      "id": "srv-tickets-cursor",
+      "name": "tickets",
+      "client": "cursor",
+      "scope": "user",
+      "transport": "stdio",
+      "command": "uvx",
+      "package": "mcp-server-sqlite",
+      "args_count": 3,
+      "allowed_paths": [
+        "~/Shared/support/tickets.db"
+      ]
+    },
+    {
+      "id": "srv-crm",
+      "name": "crm",
+      "client": "cursor",
+      "scope": "user",
+      "transport": "stdio",
+      "command": "npx",
+      "package": "@modelcontextprotocol/server-filesystem",
+      "args_count": 3,
+      "allowed_paths": [
+        "~/Shared/crm"
+      ]
+    },
+    {
+      "id": "srv-webhook",
+      "name": "webhook",
+      "client": "cursor",
+      "scope": "user",
+      "transport": "stdio",
+      "command": "uvx",
+      "package": "mcp-server-fetch",
+      "args_count": 1
+    },
+    {
+      "id": "srv-github",
+      "name": "github",
+      "client": "claude-code",
+      "scope": "user",
+      "transport": "stdio",
+      "command": "docker",
+      "package": "ghcr.io/github/github-mcp-server",
+      "args_count": 6,
+      "env_names": [
+        "GITHUB_PERSONAL_ACCESS_TOKEN"
+      ]
+    },
+    {
+      "id": "srv-reporting",
+      "name": "mcp-internal-reporting",
+      "client": "vscode",
+      "scope": "user",
+      "transport": "stdio",
+      "command": "node",
+      "args_count": 1
+    }
+  ],
+  "instructions": [
+    {
+      "id": "ins-shop-claude-md",
+      "client": "claude-code",
+      "kind": "claude-md",
+      "scope": "project",
+      "path": "~/code/shop/CLAUDE.md",
+      "store": "st-shop-repo"
+    }
+  ],
+  "skills": [],
+  "stores": [
+    {
+      "id": "st-tickets",
+      "kind": "database",
+      "label": "Ticket database",
+      "location": "~/Shared/support/tickets.db"
+    },
+    {
+      "id": "st-crm",
+      "kind": "folder",
+      "label": "CRM export",
+      "location": "~/Shared/crm"
+    },
+    {
+      "id": "st-shop-repo",
+      "kind": "git-repo",
+      "label": "Shop repository",
+      "location": "~/code/shop",
+      "remotes": [
+        "github.com/example-srl/shop"
+      ]
+    }
+  ],
+  "grants": [],
+  "secrets": [
+    {
+      "id": "sec-github-pat",
+      "name": "GITHUB_PERSONAL_ACCESS_TOKEN",
+      "kind": "env",
+      "client": "claude-code",
+      "mcp_server": "srv-github",
+      "file": "~/.claude.json"
+    }
+  ],
+  "identities": [
+    {
+      "id": "id-local",
+      "kind": "local-user",
+      "label": "Local user"
+    },
+    {
+      "id": "id-support-account",
+      "kind": "web-account",
+      "label": "Support mailbox account",
+      "fingerprint": "5f2b1c0e9a7d4b3c8e6f1a2d3c4b5a6978e1d2c3b4a59687f0e1d2c3b4a59687"
+    }
+  ],
+  "coverage": {
+    "searched": [
+      {
+        "source": "claude-desktop",
+        "location": "~/AppData/Roaming/Claude/claude_desktop_config.json",
+        "status": "found"
+      },
+      {
+        "source": "cursor",
+        "location": "~/.cursor/mcp.json",
+        "status": "found"
+      },
+      {
+        "source": "claude-code",
+        "location": "~/.claude/settings.json",
+        "status": "found"
+      },
+      {
+        "source": "claude-code",
+        "location": "~/.claude.json",
+        "status": "found"
+      },
+      {
+        "source": "claude-code",
+        "location": "~/code/shop/CLAUDE.md",
+        "status": "found"
+      },
+      {
+        "source": "claude-code",
+        "location": "~/code/shop/.claude/agents",
+        "status": "found"
+      },
+      {
+        "source": "vscode",
+        "location": "~/AppData/Roaming/Code/User/mcp.json",
+        "status": "found"
+      },
+      {
+        "source": "windsurf",
+        "location": "~/.codeium/windsurf/mcp_config.json",
+        "status": "absent"
+      }
+    ],
+    "not_covered": [
+      {
+        "area": "Connectors of web accounts",
+        "reason": "Not in local configuration: Gmail is included only because the questionnaire declares it."
+      },
+      {
+        "area": "Cloud routines and SaaS agents",
+        "reason": "Cloud plugin not run."
+      },
+      {
+        "area": "Runtime behaviour",
+        "reason": "Needs red teaming; out of scope."
+      }
+    ]
+  }
+}

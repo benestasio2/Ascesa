@@ -1,0 +1,8 @@
+id: mcp-sentry
+kind: mcp-server
+title: "Sentry MCP server"
+match:
+  packages: ["mcp-server-sentry", "@sentry/mcp-server"]
+capabilities: ["U", "P"]
+notes: "Error reports contain data sent by users of the monitored application."
+reviewed: 2026-11-13

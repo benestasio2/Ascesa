@@ -1,0 +1,10 @@
+id: feature-claude-desktop-browser
+kind: client-feature
+title: Claude Desktop browser tools
+match:
+  client_kinds: [claude-desktop]
+  names: [browser]
+capabilities: [U, P, E, A]
+notes: A browser reads pages written by anyone, sees logged-in sessions, can submit forms and navigate anywhere.
+refs: [OWASP ASI01, OWASP ASI02]
+reviewed: 2026-11-12

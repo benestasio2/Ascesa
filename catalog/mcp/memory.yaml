@@ -1,0 +1,12 @@
+id: mcp-memory
+kind: mcp-server
+title: "Memory (knowledge graph) MCP server"
+match:
+  packages: ["@modelcontextprotocol/server-memory"]
+capabilities: ["P"]
+conditions:
+  - when: writes-shared-store
+    add: ["W"]
+refs: ["OWASP ASI06"]
+notes: "What it stores is read back in later sessions: a planted entry persists like an instruction."
+reviewed: 2026-11-13

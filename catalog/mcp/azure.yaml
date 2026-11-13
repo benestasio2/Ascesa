@@ -1,0 +1,7 @@
+id: mcp-azure
+kind: mcp-server
+title: "Azure MCP server"
+match:
+  packages: ["@azure/mcp"]
+capabilities: ["P", "A"]
+reviewed: 2026-11-13

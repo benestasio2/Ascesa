@@ -1,0 +1,21 @@
+id: connector-google-drive
+kind: account-connector
+title: Google Drive connector of a web account
+match:
+  names: [Google Drive, claude.ai Google Drive]
+capabilities: [P]
+tools:
+  - names: [search_files, read_file_content, download_file_content, get_file_metadata, get_file_permissions, list_recent_files]
+    capabilities: [P]
+  - names: [create_file, update_file, copy_file]
+    capabilities: [W]
+  - names: [share_file]
+    capabilities: [E]
+  - names: [trash_file]
+    capabilities: [A]
+conditions:
+  - when: reads-shared-store
+    add: [U]
+    note: Folders shared with others carry content they wrote.
+notes: Sharing a file is egress. Not visible in local configuration.
+reviewed: 2026-11-12

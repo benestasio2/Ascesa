@@ -1,0 +1,17 @@
+id: claude-code-shell
+kind: builtin-tool
+title: Claude Code shell (Bash, PowerShell)
+match:
+  client_kinds: [claude-code]
+  names: [Bash, PowerShell]
+# Reads any file the user can and can delete or overwrite: P and A always.
+capabilities: [P, A]
+conditions:
+  - when: sandbox-network-unrestricted
+    add: [U, E]
+    note: Without a network sandbox the shell can fetch any page (U) and send data anywhere (E).
+  - when: writes-shared-store
+    add: [W]
+refs: [OWASP ASI02, OWASP ASI05]
+notes: Deny rules on shell commands by pattern are partial; only an enabled sandbox is a boundary.
+reviewed: 2026-11-12

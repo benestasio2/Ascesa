@@ -5,7 +5,7 @@
    Everything configured counts as usable: the snapshot cannot tell what a task actually uses. */
 import type { Cap, CatalogEntry, Check, Client, Predicate, Rule, RuleSet, Severity, Snapshot, Store } from './types.ts';
 
-export const ENGINE_VERSION = '0.4.0';
+export const ENGINE_VERSION = '0.5.0';
 const CAPS: Cap[] = ['U', 'P', 'E', 'W', 'A'];
 const SEVERITY: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
 const IMPLEMENTED: Check[] = ['direct-trifecta', 'indirect-trifecta', 'integrity', 'unclassified', 'contaminable-instructions', 'reachable-secret', 'shared-identity', 'folder-grant', 'disabled-sandbox'];
@@ -235,24 +235,33 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   const indirect = (id: string) => { const o = spread(sources.filter(x => x !== id)); return o.has(id) && o.get(id) !== null ? trace(o, id) : []; };
 
   // Approval of each action: "no" and "yes" need a positive proof (file, key, value); otherwise it is unverified.
-  const approvalOf = (c: Client): Approval => {
+  // An agent with its own tool list takes only the part of the platform's state that concerns its tools (1.5):
+  // a broad shell allow does not apply to an agent without a shell, "accept edits" not to one that cannot edit.
+  const SHELL = ['Bash', 'PowerShell'], EDIT = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit'];
+  const approvalOf = (c: Client, n?: Node): Approval => {
     const p = c.permissions, ev = p?.evidence ?? [];
-    const broad = (p?.allow ?? []).filter(a => /^(Bash|PowerShell)(\(\*\))?$/.test(a));
+    const own = n && n.parent && !n.inherits ? n.items.flatMap(it => it.tools ?? []) : null;
+    const has = (names: string[]) => !own || own.some(t => names.includes(t));
+    const broad = has(SHELL) ? (p?.allow ?? []).filter(a => /^(Bash|PowerShell)(\(\*\))?$/.test(a)) : [];
     const modeEv = ev.filter(e => e.key.endsWith('defaultMode'));
-    if (broad.length) return { status: 'no', evidence: ev.filter(e => broad.includes(e.value)) };
+    const broadEv = ev.filter(e => broad.includes(e.value));
+    // A broad shell allow always cancels the approval; it is "no" only with the file and key that grant it.
+    if (broad.length) return broadEv.length ? { status: 'no', evidence: broadEv } : { status: 'unverified', evidence: [] };
+    // No state without its evidence: a mode read without the file and key that set it stays unverified.
+    if (!modeEv.length) return { status: 'unverified', evidence: [] };
     if (p?.mode === 'bypass' || p?.mode === 'auto') return { status: 'no', evidence: modeEv };
-    if (p?.mode === 'accept-edits') return { status: 'partial', evidence: modeEv };
-    if ((p?.mode === 'ask' || p?.mode === 'plan') && modeEv.length) return { status: 'yes', evidence: modeEv };
+    if (p?.mode === 'accept-edits') return { status: has(EDIT) ? 'partial' : 'yes', evidence: modeEv };
+    if (p?.mode === 'ask' || p?.mode === 'plan') return { status: 'yes', evidence: modeEv };
     return { status: 'unverified', evidence: [] };
   };
-  const approval = (c: Client) => approvalOf(c).status === 'yes';
+  const approval = (c: Client, n?: Node) => approvalOf(c, n).status === 'yes';
   const agents: AgentResult[] = nodes.map(n => {
     const caps = capsOfNode(n);
     return {
       id: n.id, client: n.client.id, parent: n.parent, name: n.name, origin: n.origin, caps,
       ingress: caps.includes('U') && !n.inherits ? 'direct' : origin.has(n.id) ? 'indirect' : 'none',
       taint_path: origin.has(n.id) ? pathTo(n.id) : [], indirect_path: indirect(n.id),
-      reads: readsOf(n), writes: writesOf(n), instruction_stores: n.instr, per_action_approval: approval(n.client), approval: approvalOf(n.client),
+      reads: readsOf(n), writes: writesOf(n), instruction_stores: n.instr, per_action_approval: approval(n.client, n), approval: approvalOf(n.client, n),
       inherits: !!n.inherits, runs_on: n.runs_on ?? ['local'],
       items: n.items.map(it => ({ id: it.id, name: it.name, entry: it.entry, caps: it.caps, source: it.source })),
     };

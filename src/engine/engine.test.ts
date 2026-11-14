@@ -104,3 +104,13 @@ test('two folders synced with the same repository: a grant on one reaches the in
   assert.ok(f, 'R6 through the synced copy');
   assert.deepEqual(f.path, ['grant:g1', 'old-copy', 'notes', 'cc']);
 });
+
+test('1.5 regression: no approval state without evidence; an agent takes only the state of its own tools', () => {
+  const ev = [{ file: '~/.claude/settings.json', key: 'permissions.defaultMode', value: 'acceptEdits' }];
+  assert.equal(run(base({ permissions: { mode: 'accept-edits' } })).agents.find(a => a.id === 'cc')!.approval.status, 'unverified');
+  const s = base({ permissions: { mode: 'accept-edits', evidence: ev } });
+  s.agents = [{ id: 'ag-reader', client: 'cc', name: 'reader', defined_by: 'file', origin: 'user', tools: ['Read'] }];
+  const res = run(s);
+  assert.equal(res.agents.find(a => a.id === 'cc')!.approval.status, 'partial');
+  assert.equal(res.agents.find(a => a.id === 'ag-reader')!.approval.status, 'yes', 'cannot edit: accept-edits does not concern it');
+});

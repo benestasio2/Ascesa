@@ -98,6 +98,29 @@ export function readText(cov: Coverage, source: string, file: string): string | 
   try { const t = readFileSync(file, 'utf8'); proof(cov.log(source, file, 'found'), file, t); return t; } catch { cov.log(source, file, 'unreadable'); return undefined; }
 }
 
+/* Installed version of a product (1.8), from the first place that has it: a package.json, a macOS Info.plist, or a
+   folder of versioned folders (app-1.2.3, 1.2.3). Read only when present; the place found is logged in the coverage. */
+export type VersionPlace = { package: string } | { plist: string } | { dirs: string; prefix?: string };
+const SEMVER = /^(\d+)\.(\d+)\.(\d+)/;
+const newer = (a: string, b: string) => { const x = SEMVER.exec(a)!, y = SEMVER.exec(b)!; for (let i = 1; i < 4; i++) if (+x[i] !== +y[i]) return +x[i] > +y[i]; return false; };
+export function installedVersion(cov: Coverage, source: string, places: VersionPlace[]): string | undefined {
+  for (const pl of places) {
+    try {
+      if ('package' in pl && isFile(pl.package)) {
+        const v = JSON.parse(readFileSync(pl.package, 'utf8')).version;
+        if (typeof v === 'string' && SEMVER.test(v)) { cov.log(source, pl.package, 'found', 'version'); return v; }
+      } else if ('plist' in pl && isFile(pl.plist)) {
+        const m = /<key>CFBundleShortVersionString<\/key>\s*<string>([^<]+)<\/string>/.exec(readFileSync(pl.plist, 'utf8'));
+        if (m && SEMVER.test(m[1])) { cov.log(source, pl.plist, 'found', 'version'); return m[1]; }
+      } else if ('dirs' in pl && isDir(pl.dirs)) {
+        const vs = list(pl.dirs).filter(d => d.startsWith(pl.prefix ?? '')).map(d => d.slice((pl.prefix ?? '').length)).filter(v => SEMVER.test(v));
+        if (vs.length) { cov.log(source, pl.dirs, 'found', 'version'); return vs.reduce((a, b) => (newer(b, a) ? b : a)); }
+      }
+    } catch { /* unreadable: try the next place */ }
+  }
+  return undefined;
+}
+
 export const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {});
 export const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 

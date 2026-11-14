@@ -324,3 +324,4 @@ ol.actions.compact{margin-top:6px}
   body.print-exec #tab-sintesi::before{content:none}
 }
 ul.outcomes{list-style:none;padding:0}ul.outcomes li{padding:6px 0;border-bottom:1px solid var(--rule)}
+.glegend[hidden],.glegend span[hidden]{display:none}

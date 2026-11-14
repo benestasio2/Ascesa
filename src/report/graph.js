@@ -70,7 +70,7 @@ window.ascesaGraph = function () {
   const capItems = (a, c) => a.items.filter(i => i.caps.includes(c)).map(i => i.name);
   const subOf = n => {
     const sev = n.kind === 'agent' ? sevOf(n.id) : null;
-    return n.kind === 'agent' ? (A[n.id].parent ? 'agente su ' + name(A[n.id].parent) : 'piattaforma') + (sev ? ' · ' + D.sevIt[sev].toLowerCase() : '')
+    return n.kind === 'agent' ? (A[n.id].parent ? 'agente su ' + name(A[n.id].parent) : (D.products && D.products[n.id]) || 'piattaforma') + (sev ? ' · ' + D.sevIt[sev].toLowerCase() : '')
       : n.kind === 'store' ? (n.tainted ? 'raggiungibile da contenuti non fidati' : 'spazio')
       : n.kind === 'grantee' ? 'accesso dal cloud' : n.kind === 'source' ? 'pagine web, email, file' : 'invio all’esterno';
   };
@@ -175,21 +175,32 @@ window.ascesaGraph = function () {
       return { e, a, b, sa, sb };
     });
     const portY = (id, s, e) => { const arr = side[id + s], i = arr.indexOf(e), n = arr.length, h = pos[id].n.h; return pos[id].y + (n < 2 ? 0 : (i - (n - 1) / 2) * Math.min(8, (h - 16) / (n - 1))); };
-    const laneOf = (key, max) => { lane[key] = (lane[key] || 0) + 1; const k = lane[key] - 1; return ((k % (2 * max + 1)) - max); };
+    // Lanes (1.12): the edges that share a corridor are spread evenly across its width, counted before drawing,
+    // so parallel edges never sit on top of each other.
+    const corridors = ({ a, b }) => b.c === a.c ? ['L' + a.c] : Math.abs(b.c - a.c) === 1 ? ['G' + Math.min(a.c, b.c)]
+      : ['G' + (b.c > a.c ? a.c : a.c - 1), 'G' + (b.c > a.c ? b.c - 1 : b.c), 'R' + (b.r + (a.r > b.r ? 1 : 0))];
+    const uses = {};
+    plan.forEach(pl => corridors(pl).forEach(k => { uses[k] = (uses[k] || 0) + 1; }));
+    const WIDTH = { L: 14, G: GUT - 14, R: GAP - 8 };
+    const laneOf = key => {
+      lane[key] = (lane[key] || 0) + 1;
+      const n = uses[key], i = lane[key] - 1;
+      return n < 2 ? 0 : (i - (n - 1) / 2) * Math.min(6, WIDTH[key[0]] / (n - 1));
+    };
     const gutterR = c => X[c] + NW / 2 + GUT / 2, gutterL = c => X[c] - NW / 2 - (c ? GUT / 2 : 10);
     const ge = el('g', {}, svg), items = [];
-    plan.forEach(({ e, a, b, sa, sb }) => {
+    plan.forEach(pl => {
+      const { e, a, b, sa, sb } = pl, [k1, k2, k3] = corridors(pl);
       const ya = portY(e.from, sa, e), yb = portY(e.to, sb, e);
       const xa = sa === 'R' ? a.x + NW / 2 : a.x - NW / 2, xb = sb === 'L' ? b.x - NW / 2 : b.x + NW / 2;
       let pts;
-      if (b.c === a.c) { const g = gutterL(a.c) + laneOf('L' + a.c, 1) * 4; pts = [[xa, ya], [g, ya], [g, yb], [xb, yb]]; }
-      else if (Math.abs(b.c - a.c) === 1) { const g = (b.c > a.c ? gutterR(a.c) : gutterL(a.c)) + laneOf('G' + Math.min(a.c, b.c), 3) * 6; pts = [[xa, ya], [g, ya], [g, yb], [xb, yb]]; }
+      if (b.c === a.c) { const g = gutterL(a.c) + laneOf(k1); pts = [[xa, ya], [g, ya], [g, yb], [xb, yb]]; }
+      else if (Math.abs(b.c - a.c) === 1) { const g = (b.c > a.c ? gutterR(a.c) : gutterL(a.c)) + laneOf(k1); pts = [[xa, ya], [g, ya], [g, yb], [xb, yb]]; }
       else {
-        const g1 = (b.c > a.c ? gutterR(a.c) : gutterL(a.c)) + laneOf('G' + (b.c > a.c ? a.c : a.c - 1), 3) * 6;
-        const g2 = (b.c > a.c ? gutterL(b.c) : gutterR(b.c)) + laneOf('G' + (b.c > a.c ? b.c - 1 : b.c), 3) * 6;
+        const g1 = (b.c > a.c ? gutterR(a.c) : gutterL(a.c)) + laneOf(k1);
+        const g2 = (b.c > a.c ? gutterL(b.c) : gutterR(b.c)) + laneOf(k2);
         // The corridor between rows nearest to the target, above it unless the source is below.
-        const r = b.r + (a.r > b.r ? 1 : 0);
-        const yc = TOP + r * rowH + laneOf('R' + r, 2) * 4;
+        const yc = TOP + Number(k3.slice(1)) * rowH + laneOf(k3);
         pts = [[xa, ya], [g1, ya], [g1, yc], [g2, yc], [g2, yb], [xb, yb]];
       }
       const k = e.type === 'instructs' ? 'ins' : e.type === 'egress' ? 'egr' : (nodes[e.from].tainted ? 'unt' : 'dat');
@@ -223,7 +234,13 @@ window.ascesaGraph = function () {
       li.onmouseenter = li.onfocus = () => hl(true); li.onmouseleave = li.onblur = () => hl(false);
       ul.append(li);
     });
-    $('gisol').textContent = isolated.length ? `Senza collegamenti in questa vista: ${list(isolated.map(name))}. Non leggono né scrivono spazi usati da altri componenti${view === ALL ? ', oppure le loro capacità non sono visibili dal PC' : ''}.` : '';
+    // Legend (1.12): only the kinds of line in this view; with a single kind, a sentence instead of a legend.
+    const present = new Set(items.map(it => it.kind));
+    document.querySelectorAll('.glegend [data-k]').forEach(s => { s.hidden = !present.has(s.dataset.k); });
+    const lg = document.querySelector('.glegend');
+    if (lg) lg.hidden = present.size < 2;
+    const one = present.size === 1 ? `Tutti i collegamenti di questa vista sono di tipo “${KIND[[...present][0]]}”. ` : '';
+    $('gisol').textContent = one + (isolated.length ? `Senza collegamenti in questa vista: ${list(isolated.map(name))}. Non leggono né scrivono spazi usati da altri componenti${view === ALL ? ', oppure le loro capacità non sono visibili dal PC' : ''}.` : '');
     stopPlay(); steps = null;
     $('playbar').hidden = !A[view];
     $('pstep').textContent = A[view] ? `Premi Play per seguire, passo dopo passo, cosa potrebbe fare ${A[view].parent ? 'questo agente' : 'questa piattaforma'} quando lavora: è ciò che la configurazione consente, non ciò che è stato osservato.` : '';

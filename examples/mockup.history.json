@@ -1,7 +1,8 @@
 [
   {
     "at": "2026-10-28T09:00:00Z",
-    "level": "Critico",
+    "severity": "critical",
+    "tentative": false,
     "causes": {
       "critical": 6,
       "high": 4,
@@ -11,7 +12,8 @@
   },
   {
     "at": "2026-11-04T09:00:00Z",
-    "level": "Critico",
+    "severity": "critical",
+    "tentative": false,
     "causes": {
       "critical": 5,
       "high": 4,

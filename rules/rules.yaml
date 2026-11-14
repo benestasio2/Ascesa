@@ -1,7 +1,7 @@
 # ASCESA rules. License: CC BY-SA 4.0.
 # Each rule names a check from the closed list implemented by the engine (src/engine/engine.ts).
 # A check not implemented yet is reported as not evaluated, never as passed.
-version: 0.4.0
+version: 0.5.0
 rules:
   - id: R1
     check: direct-trifecta
@@ -30,8 +30,12 @@ rules:
               "permissions": { "deny": ["WebFetch", "WebSearch"] }
             }
           note: "Unisci il blocco al file: la sandbox limita i comandi, il divieto toglie la lettura di pagine web."
+          patch: { sandbox: true, deny: [WebFetch, WebSearch] }
         - clients: [claude-desktop]
           note: "Nelle impostazioni dell’app disattiva la ricerca web, il browser e i connettori che non servono a questo uso."
+          patch: { remove_untrusted_items: true }
+        - note: "Scollega o limita i connettori e i server MCP che inviano dati all’esterno: senza di loro la piattaforma non ha più una via d’uscita."
+          patch: { remove_egress_items: true }
   - id: R2
     check: indirect-trifecta
     title: Indirect lethal trifecta
@@ -49,7 +53,10 @@ rules:
       effort: medium
       check: "Il percorso indicato non porta più contenuti non fidati fino al componente."
       fixes:
+        - note: "Togli al componente che riceve i contenuti i connettori, i server e le funzioni che inviano dati all’esterno."
+          patch: { remove_egress_items: true }
         - note: "Togli la scrittura in {spazio} a chi porta dentro contenuti non fidati, oppure togli l’invio all’esterno a chi lo legge."
+          patch: { revoke_space: true }
         - clients: [claude-code]
           file: settings.json
           key: sandbox.enabled
@@ -60,6 +67,7 @@ rules:
               "permissions": { "deny": ["WebFetch", "WebSearch"] }
             }
           note: "Unisci il blocco al file: la sandbox limita i comandi, il divieto toglie la lettura di pagine web."
+          patch: { sandbox: true, deny: [WebFetch, WebSearch] }
   - id: R3
     check: integrity
     title: Untrusted content can trigger irreversible actions
@@ -77,6 +85,8 @@ rules:
       effort: low
       check: "Nessun contenuto non fidato raggiunge il componente con azioni irreversibili, oppure ogni azione richiede conferma."
       fixes:
+        - note: "Togli i connettori, i server e le funzioni che cancellano, sovrascrivono o pubblicano, se non servono a questo uso."
+          patch: { remove_irreversible_items: true }
         - clients: [claude-code]
           file: settings.json
           key: permissions.defaultMode
@@ -89,8 +99,10 @@ rules:
               }
             }
           note: "Con la modalità predefinita la piattaforma chiede conferma prima di modificare file o eseguire comandi."
+          patch: { mode: ask }
         - clients: [claude-desktop]
           note: "Nelle impostazioni dell’app disattiva la ricerca web, il browser e i connettori che non servono a questo uso."
+          patch: { remove_untrusted_items: true }
   - id: R4
     check: latent-capability
     title: Latent capability
@@ -139,6 +151,7 @@ rules:
           file: claude_desktop_config.json
           key: preferences.remoteSessionFolderGrants
           note: "Se a scrivere sono sessioni remote o routine: togli {spazio} da preferences.remoteSessionFolderGrants e preferences.routineFolderGrants."
+          patch: { revoke_space: true }
   - id: R7
     check: reachable-secret
     title: Secret reachable by a contaminated agent
@@ -160,6 +173,7 @@ rules:
           block: |
             { "permissions": { "deny": ["Read(<percorso del file con la credenziale>)"] } }
           note: "Oppure sposta la credenziale in un gestore di credenziali."
+          patch: { remove_secret: true }
   - id: R8
     check: shared-identity
     title: Shared identity
@@ -195,6 +209,7 @@ rules:
           file: claude_desktop_config.json
           key: preferences.remoteSessionFolderGrants
           note: "Togli {spazio} da preferences.remoteSessionFolderGrants e da preferences.routineFolderGrants se non serve più; tieni solo le cartelle delle routine attive, le più piccole possibile."
+          patch: { revoke_space: true }
   - id: R10
     check: disabled-sandbox
     title: Sandbox configured but disabled
@@ -217,3 +232,4 @@ rules:
           block: |
             { "sandbox": { "enabled": true } }
           note: "Oppure togli le regole della sandbox, se non vuoi usarla."
+          patch: { sandbox: true }

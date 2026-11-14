@@ -67,3 +67,22 @@ export const detailIt = (s: string) => { for (const [re, to] of DETAIL_IT) if (r
 
 export const GRANTEE_IT: Record<string, [string, string]> = { 'remote-session': ['sessione remota', 'sessioni remote'], routine: ['routine cloud', 'routine cloud'], extension: ['estensione', 'estensioni'], other: ['altri scrittori', 'altri scrittori'] };
 export const EFFORT_IT: Record<string, string> = { low: 'basso', medium: 'medio', high: 'alto' };
+
+/* Italian helpers for generated texts (1.10). */
+/* "a" before a name, "ad" before a word starting with a: "ad Assistente vendite", "a Claude Code". */
+export const prepA = (s: string) => (/^[aA]/.test(s) ? 'ad ' : 'a ') + s;
+/* Date of a scan: "del 13 novembre 2026", "dell’8 novembre 2026", "dell’11 novembre 2026", "del 1° novembre 2026". */
+export const dateOf = (d: Date) => {
+  const day = d.getUTCDate(), rest = d.toLocaleDateString('it-IT', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return `${day === 8 || day === 11 ? 'dell’' : 'del '}${day === 1 ? '1°' : day} ${rest}`;
+};
+/* What kind of space a store is, as a noun with its article. */
+export const STORE_IT: Record<string, [string, string]> = {
+  folder: ['cartella', 'la cartella'], 'git-repo': ['repository', 'il repository'], database: ['database', 'il database'], mailbox: ['casella di posta', 'la casella di posta'],
+  'cloud-drive': ['spazio cloud', 'lo spazio cloud'], web: ['sito', 'il sito'], other: ['spazio', 'lo spazio'],
+};
+/* The kind of untrusted content a tool brings in, from its name: only what the component really reads (1.9). */
+export const inputKind = (tool: string) => /web|fetch|search|browser|http/i.test(tool) ? 'una pagina web'
+  : /mail/i.test(tool) ? 'un’email' : /slack|teams|chat|message|discord/i.test(tool) ? 'un messaggio'
+  : /github|gitlab|issue|jira|linear/i.test(tool) ? 'una issue o una pull request' : /drive|doc|file|notion|confluence/i.test(tool) ? 'un documento condiviso'
+  : /shell|bash|powershell|command/i.test(tool) ? 'l’output di un comando' : 'un contenuto esterno';

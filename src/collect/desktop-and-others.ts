@@ -1,6 +1,13 @@
 /* Claude Desktop (servers, preferences, folder grants), VS Code and the clients that keep a plain MCP list. */
 import type { Builder } from './builder.ts';
-import { isDir, join, list, obj, readJson, strs, tilde } from './util.ts';
+import { installedVersion, isDir, join, list, obj, readJson, strs, tilde } from './util.ts';
+import type { VersionPlace } from './util.ts';
+import type { Env } from './util.ts';
+
+/* Where each product keeps its version (1.8). Windows per-user installs, macOS apps, Linux packages. */
+const app = (env: Env, win: string, mac: string, linux: string): VersionPlace[] => env.os === 'windows'
+  ? [{ package: join(env.localAppData, 'Programs', win, 'resources', 'app', 'package.json') }]
+  : env.os === 'macos' ? [{ package: join('/Applications', mac, 'Contents', 'Resources', 'app', 'package.json') }] : [{ package: join(linux, 'resources', 'app', 'package.json') }];
 
 export function claudeDesktop(b: Builder) {
   const { env, cov } = b;
@@ -38,8 +45,10 @@ export function claudeDesktop(b: Builder) {
     const tools = (Array.isArray(m.tools) ? m.tools : []).map(t => obj(t).name).filter((t): t is string => typeof t === 'string');
     if (tools.length) srv.tools = tools;
   }
+  const version = installedVersion(cov, id, env.os === 'windows' ? [{ dirs: join(env.localAppData, 'AnthropicClaude'), prefix: 'app-' }]
+    : env.os === 'macos' ? [{ plist: '/Applications/Claude.app/Contents/Info.plist' }] : []);
   b.clients.push({
-    id, kind: 'claude-desktop', label: 'Claude Desktop', config_files: [tilde(env, file)],
+    id, kind: 'claude-desktop', label: 'Claude Desktop', ...(version ? { version } : {}), config_files: [tilde(env, file)],
     permissions: { mode: 'unknown' }, sandbox: { present: false, enabled: null },
     features: {
       browser: flag('chromeExtensionEnabled', 'coworkBrowserToolsEnabled'),
@@ -74,7 +83,8 @@ export function vscode(b: Builder) {
   ];
   // VS Code is an agent only through its extensions or its own MCP list.
   if (!servers.length) return;
-  b.clients.push({ id, kind: 'vscode', label: 'VS Code', config_files: [settingsFile, mcpFile].filter((_, i) => [settings, mcp][i]).map(f => tilde(env, f)), mcp_servers: servers });
+  const version = installedVersion(cov, id, app(env, 'Microsoft VS Code', 'Visual Studio Code.app', '/usr/share/code'));
+  b.clients.push({ id, kind: 'vscode', label: 'VS Code', ...(version ? { version } : {}), config_files: [settingsFile, mcpFile].filter((_, i) => [settings, mcp][i]).map(f => tilde(env, f)), mcp_servers: servers });
 }
 
 /* Clients whose MCP list is a plain { mcpServers: {...} } file. */
@@ -90,7 +100,8 @@ export function plainMcpClients(b: Builder) {
     const cfg = readJson(cov, kind, file);
     if (!cfg) continue;
     const servers = Object.entries(obj(cfg.mcpServers)).sort().map(([n, raw]) => b.mcp(kind, n, raw, 'user', file));
-    b.clients.push({ id: kind, kind, label, config_files: [tilde(env, file)], permissions: { mode: 'unknown' }, ...(servers.length ? { mcp_servers: servers } : {}) });
+    const version = kind === 'cursor' ? installedVersion(cov, kind, app(env, 'cursor', 'Cursor.app', '/usr/share/cursor')) : undefined;
+    b.clients.push({ id: kind, kind, label, ...(version ? { version } : {}), config_files: [tilde(env, file)], permissions: { mode: 'unknown' }, ...(servers.length ? { mcp_servers: servers } : {}) });
   }
   for (const [kind, file] of [['codex-cli', join(env.home, '.codex', 'config.toml')], ['continue', join(env.home, '.continue', 'config.yaml')]]) {
     if (list(join(file, '..')).length) cov.log(kind, file, 'unsupported', 'client found, not read in this version');

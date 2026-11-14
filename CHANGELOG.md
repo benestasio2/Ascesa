@@ -3,6 +3,24 @@
 Versions by component. Same snapshot, catalog and rules give the same result; on the reference snapshots the
 findings did not change in this revision (12 on the mockup, 17 on the beta-test machine).
 
+## Tappa 1: internal consistency (engine 0.5.0, rules 0.5.0, collector 0.4.0, report 0.5.0)
+- Plan by effect: combinations of two or three changes when no single one closes the cause that sets the level; the
+  plan says when none exists; each step tells what it closes alone and what only with the steps before; changes on
+  elements not read in the configuration are marked "to confirm first" and never precede confirmed ones of the same
+  severity.
+- Remedies checked by the engine: each remedy carries a `patch` applied to a copy of the snapshot; the report says
+  whether it closes the cause, narrows it, or cannot be simulated. R2 and R3 remedies completed.
+- Approval: no state without file, key and value; an agent with its own tool list takes only the state that concerns
+  its tools.
+- Accepted risks: one rule for level, bar, counts and outcomes; outcomes are closed, partly closed, accepted, still
+  open ("not applied" removed: the scan cannot see an attempt).
+- Trend: always includes the current scan, with the same counts as the level.
+- Platforms show product and version (collector reads the installed version where available).
+- Scenarios: one per kind of cause, citing only the inputs the component has.
+- Italian of generated texts (dell'11, ad Assistente, kind of space, feminine agreement for causes).
+- Annex with questionnaire answers and accepted risks, printed with the report.
+- Graph: legend limited to the kinds of line drawn; parallel edges spread evenly in their corridor.
+
 ## Engine 0.4.0 (from 0.2.0)
 - 0.3.0: uncertain elements limited to those in the evidence (or that make a component a source or a writer); R6
   confidence judged per instruction store; notes and "not evaluated" reasons in Italian.

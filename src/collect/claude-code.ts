@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { agentsInInstructions } from './agents-in-instructions.ts';
 import { enabledPlugins, hooksFrom, plugins } from './plugins.ts';
 import type { Builder } from './builder.ts';
-import { frontmatter, isDir, isFile, join, list, mentionedFolders, obj, readJson, readText, strs, tilde, untilde } from './util.ts';
+import { frontmatter, installedVersion, isDir, isFile, join, list, mentionedFolders, obj, readJson, readText, strs, tilde, untilde } from './util.ts';
 
 const SRC = 'claude-code';
 const MODES: Record<string, string> = { default: 'ask', acceptEdits: 'accept-edits', plan: 'plan', auto: 'auto', bypassPermissions: 'bypass', dontAsk: 'auto' };
@@ -38,8 +38,12 @@ export function claudeCode(b: Builder) {
   const sbFs = obj(sb.filesystem), sbNet = obj(sb.network);
   const enabled = sb.enabled === true;
 
-  const client: Record<string, unknown> = { id, kind: 'claude-code', label: 'Claude Code', config_files: [] as string[] };
   const configFiles = cov.searched.filter(x => x.source === SRC && x.status === 'found').map(x => x.location);
+  // Version (1.8): native installer (versioned folders) or the npm package, wherever it is installed.
+  const npmRoots = env.os === 'windows' ? [join(env.appData, 'npm', 'node_modules')] : ['/usr/local/lib/node_modules', '/opt/homebrew/lib/node_modules', join(env.home, '.npm-global', 'lib', 'node_modules')];
+  const version = installedVersion(cov, SRC, [{ dirs: join(env.home, '.local', 'share', 'claude', 'versions') },
+    ...npmRoots.map(r => ({ package: join(r, '@anthropic-ai', 'claude-code', 'package.json') }))]);
+  const client: Record<string, unknown> = { id, kind: 'claude-code', label: 'Claude Code', ...(version ? { version } : {}), config_files: [] as string[] };
 
   // Identity: the account email, only as a salted fingerprint.
   const email = obj(state?.oauthAccount).emailAddress;

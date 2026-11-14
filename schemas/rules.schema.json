@@ -31,7 +31,17 @@
               "check": { "description": "What the next scan checks to call the remedy applied (the cause is gone).", "type": "string" },
               "fixes": { "description": "Concrete remedies, by platform. {spazio} in the note is replaced by the space involved; file is matched against the configuration files read.",
                 "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["note"],
-                  "properties": { "clients": { "type": "array", "items": { "type": "string" } }, "file": { "type": "string" }, "key": { "type": "string" }, "value": { "type": "string" }, "block": { "type": "string" }, "note": { "type": "string" } } } } }
+                  "properties": { "clients": { "type": "array", "items": { "type": "string" } }, "file": { "type": "string" }, "key": { "type": "string" }, "value": { "type": "string" }, "block": { "type": "string" }, "note": { "type": "string" },
+                    "patch": { "description": "The same remedy as a change of the snapshot, so that the engine can check that it closes the cause (1.3). Applied to the platforms of the cause that match clients, and to its space.",
+                      "type": "object", "additionalProperties": false, "properties": {
+                        "sandbox": { "description": "Sandbox enabled with the network restricted.", "const": true },
+                        "deny": { "description": "Tool names added to the denied ones.", "type": "array", "items": { "type": "string" } },
+                        "mode": { "description": "Approval mode set in the settings file.", "enum": ["ask"] },
+                        "revoke_space": { "description": "Folder grants on the space (and on folders synced with it) revoked.", "const": true },
+                        "remove_egress_items": { "description": "Connectors, MCP servers and features that send data out removed.", "const": true },
+                        "remove_untrusted_items": { "description": "Connectors, MCP servers and features that bring in untrusted content removed.", "const": true },
+                        "remove_irreversible_items": { "description": "Connectors, MCP servers and features with irreversible actions removed.", "const": true },
+                        "remove_secret": { "description": "The credential moved out of the reach of the platform.", "const": true } } } } } } }
           }
         },
         "dependentRequired": { "reduced_by": ["reduced_severity"] }

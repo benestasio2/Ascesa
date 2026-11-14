@@ -100,7 +100,8 @@ export function knowledge(qs: CalQuestion[], answers?: Answers, acceptedComponen
 
 /* ---------- M3: interventions, what-if and the plan by effect ---------- */
 
-export interface Intervention { id: string; label: string; effort: 'low' | 'medium' | 'high' }
+/* tentative: the change acts on an element not read in the configuration (catalog, trace, declared): confirm it first (1.4). */
+export interface Intervention { id: string; label: string; effort: 'low' | 'medium' | 'high'; tentative?: boolean }
 const EFFORT = { low: 1, medium: 2, high: 3 };
 
 /* Changes the user could make, each one a transformation of a copy of the snapshot: nothing on the machine changes. */
@@ -120,7 +121,7 @@ export function interventions(snap: Snapshot, res: Result, catalog: CatalogEntry
       if (!e) continue;
       // Shell and file tools are the platform itself: removing them is a high effort.
       const eff = e.kind === 'account-connector' || e.kind === 'mcp-server' || e.kind === 'client-feature' ? 'low' : it.caps.includes('A') ? 'high' : 'medium';
-      out.push({ id: `item:${c.id}|${it.entry}`, label: `${e.kind === 'account-connector' ? 'Scollega' : 'Togli'} ${it.name} da ${a.name}`, effort: eff });
+      out.push({ id: `item:${c.id}|${it.entry}`, label: `${e.kind === 'account-connector' ? 'Scollega' : 'Togli'} ${it.name} da ${a.name}`, effort: eff, ...(it.source !== 'config' ? { tentative: true } : {}) });
     }
   }
   const groups = uniq((snap.grants ?? []).filter(g => g.grantee.kind !== 'other').flatMap(g => g.folders.map(f => `${g.client}|${f}`)));
@@ -162,27 +163,129 @@ const exposureOf = (res: Result, impactOf: (f: Finding) => number, skip: Set<str
   res.findings.filter(f => !skip.has(`${f.rule}|${f.cause}`)).reduce((n, f) => n + WEIGHT[f.severity] * impactOf(f), 0);
 const causeKeys = (res: Result) => new Set(res.causes.map(c => `${c.rule}|${c.key}`));
 
-export interface PlanStep { id: string; label: string; effort: Intervention['effort']; closes: string[]; findings: number; reduction: number }
+/* One step of the plan: one change, or a few that only together close a cause (1.1). closesAlone: causes the step
+   closes applied by itself on the scan; closesWith: causes it closes only on top of the steps before it (1.2). */
+export interface PlanStep { ids: string[]; label: string; effort: Intervention['effort']; tentative: boolean; combined: boolean;
+  closes: string[]; closesAlone: string[]; closesWith: string[]; findings: number; reduction: number }
+/* levelCause: the cause that sets the level; levelCovered: some step of the plan closes it. */
+export interface Plan { steps: PlanStep[]; levelCause: string | null; levelCovered: boolean }
+
+const EFF_ORDER: Intervention['effort'][] = ['low', 'medium', 'high'];
+const keyOf = (c: { rule: string; key: string }) => `${c.rule}|${c.key}`;
 
 /* Greedy plan: at each step the change that removes the most weighted exposure per unit of effort, applied on top of
-   the previous ones. An approximation of the smallest set of changes that cuts the paths (exact is a set cover). */
-export function plan(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, res: Result, ivs: Intervention[], skip: Set<string> = new Set(), steps = 5): PlanStep[] {
+   the previous ones; at equal worst severity closed, a change on a confirmed element comes before a tentative one.
+   If the cause that sets the level is still open, the smallest combination of two or three changes that closes it is
+   added; if there is none, the plan says so. An approximation of the smallest set of changes (exact is a set cover). */
+export function plan(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, res: Result, ivs: Intervention[], skip: Set<string> = new Set(), steps = 5): Plan {
   const imp = impact(snap, res);
   const impactOf = (f: Finding) => IMPACT_W[imp.byFinding[f.id] ?? 'unknown'];
+  const run = (ids: string[]) => assess(applyInterventions(snap, ids, catalog), catalog, rules, { inner: true });
+  const closedBy = (from: Result, to: Result) => { const a = causeKeys(from), b = causeKeys(to); return res.causes.filter(c => a.has(keyOf(c)) && !b.has(keyOf(c))).map(c => c.id); };
+  const worstOf = (ids: string[]) => Math.min(99, ...ids.map(id => SEV.indexOf(res.causes.find(c => c.id === id)!.severity)));
   const out: PlanStep[] = [];
+  const add = (picked: Intervention[], chosen: string[], cur: Result, next: Result, gain: number) => {
+    const ids = picked.map(i => i.id), closes = closedBy(cur, next);
+    const alone = closedBy(res, run(ids));
+    out.push({ ids, label: picked.map(i => i.label).join(' + '), effort: EFF_ORDER[Math.max(...picked.map(i => EFF_ORDER.indexOf(i.effort)))],
+      tentative: picked.some(i => i.tentative), combined: picked.length > 1, closes, closesAlone: closes.filter(id => alone.includes(id)),
+      closesWith: closes.filter(id => !alone.includes(id)), findings: cur.findings.length - next.findings.length, reduction: Math.round(gain) });
+  };
   let chosen: string[] = [], cur = res;
   for (let k = 0; k < steps; k++) {
-    let best: { iv: Intervention; next: Result; gain: number } | null = null;
-    for (const iv of ivs.filter(x => !chosen.includes(x.id))) {
-      const next = assess(applyInterventions(snap, [...chosen, iv.id], catalog), catalog, rules, { inner: true });
-      const gain = (exposureOf(cur, impactOf, skip) - exposureOf(next, f => impactOf(f), skip)) / EFFORT[iv.effort];
-      if (gain > 0 && (!best || gain > best.gain)) best = { iv, next, gain };
+    const cands = ivs.filter(x => !chosen.includes(x.id)).map(iv => {
+      const next = run([...chosen, iv.id]);
+      const gain = exposureOf(cur, impactOf, skip) - exposureOf(next, impactOf, skip);
+      return { iv, next, gain, score: gain / EFFORT[iv.effort], worst: worstOf(closedBy(cur, next)) };
+    }).filter(c => c.gain > 0);
+    if (!cands.length) break;
+    let best = cands.reduce((a, b) => (b.score > a.score ? b : a));
+    if (best.iv.tentative) {
+      const alt = cands.filter(c => !c.iv.tentative && c.worst === best.worst).sort((a, b) => b.score - a.score)[0];
+      if (alt) best = alt;
     }
-    if (!best) break;
-    const before = causeKeys(cur), after = causeKeys(best.next);
-    const closed = res.causes.filter(c => before.has(`${c.rule}|${c.key}`) && !after.has(`${c.rule}|${c.key}`)).map(c => c.id);
-    out.push({ id: best.iv.id, label: best.iv.label, effort: best.iv.effort, closes: closed, findings: cur.findings.length - best.next.findings.length, reduction: Math.round(best.gain * EFFORT[best.iv.effort]) });
+    add([best.iv], chosen, cur, best.next, best.gain);
     chosen = [...chosen, best.iv.id]; cur = best.next;
+  }
+  // The cause that sets the level (D-2: the worst open one, confirmed first).
+  const open = res.causes.filter(c => !skip.has(keyOf(c)));
+  const top = SEV.find(sv => open.some(c => c.severity === sv));
+  const lc = top ? (open.find(c => c.severity === top && c.confidence === 'confirmed') ?? open.find(c => c.severity === top)!) : null;
+  let covered = !lc || !causeKeys(cur).has(keyOf(lc));
+  if (lc && !covered) {
+    // Changes that touch the components of that cause: their platform, or the folders open to the cloud.
+    const fs = res.findings.filter(f => lc.findings.includes(f.id));
+    const ids = new Set(fs.flatMap(f => [f.agent ?? '', ...f.path, ...f.evidence]));
+    const clients = new Set(res.agents.filter(a => ids.has(a.id)).map(a => a.client));
+    const rel = ivs.filter(iv => !chosen.includes(iv.id) && [...clients].some(c => iv.id.includes(`:${c}`) || iv.id.includes(`:${c}|`)));
+    const combos: Intervention[][] = [];
+    for (let i = 0; i < rel.length; i++) for (let j = i + 1; j < rel.length; j++) {
+      combos.push([rel[i], rel[j]]);
+      for (let m = j + 1; m < rel.length; m++) combos.push([rel[i], rel[j], rel[m]]);
+    }
+    const cost = (c: Intervention[]) => c.reduce((n, i) => n + EFFORT[i.effort], 0) + c.length / 10;
+    for (const combo of combos.sort((a, b) => cost(a) - cost(b) || (a.map(i => i.id).join() < b.map(i => i.id).join() ? -1 : 1))) {
+      const next = run([...chosen, ...combo.map(i => i.id)]);
+      if (causeKeys(next).has(keyOf(lc))) continue;
+      add(combo, chosen, cur, next, exposureOf(cur, impactOf, skip) - exposureOf(next, impactOf, skip));
+      covered = true;
+      break;
+    }
+  }
+  return { steps: out, levelCause: lc?.id ?? null, levelCovered: covered };
+}
+
+/* ---------- 1.3: remedies checked by the engine ---------- */
+
+/* closes: the remedy applied to a copy of the snapshot closes the cause; partial: it lowers or narrows it; none: the
+   cause stays as it is (the remedy must be completed); manual: the remedy cannot be expressed as a change of the
+   snapshot, the next scan checks it. */
+export type RemedyStatus = 'closes' | 'partial' | 'none' | 'manual';
+
+/* The space a finding goes through: the instruction store (R6), the folder (R9), the first space on the path (R2). */
+export const spaceOf = (f: Finding, res: Result): string | undefined => {
+  const isStore = (id: string) => res.graph.nodes.some(n => n.id === id && n.kind === 'store');
+  return f.rule === 'R6' ? f.evidence[0] : f.rule === 'R9' ? f.path[f.path.length - 1] : f.rule === 'R2' ? f.path.find(isStore) : undefined;
+};
+
+export function remedyChecks(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, res: Result): Record<string, RemedyStatus> {
+  const kinds = new Map(snap.clients.map(c => [c.id, c.kind]));
+  const byEntry = new Map(catalog.map(e => [e.id, e]));
+  const out: Record<string, RemedyStatus> = {};
+  for (const c of res.causes) {
+    const fs = res.findings.filter(f => c.findings.includes(f.id));
+    const ids = new Set(fs.flatMap(f => [f.agent ?? '', ...f.path, ...f.evidence]));
+    const clients = uniq([...res.agents.filter(a => ids.has(a.id)).map(a => a.client), ...(snap.grants ?? []).filter(g => ids.has(`grant:${g.id}`)).map(g => g.client)]);
+    const fixes = (rules.rules.find(r => r.id === c.rule)?.it?.fixes ?? []).filter(fx => fx.patch && (!fx.clients || clients.some(id => fx.clients!.includes(kinds.get(id)!))));
+    if (!fixes.length) { out[c.id] = 'manual'; continue; }
+    // The whole remedy: every applicable patch, on the platforms of the cause and on its space.
+    const space = spaceOf(fs[0], res);
+    const spaces = space ? uniq([space, ...res.graph.edges.filter(e => e.type === 'syncs' && (e.from === space || e.to === space)).flatMap(e => [e.from, e.to])]) : [];
+    const folders = (snap.stores ?? []).filter(s => spaces.includes(s.id)).map(s => s.location);
+    const ivs: string[] = [];
+    let s2: Snapshot = JSON.parse(JSON.stringify(snap));
+    for (const fx of fixes) {
+      const targets = clients.filter(id => !fx.clients || fx.clients.includes(kinds.get(id)!));
+      const pt = fx.patch!;
+      for (const id of targets) {
+        const cl = s2.clients.find(x => x.id === id)!;
+        if (pt.sandbox) ivs.push(`sandbox:${id}`);
+        if (pt.deny) cl.permissions = { ...(cl.permissions ?? { mode: 'unknown' }), deny: uniq([...(cl.permissions?.deny ?? []), ...pt.deny]) };
+        if (pt.mode === 'ask') cl.permissions = { ...(cl.permissions ?? { mode: 'unknown' }), mode: 'ask',
+          evidence: [...(cl.permissions?.evidence ?? []).filter(e => !e.key.endsWith('defaultMode')), { file: fx.file ?? 'settings', key: 'permissions.defaultMode', value: 'default' }] };
+        if (pt.revoke_space) folders.forEach(f => ivs.push(`revoke:${id}|${f}`));
+        const a = res.agents.find(x => x.id === id);
+        for (const it of a?.items ?? []) {
+          const e = it.entry ? byEntry.get(it.entry) : undefined;
+          if (!e || !['account-connector', 'mcp-server', 'client-feature'].includes(e.kind)) continue;
+          if ((pt.remove_egress_items && it.caps.includes('E')) || (pt.remove_untrusted_items && it.caps.includes('U')) || (pt.remove_irreversible_items && it.caps.includes('A'))) ivs.push(`item:${id}|${it.entry}`);
+        }
+      }
+      if (pt.remove_secret) s2.secrets = (s2.secrets ?? []).filter(x => !ids.has(x.id));
+    }
+    s2 = applyInterventions(s2, uniq(ivs), catalog);
+    const after = assess(s2, catalog, rules, { inner: true }).causes.find(x => keyOf(x) === keyOf(c));
+    out[c.id] = !after ? 'closes' : after.findings.length < c.findings.length || SEV.indexOf(after.severity) > SEV.indexOf(c.severity) ? 'partial' : 'none';
   }
   return out;
 }
@@ -219,14 +322,16 @@ export function impact(snap: Snapshot, res: Result): { byFinding: Record<string,
 
 export interface Previous { at?: string; causes: { id: string; rule: string; key: string; severity: Severity; findings: string[]; entities?: string[] }[] }
 export interface Accepted { version: 1; accepted: { cause: string; reason: string; author: string; until: string }[] }
-export interface HistoryEntry { at: string; level: string; causes: Record<string, number>; knowledge: number | null }
+/* One line per scan. level: the label of files written before 0.5 (kept readable). */
+export interface HistoryEntry { at: string; severity?: Severity | null; tentative?: boolean; level?: string; causes: Record<string, number>; knowledge: number | null }
 
 export type Change = 'new' | 'persistent' | 'worse' | 'better';
-export interface Diff { byCause: Record<string, Change>; resolved: Previous['causes']; outcomes: { cause: Previous['causes'][0]; outcome: 'closed' | 'partial' | 'not-applied' }[] }
+export interface Diff { byCause: Record<string, Change>; resolved: Previous['causes']; outcomes: { cause: Previous['causes'][0]; outcome: 'closed' | 'partial' | 'accepted' | 'open' }[] }
 
 export const prevOf = (res: Result, at?: string): Previous => ({ ...(at ? { at } : {}), causes: res.causes.map(c => ({ id: c.id, rule: c.rule, key: c.key, severity: c.severity, findings: c.findings, entities: c.entities })) });
 
-export function diff(prev: Previous, res: Result): Diff {
+/* accepted: ids of the causes accepted and still valid now. */
+export function diff(prev: Previous, res: Result, accepted: string[] = []): Diff {
   const k = (c: { rule: string; key: string }) => `${c.rule}|${c.key}`;
   const before = new Map(prev.causes.map(c => [k(c), c]));
   const now = new Map(res.causes.map(c => [k(c), c]));
@@ -236,10 +341,11 @@ export function diff(prev: Previous, res: Result): Diff {
     byCause[c.id] = !p ? 'new' : SEV.indexOf(c.severity) < SEV.indexOf(p.severity) ? 'worse' : SEV.indexOf(c.severity) > SEV.indexOf(p.severity) || c.findings.length < p.findings.length ? 'better' : 'persistent';
   }
   const resolved = prev.causes.filter(c => !now.has(k(c)));
-  // Remedies (M5): the next scan says whether each previous cause was closed, partly closed or left as it was.
+  // Remedies (M5, 1.6): closed, partly closed, accepted, or still open. "Not applied" would claim an attempt the scan cannot see.
   const outcomes = prev.causes.map(c => {
     const n = now.get(k(c));
-    return { cause: c, outcome: !n ? 'closed' as const : n.findings.length < c.findings.length || SEV.indexOf(n.severity) > SEV.indexOf(c.severity) ? 'partial' as const : 'not-applied' as const };
+    return { cause: c, outcome: !n ? 'closed' as const : accepted.includes(n.id) ? 'accepted' as const
+      : n.findings.length < c.findings.length || SEV.indexOf(n.severity) > SEV.indexOf(c.severity) ? 'partial' as const : 'open' as const };
   });
   return { byCause, resolved, outcomes };
 }
@@ -268,9 +374,9 @@ export function levelOf(res: Result, accepted: Record<string, { expired: boolean
 
 export interface Context2 { prev?: Previous; accepted?: Accepted; history?: HistoryEntry[] }
 export interface Analysis {
-  calibration: CalQuestion[]; knowledge: Knowledge; interventions: Intervention[]; plan: PlanStep[];
+  calibration: CalQuestion[]; knowledge: Knowledge; interventions: Intervention[]; plan: Plan;
   impact: ReturnType<typeof impact>; diff?: Diff; accepted: ReturnType<typeof acceptedNow>; history: HistoryEntry[];
-  level: ReturnType<typeof levelOf>;
+  level: ReturnType<typeof levelOf>; remedies: Record<string, RemedyStatus>;
 }
 
 /* snap is the snapshot with the answers applied, res its result. */
@@ -282,9 +388,13 @@ export function analyse(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet,
   const calibration_ = calibration(snap, res, catalog);
   const ivs = interventions(snap, res, catalog);
   const skip = new Set(res.causes.filter(c => valid.includes(c.id)).map(c => `${c.rule}|${c.key}`));
+  const level = levelOf(res, accepted), know = knowledge(calibration_, answers, acceptedComponents);
+  // The trend always includes this scan, counted with the same rule as level and bar (1.7).
+  const now: HistoryEntry = { at: at ?? '', severity: level.severity, tentative: level.tentative,
+    causes: Object.fromEntries(SEV.map(sv => [sv, level.open.filter(c => c.severity === sv).length])), knowledge: know.score };
   return {
-    calibration: calibration_, knowledge: knowledge(calibration_, answers, acceptedComponents), interventions: ivs,
-    plan: plan(snap, catalog, rules, res, ivs, skip), impact: impact(snap, res), ...(ctx.prev ? { diff: diff(ctx.prev, res) } : {}),
-    accepted, history: ctx.history ?? [], level: levelOf(res, accepted),
+    calibration: calibration_, knowledge: know, interventions: ivs,
+    plan: plan(snap, catalog, rules, res, ivs, skip), impact: impact(snap, res), ...(ctx.prev ? { diff: diff(ctx.prev, res, valid) } : {}),
+    accepted, history: [...(ctx.history ?? []).filter(h => h.at !== now.at), now], level, remedies: remedyChecks(snap, catalog, rules, res),
   };
 }

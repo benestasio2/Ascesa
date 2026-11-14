@@ -1,10 +1,10 @@
 {
   "meta": {
-    "engine_version": "0.4.0",
-    "rules_version": "0.4.0",
+    "engine_version": "0.5.0",
+    "rules_version": "0.5.0",
     "snapshot_hash": "d018889ce8fb11b6",
     "catalog_hash": "0abd675ee2fd399f",
-    "rules_hash": "0effb956244f6574"
+    "rules_hash": "ee20f2edce5a40b1"
   },
   "agents": [
     {
@@ -36,7 +36,7 @@
       ],
       "per_action_approval": false,
       "approval": {
-        "status": "partial",
+        "status": "unverified",
         "evidence": []
       },
       "inherits": false,
@@ -287,7 +287,7 @@
       ],
       "per_action_approval": false,
       "approval": {
-        "status": "partial",
+        "status": "unverified",
         "evidence": []
       },
       "inherits": false,

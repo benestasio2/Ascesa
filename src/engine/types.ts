@@ -5,7 +5,7 @@ export type Cap = 'U' | 'P' | 'E' | 'W' | 'A';
 export type Predicate = 'sandbox-network-unrestricted' | 'sandbox-network-restricted' | 'writes-shared-store' | 'reads-shared-store' | 'no-allowed-paths';
 
 export interface Client {
-  id: string; kind: string; label?: string; identity?: string;
+  id: string; kind: string; label?: string; identity?: string; version?: string;
   working_folders?: string[]; builtin_tools?: string[];
   permissions?: { mode: string; allow?: string[]; deny?: string[]; ask?: string[]; evidence?: { file: string; key: string; value: string }[] };
   sandbox?: { present: boolean; enabled: boolean | null; filesystem?: Record<string, string[]>; network?: { restricted: boolean | null } };
@@ -56,6 +56,8 @@ export interface Rule {
   reduced_by?: 'per-action-approval'; reduced_severity?: Severity;
   summary: string; remediation: string; refs?: string[];
   it?: { title: string; summary: string; remediation: string; fix?: string; effort?: 'low' | 'medium' | 'high'; check?: string;
-    fixes?: { clients?: string[]; file?: string; key?: string; value?: string; block?: string; note: string }[] };
+    fixes?: { clients?: string[]; file?: string; key?: string; value?: string; block?: string; note: string; patch?: Patch }[] };
 }
+/* A remedy as a change of the snapshot (1.3): the engine runs again on it to check that the cause closes. */
+export interface Patch { sandbox?: true; deny?: string[]; mode?: 'ask'; revoke_space?: true; remove_egress_items?: true; remove_untrusted_items?: true; remove_irreversible_items?: true; remove_secret?: true }
 export interface RuleSet { version: string; rules: Rule[] }

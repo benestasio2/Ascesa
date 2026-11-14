@@ -2,7 +2,7 @@
    States say how sure we are: found, configured but not active, trace only, unclassified, possible.
    The "declared" column comes with the questionnaire (discrepancies: declared not found, found not declared). */
 import type { Result } from '../engine/engine.ts';
-import { detailIt, GRANTEE_IT } from './glossary.ts';
+import { detailIt, GRANTEE_IT, STORE_IT } from './glossary.ts';
 
 type R = Record<string, unknown>;
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -12,6 +12,7 @@ const STATE: Record<string, [string, string]> = {
   unclassified: ['non classificato', 'high'], possible: ['possibile, da confermare', 'med'], active: ['permesso presente', 'high'],
   declared: ['conosciuto (dalle risposte)', 'known'],
 };
+const PRODUCT: Record<string, string> = { 'claude-code': 'Claude Code', 'claude-desktop': 'Claude Desktop', 'claude-account': 'Account Claude', vscode: 'VS Code', cursor: 'Cursor', windsurf: 'Windsurf', 'gemini-cli': 'Gemini CLI', 'lm-studio': 'LM Studio' };
 const RUNS: Record<string, string> = { local: 'su questo PC', 'cloud-routine': 'routine cloud', 'web-chat': 'skill nella chat web' };
 
 interface Row { item: string; detail: string; state: keyof typeof STATE; platform?: boolean }
@@ -20,10 +21,12 @@ export function inventory(snap: R, res: Result): string {
   const name = new Map(res.graph.nodes.map(n => [n.id, n.label]));
   const unclassified = new Set(res.agents.flatMap(a => a.items.filter(i => !i.entry).map(i => i.name)));
   const clients = arr(snap.clients);
+  // Product and version of a platform (1.8).
+  const product = (id: string) => { const c = clients.find(x => x.id === id); return c ? `piattaforma ${String(PRODUCT[String(c.kind)] ?? c.kind)}${c.version ? ' ' + String(c.version) : ''}` : 'piattaforma'; };
 
   const agents: Row[] = [
     ...res.agents.map(a => ({ item: a.name, state: 'found' as const, platform: !a.parent,
-      detail: [a.parent ? `su ${name.get(a.parent) ?? a.parent}` : 'piattaforma', a.runs_on.filter(r => r !== 'local' || a.parent).map(r => RUNS[r]).join(', ')].filter(Boolean).join(' · ') })),
+      detail: [a.parent ? `su ${name.get(a.parent) ?? a.parent}` : product(a.client), a.runs_on.filter(r => r !== 'local' || a.parent).map(r => RUNS[r]).join(', ')].filter(Boolean).join(' · ') })),
     // What the answers add about an agent is a row of its own, so detected and known stay apart.
     ...res.agents.flatMap(a => a.items.filter(i => i.entry === 'declared').map(i => ({ item: a.name, detail: i.name.replace(/^dichiarato: /, ''), state: 'declared' as const }))),
     ...res.possible_agents.map(p => ({ item: p.name, detail: p.path, state: 'possible' as const })),
@@ -44,7 +47,7 @@ export function inventory(snap: R, res: Result): string {
   ];
   const touched = (id: string) => new Set(res.graph.edges.filter(e => (e.from === id || e.to === id) && e.type !== 'egress').map(e => (e.from === id ? e.to : e.from))).size;
   const data: Row[] = arr(snap.stores).map(s => ({ item: String(s.label ?? s.location),
-    detail: [s.location, s.kind === 'git-repo' ? `repository${arr(s.remotes).length || (s.remotes as string[] | undefined)?.length ? ', sincronizzato con ' + (s.remotes as string[]).join(', ') : ''}` : 'cartella',
+    detail: [s.location, s.kind === 'git-repo' ? `repository${arr(s.remotes).length || (s.remotes as string[] | undefined)?.length ? ', sincronizzato con ' + (s.remotes as string[]).join(', ') : ''}` : (STORE_IT[String(s.kind)] ?? STORE_IT.other)[0],
       touched(String(s.id)) > 1 ? `usata da ${touched(String(s.id))} agenti o accessi` : ''].filter(Boolean).join(' · '), state: 'found' as const }));
   const identity: Row[] = [
     ...arr(snap.identities).map(i => ({ item: detailIt(String(i.label ?? i.id)), detail: i.kind === 'web-account' ? 'account web (impronta, non l’indirizzo)' : i.kind === 'local-user' ? 'Utente locale (nome non registrato)' : 'account di servizio', state: 'found' as const })),

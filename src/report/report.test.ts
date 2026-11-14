@@ -1,6 +1,7 @@
 /* The browser copy of the engine must give the same result as the command line, and must be safe inline. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { applyAnswers } from '../engine/answers.ts';
 import { assess } from '../engine/engine.ts';
@@ -70,4 +71,57 @@ test('the page analyses answers like the command line, and SARIF lists every fin
   const s = sarif(res, loadRules(), 'test') as { version: string; runs: { results: unknown[] }[] };
   assert.equal(s.version, '2.1.0');
   assert.equal(s.runs[0].results.length, res.findings.length);
+});
+
+/* Tappa 1: regressions on what the page shows. Fictitious data only. */
+const mock = () => loadSnapshot(join(root, 'examples', 'mockup.snapshot.json'));
+const section = (html: string, from: string, to: string) => html.slice(html.indexOf(`id="${from}"`), html.indexOf(`id="${to}"`));
+
+test('1.8 regression: every platform shows its product next to its name', () => {
+  const s = mock();
+  s.clients.find(c => c.kind === 'claude-code')!.version = '2.0.14';
+  const sintesi = section(buildReport(s, { version: 1, context: { use: 'personal' } }).html, 'tab-sintesi', 'tab-grafo');
+  assert.match(sintesi, /Assistente codice<\/span><span class="small">Claude Code 2\.0\.14</);
+  assert.match(sintesi, /Triage supporto<\/span><span class="small">Claude Desktop</);
+});
+
+test('1.9 regression: one scenario per kind of cause, citing only the inputs the component has', () => {
+  const sintesi = section(buildReport(mock(), { version: 1, context: { use: 'personal' } }).html, 'tab-sintesi', 'tab-grafo');
+  const titles = [...sintesi.matchAll(/<div class="scenario"><h3>([^<]+)/g)].map(m => m[1].trim());
+  assert.ok(titles.length >= 2);
+  assert.equal(new Set(titles).size, titles.length, 'no scenario repeated with the same model');
+  // The code assistant reads the web and GitHub, not mail: its scenario must not mention an email.
+  const first = sintesi.slice(sintesi.indexOf('class="scenario"'), sintesi.indexOf('Guarda nel grafo'));
+  assert.ok(first.includes('una pagina web') && !first.includes('email'));
+});
+
+test('1.10 regression: Italian of the generated texts', async () => {
+  const { dateOf, prepA, STORE_IT } = await import('./glossary.ts');
+  assert.equal(dateOf(new Date('2026-11-11T09:00:00Z')), 'dell’11 novembre 2026');
+  assert.equal(dateOf(new Date('2026-11-08T09:00:00Z')), 'dell’8 novembre 2026');
+  assert.equal(dateOf(new Date('2026-11-13T09:00:00Z')), 'del 13 novembre 2026');
+  assert.equal(prepA('Assistente vendite'), 'ad Assistente vendite');
+  assert.equal(prepA('Triage supporto'), 'a Triage supporto');
+  assert.equal(STORE_IT.database[0], 'database');
+  const html = buildReport(mock(), { version: 1, context: { use: 'personal' } }).html;
+  assert.ok(html.includes('Scansione dell’11 novembre 2026'));
+  assert.ok(!/ a Assistente/.test(section(html, 'tab-sintesi', 'tab-questionario')), '"ad" before a name starting with a');
+  // A database is not shown as a folder.
+  assert.match(section(html, 'tab-inventario', 'tab-compliance'), /tickets\.db · database/);
+});
+
+test('1.11 regression: the annex lists the answers and the accepted risks', () => {
+  const answers = JSON.parse(readFileSync(join(root, 'examples', 'mockup.answers.json'), 'utf8'));
+  const accepted = JSON.parse(readFileSync(join(root, 'examples', 'mockup.accepted.json'), 'utf8'));
+  const html = buildReport(mock(), answers, undefined, { accepted }).html;
+  const annex = html.slice(html.indexOf('id="allegato"'), html.indexOf('id="metodo"'));
+  assert.ok(annex.includes('Uso degli agenti') && annex.includes('per lavoro o per un’organizzazione'));
+  assert.ok(annex.includes('Responsabile sicurezza (esempio)') && annex.includes('2026-12-31'));
+  assert.ok(buildReport(mock()).html.includes('Nessun rischio accettato.'));
+});
+
+test('1.12 regression: legend items carry their kind, so the page shows only the kinds drawn', () => {
+  const html = buildReport(mock()).html;
+  for (const k of ['unt', 'ins', 'egr', 'dat']) assert.ok(html.includes(`<span data-k="${k}">`));
+  assert.ok(html.includes('.glegend [data-k]'), 'the graph script filters the legend');
 });

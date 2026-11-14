@@ -5,10 +5,11 @@
    Everything configured counts as usable: the snapshot cannot tell what a task actually uses. */
 import type { Cap, CatalogEntry, Check, Client, Predicate, Rule, RuleSet, Severity, Snapshot, Store } from './types.ts';
 
-export const ENGINE_VERSION = '0.5.0';
+export const ENGINE_VERSION = '0.6.0';
 const CAPS: Cap[] = ['U', 'P', 'E', 'W', 'A'];
 const SEVERITY: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
-const IMPLEMENTED: Check[] = ['direct-trifecta', 'indirect-trifecta', 'integrity', 'unclassified', 'contaminable-instructions', 'reachable-secret', 'shared-identity', 'folder-grant', 'disabled-sandbox'];
+const IMPLEMENTED: Check[] = ['direct-trifecta', 'indirect-trifecta', 'integrity', 'unclassified', 'contaminable-instructions', 'reachable-secret', 'shared-identity', 'folder-grant', 'disabled-sandbox',
+  'unpinned-package', 'plaintext-credential', 'no-approval', 'auto-approved-mcp', 'no-owner', 'known-vulnerability'];
 const INTERNET = 'internet';
 
 // JSON with sorted keys: equal content gives equal bytes, hence equal hashes.
@@ -59,6 +60,8 @@ export interface Finding {
   /* A declaration about a space the finding goes through (M2): it lowers the severity only when no exposed writer
      was detected there; otherwise the declaration is contradicted by the evidence and the severity stays. */
   declared?: { store: string; effect: 'lowered' | 'contradicted'; writers: string[] };
+  /* Catalog entries the finding rests on that have no declared source (2.5): their capabilities are not verified. */
+  unverified?: string[];
 }
 /* Findings with the same cause (same rule and same thing to fix) grouped; finding ids stay traceable inside. */
 export interface Cause {
@@ -73,9 +76,19 @@ export interface Result {
   causes: Cause[];
   possible_agents: { id: string; name: string; path: string; evidence: string[] }[];
   not_evaluated: { rule: string; title: string; reason: string }[];
+  /* Every technical check run (2.1): rule by subject, with its outcome. Without it, no findings would mean nothing. */
+  controls: Control[];
   notes: string[];
   summary: Record<Severity, number>;
 }
+
+export interface Control { rule: string; subject: string; outcome: 'passed' | 'failed' | 'not-applicable' | 'not-evaluated'; note?: string }
+
+/* Version inside a range of an advisory: numeric comparison of the dotted parts, pre-release tags ignored. */
+const vparts = (v: string) => v.replace(/^v/, '').split(/[.+-]/).slice(0, 3).map(x => parseInt(x, 10) || 0);
+const vcmp = (a: string, b: string) => { const x = vparts(a), y = vparts(b); for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) - (y[i] ?? 0); return 0; };
+export const affects = (version: string, r: { introduced: string; fixed?: string; last_affected?: string }) =>
+  vcmp(version, r.introduced) >= 0 && (r.fixed ? vcmp(version, r.fixed) < 0 : r.last_affected ? vcmp(version, r.last_affected) <= 0 : true);
 
 /* opts.strict: only what was read in the configuration (no deduced, trace or declared elements); used to tell
    confirmed findings from uncertain ones. opts.inner: a re-run inside assess, which does not re-run again. */
@@ -134,7 +147,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
 
   // 3. Capabilities: entry or tool level, then the closed list of predicates.
   const pred: Record<Predicate, (it: Item) => boolean> = {
-    'sandbox-network-unrestricted': it => { const sb = clients.get(it.client)!.sandbox; return !(sb?.enabled === true && sb.network?.restricted === true); },
+    'sandbox-network-unrestricted': it => { const sb = clients.get(it.client)!.sandbox; return !(sb?.enabled === true && sb.network?.restricted === true && snap.host.os !== 'windows'); },
     'sandbox-network-restricted': it => !pred['sandbox-network-unrestricted'](it),
     'writes-shared-store': it => canWrite(it) && reach(it).some(s => touchers(s).some(p => p !== it.client)),
     'reads-shared-store': it => reach(it).some(s => writersOf(s).some(p => p !== it.client)),
@@ -267,8 +280,14 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     };
   });
 
+  const servers = [...(snap.mcp_servers ?? [])].sort((a, b) => cmp(a.id, b.id));
+  const advisories = rules.advisories?.advisories ?? [];
+  // Elements that need an owner: platforms, agents, spaces.
+  const owned = [...snap.clients.map(c => ({ id: c.id, owner: c.owner })), ...(snap.agents ?? []).filter(a => a.confidence !== 'possible').map(a => ({ id: a.id, owner: a.owner })),
+    ...stores.map(st => ({ id: st.id, owner: st.declared?.owner }))].sort((a, b) => cmp(a.id, b.id));
+  const ownersDeclared = owned.some(o => o.owner);
   // 6. Checks: the closed list named by the rules.
-  interface Hit { agent: string | null; path: string[]; evidence: string[]; detail: string }
+  interface Hit { agent: string | null; path: string[]; evidence: string[]; detail: string; severity?: Severity }
   const withCap = (a: AgentResult, c: Cap) => a.items.filter(it => it.caps.includes(c)).map(it => it.name);
   const legs = (a: AgentResult) => `untrusted input: ${withCap(a, 'U').join(', ') || 'via ' + a.taint_path.join(' > ')}; private data: ${withCap(a, 'P').join(', ')}; egress: ${withCap(a, 'E').join(', ')}`;
   const ev = (a: AgentResult, caps: Cap[]) => uniq(a.items.filter(it => it.caps.some(c => caps.includes(c))).map(it => it.id));
@@ -319,7 +338,25 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       });
     },
     'disabled-sandbox': () => snap.clients.filter(c => c.sandbox?.present && c.sandbox.enabled === false).sort((a, b) => cmp(a.id, b.id))
-      .map(c => ({ agent: c.id, path: [c.id], evidence: [c.id], detail: `sandbox configured${c.sandbox?.filesystem ? ` with ${Object.values(c.sandbox.filesystem).flat().length} filesystem rules` : ''} but disabled` })),
+      .map(c => ({ agent: c.id, path: [c.id], evidence: [c.id], detail: `sandbox configured${c.sandbox?.filesystem ? ` with ${Object.values(c.sandbox.filesystem).flat().length} filesystem rules` : ''} but disabled${snap.host.os === 'windows' ? '; on native Windows the sandbox does not run at all' : ''}` })),
+    // 2.4: a package run without a fixed version changes under the user at every start.
+    'unpinned-package': () => servers.filter(m => m.pinned === false)
+      .map(m => ({ agent: m.client, path: [m.client, m.id], evidence: [m.id], detail: `package ${m.package} run without a fixed version` })),
+    // 2.4: a credential written in a configuration file, whoever can reach it.
+    'plaintext-credential': () => (snap.secrets ?? []).filter(x => ['env', 'header', 'settings-env'].includes(x.kind)).sort((a, b) => cmp(a.id, b.id))
+      .map(x => ({ agent: x.client, path: [x.client, x.id], evidence: [x.id, x.file ?? ''], detail: `${x.name} (${x.kind}) in ${x.file ?? 'a configuration file'}` })),
+    // 2.4: a platform set to act without approval, proved by file and key.
+    'no-approval': () => agents.filter(a => !a.parent && a.approval.status === 'no')
+      .map(a => ({ agent: a.id, path: [a.id], evidence: [a.id], detail: a.approval.evidence.map(e => `${e.key} = ${e.value}`).join('; ') })),
+    // 2.4: MCP tools approved without asking.
+    'auto-approved-mcp': () => snap.clients.filter(c => c.auto_approved_mcp?.length).sort((a, b) => cmp(a.id, b.id))
+      .map(c => ({ agent: c.id, path: [c.id], evidence: [c.id], detail: c.auto_approved_mcp!.map(e => `${e.key} = ${e.value}`).join('; ') })),
+    // 3.6: an element nobody answers for. Evaluated only once owners are declared: before that it would flag everything.
+    'no-owner': () => (ownersDeclared ? owned.filter(o => !o.owner).map(o => ({ agent: null, path: [o.id], evidence: [o.id], detail: `${o.id} has no declared owner` })) : []),
+    // 2.3: the version found is inside the affected range of a known vulnerability.
+    'known-vulnerability': () => servers.filter(m => m.package && m.version).flatMap(m => advisories.filter(a => lc(a.package) === lc(m.package!) && a.ranges.some(r => affects(m.version!, r)))
+      .map(a => ({ agent: m.client, path: [m.client, m.id, a.id], evidence: [m.id, a.id], detail: `${m.package} ${m.version}: ${a.id}${a.aliases?.length ? ` (${a.aliases.join(', ')})` : ''} ${a.summary}`,
+        ...(['critical', 'high', 'medium', 'low'].includes(a.severity) ? { severity: a.severity as Severity } : {}) }))),
   };
 
   // Sources that exist only because of questionnaire answers: declared writers, agents whose outside input is declared.
@@ -327,27 +364,71 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     ...nodes.filter(n => n.items.some(it => it.caps.includes('U')) && n.items.filter(it => it.caps.includes('U')).every(it => it.entry === 'declared')).map(n => n.id)]);
   // Same cause, same thing to fix: R6 = same instruction store and same exposed writer; R9 = same platform and
   // same folder; otherwise one cause per component.
-  const causeKey = (rule: string, h: { agent: string | null; path: string[]; evidence: string[] }) =>
-    rule === 'R6' ? `${h.evidence[0]}|${h.evidence[1]}` : rule === 'R9' ? `${h.agent}|${h.path[h.path.length - 1]}` : `${h.agent ?? h.path.join('>')}`;
+  const causeKey = (rule: string, check: Check, h: { agent: string | null; path: string[]; evidence: string[] }) =>
+    rule === 'R6' ? `${h.evidence[0]}|${h.evidence[1]}` : rule === 'R9' ? `${h.agent}|${h.path[h.path.length - 1]}`
+      // A file with credentials is one thing to fix; a vulnerable package is one per server; missing owners are one cause.
+      : check === 'plaintext-credential' ? `${h.agent}|${h.evidence[1]}` : check === 'known-vulnerability' ? `${h.evidence[0]}` : check === 'no-owner' ? 'owners'
+      : `${h.agent ?? h.path.join('>')}`;
   const findings: Finding[] = [];
   const not_evaluated: Result['not_evaluated'] = [];
+  const hitsOf = new Map<string, Hit[]>();
   for (const r of rules.rules as Rule[]) {
     if (!IMPLEMENTED.includes(r.check)) { not_evaluated.push({ rule: r.id, title: r.title, reason: 'Serve sapere cosa usano davvero i compiti: non valutata in questa versione.' }); continue; }
-    for (const h of checks[r.check]()) {
+    const hits = checks[r.check]();
+    hitsOf.set(r.id, hits);
+    for (const h of hits) {
       const a = h.agent ? agents.find(x => x.id === h.agent) : undefined;
       const reduced = !!(r.reduced_by && a?.per_action_approval);
+      const sev = h.severity ?? r.severity;
       findings.push({
         id: `${r.id}-${fnv(r.id + '|' + (h.agent ?? '') + '|' + h.path.join('>')).slice(0, 8)}`,
-        rule: r.id, title: r.title, severity: reduced ? r.reduced_severity! : r.severity, base_severity: r.severity,
+        rule: r.id, title: r.title, severity: reduced ? r.reduced_severity! : sev, base_severity: sev,
         agent: h.agent, path: h.path, evidence: h.evidence, detail: h.detail + (reduced ? '; severity reduced: approval of each action' : ''),
-        remediation: r.remediation, refs: r.refs ?? [], basis: 'detected', confidence: 'confirmed', uncertain: [], assumptions: [], cause: causeKey(r.id, h),
+        remediation: r.remediation, refs: r.refs ?? [], basis: 'detected', confidence: 'confirmed', uncertain: [], assumptions: [], cause: causeKey(r.id, r.check, h),
       });
     }
+  }
+  // 2.1 Controls: every rule on every subject it applies to. passed needs the subject to be visible in the configuration;
+  // a component whose tools cannot be seen from this machine is "not evaluated", never passed.
+  const seen = (a: AgentResult) => a.items.some(it => it.source !== 'declared');
+  const plat = agents.filter(a => !a.parent), own = agents.filter(a => !a.inherits);
+  type Sub = { subject: string; state: 'ok' | 'na' | 'ne'; note?: string };
+  const comp = (list: AgentResult[]): Sub[] => list.map(a => ({ subject: a.id, state: seen(a) ? 'ok' as const : 'ne' as const, ...(seen(a) ? {} : { note: 'non visibile dal computer' }) }));
+  const none = (note: string): Sub[] => [{ subject: '-', state: 'na', note }];
+  const subjects: Record<Check, () => Sub[]> = {
+    'direct-trifecta': () => comp(own), 'indirect-trifecta': () => comp(own), 'integrity': () => comp(own),
+    'latent-capability': () => comp(own).map(x => ({ ...x, state: 'ne' as const, note: 'regola non valutata in questa versione' })),
+    'unclassified': () => plat.map(a => ({ subject: a.id, state: a.items.length ? 'ok' as const : 'na' as const })),
+    'contaminable-instructions': () => agents.map(a => ({ subject: a.id, state: a.instruction_stores.length ? 'ok' as const : 'na' as const, ...(a.instruction_stores.length ? {} : { note: 'nessun file di istruzioni trovato' }) })),
+    'reachable-secret': () => ((snap.secrets ?? []).length ? (snap.secrets ?? []).map(x => ({ subject: x.id, state: 'ok' as const })) : none('nessuna credenziale trovata nei file letti')),
+    'shared-identity': () => { const ids = (snap.identities ?? []).filter(i => i.kind !== 'local-user'); return ids.length ? ids.map(i => ({ subject: i.id, state: 'ok' as const })) : none('nessun account rilevato'); },
+    'folder-grant': () => snap.clients.map(c => ({ subject: c.id, state: c.kind === 'claude-desktop' ? 'ok' as const : 'na' as const, ...(c.kind === 'claude-desktop' ? {} : { note: 'la piattaforma non concede cartelle a sessioni o routine' }) })),
+    'disabled-sandbox': () => snap.clients.map(c => ({ subject: c.id, state: c.sandbox?.present ? 'ok' as const : 'na' as const, ...(c.sandbox?.present ? {} : { note: 'nessuna sandbox configurata' }) })),
+    'unpinned-package': () => (servers.length ? servers.map(m => ({ subject: m.id, state: m.pinned === undefined ? 'na' as const : 'ok' as const, ...(m.pinned === undefined ? { note: 'non è un pacchetto avviato da un gestore' } : {}) })) : none('nessun server MCP configurato')),
+    'plaintext-credential': () => snap.clients.map(c => ({ subject: c.id, state: 'ok' as const })),
+    'no-approval': () => plat.map(a => ({ subject: a.id, state: a.approval.status === 'unverified' ? 'ne' as const : 'ok' as const, ...(a.approval.status === 'unverified' ? { note: 'nessun file imposta la modalità di approvazione' } : {}) })),
+    'auto-approved-mcp': () => snap.clients.map(c => ({ subject: c.id, state: (c.mcp_servers ?? []).length || c.auto_approved_mcp ? 'ok' as const : 'na' as const, ...((c.mcp_servers ?? []).length || c.auto_approved_mcp ? {} : { note: 'nessun server MCP' }) })),
+    'no-owner': () => owned.map(o => ({ subject: o.id, state: ownersDeclared ? 'ok' as const : 'ne' as const, ...(ownersDeclared ? {} : { note: 'nessun responsabile dichiarato nel questionario' }) })),
+    'known-vulnerability': () => (servers.filter(m => m.package).length ? servers.filter(m => m.package).map(m => ({ subject: m.id, state: !rules.advisories ? 'ne' as const : m.version ? 'ok' as const : 'ne' as const,
+      ...(!rules.advisories ? { note: 'archivio delle vulnerabilità non disponibile' } : m.version ? {} : { note: 'versione non fissata o non leggibile: non confrontabile' }) })) : none('nessun pacchetto MCP')),
+  };
+  const failedOn = (rule: Rule, h: Hit) => (rule.check === 'reachable-secret' || rule.check === 'unpinned-package' || rule.check === 'known-vulnerability' ? h.evidence[0]
+    : rule.check === 'shared-identity' || rule.check === 'no-owner' ? h.path[0] : h.agent ?? h.path[0]);
+  const controls: Control[] = [];
+  for (const r of rules.rules as Rule[]) {
+    const failed = new Set((hitsOf.get(r.id) ?? []).map(h => failedOn(r, h)));
+    for (const sub of subjects[r.check]()) {
+      controls.push({ rule: r.id, subject: sub.subject, outcome: failed.has(sub.subject) ? 'failed' : sub.state === 'ok' ? 'passed' : sub.state === 'na' ? 'not-applicable' : 'not-evaluated', ...(sub.note && !failed.has(sub.subject) ? { note: sub.note } : {}) });
+      failed.delete(sub.subject);
+    }
+    // A failure on a subject outside the list (a folder, a tool) is still a check that was run.
+    for (const sub of [...failed].sort(cmp)) controls.push({ rule: r.id, subject: sub, outcome: 'failed' });
   }
   findings.sort((a, b) => SEVERITY.indexOf(a.severity) - SEVERITY.indexOf(b.severity) || cmp(a.rule, b.rule) || cmp(a.id, b.id));
   // Known, not detected: a finding that would not exist without the questionnaire answers.
   if (declaredSrc.size && !opts.inner) {
-    const bare: Snapshot = { ...snap, grants: (snap.grants ?? []).filter(g => g.grantee.kind !== 'other'), agents: (snap.agents ?? []).map(a => ({ ...a, declared: undefined })), stores: (snap.stores ?? []).map(s => ({ ...s, declared: undefined })) };
+    const bare: Snapshot = { ...snap, grants: (snap.grants ?? []).filter(g => g.grantee.kind !== 'other'), agents: (snap.agents ?? []).map(a => ({ ...a, declared: undefined, owner: undefined })), stores: (snap.stores ?? []).map(s => ({ ...s, declared: undefined })),
+      clients: snap.clients.map(c => ({ ...c, owner: undefined })) };
     const detected = new Set(assess(bare, catalog, rules, { inner: true }).findings.map(x => `${x.rule}|${x.agent}`));
     findings.forEach(x => { if (!detected.has(`${x.rule}|${x.agent}`)) x.basis = 'declared'; });
   }
@@ -356,6 +437,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     const skey = (x: Finding) => `${x.rule}|${x.agent}${x.rule === 'R6' ? '|' + x.evidence[0] : ''}`;
     const strict = new Set(assess(snap, catalog, rules, { strict: true, inner: true }).findings.map(skey));
     const byId = new Map(agents.map(a => [a.id, a]));
+    const entryOfItem = new Map(agents.flatMap(a => a.items.map(it => [it.id, it.entry] as [string, string | null])));
     const inherited = (id: string) => { const a = byId.get(id); return a?.inherits && a.parent ? `${a.name} usa gli strumenti di ${byId.get(a.parent)?.name ?? a.parent}: la sua definizione non li limita.` : null; };
     for (const x of findings) {
       const involved = uniq([...(x.agent ? [x.agent] : []), ...x.path, ...x.evidence].filter(id => byId.has(id)));
@@ -366,6 +448,8 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       });
       x.confidence = strict.has(skey(x)) ? 'confirmed' : 'uncertain';
       x.assumptions = uniq(involved.map(inherited).filter((s): s is string => !!s));
+      const unv = uniq(x.evidence.map(id => entryOfItem.get(id)).filter((e): e is string => !!e && !entries.get(e)?.source));
+      if (unv.length) x.unverified = unv;
     }
   }
   // Spaces declared "only I write here" (M2). The declaration sits beside the evidence: it never raises confidence,
@@ -400,7 +484,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
 
   return {
     meta: { engine_version: ENGINE_VERSION, rules_version: rules.version, snapshot_hash: fnv(canonical(snap)), catalog_hash: fnv(canonical([...catalog].sort((a, b) => cmp(a.id, b.id)))), rules_hash: fnv(canonical(rules)) },
-    agents, possible_agents, graph: { nodes: graphNodes, edges: sorted }, findings, causes, not_evaluated, notes,
+    agents, possible_agents, graph: { nodes: graphNodes, edges: sorted }, findings, causes, not_evaluated, controls, notes,
     summary: Object.fromEntries(SEVERITY.map(s => [s, findings.filter(f => f.severity === s).length])) as Record<Severity, number>,
   };
 }

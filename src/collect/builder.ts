@@ -52,7 +52,9 @@ export class Builder {
     let host: string | undefined;
     try { host = url ? new URL(url).host : undefined; } catch { host = undefined; }
     const id = this.ids.make('srv', `${client}-${name}`);
+    const ver = base ? versionOf(base, args) : undefined;
     this.mcp_servers.push({ id, name, client, scope, transport, ...(base ? { command: base } : {}), ...(pkg ? { package: pkg } : {}),
+      ...(ver?.version ? { version: ver.version } : {}), ...(ver ? { pinned: ver.pinned } : {}),
       args_count: args.length, ...(host ? { url_host: host } : {}), ...(paths.length ? { allowed_paths: paths } : {}),
       ...(env.length ? { env_names: env } : {}), ...(headers.length ? { header_names: headers } : {}) });
     // Every env variable and header of a server counts: its name does not say whether the value is secret.
@@ -77,6 +79,19 @@ function packageOf(cmd: string, args: string[]): string | undefined {
   else if (cmd === 'docker' || cmd === 'podman') cand = args.filter(a => !a.startsWith('-') && /[a-z0-9]\/|^[a-z0-9-]+(:[\w.-]+)?$/.test(a) && a !== 'run' && !a.includes('=')).pop();
   if (!cand) return undefined;
   return cand.replace(/(.)@[^/@]+$/, '$1').replace(/==.*$/, '').replace(/:[\w.-]+$/, '');
+}
+
+/* Version fixed in the start command (2.2): pkg@1.2.3, pkg==1.2.3, image:1.2.3, image@sha256:... A tag such as
+   "latest" or a dist-tag fixes nothing. Undefined when the command is not a runner with a package. */
+function versionOf(cmd: string, args: string[]): { version?: string; pinned: boolean } | undefined {
+  if (!packageOf(cmd, args)) return undefined;
+  const raw = args.filter(a => !a.startsWith('-') && a !== 'run' && a !== 'dlx' && !a.includes('=') || /==/.test(a));
+  for (const a of raw) {
+    if (/@sha256:[0-9a-f]{16,}/.test(a)) return { pinned: true };
+    const m = /(?:.@|==|:)v?(\d+\.\d+(?:\.\d+)?[\w.+-]*)$/.exec(a);
+    if (m) return { version: m[1], pinned: true };
+  }
+  return { pinned: false };
 }
 
 /* Remotes from .git/config: host and path only, credentials removed. */

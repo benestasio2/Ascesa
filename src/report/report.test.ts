@@ -125,3 +125,27 @@ test('1.12 regression: legend items carry their kind, so the page shows only the
   for (const k of ['unt', 'ins', 'egr', 'dat']) assert.ok(html.includes(`<span data-k="${k}">`));
   assert.ok(html.includes('.glegend [data-k]'), 'the graph script filters the legend');
 });
+
+/* Tappa 2: what the page shows of the vulnerability assessment. */
+test('2.1 regression: the page lists the checks run and declares how many were evaluated', () => {
+  const { html, res } = buildReport(mock(), { version: 1, context: { use: 'personal' } });
+  const ev = res.controls.filter(c => c.outcome === 'passed' || c.outcome === 'failed').length, ap = res.controls.filter(c => c.outcome !== 'not-applicable').length;
+  assert.ok(html.includes(`Valutati ${ev} controlli su ${ap} applicabili`));
+  const box = html.slice(html.indexOf('id="controlli"'), html.indexOf('id="copertura"'));
+  for (const r of loadRules().rules) assert.ok(box.includes(`<b>${r.id}</b>`), r.id);
+  assert.ok(box.includes('non valutato') && box.includes('superato') && box.includes('fallito'));
+});
+
+test('2.3 regression: the page declares the source and the date of the archive of vulnerabilities', () => {
+  const html = buildReport(mock()).html, adv = loadRules().advisories!;
+  assert.ok(html.includes(`aggiornato al ${adv.updated}`) && html.includes('OSV'));
+});
+
+test('2.5 and 2.6 regression: unverified catalog entries and unchecked keys are said so', () => {
+  const html = buildReport(mock(), { version: 1, context: { use: 'personal' } }).html;
+  const det = html.slice(html.indexOf('id="tab-dettagli"'), html.indexOf('id="controlli"'));
+  assert.ok(det.includes('voci non verificate'), 'catalog entries without a source');
+  assert.ok(det.includes('chiave verificata sulla documentazione il 2026-11-14'));
+  // A remedy for another operating system is not shown: the mockup runs on macOS.
+  assert.ok(!det.includes('Su Windows nativo'));
+});

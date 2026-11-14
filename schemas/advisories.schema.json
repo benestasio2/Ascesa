@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ascesa.dev/schemas/advisories/1",
+  "title": "ASCESA archive of known vulnerabilities",
+  "description": "Advisories of the packages named in the catalog, shipped with the tool and updated only on purpose (npm run advisories:update). The report always declares the date of the archive. No addresses: an id is enough to look an advisory up.",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema_version", "updated", "source", "packages_checked", "advisories"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "updated": { "description": "Date of the last update.", "type": "string", "format": "date" },
+    "source": { "type": "string" },
+    "packages_checked": { "type": "array", "items": { "type": "string" } },
+    "advisories": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "package", "ecosystem", "summary", "severity", "published", "ranges"],
+        "properties": {
+          "id": { "type": "string" }, "aliases": { "type": "array", "items": { "type": "string" } },
+          "package": { "type": "string" }, "ecosystem": { "enum": ["npm", "PyPI"] },
+          "summary": { "type": "string" }, "severity": { "enum": ["critical", "high", "medium", "low", "unknown"] },
+          "published": { "type": "string" },
+          "ranges": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "required": ["introduced"],
+            "properties": { "introduced": { "type": "string" }, "fixed": { "type": "string" }, "last_affected": { "type": "string" } } } }
+        }
+      }
+    }
+  }
+}

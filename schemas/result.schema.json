@@ -1,11 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ascesa.dev/schemas/result/0.4.0",
+  "$id": "https://ascesa.dev/schemas/result/0.6.0",
   "title": "ASCESA result",
   "description": "Output of the engine (result.json): components with their capabilities, the data-flow graph, findings grouped by cause. Deterministic: same snapshot, catalog and rules give the same result. License: CC BY-SA 4.0.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["meta", "agents", "possible_agents", "graph", "findings", "causes", "not_evaluated", "notes", "summary"],
+  "required": ["meta", "agents", "possible_agents", "graph", "findings", "causes", "not_evaluated", "controls", "notes", "summary"],
   "properties": {
     "meta": {
       "description": "Versions and fingerprints of what produced the result.",
@@ -89,6 +89,7 @@
             "properties": { "item": { "type": "string" }, "agent": { "type": "string" }, "source": { "$ref": "#/$defs/source" } } } },
           "assumptions": { "type": "array", "items": { "type": "string" } },
           "cause": { "description": "Key of the cause: findings with the same rule and key are one thing to fix.", "type": "string" },
+          "unverified": { "description": "Catalog entries the finding rests on that have no declared source: their capabilities are not verified.", "type": "array", "items": { "type": "string" } },
           "declared": { "description": "Effect of a declaration about a space on the path: lowered by one level, or contradicted by the writers found.",
             "type": "object", "additionalProperties": false, "required": ["store", "effect", "writers"],
             "properties": { "store": { "type": "string" }, "effect": { "enum": ["lowered", "contradicted"] }, "writers": { "type": "array", "items": { "type": "string" } } } }
@@ -110,6 +111,11 @@
       "description": "Rules not evaluated in this version: never reported as passed.",
       "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["rule", "title", "reason"],
         "properties": { "rule": { "type": "string" }, "title": { "type": "string" }, "reason": { "type": "string" } } }
+    },
+    "controls": {
+      "description": "Every technical check run: rule by subject, with its outcome. passed needs a subject visible in the configuration.",
+      "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["rule", "subject", "outcome"],
+        "properties": { "rule": { "type": "string" }, "subject": { "type": "string" }, "outcome": { "enum": ["passed", "failed", "not-applicable", "not-evaluated"] }, "note": { "type": "string" } } }
     },
     "notes": { "type": "array", "items": { "type": "string" } },
     "summary": {

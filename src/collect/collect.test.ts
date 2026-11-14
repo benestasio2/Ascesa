@@ -88,6 +88,25 @@ test('1.8 regression: platform versions read where installed; the user name neve
   } finally { rmSync(home, { recursive: true, force: true }); }
 });
 
+test('2.2 and 2.4 regression: package versions, pinning and automatic MCP approvals are read', () => {
+  const { home, env } = fakeHome();
+  const put = (rel: string, content: unknown) => { const p = join(home, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, JSON.stringify(content)); };
+  try {
+    put('.claude/settings.local.json', { enableAllProjectMcpServers: true, permissions: { allow: ['mcp__github', 'mcp__files__*', 'mcp__files__read_one', 'Read'] } });
+    put('.cursor/mcp.json', { mcpServers: {
+      fixed: { command: 'npx', args: ['-y', '@modelcontextprotocol/server-filesystem@0.6.2', '/tmp'] },
+      loose: { command: 'npx', args: ['-y', 'mcp-obsidian'] },
+      image: { command: 'docker', args: ['run', '-i', 'ghcr.io/github/github-mcp-server:latest'] },
+      local: { command: 'node', args: ['server.js'] } } });
+    const snap = collect(env, 'test-salt', new Date('2026-11-12T10:00:00Z')) as unknown as Snapshot;
+    assert.deepEqual(checkSnapshot(snap), []);
+    const by = Object.fromEntries(snap.mcp_servers!.filter(m => m.client === 'cursor').map(m => [m.name, [m.version ?? null, m.pinned ?? null]]));
+    assert.deepEqual(by, { fixed: ['0.6.2', true], loose: [null, false], image: [null, false], local: [null, null] });
+    const auto = snap.clients.find(c => c.id === 'claude-code')!.auto_approved_mcp!.map(e => `${e.key}=${e.value}`).sort();
+    assert.deepEqual(auto, ['enableAllProjectMcpServers=true', 'permissions.allow=mcp__files__*', 'permissions.allow=mcp__github']);
+  } finally { rmSync(home, { recursive: true, force: true }); }
+});
+
 test('collector + engine: the planted exposures are found', () => {
   const { home, env } = fakeHome();
   try {

@@ -55,6 +55,10 @@ try {
 // The documented export (result.json) checked on the golden result.
 const golden = readJson('tests/golden/mockup.result.json');
 if (!resultOk(golden)) fail('tests/golden/mockup.result.json', errs(resultOk.errors));
+  // The archive of known vulnerabilities shipped with the tool.
+  const advOk = ajv.compile(readJson('schemas/advisories.schema.json') as object);
+  const adv = parse(readFileSync(join(root, 'advisories', 'advisories.yaml'), 'utf8'));
+  if (!advOk(adv)) fail('advisories/advisories.yaml', errs(advOk.errors));
   const rids = (rules.rules ?? []).map(r => r.id);
   rids.filter((x, i) => rids.indexOf(x) !== i).forEach(x => fail('rules/rules.yaml', `duplicate rule ${x}`));
 } catch (e) { fail('rules/rules.yaml', 'not valid YAML: ' + (e as Error).message.split('\n')[0]); }

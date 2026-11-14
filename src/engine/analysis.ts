@@ -112,7 +112,8 @@ export function interventions(snap: Snapshot, res: Result, catalog: CatalogEntry
   for (const c of snap.clients) {
     const a = res.agents.find(x => x.id === c.id);
     if (!a) continue;
-    if (c.sandbox?.present || c.kind === 'claude-code') {
+    // Not on native Windows: there the Claude Code sandbox does not run, so the change would simulate nothing.
+    if ((c.sandbox?.present || c.kind === 'claude-code') && snap.host.os !== 'windows') {
       if (!(c.sandbox?.enabled && c.sandbox.network?.restricted)) out.push({ id: `sandbox:${c.id}`, label: `Sandbox attiva con rete limitata su ${a.name}`, effort: 'medium' });
     }
     if (!withFindings.has(c.id) && !res.agents.some(x => x.parent === c.id && withFindings.has(x.id))) continue;
@@ -256,7 +257,7 @@ export function remedyChecks(snap: Snapshot, catalog: CatalogEntry[], rules: Rul
     const fs = res.findings.filter(f => c.findings.includes(f.id));
     const ids = new Set(fs.flatMap(f => [f.agent ?? '', ...f.path, ...f.evidence]));
     const clients = uniq([...res.agents.filter(a => ids.has(a.id)).map(a => a.client), ...(snap.grants ?? []).filter(g => ids.has(`grant:${g.id}`)).map(g => g.client)]);
-    const fixes = (rules.rules.find(r => r.id === c.rule)?.it?.fixes ?? []).filter(fx => fx.patch && (!fx.clients || clients.some(id => fx.clients!.includes(kinds.get(id)!))));
+    const fixes = (rules.rules.find(r => r.id === c.rule)?.it?.fixes ?? []).filter(fx => fx.patch && (!fx.os || fx.os.includes(snap.host.os)) && (!fx.clients || clients.some(id => fx.clients!.includes(kinds.get(id)!))));
     if (!fixes.length) { out[c.id] = 'manual'; continue; }
     // The whole remedy: every applicable patch, on the platforms of the cause and on its space.
     const space = spaceOf(fs[0], res);
@@ -274,6 +275,10 @@ export function remedyChecks(snap: Snapshot, catalog: CatalogEntry[], rules: Rul
         if (pt.mode === 'ask') cl.permissions = { ...(cl.permissions ?? { mode: 'unknown' }), mode: 'ask',
           evidence: [...(cl.permissions?.evidence ?? []).filter(e => !e.key.endsWith('defaultMode')), { file: fx.file ?? 'settings', key: 'permissions.defaultMode', value: 'default' }] };
         if (pt.revoke_space) folders.forEach(f => ivs.push(`revoke:${id}|${f}`));
+        if (pt.remove_broad_allow && cl.permissions) cl.permissions = { ...cl.permissions, allow: (cl.permissions.allow ?? []).filter(a => !/^(Bash|PowerShell)(\(\*\))?$/.test(a)), evidence: (cl.permissions.evidence ?? []).filter(e => e.key !== 'permissions.allow') };
+        if (pt.remove_auto_approve) delete cl.auto_approved_mcp;
+        if (pt.remove_sandbox_rules) cl.sandbox = { present: false, enabled: null };
+        if (pt.pin_packages) s2.mcp_servers = (s2.mcp_servers ?? []).map(m => (m.client === id && m.pinned === false ? { ...m, pinned: true } : m));
         const a = res.agents.find(x => x.id === id);
         for (const it of a?.items ?? []) {
           const e = it.entry ? byEntry.get(it.entry) : undefined;

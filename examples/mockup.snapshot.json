@@ -6,7 +6,7 @@
   },
   "collected_at": "2026-11-11T09:00:00Z",
   "host": {
-    "os": "windows",
+    "os": "macos",
     "os_version": "11"
   },
   "fingerprints": {

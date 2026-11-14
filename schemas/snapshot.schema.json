@@ -123,6 +123,11 @@
         "mcp_servers": { "type": "array", "items": { "$ref": "#/$defs/ref" } },
         "instructions": { "type": "array", "items": { "$ref": "#/$defs/ref" } },
         "skills": { "type": "array", "items": { "$ref": "#/$defs/ref" } },
+        "auto_approved_mcp": {
+          "description": "Where the configuration approves MCP servers or tools without asking: file, key and value.",
+          "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["file", "key", "value"],
+            "properties": { "file": { "type": "string" }, "key": { "type": "string" }, "value": { "type": "string" } } }
+        },
         "hooks": {
           "description": "Commands the client runs by itself on events (before or after a tool, at session start...). Only the executable name and the script path are kept, never the arguments.",
           "type": "array",
@@ -151,6 +156,8 @@
         "transport": { "enum": ["stdio", "http", "sse", "unknown"] },
         "command": { "description": "Base name of the executable (npx, uvx, node, docker, …).", "type": "string" },
         "package": { "description": "Package launched by npx, uvx or similar, when it can be read from the arguments.", "type": "string" },
+        "version": { "description": "Version of the package fixed in the start command, when there is one.", "type": "string" },
+        "pinned": { "description": "true: the start command fixes a version or a digest; false: the runner takes the latest at every start. Absent when the server is not a package run by a runner.", "type": "boolean" },
         "args_count": { "type": "integer", "minimum": 0 },
         "url_host": { "type": "string" },
         "allowed_paths": { "type": "array", "items": { "$ref": "#/$defs/path" } },

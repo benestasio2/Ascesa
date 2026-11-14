@@ -1,10 +1,10 @@
 {
   "meta": {
-    "engine_version": "0.5.0",
-    "rules_version": "0.5.0",
-    "snapshot_hash": "d018889ce8fb11b6",
+    "engine_version": "0.6.0",
+    "rules_version": "0.6.0",
+    "snapshot_hash": "55be28eaaf1cd296",
     "catalog_hash": "0abd675ee2fd399f",
-    "rules_hash": "ee20f2edce5a40b1"
+    "rules_hash": "3a6c993f8a9283cd"
   },
   "agents": [
     {
@@ -472,7 +472,13 @@
       "confidence": "confirmed",
       "uncertain": [],
       "assumptions": [],
-      "cause": "claude-code"
+      "cause": "claude-code",
+      "unverified": [
+        "claude-code-files",
+        "claude-code-shell",
+        "claude-code-web",
+        "mcp-github"
+      ]
     },
     {
       "id": "R1-aab509c5",
@@ -505,7 +511,11 @@
         }
       ],
       "assumptions": [],
-      "cause": "claude-desktop"
+      "cause": "claude-desktop",
+      "unverified": [
+        "connector-gmail",
+        "mcp-sqlite"
+      ]
     },
     {
       "id": "R1-fb9080d0",
@@ -533,7 +543,12 @@
       "confidence": "confirmed",
       "uncertain": [],
       "assumptions": [],
-      "cause": "cursor"
+      "cause": "cursor",
+      "unverified": [
+        "mcp-fetch",
+        "mcp-filesystem",
+        "mcp-sqlite"
+      ]
     },
     {
       "id": "R2-384b1e83",
@@ -571,7 +586,12 @@
         }
       ],
       "assumptions": [],
-      "cause": "cursor"
+      "cause": "cursor",
+      "unverified": [
+        "mcp-fetch",
+        "mcp-filesystem",
+        "mcp-sqlite"
+      ]
     },
     {
       "id": "R2-5b5317c8",
@@ -608,7 +628,11 @@
         }
       ],
       "assumptions": [],
-      "cause": "claude-desktop"
+      "cause": "claude-desktop",
+      "unverified": [
+        "connector-gmail",
+        "mcp-sqlite"
+      ]
     },
     {
       "id": "R3-215c217f",
@@ -632,7 +656,10 @@
       "confidence": "confirmed",
       "uncertain": [],
       "assumptions": [],
-      "cause": "cursor"
+      "cause": "cursor",
+      "unverified": [
+        "mcp-sqlite"
+      ]
     },
     {
       "id": "R3-7fb61487",
@@ -657,7 +684,11 @@
       "confidence": "confirmed",
       "uncertain": [],
       "assumptions": [],
-      "cause": "claude-code"
+      "cause": "claude-code",
+      "unverified": [
+        "claude-code-shell",
+        "mcp-github"
+      ]
     },
     {
       "id": "R3-c057d324",
@@ -688,7 +719,11 @@
         }
       ],
       "assumptions": [],
-      "cause": "claude-desktop"
+      "cause": "claude-desktop",
+      "unverified": [
+        "connector-gmail",
+        "mcp-sqlite"
+      ]
     },
     {
       "id": "R6-9a1becb3",
@@ -766,6 +801,33 @@
       "uncertain": [],
       "assumptions": [],
       "cause": "claude-code"
+    },
+    {
+      "id": "R12-12880e8c",
+      "rule": "R12",
+      "title": "Credential written in a configuration file",
+      "severity": "medium",
+      "base_severity": "medium",
+      "agent": "claude-code",
+      "path": [
+        "claude-code",
+        "sec-github-pat"
+      ],
+      "evidence": [
+        "sec-github-pat",
+        "~/.claude.json"
+      ],
+      "detail": "GITHUB_PERSONAL_ACCESS_TOKEN (env) in ~/.claude.json",
+      "remediation": "Move the value to a credential manager or to a system environment variable and leave only the reference in the file.",
+      "refs": [
+        "OWASP ASI03",
+        "NIST PR.AA-01"
+      ],
+      "basis": "detected",
+      "confidence": "confirmed",
+      "uncertain": [],
+      "assumptions": [],
+      "cause": "claude-code|~/.claude.json"
     },
     {
       "id": "R5-6a436bae",
@@ -949,6 +1011,20 @@
       ]
     },
     {
+      "id": "R12-281bce",
+      "rule": "R12",
+      "key": "claude-code|~/.claude.json",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "basis": "detected",
+      "entities": [
+        "claude-code"
+      ],
+      "findings": [
+        "R12-12880e8c"
+      ]
+    },
+    {
       "id": "R5-cc0f54",
       "rule": "R5",
       "key": "vscode",
@@ -970,11 +1046,400 @@
       "reason": "Serve sapere cosa usano davvero i compiti: non valutata in questa versione."
     }
   ],
+  "controls": [
+    {
+      "rule": "R1",
+      "subject": "claude-code",
+      "outcome": "failed"
+    },
+    {
+      "rule": "R1",
+      "subject": "claude-desktop",
+      "outcome": "failed"
+    },
+    {
+      "rule": "R1",
+      "subject": "cursor",
+      "outcome": "failed"
+    },
+    {
+      "rule": "R1",
+      "subject": "vscode",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R1",
+      "subject": "ag-shop-reviewer",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R2",
+      "subject": "claude-code",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R2",
+      "subject": "claude-desktop",
+      "outcome": "failed"
+    },
+    {
+      "rule": "R2",
+      "subject": "cursor",
+      "outcome": "failed"
+    },
+    {
+      "rule": "R2",
+      "subject": "vscode",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R2",
+      "subject": "ag-shop-reviewer",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R3",
+      "subject": "claude-code",
+      "outcome": "failed"
+    },
+    {
+      "rule": "R3",
+      "subject": "claude-desktop",
+      "outcome": "failed"
+    },
+    {
+      "rule": "R3",
+      "subject": "cursor",
+      "outcome": "failed"
+    },
+    {
+      "rule": "R3",
+      "subject": "vscode",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R3",
+      "subject": "ag-shop-reviewer",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R4",
+      "subject": "claude-code",
+      "outcome": "not-evaluated",
+      "note": "regola non valutata in questa versione"
+    },
+    {
+      "rule": "R4",
+      "subject": "claude-desktop",
+      "outcome": "not-evaluated",
+      "note": "regola non valutata in questa versione"
+    },
+    {
+      "rule": "R4",
+      "subject": "cursor",
+      "outcome": "not-evaluated",
+      "note": "regola non valutata in questa versione"
+    },
+    {
+      "rule": "R4",
+      "subject": "vscode",
+      "outcome": "not-evaluated",
+      "note": "regola non valutata in questa versione"
+    },
+    {
+      "rule": "R4",
+      "subject": "ag-shop-reviewer",
+      "outcome": "not-evaluated",
+      "note": "regola non valutata in questa versione"
+    },
+    {
+      "rule": "R5",
+      "subject": "claude-code",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R5",
+      "subject": "claude-desktop",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R5",
+      "subject": "cursor",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R5",
+      "subject": "vscode",
+      "outcome": "failed"
+    },
+    {
+      "rule": "R6",
+      "subject": "claude-code",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R6",
+      "subject": "claude-desktop",
+      "outcome": "not-applicable",
+      "note": "nessun file di istruzioni trovato"
+    },
+    {
+      "rule": "R6",
+      "subject": "cursor",
+      "outcome": "not-applicable",
+      "note": "nessun file di istruzioni trovato"
+    },
+    {
+      "rule": "R6",
+      "subject": "vscode",
+      "outcome": "not-applicable",
+      "note": "nessun file di istruzioni trovato"
+    },
+    {
+      "rule": "R6",
+      "subject": "ag-shop-reviewer",
+      "outcome": "failed"
+    },
+    {
+      "rule": "R7",
+      "subject": "sec-github-pat",
+      "outcome": "failed"
+    },
+    {
+      "rule": "R8",
+      "subject": "id-support-account",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R9",
+      "subject": "claude-desktop",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R9",
+      "subject": "cursor",
+      "outcome": "not-applicable",
+      "note": "la piattaforma non concede cartelle a sessioni o routine"
+    },
+    {
+      "rule": "R9",
+      "subject": "claude-code",
+      "outcome": "not-applicable",
+      "note": "la piattaforma non concede cartelle a sessioni o routine"
+    },
+    {
+      "rule": "R9",
+      "subject": "vscode",
+      "outcome": "not-applicable",
+      "note": "la piattaforma non concede cartelle a sessioni o routine"
+    },
+    {
+      "rule": "R10",
+      "subject": "claude-desktop",
+      "outcome": "not-applicable",
+      "note": "nessuna sandbox configurata"
+    },
+    {
+      "rule": "R10",
+      "subject": "cursor",
+      "outcome": "not-applicable",
+      "note": "nessuna sandbox configurata"
+    },
+    {
+      "rule": "R10",
+      "subject": "claude-code",
+      "outcome": "failed"
+    },
+    {
+      "rule": "R10",
+      "subject": "vscode",
+      "outcome": "not-applicable",
+      "note": "nessuna sandbox configurata"
+    },
+    {
+      "rule": "R11",
+      "subject": "srv-crm",
+      "outcome": "not-applicable",
+      "note": "non è un pacchetto avviato da un gestore"
+    },
+    {
+      "rule": "R11",
+      "subject": "srv-github",
+      "outcome": "not-applicable",
+      "note": "non è un pacchetto avviato da un gestore"
+    },
+    {
+      "rule": "R11",
+      "subject": "srv-reporting",
+      "outcome": "not-applicable",
+      "note": "non è un pacchetto avviato da un gestore"
+    },
+    {
+      "rule": "R11",
+      "subject": "srv-tickets-cursor",
+      "outcome": "not-applicable",
+      "note": "non è un pacchetto avviato da un gestore"
+    },
+    {
+      "rule": "R11",
+      "subject": "srv-tickets-desktop",
+      "outcome": "not-applicable",
+      "note": "non è un pacchetto avviato da un gestore"
+    },
+    {
+      "rule": "R11",
+      "subject": "srv-webhook",
+      "outcome": "not-applicable",
+      "note": "non è un pacchetto avviato da un gestore"
+    },
+    {
+      "rule": "R12",
+      "subject": "claude-desktop",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R12",
+      "subject": "cursor",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R12",
+      "subject": "claude-code",
+      "outcome": "failed"
+    },
+    {
+      "rule": "R12",
+      "subject": "vscode",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R13",
+      "subject": "claude-code",
+      "outcome": "not-evaluated",
+      "note": "nessun file imposta la modalità di approvazione"
+    },
+    {
+      "rule": "R13",
+      "subject": "claude-desktop",
+      "outcome": "not-evaluated",
+      "note": "nessun file imposta la modalità di approvazione"
+    },
+    {
+      "rule": "R13",
+      "subject": "cursor",
+      "outcome": "not-evaluated",
+      "note": "nessun file imposta la modalità di approvazione"
+    },
+    {
+      "rule": "R13",
+      "subject": "vscode",
+      "outcome": "not-evaluated",
+      "note": "nessun file imposta la modalità di approvazione"
+    },
+    {
+      "rule": "R14",
+      "subject": "claude-desktop",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R14",
+      "subject": "cursor",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R14",
+      "subject": "claude-code",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R14",
+      "subject": "vscode",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R15",
+      "subject": "ag-shop-reviewer",
+      "outcome": "not-evaluated",
+      "note": "nessun responsabile dichiarato nel questionario"
+    },
+    {
+      "rule": "R15",
+      "subject": "claude-code",
+      "outcome": "not-evaluated",
+      "note": "nessun responsabile dichiarato nel questionario"
+    },
+    {
+      "rule": "R15",
+      "subject": "claude-desktop",
+      "outcome": "not-evaluated",
+      "note": "nessun responsabile dichiarato nel questionario"
+    },
+    {
+      "rule": "R15",
+      "subject": "cursor",
+      "outcome": "not-evaluated",
+      "note": "nessun responsabile dichiarato nel questionario"
+    },
+    {
+      "rule": "R15",
+      "subject": "st-crm",
+      "outcome": "not-evaluated",
+      "note": "nessun responsabile dichiarato nel questionario"
+    },
+    {
+      "rule": "R15",
+      "subject": "st-shop-repo",
+      "outcome": "not-evaluated",
+      "note": "nessun responsabile dichiarato nel questionario"
+    },
+    {
+      "rule": "R15",
+      "subject": "st-tickets",
+      "outcome": "not-evaluated",
+      "note": "nessun responsabile dichiarato nel questionario"
+    },
+    {
+      "rule": "R15",
+      "subject": "vscode",
+      "outcome": "not-evaluated",
+      "note": "nessun responsabile dichiarato nel questionario"
+    },
+    {
+      "rule": "R16",
+      "subject": "srv-crm",
+      "outcome": "not-evaluated",
+      "note": "versione non fissata o non leggibile: non confrontabile"
+    },
+    {
+      "rule": "R16",
+      "subject": "srv-github",
+      "outcome": "not-evaluated",
+      "note": "versione non fissata o non leggibile: non confrontabile"
+    },
+    {
+      "rule": "R16",
+      "subject": "srv-tickets-cursor",
+      "outcome": "not-evaluated",
+      "note": "versione non fissata o non leggibile: non confrontabile"
+    },
+    {
+      "rule": "R16",
+      "subject": "srv-tickets-desktop",
+      "outcome": "not-evaluated",
+      "note": "versione non fissata o non leggibile: non confrontabile"
+    },
+    {
+      "rule": "R16",
+      "subject": "srv-webhook",
+      "outcome": "not-evaluated",
+      "note": "versione non fissata o non leggibile: non confrontabile"
+    }
+  ],
   "notes": [],
   "summary": {
     "critical": 5,
     "high": 5,
-    "medium": 1,
+    "medium": 2,
     "low": 0,
     "review": 1
   }

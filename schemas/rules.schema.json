@@ -15,7 +15,7 @@
         "required": ["id", "check", "title", "severity", "summary", "remediation"],
         "properties": {
           "id": { "type": "string", "pattern": "^R[0-9]+$" },
-          "check": { "enum": ["direct-trifecta", "indirect-trifecta", "integrity", "latent-capability", "unclassified", "contaminable-instructions", "reachable-secret", "shared-identity", "folder-grant", "disabled-sandbox"] },
+          "check": { "enum": ["direct-trifecta", "indirect-trifecta", "integrity", "latent-capability", "unclassified", "contaminable-instructions", "reachable-secret", "shared-identity", "folder-grant", "disabled-sandbox", "unpinned-package", "plaintext-credential", "no-approval", "auto-approved-mcp", "no-owner", "known-vulnerability"] },
           "title": { "type": "string" },
           "severity": { "$ref": "#/$defs/severity" },
           "reduced_by": { "description": "Compensating control found in the configuration. per-action-approval: the client asks before every action and the shell is not broadly allowed.", "enum": ["per-action-approval"] },
@@ -32,6 +32,8 @@
               "fixes": { "description": "Concrete remedies, by platform. {spazio} in the note is replaced by the space involved; file is matched against the configuration files read.",
                 "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["note"],
                   "properties": { "clients": { "type": "array", "items": { "type": "string" } }, "file": { "type": "string" }, "key": { "type": "string" }, "value": { "type": "string" }, "block": { "type": "string" }, "note": { "type": "string" },
+                    "os": { "description": "Operating systems the remedy applies to; all when absent.", "type": "array", "items": { "enum": ["windows", "macos", "linux"] } },
+                    "docs": { "description": "The key was checked on the product documentation (2.6): when and where. Absent: not checked.", "type": "object", "additionalProperties": false, "required": ["checked", "source"], "properties": { "checked": { "type": "string" }, "source": { "type": "string" } } },
                     "patch": { "description": "The same remedy as a change of the snapshot, so that the engine can check that it closes the cause (1.3). Applied to the platforms of the cause that match clients, and to its space.",
                       "type": "object", "additionalProperties": false, "properties": {
                         "sandbox": { "description": "Sandbox enabled with the network restricted.", "const": true },
@@ -41,7 +43,11 @@
                         "remove_egress_items": { "description": "Connectors, MCP servers and features that send data out removed.", "const": true },
                         "remove_untrusted_items": { "description": "Connectors, MCP servers and features that bring in untrusted content removed.", "const": true },
                         "remove_irreversible_items": { "description": "Connectors, MCP servers and features with irreversible actions removed.", "const": true },
-                        "remove_secret": { "description": "The credential moved out of the reach of the platform.", "const": true } } } } } } }
+                        "remove_secret": { "description": "The credential moved out of the reach of the platform.", "const": true },
+                        "pin_packages": { "description": "Every package of the platform run with a fixed version.", "const": true },
+                        "remove_broad_allow": { "description": "Broad shell allows removed.", "const": true },
+                        "remove_auto_approve": { "description": "Automatic approval of MCP servers and tools removed.", "const": true },
+                        "remove_sandbox_rules": { "description": "Sandbox rules that do not apply removed from the settings.", "const": true } } } } } } }
           }
         },
         "dependentRequired": { "reduced_by": ["reduced_severity"] }

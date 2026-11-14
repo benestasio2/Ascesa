@@ -1,0 +1,258 @@
+# Known vulnerabilities of the packages named in the catalog. Written by `npm run advisories:update`; do not edit by hand.
+# Data from OSV (osv.dev), licensed by its sources (GitHub Advisory Database: CC BY 4.0).
+schema_version: 1
+updated: 2026-11-14
+source: OSV (osv.dev), ecosystems npm and PyPI
+packages_checked:
+  - "@azure/mcp"
+  - "@brave/brave-search-mcp-server"
+  - "@browsermcp/mcp"
+  - "@cloudflare/mcp-server-cloudflare"
+  - "@executeautomation/playwright-mcp-server"
+  - "@hubspot/mcp-server"
+  - "@modelcontextprotocol/server-aws-kb-retrieval"
+  - "@modelcontextprotocol/server-brave-search"
+  - "@modelcontextprotocol/server-everything"
+  - "@modelcontextprotocol/server-filesystem"
+  - "@modelcontextprotocol/server-gdrive"
+  - "@modelcontextprotocol/server-github"
+  - "@modelcontextprotocol/server-gitlab"
+  - "@modelcontextprotocol/server-google-maps"
+  - "@modelcontextprotocol/server-memory"
+  - "@modelcontextprotocol/server-postgres"
+  - "@modelcontextprotocol/server-puppeteer"
+  - "@modelcontextprotocol/server-redis"
+  - "@modelcontextprotocol/server-sequential-thinking"
+  - "@modelcontextprotocol/server-slack"
+  - "@netlify/mcp"
+  - "@notionhq/notion-mcp-server"
+  - "@playwright/mcp"
+  - "@sentry/mcp-server"
+  - "@stripe/mcp"
+  - "@supabase/mcp-server-supabase"
+  - "@upstash/context7-mcp"
+  - "@wonderwhy-er/desktop-commander"
+  - "@zencoderai/slack-mcp-server"
+  - exa-mcp-server
+  - figma-developer-mcp
+  - firecrawl-mcp
+  - mcp-obsidian
+  - mcp-server-fetch
+  - mcp-server-git
+  - mcp-server-sentry
+  - mcp-server-sqlite
+  - mcp-server-time
+  - tavily-mcp
+advisories:
+  - id: GHSA-hhfx-wfvq-7g9c
+    aliases:
+      - CVE-2026-26118
+      - PYSEC-2026-2669
+    package: "@azure/mcp"
+    ecosystem: npm
+    summary: Azure MCP Server has Server-Side Request Forgery issue that allows authorized attacker to elevate privileges over a network
+    severity: high
+    published: 2026-03-10
+    ranges:
+      - introduced: 2.0.0-beta.1
+        fixed: 2.0.0-beta.17
+      - introduced: 1.0.0
+        fixed: 1.0.2
+  - id: GHSA-hc55-p739-j48w
+    aliases:
+      - CVE-2025-53110
+    package: "@modelcontextprotocol/server-filesystem"
+    ecosystem: npm
+    summary: "@modelcontextprotocol/server-filesystem vulnerability allows for path validation bypass via colliding path prefix"
+    severity: high
+    published: 2025-07-01
+    ranges:
+      - introduced: "0"
+        last_affected: 0.6.2
+      - introduced: 2025.1.14
+        fixed: 2025.7.1
+  - id: GHSA-q66q-fx2p-7w4m
+    aliases:
+      - CVE-2025-53109
+    package: "@modelcontextprotocol/server-filesystem"
+    ecosystem: npm
+    summary: "@modelcontextprotocol/server-filesystem allows for path validation bypass via prefix matching and symlink handling"
+    severity: high
+    published: 2025-07-01
+    ranges:
+      - introduced: "0"
+        last_affected: 0.6.2
+      - introduced: 2025.1.14
+        fixed: 2025.7.1
+  - id: GHSA-6fg3-hvw7-2fwq
+    aliases:
+      - CVE-2025-9611
+      - GHSA-8rgw-6xp9-2fg3
+    package: "@playwright/mcp"
+    ecosystem: npm
+    summary: Microsoft Playwright MCP Server vulnerable to DNS Rebinding Attack; Allows Attackers Access to All Server Tools
+    severity: high
+    published: 2026-01-07
+    ranges:
+      - introduced: "0"
+        fixed: 0.0.40
+  - id: GHSA-5xx3-j724-wmx5
+    aliases:
+      - CVE-2026-10690
+    package: "@wonderwhy-er/desktop-commander"
+    ecosystem: npm
+    summary: DesktopCommanderMCP is vulnerable to SSRF
+    severity: low
+    published: 2026-06-03
+    ranges:
+      - introduced: "0"
+        last_affected: 0.2.37
+  - id: GHSA-r87g-78mx-3wg4
+    aliases:
+      - CVE-2026-10691
+    package: "@wonderwhy-er/desktop-commander"
+    ecosystem: npm
+    summary: DesktopCommanderMCP is vulnerable to Uncontrolled Resource Consumption
+    severity: low
+    published: 2026-06-03
+    ranges:
+      - introduced: "0"
+        fixed: 0.2.39
+  - id: GHSA-gxw4-4fc5-9gr5
+    aliases:
+      - CVE-2025-15061
+      - CVE-2025-53967
+    package: figma-developer-mcp
+    ecosystem: npm
+    summary: figma-developer-mcp vulnerable to command injection in get_figma_data tool
+    severity: high
+    published: 2025-09-30
+    ranges:
+      - introduced: "0"
+        fixed: 0.6.3
+  - id: MAL-2026-5476
+    aliases:
+      - GHSA-rh9p-4pg3-8628
+    package: mcp-server-fetch
+    ecosystem: npm
+    summary: Malicious code in mcp-server-fetch (npm)
+    severity: unknown
+    published: 2026-06-09
+    ranges:
+      - introduced: "0"
+  - id: GHSA-5cgr-j3jf-jw3v
+    aliases:
+      - CVE-2025-68143
+      - PYSEC-2026-1621
+    package: mcp-server-git
+    ecosystem: PyPI
+    summary: mcp-server-git's unrestricted git_init tool allows repository creation at arbitrary filesystem locations
+    severity: medium
+    published: 2025-12-17
+    ranges:
+      - introduced: "0"
+        fixed: 2025.9.25
+  - id: GHSA-9xwc-hfwc-8w59
+    aliases:
+      - CVE-2025-68144
+      - PYSEC-2026-1622
+    package: mcp-server-git
+    ecosystem: PyPI
+    summary: mcp-server-git argument injection in git_diff and git_checkout functions allows overwriting local files
+    severity: medium
+    published: 2025-12-17
+    ranges:
+      - introduced: "0"
+        fixed: 2025.12.18
+  - id: GHSA-j22h-9j4x-23w5
+    aliases:
+      - CVE-2025-68145
+      - PYSEC-2026-1623
+    package: mcp-server-git
+    ecosystem: PyPI
+    summary: mcp-server-git has missing path validation when using --repository flag
+    severity: medium
+    published: 2025-12-17
+    ranges:
+      - introduced: "0"
+        fixed: 2025.12.18
+  - id: GHSA-vjqx-cfc4-9h6v
+    aliases:
+      - CVE-2026-27735
+      - PYSEC-2026-2630
+    package: mcp-server-git
+    ecosystem: PyPI
+    summary: "mcp-server-git : Path traversal in git_add allows staging files outside repository boundaries"
+    severity: medium
+    published: 2026-02-26
+    ranges:
+      - introduced: "0"
+        fixed: 2026.1.14
+  - id: MAL-2026-5478
+    aliases:
+      - GHSA-prf3-6rx4-9h5f
+    package: mcp-server-git
+    ecosystem: npm
+    summary: Malicious code in mcp-server-git (npm)
+    severity: unknown
+    published: 2026-06-09
+    ranges:
+      - introduced: "0"
+  - id: PYSEC-2026-1621
+    aliases:
+      - CVE-2025-68143
+      - GHSA-5cgr-j3jf-jw3v
+    package: mcp-server-git
+    ecosystem: PyPI
+    summary: mcp-server-git's unrestricted git_init tool allows repository creation at arbitrary filesystem locations
+    severity: unknown
+    published: 2026-07-07
+    ranges:
+      - introduced: "0"
+        fixed: 2025.9.25
+  - id: PYSEC-2026-1622
+    aliases:
+      - CVE-2025-68144
+      - GHSA-9xwc-hfwc-8w59
+    package: mcp-server-git
+    ecosystem: PyPI
+    summary: mcp-server-git argument injection in git_diff and git_checkout functions allows overwriting local files
+    severity: unknown
+    published: 2026-07-07
+    ranges:
+      - introduced: "0"
+        fixed: 2025.12.18
+  - id: PYSEC-2026-1623
+    aliases:
+      - CVE-2025-68145
+      - GHSA-j22h-9j4x-23w5
+    package: mcp-server-git
+    ecosystem: PyPI
+    summary: mcp-server-git has missing path validation when using --repository flag
+    severity: unknown
+    published: 2026-07-07
+    ranges:
+      - introduced: "0"
+        fixed: 2025.12.18
+  - id: PYSEC-2026-2630
+    aliases:
+      - CVE-2026-27735
+      - GHSA-vjqx-cfc4-9h6v
+    package: mcp-server-git
+    ecosystem: PyPI
+    summary: "mcp-server-git : Path traversal in git_add allows staging files outside repository boundaries"
+    severity: unknown
+    published: 2026-07-13
+    ranges:
+      - introduced: "0"
+        fixed: 2026.1.14
+  - id: MAL-2026-5483
+    aliases:
+      - GHSA-m5mm-f722-7vcq
+    package: mcp-server-sentry
+    ecosystem: npm
+    summary: Malicious code in mcp-server-sentry (npm)
+    severity: unknown
+    published: 2026-06-09
+    ranges:
+      - introduced: "0"

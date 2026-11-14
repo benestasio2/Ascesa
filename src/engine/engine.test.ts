@@ -37,7 +37,46 @@ test('trifecta through the shell without a network sandbox', () => {
 
 test('an enabled sandbox with restricted network removes the shell egress', () => {
   const s = base({ builtin_tools: ['Bash', 'Read', 'Edit'], sandbox: { present: true, enabled: true, network: { restricted: true } } });
+  s.host.os = 'macos';
   assert.deepEqual(rulesOf(s), []);
+});
+
+test('2.6 regression: on native Windows the Claude Code sandbox does not run, so it removes nothing', () => {
+  const s = base({ builtin_tools: ['Bash', 'Read', 'Edit'], sandbox: { present: true, enabled: true, network: { restricted: true } } });
+  assert.equal(s.host.os, 'windows');
+  assert.ok(rulesOf(s).some(r => r.startsWith('R1:')), 'the shell still sends data out');
+});
+
+test('2.4 regression: unpinned package, plaintext credential, no approval, auto-approved MCP, known vulnerability', () => {
+  const s = base({ permissions: { mode: 'bypass', evidence: [{ file: '~/.claude/settings.json', key: 'permissions.defaultMode', value: 'bypassPermissions' }] },
+    auto_approved_mcp: [{ file: '~/.claude/settings.json', key: 'enableAllProjectMcpServers', value: 'true' }], mcp_servers: ['srv-a', 'srv-b'] });
+  s.mcp_servers = [{ id: 'srv-a', name: 'a', client: 'cc', package: 'pkg-a', pinned: false }, { id: 'srv-b', name: 'b', client: 'cc', package: 'pkg-b', version: '1.2.0', pinned: true }];
+  s.secrets = [{ id: 'sec-token', name: 'API_TOKEN', kind: 'env', client: 'cc', mcp_server: 'srv-a', file: '~/.claude.json' }];
+  const adv = { schema_version: 1, updated: '2026-11-14', source: 'test', packages_checked: ['pkg-b'],
+    advisories: [{ id: 'GHSA-test', package: 'pkg-b', ecosystem: 'npm', summary: 'test', severity: 'critical', published: '2026-01-01', ranges: [{ introduced: '1.0.0', fixed: '1.2.1' }] }] };
+  const res = assess(s, catalog, { ...rules, advisories: adv });
+  const got = new Set(res.findings.map(f => f.rule));
+  for (const r of ['R11', 'R12', 'R13', 'R14', 'R16']) assert.ok(got.has(r), r);
+  assert.equal(res.findings.find(f => f.rule === 'R16')!.severity, 'critical', 'severity of the advisory');
+  // Fixed version: no vulnerability; pinned: no R11 on it.
+  s.mcp_servers[1].version = '1.2.1';
+  const res2 = assess(s, catalog, { ...rules, advisories: adv });
+  assert.ok(!res2.findings.some(f => f.rule === 'R16'));
+  assert.deepEqual(res2.findings.filter(f => f.rule === 'R11').map(f => f.evidence[0]), ['srv-a']);
+});
+
+test('2.1 regression: every rule leaves a line for every subject, and "passed" needs a visible subject', () => {
+  const s = base();
+  s.agents = [{ id: 'ag-cloud', client: 'cc', name: 'cloud', defined_by: 'instruction', origin: 'user', runs_on: ['cloud-routine'] }];
+  const res = run(s);
+  for (const r of rules.rules) assert.ok(res.controls.some(c => c.rule === r.id), `${r.id} has no control line`);
+  assert.equal(res.controls.filter(c => c.outcome === 'failed').length >= new Set(res.findings.map(f => f.rule)).size, true);
+  assert.equal(res.controls.find(c => c.rule === 'R1' && c.subject === 'ag-cloud')!.outcome, 'not-evaluated', 'not visible is never passed');
+  assert.equal(res.controls.find(c => c.rule === 'R4' && c.subject === 'cc')!.outcome, 'not-evaluated');
+  assert.equal(res.controls.find(c => c.rule === 'R15' && c.subject === 'cc')!.outcome, 'not-evaluated', 'no owner declared anywhere');
+  s.clients[0].owner = 'Mario';
+  assert.equal(run(s).controls.find(c => c.rule === 'R15' && c.subject === 'cc')!.outcome, 'passed');
+  assert.ok(run(s).findings.some(f => f.rule === 'R15' && f.path[0] === 'ag-cloud'));
 });
 
 test('a sandbox present but disabled protects nothing', () => {

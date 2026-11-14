@@ -1,7 +1,23 @@
 # Changelog
 
-Versions by component. Same snapshot, catalog and rules give the same result; on the reference snapshots the
-findings did not change in this revision (12 on the mockup, 17 on the beta-test machine).
+Versions by component. Same snapshot, catalog and rules give the same result.
+
+## Tappa 2: complete vulnerability assessment (engine 0.6.0, rules 0.6.0, collector 0.5.0, report 0.6.0)
+- Controls run: the result lists every rule on every subject with its outcome (passed, failed, not applicable, not
+  evaluated); the report shows the list and declares "evaluated X checks out of Y applicable". A component not
+  visible from the machine is never "passed".
+- Versions: the collector reads the version fixed in the start command of MCP packages and whether it is pinned.
+- Known vulnerabilities: archive from OSV in `advisories/advisories.yaml`, updated only by `npm run
+  advisories:update` (the only command that uses the network); the report declares source and date.
+- New rules: R11 unpinned MCP package, R12 credential written in a configuration file, R13 actions without approval,
+  R14 MCP tools approved automatically, R15 element without a declared owner (evaluated once owners are declared),
+  R16 version with a known vulnerability. The mockup gains one finding (R12): 13 in all.
+- Catalog provenance: optional source, version examined, reviewer and criteria per capability; an entry without a
+  source is "not verified" and the findings resting on it say so. All 57 entries start as not verified.
+- Remedies: Claude Code keys checked on the current documentation (2026-11-14) and marked as such; keys of other
+  products marked as not checked. Bash rule syntax aligned with the documentation.
+- Correction: on native Windows the Claude Code sandbox does not run. The engine no longer counts it as a network
+  boundary there, the what-if does not offer it, and the remedies for Windows say what to do instead.
 
 ## Tappa 1: internal consistency (engine 0.5.0, rules 0.5.0, collector 0.4.0, report 0.5.0)
 - Plan by effect: combinations of two or three changes when no single one closes the cause that sets the level; the

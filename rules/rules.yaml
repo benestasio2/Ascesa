@@ -1,7 +1,7 @@
 # ASCESA rules. License: CC BY-SA 4.0.
 # Each rule names a check from the closed list implemented by the engine (src/engine/engine.ts).
 # A check not implemented yet is reported as not evaluated, never as passed.
-version: 0.5.0
+version: 0.6.0
 rules:
   - id: R1
     check: direct-trifecta
@@ -21,6 +21,17 @@ rules:
       check: "La piattaforma non ha più insieme contenuti non fidati, dati privati e invio all’esterno."
       fixes:
         - clients: [claude-code]
+          os: [windows]
+          file: settings.json
+          key: permissions.deny
+          docs: { checked: "2026-11-14", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
+          block: |
+            { "permissions": { "deny": ["WebFetch", "WebSearch"] } }
+          note: "Su Windows nativo la sandbox di Claude Code non si applica: vieta gli strumenti web e scollega ciò che invia all’esterno, oppure usa Claude Code dentro WSL2."
+          patch: { deny: [WebFetch, WebSearch] }
+        - clients: [claude-code]
+          os: [macos, linux]
+          docs: { checked: "2026-11-14", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
           file: settings.json
           key: sandbox.enabled
           value: "true"
@@ -53,11 +64,22 @@ rules:
       effort: medium
       check: "Il percorso indicato non porta più contenuti non fidati fino al componente."
       fixes:
+        - clients: [claude-code]
+          os: [windows]
+          file: settings.json
+          key: permissions.deny
+          docs: { checked: "2026-11-14", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
+          block: |
+            { "permissions": { "deny": ["WebFetch", "WebSearch"] } }
+          note: "Su Windows nativo la sandbox di Claude Code non si applica: vieta gli strumenti web e scollega ciò che invia all’esterno, oppure usa Claude Code dentro WSL2."
+          patch: { deny: [WebFetch, WebSearch] }
         - note: "Togli al componente che riceve i contenuti i connettori, i server e le funzioni che inviano dati all’esterno."
           patch: { remove_egress_items: true }
         - note: "Togli la scrittura in {spazio} a chi porta dentro contenuti non fidati, oppure togli l’invio all’esterno a chi lo legge."
           patch: { revoke_space: true }
         - clients: [claude-code]
+          os: [macos, linux]
+          docs: { checked: "2026-11-14", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
           file: settings.json
           key: sandbox.enabled
           value: "true"
@@ -88,6 +110,7 @@ rules:
         - note: "Togli i connettori, i server e le funzioni che cancellano, sovrascrivono o pubblicano, se non servono a questo uso."
           patch: { remove_irreversible_items: true }
         - clients: [claude-code]
+          docs: { checked: "2026-11-14", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
           file: settings.json
           key: permissions.defaultMode
           value: '"default"'
@@ -95,7 +118,7 @@ rules:
             {
               "permissions": {
                 "defaultMode": "default",
-                "ask": ["Bash(rm:*)", "Bash(git push:*)", "Bash(git reset:*)"]
+                "ask": ["Bash(rm *)", "Bash(git push *)", "Bash(git reset *)"]
               }
             }
           note: "Con la modalità predefinita la piattaforma chiede conferma prima di modificare file o eseguire comandi."
@@ -168,6 +191,7 @@ rules:
       check: "La credenziale non è più raggiungibile da un componente esposto."
       fixes:
         - clients: [claude-code]
+          docs: { checked: "2026-11-14", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
           file: settings.json
           key: permissions.deny
           block: |
@@ -226,6 +250,15 @@ rules:
       check: "sandbox.enabled = true nel file delle impostazioni, oppure nessuna regola di sandbox scritta."
       fixes:
         - clients: [claude-code]
+          os: [windows]
+          file: settings.json
+          key: sandbox
+          docs: { checked: "2026-11-14", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
+          note: "Su Windows nativo la sandbox di Claude Code non si applica: togli le regole dal file, perché non proteggono, oppure usa Claude Code dentro WSL2."
+          patch: { remove_sandbox_rules: true }
+        - clients: [claude-code]
+          os: [macos, linux]
+          docs: { checked: "2026-11-14", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
           file: settings.json
           key: sandbox.enabled
           value: "true"
@@ -233,3 +266,109 @@ rules:
             { "sandbox": { "enabled": true } }
           note: "Oppure togli le regole della sandbox, se non vuoi usarla."
           patch: { sandbox: true }
+  - id: R11
+    check: unpinned-package
+    title: MCP package run without a fixed version
+    severity: medium
+    summary: The server is fetched at its latest version at every start. A malicious or broken update would run without anyone choosing it.
+    remediation: Fix the version in the start command (package@version) and update it when you decide to.
+    refs: [OWASP ASI04]
+    it:
+      title: "Pacchetto MCP avviato senza versione fissata"
+      summary: "Il server viene scaricato a ogni avvio nella versione più recente: un aggiornamento malevolo o difettoso entrerebbe in funzione senza che nessuno lo abbia scelto."
+      remediation: "Fissa la versione nel comando di avvio e aggiornala quando lo decidi tu."
+      fix: "Fissa la versione dei pacchetti MCP"
+      effort: low
+      check: "Il comando di avvio di ogni server indica una versione."
+      fixes:
+        - note: "Nel file che configura il server scrivi il pacchetto con la sua versione, per esempio npx -y pacchetto@1.2.3 oppure immagine:1.2.3."
+          patch: { pin_packages: true }
+  - id: R12
+    check: plaintext-credential
+    title: Credential written in a configuration file
+    severity: medium
+    summary: The file holds the value of a credential. Whoever reads the file, a backup or a synced copy gets it, whatever the exposure of the platform. ASCESA keeps only its name.
+    remediation: Move the value to a credential manager or to a system environment variable and leave only the reference in the file.
+    refs: [OWASP ASI03, NIST PR.AA-01]
+    it:
+      title: "Credenziale scritta in chiaro in un file di configurazione"
+      summary: "Il file contiene il valore di una credenziale: chi legge il file, un backup o una copia sincronizzata la ottiene, qualunque sia l’esposizione della piattaforma. ASCESA ne registra solo il nome."
+      remediation: "Sposta il valore in un gestore di credenziali o in una variabile d’ambiente del sistema e lascia nel file solo il riferimento."
+      fix: "Togli le credenziali dai file di configurazione"
+      effort: medium
+      check: "Il file non contiene più il valore della credenziale."
+      fixes:
+        - note: "Togli il valore dal file indicato e fallo leggere dall’ambiente o da un gestore di credenziali."
+          patch: { remove_secret: true }
+  - id: R13
+    check: no-approval
+    title: Actions run without approval
+    severity: high
+    summary: The configuration tells the platform to act without asking. Manipulated content meets no human check.
+    remediation: Set the mode back to the one that asks, and remove broad shell allows.
+    refs: [OWASP ASI02]
+    it:
+      title: "Azioni eseguite senza approvazione"
+      summary: "La configurazione dice alla piattaforma di agire senza chiedere conferma: un contenuto manipolato non incontra nessun controllo umano."
+      remediation: "Riporta la modalità a quella che chiede conferma e togli i permessi larghi sulla shell."
+      fix: "Rimetti l’approvazione delle azioni"
+      effort: low
+      check: "La modalità impostata chiede conferma e non ci sono permessi larghi sulla shell."
+      fixes:
+        - clients: [claude-code]
+          file: settings.json
+          key: permissions.defaultMode
+          value: '"default"'
+          docs: { checked: "2026-11-14", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
+          note: "Togli anche da permissions.allow le voci Bash e PowerShell senza limiti."
+          patch: { mode: ask, remove_broad_allow: true }
+  - id: R14
+    check: auto-approved-mcp
+    title: MCP tools approved automatically
+    severity: medium
+    summary: MCP servers or tools are approved without asking. A server added by a repository, or an update of one, can act at once.
+    remediation: Approve servers one by one and remove the general approvals.
+    refs: [OWASP ASI04]
+    it:
+      title: "Strumenti MCP approvati automaticamente"
+      summary: "Server o strumenti MCP sono approvati senza chiedere: un server aggiunto da un repository, o un suo aggiornamento, può agire subito."
+      remediation: "Approva i server uno per uno e togli le approvazioni generali."
+      fix: "Togli le approvazioni automatiche degli strumenti MCP"
+      effort: low
+      check: "Nessuna approvazione generale dei server o degli strumenti MCP nella configurazione."
+      fixes:
+        - clients: [claude-code]
+          file: settings.json
+          key: enableAllProjectMcpServers
+          value: "false"
+          docs: { checked: "2026-11-14", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
+          note: "Togli anche da permissions.allow le voci che iniziano con mcp__ e non servono."
+          patch: { remove_auto_approve: true }
+  - id: R15
+    check: no-owner
+    title: Element without a declared owner
+    severity: low
+    summary: Nobody is declared to answer for this platform, agent or space. When it changes or fails, it is not clear who should notice.
+    remediation: Declare an owner in the questionnaire.
+    refs: [NIST ID.AM-08]
+    it:
+      title: "Elemento senza responsabile dichiarato"
+      summary: "Nessuno risulta responsabile di questa piattaforma, agente o spazio: se cambia o si guasta, non è chiaro chi deve accorgersene."
+      remediation: "Indica un responsabile nel questionario."
+      fix: "Indica un responsabile per ogni elemento"
+      effort: low
+      check: "Ogni piattaforma, agente e spazio ha un responsabile dichiarato."
+  - id: R16
+    check: known-vulnerability
+    title: Version with a known vulnerability
+    severity: high
+    summary: The configured version of a package is inside the affected range of a public security advisory.
+    remediation: Update to the fixed version named in the advisory.
+    refs: [OWASP ASI04]
+    it:
+      title: "Versione con una vulnerabilità nota"
+      summary: "La versione configurata del pacchetto rientra in un avviso di sicurezza pubblico. Il confronto usa l’archivio incluso in ASCESA, alla data indicata nel report."
+      remediation: "Aggiorna alla versione corretta indicata nell’avviso."
+      fix: "Aggiorna i pacchetti con vulnerabilità note"
+      effort: low
+      check: "La versione configurata non rientra in nessun avviso dell’archivio."

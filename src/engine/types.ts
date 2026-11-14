@@ -13,18 +13,24 @@ export interface Client {
   account_connectors?: { name: string; evidence: string }[];
   mcp_servers?: string[]; instructions?: string[]; skills?: string[];
   hooks?: { event: string; matcher?: string; command: string; script?: string; origin: string; provenance?: string }[];
+  /* MCP tools approved without asking (2.4): where the configuration says so. */
+  auto_approved_mcp?: { file: string; key: string; value: string }[];
+  /* From the questionnaire: who answers for this platform (3.6). */
+  owner?: string;
 }
-export interface McpServer { id: string; name: string; client: string; package?: string; url_host?: string; allowed_paths?: string[]; tools?: string[]; provenance?: string }
+/* version: of the package, when the configuration fixes it. pinned: true when a version is fixed, false when the
+   runner takes whatever is latest at each start; absent when the server is not a package run by a runner (2.2). */
+export interface McpServer { id: string; name: string; client: string; package?: string; version?: string; pinned?: boolean; url_host?: string; allowed_paths?: string[]; tools?: string[]; provenance?: string }
 export interface Instruction { id: string; client: string; path: string; store?: string; mentions?: string[] }
 export interface Skill { id: string; client: string; name: string; path?: string; store?: string }
-export interface SubAgent { id: string; client: string; name: string; defined_by: string; origin: string; path?: string; store?: string; instructions?: string[]; skills?: string[]; tools?: string[]; nickname?: string; runs_on?: ('local' | 'cloud-routine' | 'web-chat')[]; evidence?: string[]; confidence?: 'recognised' | 'possible';
+export interface SubAgent { id: string; client: string; name: string; defined_by: string; origin: string; path?: string; store?: string; instructions?: string[]; skills?: string[]; tools?: string[]; nickname?: string; runs_on?: ('local' | 'cloud-routine' | 'web-chat')[]; evidence?: string[]; confidence?: 'recognised' | 'possible'; owner?: string;
   /* From the questionnaire, for agents whose tools are not visible from the machine. */
   declared?: { untrusted_input?: boolean; sources?: string[]; partial?: boolean; writes?: string[] } }
 export interface Store { id: string; kind: string; label?: string; location: string; remotes?: string[];
   /* From the questionnaire (never from the collector): only the user writes here; kinds of data it holds. */
-  declared?: { only_me?: boolean; data?: string[] } }
+  declared?: { only_me?: boolean; data?: string[]; owner?: string } }
 export interface Grant { id: string; client: string; grantee: { kind: string; ref: string }; folders: string[] }
-export interface Secret { id: string; name: string; kind: string; client: string; mcp_server?: string }
+export interface Secret { id: string; name: string; kind: string; client: string; mcp_server?: string; file?: string }
 export interface Identity { id: string; kind: string; label?: string }
 
 export interface Snapshot {
@@ -46,18 +52,26 @@ export interface CatalogEntry {
   conditions?: { when: Predicate; add?: Cap[]; remove?: Cap[]; tools?: string[]; note?: string }[];
   refs?: string[];
   reviewed: string;
+  /* Provenance (2.5): without a source the entry is not verified. */
+  source?: { kind: 'documentation' | 'code'; name: string; version: string }; reviewer?: string; criteria?: Partial<Record<Cap, string>>;
 }
 
 export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'review';
 export type Check = 'direct-trifecta' | 'indirect-trifecta' | 'integrity' | 'latent-capability'
-  | 'unclassified' | 'contaminable-instructions' | 'reachable-secret' | 'shared-identity' | 'folder-grant' | 'disabled-sandbox';
+  | 'unclassified' | 'contaminable-instructions' | 'reachable-secret' | 'shared-identity' | 'folder-grant' | 'disabled-sandbox'
+  | 'unpinned-package' | 'plaintext-credential' | 'no-approval' | 'auto-approved-mcp' | 'no-owner' | 'known-vulnerability';
 export interface Rule {
   id: string; check: Check; title: string; severity: Severity;
   reduced_by?: 'per-action-approval'; reduced_severity?: Severity;
   summary: string; remediation: string; refs?: string[];
   it?: { title: string; summary: string; remediation: string; fix?: string; effort?: 'low' | 'medium' | 'high'; check?: string;
-    fixes?: { clients?: string[]; file?: string; key?: string; value?: string; block?: string; note: string; patch?: Patch }[] };
+    fixes?: { clients?: string[]; os?: string[]; docs?: { checked: string; source: string }; file?: string; key?: string; value?: string; block?: string; note: string; patch?: Patch }[] };
 }
 /* A remedy as a change of the snapshot (1.3): the engine runs again on it to check that the cause closes. */
-export interface Patch { sandbox?: true; deny?: string[]; mode?: 'ask'; revoke_space?: true; remove_egress_items?: true; remove_untrusted_items?: true; remove_irreversible_items?: true; remove_secret?: true }
-export interface RuleSet { version: string; rules: Rule[] }
+export interface Patch { sandbox?: true; deny?: string[]; mode?: 'ask'; revoke_space?: true; remove_egress_items?: true; remove_untrusted_items?: true; remove_irreversible_items?: true; remove_secret?: true;
+  pin_packages?: true; remove_broad_allow?: true; remove_auto_approve?: true; remove_sandbox_rules?: true }
+/* Known vulnerabilities of packages (2.3): shipped with the tool, updated on purpose, never during a scan. */
+export interface Advisory { id: string; aliases?: string[]; package: string; ecosystem: string; summary: string; severity: string; published: string;
+  ranges: { introduced: string; fixed?: string; last_affected?: string }[] }
+export interface Advisories { schema_version: number; updated: string; source: string; packages_checked: string[]; advisories: Advisory[] }
+export interface RuleSet { version: string; rules: Rule[]; advisories?: Advisories }

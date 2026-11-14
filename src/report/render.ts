@@ -11,7 +11,7 @@ import { CAP, dateOf, detailIt, EFFORT_IT, GLOSSARY, GRANTEE_IT, inputKind, LEVE
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.5.0';
+export const REPORT_VERSION = '0.6.0';
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const SEV: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
@@ -49,6 +49,7 @@ export function render(snap: Snap, res: Result, rules: RuleSet, comp: { version:
   for (const [id, g] of grants) names.set(id, g.grantee.kind === 'other' ? 'altri scrittori dichiarati nel questionario' : `${(GRANTEE_IT[g.grantee.kind] ?? [g.grantee.kind])[0]} ${g.grantee.ref}`);
   (snap.identities ?? []).forEach(i => names.set(i.id, detailIt(i.label ?? i.kind)));
   (snap.secrets ?? []).forEach(s => names.set(s.id, s.name));
+  (snap.mcp_servers ?? []).forEach(m => names.set(m.id, `server MCP ${m.name}`));
   res.agents.forEach(a => a.items.forEach(it => { if (!names.has(it.id)) names.set(it.id, it.name); }));
   const name = (id: string | null) => (id ? names.get(id) ?? id : '—');
   // Product and version of a platform, next to its name (1.8): "Assistente codice · Claude Code 2.0.14".
@@ -141,6 +142,11 @@ export function render(snap: Snap, res: Result, rules: RuleSet, comp: { version:
     }
     return out;
   };
+  const OUTC: Record<string, [string, string]> = { passed: ['superato', 'ok'], failed: ['fallito', 'crit'], 'not-applicable': ['non applicabile', 'info'], 'not-evaluated': ['non valutato', 'med'] };
+  const ctl = res.controls ?? [];
+  const cnt = (rid: string | null, o: string) => ctl.filter(k => (!rid || k.rule === rid) && k.outcome === o).length;
+  const evaluated = cnt(null, 'passed') + cnt(null, 'failed'), applicable = ctl.length - cnt(null, 'not-applicable');
+  const coverageLine = `Valutati ${evaluated} controlli su ${applicable} applicabili: ${cnt(null, 'failed')} falliti, ${cnt(null, 'passed')} superati, ${cnt(null, 'not-evaluated')} non valutati.`;
   const EFF_CLASS: Record<string, string> = { low: 'ok', medium: 'med', high: 'high' };
   const causeTitle = (id: string) => { const c = C.find(x => x.id === id)!; return `${c.rule} ${t(c.rule).title} (${list(c.entities.map(name))})`; };
   // Each step says what it closes by itself and what only together with the steps before it (1.2).
@@ -216,6 +222,7 @@ ${d.outcomes.length ? `<h3>Esito dei rimedi</h3><ul class="outcomes">${[...d.out
   <p class="small basis">${levelWhy} ${goto('scala', 'dettagli', 'Come si calcola')}</p>
   ${K?.answered ? `<p class="small basis"><b>Indice di conoscenza: ${K.score ?? '—'} su 100</b> · conosci ${K.known} delle ${K.total} cose che la scansione vede${K.counts.contradicted ? ` · ${plural(K.counts.contradicted, 'convinzione', 'convinzioni')} da correggere` : ''}</p>` : ''}
   <p class="headline">${esc(headline)}</p>
+  <p class="small basis">${coverageLine} ${goto('controlli', 'dettagli', 'Elenco dei controlli')}</p>
   ${bar}
   ${plan.length ? `<p class="small basis"><b>${plan.length === 1 ? 'L’azione' : `Le ${Math.min(3, plan.length)} azioni`} con più effetto</b></p><ol class="actions compact">${planList(plan.slice(0, 3))}</ol>` : ''}${levelUncovered}
   ${C.length ? `<p class="small basis">${plural(OPEN.length, 'causa da sistemare', 'cause da sistemare')}${acceptedN ? ` · ${plural(acceptedN, 'rischio accettato', 'rischi accettati')}, fuori dal conteggio` : ''} · ${plural(entities, 'componente coinvolto', 'componenti coinvolti')} · ${plural(f.length, 'rilievo', 'rilievi')} in tutto</p>
@@ -317,6 +324,13 @@ ${fwSections}`;
         return `${gs.length} ${esc((GRANTEE_IT[g?.grantee.kind ?? ''] ?? ['accesso', 'accessi'])[gs.length === 1 ? 0 : 1])} su <code>${esc(folder)}</code>${key ? `: <code>${esc(cl?.config_files?.[0] ?? '')}</code> → <code>${esc(key)}</code>` : ''}. Riferimenti: ${gs.map(y => `<code>${esc(y.grantee.ref)}</code>`).join(', ')}.`;
       }
       case 'R10': { const n = Object.values(c?.sandbox?.filesystem ?? {}).flat().length; return `<code>${esc(c?.config_files?.[0] ?? '')}</code> → <code>sandbox.enabled</code> = <code>false</code>${n ? `, con ${n} regole sui file scritte` : ''}.`; }
+      case 'R11': { const m = (snap.mcp_servers ?? []).find(y => y.id === x.evidence[0]); return `Il server <code>${esc(m?.name ?? '')}</code> avvia il pacchetto <code>${esc(m?.package ?? '')}</code> senza una versione fissata.`; }
+      case 'R12': { const sec = (snap.secrets ?? []).find(y => y.id === x.evidence[0]); return `Credenziale <code>${esc(sec?.name ?? '')}</code> scritta in <code>${esc(x.evidence[1] || 'un file di configurazione')}</code>; il valore non è stato letto.`; }
+      case 'R13': return (a?.approval.evidence ?? []).map(e => `<code>${esc(e.file)}</code> → <code>${esc(e.key)}</code> = <code>${esc(e.value)}</code>`).join('; ') || esc(x.detail);
+      case 'R14': return (c?.auto_approved_mcp ?? []).map(e => `<code>${esc(e.file)}</code> → <code>${esc(e.key)}</code> = <code>${esc(e.value)}</code>`).join('; ') || esc(x.detail);
+      case 'R15': return `${esc(name(x.path[0]))}: nessun responsabile dichiarato nel questionario.`;
+      case 'R16': { const m = (snap.mcp_servers ?? []).find(y => y.id === x.evidence[0]), ad = rules.advisories?.advisories.find(y => y.id === x.evidence[1]);
+        return `<code>${esc(m?.package ?? '')}</code> ${esc(m?.version ?? '')}: avviso <code>${esc(x.evidence[1])}</code>${ad?.aliases?.length ? ` (${esc(ad.aliases.join(', '))})` : ''}${ad?.ranges[0]?.fixed ? `, corretto dalla versione ${esc(ad.ranges[0].fixed)}` : ''}. Archivio ${esc(rules.advisories?.source ?? '')}, aggiornato al ${esc(rules.advisories?.updated ?? '')}.`; }
       default: return esc(x.detail);
     }
   };
@@ -330,10 +344,11 @@ ${fwSections}`;
     const kinds = new Set(fs.flatMap(x => [x.agent, ...x.path, ...x.evidence]).map(kindOf).filter((k): k is string => !!k));
     const rs = an?.remedies[cid];
     const all = t(rid).fixes ?? [];
-    const fixes = all.filter(fx => !fx.clients || fx.clients.some(k => kinds.has(k)));
+    const fixes = all.filter(fx => (!fx.os || fx.os.includes(snap.host.os)) && (!fx.clients || fx.clients.some(k => kinds.has(k))));
+    const docs = (fx: (typeof all)[0]) => !fx.key ? '' : fx.docs ? ` <span class="small">(chiave verificata sulla documentazione il ${esc(fx.docs.checked)}: ${esc(fx.docs.source)})</span>` : ' <span class="small">(chiave non verificata sulla documentazione del produttore)</span>';
     const space = spaceOf(fs[0]);
     const note = (s: string) => esc(s).replace(/\{spazio\}/g, space ? `<b>${esc(name(space))}</b>` : 'lo spazio indicato');
-    return `<dt>Cosa fare</dt><dd>${rs ? `${chip(REMEDY_IT[rs])} ` : ''}${esc(t(rid).remediation)}${fixes.length ? `<ul class="fixes">${fixes.map(fx => `<li>${fx.file ? `File <code>${esc(fileFor(fx.file, fx.clients))}</code>` : ''}${fx.key ? `${fx.file ? ' · ' : ''}chiave <code>${esc(fx.key)}</code>` : ''}${fx.value ? ` = <code>${esc(fx.value)}</code>` : ''}${fx.file || fx.key ? '<br>' : ''}${note(fx.note)}${fx.block ? `<pre class="block"><code>${esc(fx.block.trimEnd())}</code></pre>` : ''}</li>`).join('')}</ul>` : ''}</dd>
+    return `<dt>Cosa fare</dt><dd>${rs ? `${chip(REMEDY_IT[rs])} ` : ''}${esc(t(rid).remediation)}${fixes.length ? `<ul class="fixes">${fixes.map(fx => `<li>${fx.file ? `File <code>${esc(fileFor(fx.file, fx.clients))}</code>` : ''}${fx.key ? `${fx.file ? ' · ' : ''}chiave <code>${esc(fx.key)}</code>` : ''}${fx.value ? ` = <code>${esc(fx.value)}</code>` : ''}${docs(fx)}${fx.file || fx.key ? '<br>' : ''}${note(fx.note)}${fx.block ? `<pre class="block"><code>${esc(fx.block.trimEnd())}</code></pre>` : ''}</li>`).join('')}</ul>` : ''}</dd>
 ${space ? `<dt>Spazio coinvolto</dt><dd><b>${esc(name(space))}</b> <code>${esc(storeOf(space)?.location ?? '')}</code></dd>` : ''}
 ${t(rid).effort ? `<dt>Sforzo</dt><dd>${EFFORT_IT[t(rid).effort!]}</dd>` : ''}`;
   };
@@ -363,6 +378,7 @@ ${a.items.map(it => `<tr><td>${esc(it.name)}</td><td>${it.entry ? `<code>${esc(i
     const unc = [...new Map(fs.flatMap(x => x.uncertain).map(u => [`${u.item}|${u.source}`, u])).values()]
       .map(u => ({ ...u, agents: [...new Set(fs.flatMap(x => x.uncertain).filter(v => v.item === u.item && v.source === u.source).map(v => name(v.agent)))] }));
     const asm = [...new Set(fs.flatMap(x => x.assumptions))];
+    const unverified = [...new Set(fs.flatMap(x => x.unverified ?? []))];
     const ents = c.entities.map(name);
     const pl = parallel(fs[0]);
     const who = (GRANTEE_IT[grants.get(fs[0].path[0])?.grantee.kind ?? ''] ?? ['', 'sessioni remote e routine cloud'])[1];
@@ -385,6 +401,7 @@ ${why.length ? `<dt>Perché</dt><dd>${esc(why.join(' '))}</dd>` : ''}
 <dt class="obs">Dalla scansione</dt><dd class="obs">${c.rule === 'R6' ? evidenceIt(fs[0], fs.map(x => name(x.agent))) : fs.map(x => evidenceIt(x)).join('<br>')}</dd>
 ${unc.length ? `<dt>Elementi incerti</dt><dd>${unc.map(u => `${esc(u.item)} <span class="small">(${esc(list(u.agents))})</span> ${srcChip(u.source)}`).join('<br>')}<br><span class="small">${c.confidence === 'confirmed' ? 'Il rilievo regge anche senza questi elementi.' : 'Senza questi elementi il rilievo non regge: va confermato.'}</span></dd>` : ''}
 ${asm.length ? `<dt>Assunzioni</dt><dd>${asm.map(esc).join('<br>')}</dd>` : ''}
+${unverified.length ? `<dt>Catalogo</dt><dd><span class="chip deduced">voci non verificate</span> Le capacità di ${unverified.map(e => `<code>${esc(e)}</code>`).join(', ')} vengono da voci del catalogo senza fonte dichiarata: vanno confermate sulla documentazione dello strumento.</dd>` : ''}
 ${decl.length ? `<dt class="decl">Dalle tue risposte</dt><dd class="decl">${decl.join('<br>')}<br><span class="small">Le dichiarazioni affiancano le evidenze: non ne alzano la confidenza.</span></dd>` : ''}
 ${remedy(c.rule, fs, c.id)}
 ${t(c.rule).check ? `<dt>Come verificheremo</dt><dd class="small">${esc(t(c.rule).check!)} La prossima scansione dirà se il rimedio è chiuso, parzialmente chiuso o non applicato.</dd>` : ''}
@@ -393,6 +410,14 @@ ${fs.some(x => x.severity !== x.base_severity) ? `<dt>Gravità</dt><dd>ridotta d
 <dt>Riferimenti</dt><dd>${esc(fs[0].refs.join(', '))}</dd>
 </dl><details class="plain accept"><summary>Accetta il rischio</summary><p class="small">Resta nel report, non conta nel livello fino alla scadenza e vale come conoscenza. Si salva solo scaricando il file dei rischi accettati.</p><div class="accform"><input type="text" placeholder="Motivazione" data-acc="reason" aria-label="Motivazione"><input type="text" placeholder="Autore" data-acc="author" aria-label="Autore"><input type="date" data-acc="until" aria-label="Scadenza"><button class="btn" type="button" data-accept="${esc(c.rule + '|' + c.key)}">Accetta</button></div></details><details class="plain tech"><summary>Identificativi tecnici</summary><p class="small">Causa <code>${esc(c.id)}</code> · regola ${esc(c.rule)} · rilievi ${fs.map(x => `<code>${esc(x.id)}</code>`).join(', ')}<br>Componenti: ${[...new Set(fs.flatMap(x => [...(x.agent ? [x.agent] : []), ...x.path]))].map(id => `<code>${esc(id)}</code>`).join(' ')}<br>Dettaglio del motore: ${fs.map(x => `<code>${esc(x.detail)}</code>`).join('<br>')}</p></details></div></details>`;
   }).join('');
+  // Controls run (2.1): every rule with the outcome on each subject. No findings means something only next to this list.
+  const adv = rules.advisories;
+  const controlsBox = `<section id="controlli"><h2>Controlli eseguiti</h2><p class="lead">${coverageLine} “Superato” vale solo per ciò che la configurazione mostra; un componente non visibile dal computer è “non valutato”, mai superato.</p>
+<p class="small">${adv ? `Vulnerabilità note: archivio ${esc(adv.source)}, aggiornato al ${esc(adv.updated)}, ${plural(adv.advisories.length, 'avviso', 'avvisi')} per ${plural(adv.packages_checked.length, 'pacchetto', 'pacchetti')} del catalogo. Un avviso pubblicato dopo quella data non è nel confronto.` : 'Archivio delle vulnerabilità note non disponibile: il confronto delle versioni non è stato fatto.'}</p>
+<div class="tablewrap"><table class="scale"><thead><tr><th>Regola</th><th>Controllo</th><th>Esito per elemento</th></tr></thead><tbody>${rules.rules.map(r => {
+    const mine = ctl.filter(k => k.rule === r.id);
+    return `<tr><td><b>${esc(r.id)}</b></td><td class="small">${esc(t(r.id).title)}<br>${(['failed', 'passed', 'not-evaluated', 'not-applicable'] as const).filter(o => cnt(r.id, o)).map(o => `${cnt(r.id, o)} ${OUTC[o][0]}`).join(' · ')}</td><td class="small">${mine.map(k => `${chip(OUTC[k.outcome])} ${k.subject === '-' ? '' : esc(name(k.subject))}${k.note ? ` <span class="small">(${esc(k.note)})</span>` : ''}`).join('<br>')}</td></tr>`;
+  }).join('')}</tbody></table></div></section>`;
   // Coverage (C8): one row per place, with the instruction files and the spaces the findings rest on.
   const rows = new Map<string, { source: string; location: string; status: string; details: string[] }>();
   const addRow = (source: string, location: string, status: string, detail?: string) => {
@@ -458,6 +483,7 @@ ${[...rows.values()].map(s => `<tr><td>${esc(s.source)}</td><td><code>${esc(s.lo
 <section><h2>Piattaforme e agenti</h2><p class="lead">Cosa può fare ogni componente, dagli strumenti configurati e dal catalogo.</p>${agents}</section>
 ${res.possible_agents.length ? `<section><h2>Possibili agenti</h2><p class="lead">Un solo segnale: non li abbiamo valutati. Se sono agenti, confermalo nel questionario.</p><ul>${res.possible_agents.map(p => `<li><b>${esc(p.name)}</b> <code>${esc(p.path)}</code> <span class="small">${esc(p.evidence.map(e => SIGNAL_IT[e] ?? e).join(', '))}</span></li>`).join('')}</ul></section>` : ''}
 ${res.notes.length ? `<section><h2>Note</h2><ul>${res.notes.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
+${controlsBox}
 <section id="copertura"><h2>Copertura</h2><p class="lead">Ogni posizione controllata e il suo esito. Non coperto: ${esc(unseen.join(' · '))}.</p>${coverage}</section>
 ${appendix}
 ${annex}

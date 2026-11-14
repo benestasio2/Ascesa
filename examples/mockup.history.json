@@ -1,0 +1,22 @@
+[
+  {
+    "at": "2026-10-28T09:00:00Z",
+    "level": "Critico",
+    "causes": {
+      "critical": 6,
+      "high": 4,
+      "medium": 3
+    },
+    "knowledge": null
+  },
+  {
+    "at": "2026-11-04T09:00:00Z",
+    "level": "Critico",
+    "causes": {
+      "critical": 5,
+      "high": 4,
+      "medium": 3
+    },
+    "knowledge": 31
+  }
+]

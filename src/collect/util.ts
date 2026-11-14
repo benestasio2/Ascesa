@@ -1,4 +1,5 @@
 /* Shared helpers of the collector: read-only file access with coverage, tolerant JSON, privacy-safe paths. */
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 
@@ -6,13 +7,27 @@ export type Status = 'found' | 'absent' | 'unreadable' | 'unparsable' | 'skipped
 export interface Env { home: string; appData: string; localAppData: string; programData: string; os: 'windows' | 'macos' | 'linux' }
 
 /* Everything the collector touched, in order. Paths are stored with ~ for the home folder. */
+/* For each file read (M7): its fingerprint, when it was last modified and the keys the collector used, so that a third
+   party can check the report against the same files. Values of keys that may hold a secret or an address are not kept. */
+export interface Searched { source: string; location: string; status: Status; detail?: string; sha256?: string; modified?: string; keys?: { key: string; value: string }[] }
 export class Coverage {
-  searched: { source: string; location: string; status: Status; detail?: string }[] = [];
+  searched: Searched[] = [];
   not_covered: { area: string; reason: string }[] = [];
   private env: Env;
   constructor(env: Env) { this.env = env; }
-  log(source: string, file: string, status: Status, detail?: string) {
-    this.searched.push({ source, location: tilde(this.env, file), status, ...(detail ? { detail } : {}) });
+  /* Home folder written as ~ in any text (slashes, backslashes, escaped backslashes): no user name in the snapshot. */
+  clean(text: string): string {
+    const h = this.env.home.replace(/[\\/]+$/, '');
+    const fwd = h.replace(/\\/g, '/');
+    // Also the forms Claude Code uses: //c/Users/<name> in permission rules, C--Users-<name> in project folder names.
+    const forms = [fwd, h.replace(/\//g, '\\'), h.replace(/[\\/]/g, '\\\\'), fwd.replace(/^([A-Za-z]):/, (_m, d: string) => '//' + d.toLowerCase()), fwd.replace(/[:/]/g, '-')];
+    const flags = this.env.os === 'linux' ? 'g' : 'gi';
+    return forms.reduce((t, f) => t.replace(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags), '~'), text);
+  }
+  log(source: string, file: string, status: Status, detail?: string): Searched {
+    const e: Searched = { source, location: tilde(this.env, file), status, ...(detail ? { detail } : {}) };
+    this.searched.push(e);
+    return e;
   }
 }
 
@@ -37,6 +52,35 @@ export function parseJsonc(text: string): unknown {
   try { return JSON.parse(clean); } catch { return JSON.parse(clean.replace(/\\(?!["\\/bfnrtu])/g, '\\\\')); }
 }
 
+// Commands, arguments and addresses can carry secrets too: the collector keeps only parts of them, the appendix none.
+const SECRET = /(env|header|token|secret|password|passwd|api[_-]?key|authorization|cookie|credential|email|account|command|args|url|hooks)/i;
+const MAX_KEYS = 40;
+const proof = (e: Searched, file: string, text: string) => {
+  e.sha256 = createHash('sha256').update(text).digest('hex');
+  try { e.modified = statSync(file).mtime.toISOString(); } catch { /* not available */ }
+};
+/* Records each value the collector reads from the parsed file, by key path. Arrays of plain values are one key. */
+function track<T>(v: T, e: Searched, path: string, cov: Coverage): T {
+  if (!v || typeof v !== 'object') return v;
+  const note = (key: string, value: unknown) => {
+    const keys = (e.keys ??= []);
+    key = cov.clean(key);
+    if (keys.length >= MAX_KEYS || keys.some(k => k.key === key)) return;
+    const text = cov.clean(Array.isArray(value) ? JSON.stringify(value) : String(value));
+    keys.push({ key, value: SECRET.test(key) || /@/.test(text) ? '(non registrato)' : text.length > 120 ? text.slice(0, 119) + '…' : text });
+  };
+  return new Proxy(v as object, {
+    get(t, k, rcv) {
+      const val = Reflect.get(t, k, rcv);
+      if (typeof k !== 'string' || typeof val === 'function' || (Array.isArray(t) && k === 'length')) return val;
+      const key = Array.isArray(t) ? `${path}[${k}]` : path ? `${path}.${k}` : k;
+      if (val === null || typeof val !== 'object') { if (val !== undefined) note(key, val); return val; }
+      if (Array.isArray(val) && val.every(x => x === null || typeof x !== 'object')) { note(key, val); return val; }
+      return track(val, e, key, cov);
+    },
+  }) as T;
+}
+
 /* Reads a JSON(C) file and logs the outcome. Returns undefined when absent or broken. */
 export function readJson(cov: Coverage, source: string, file: string): Record<string, unknown> | undefined {
   if (!existsSync(file)) { cov.log(source, file, 'absent'); return undefined; }
@@ -44,13 +88,14 @@ export function readJson(cov: Coverage, source: string, file: string): Record<st
   try { text = readFileSync(file, 'utf8'); } catch { cov.log(source, file, 'unreadable'); return undefined; }
   try {
     const v = parseJsonc(text);
-    cov.log(source, file, 'found');
-    return v && typeof v === 'object' ? v as Record<string, unknown> : {};
+    const e = cov.log(source, file, 'found');
+    proof(e, file, text);
+    return v && typeof v === 'object' ? track(v as Record<string, unknown>, e, '', cov) : {};
   } catch { cov.log(source, file, 'unparsable'); return undefined; }
 }
 export function readText(cov: Coverage, source: string, file: string): string | undefined {
   if (!existsSync(file)) { cov.log(source, file, 'absent'); return undefined; }
-  try { const t = readFileSync(file, 'utf8'); cov.log(source, file, 'found'); return t; } catch { cov.log(source, file, 'unreadable'); return undefined; }
+  try { const t = readFileSync(file, 'utf8'); proof(cov.log(source, file, 'found'), file, t); return t; } catch { cov.log(source, file, 'unreadable'); return undefined; }
 }
 
 export const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {});

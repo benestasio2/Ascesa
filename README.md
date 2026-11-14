@@ -33,10 +33,13 @@ The report opens in your browser. Files are written to `./ascesa-report`:
 |---|---|
 | `report.html` | the report; a local file, it loads nothing from the network |
 | `snapshot.json` | what was read, in a documented format (`schemas/snapshot.schema.json`); open it to see exactly what ASCESA kept |
-| `result.json` | the full result of the engine |
+| `result.json` | the full result of the engine (`schemas/result.schema.json`) |
+| `findings.sarif` | the findings in SARIF 2.1.0, for other tools |
 | `answers.json` | your questionnaire answers, if you save them there: the next scan uses them |
+| `accepted.json` | accepted risks (reason, author, expiry), downloaded from the report: the next scan uses them |
+| `prev.json`, `history.json` | the causes of the last scan and one line per scan: the next report shows what changed and the trend |
 
-Options: `--out <folder>`, `--no-open`. `npx ascesa report <snapshot.json>` builds a report from a saved snapshot. `npx ascesa --help` for the rest.
+Options: `--out <folder>`, `--no-open`, `--redact` (the report hides user name, folder and repository names, session ids and personal paths behind stable placeholders). `npx ascesa report <snapshot.json> [<out.html>]` builds a report from a saved snapshot, with `--answers`, `--prev`, `--accepted`, `--history` and `--redact`. `npx ascesa --help` for the rest.
 
 ## What it reads, and what it never keeps
 

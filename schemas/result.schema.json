@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ascesa.dev/schemas/result/0.4.0",
+  "title": "ASCESA result",
+  "description": "Output of the engine (result.json): components with their capabilities, the data-flow graph, findings grouped by cause. Deterministic: same snapshot, catalog and rules give the same result. License: CC BY-SA 4.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["meta", "agents", "possible_agents", "graph", "findings", "causes", "not_evaluated", "notes", "summary"],
+  "properties": {
+    "meta": {
+      "description": "Versions and fingerprints of what produced the result.",
+      "type": "object", "additionalProperties": false,
+      "required": ["engine_version", "rules_version", "snapshot_hash", "catalog_hash", "rules_hash"],
+      "properties": {
+        "engine_version": { "type": "string" }, "rules_version": { "type": "string" },
+        "snapshot_hash": { "type": "string" }, "catalog_hash": { "type": "string" }, "rules_hash": { "type": "string" }
+      }
+    },
+    "agents": {
+      "description": "Platforms (parent null) and agents (parent = their platform).",
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "client", "parent", "name", "origin", "caps", "ingress", "taint_path", "indirect_path", "reads", "writes", "instruction_stores", "per_action_approval", "approval", "inherits", "runs_on", "items"],
+        "properties": {
+          "id": { "type": "string" }, "client": { "type": "string" }, "parent": { "type": ["string", "null"] }, "name": { "type": "string" },
+          "origin": { "type": ["string", "null"] },
+          "caps": { "description": "U untrusted input, P private data, E egress, W writes shared spaces, A irreversible actions.", "type": "array", "items": { "$ref": "#/$defs/cap" } },
+          "ingress": { "enum": ["direct", "indirect", "none"] },
+          "taint_path": { "description": "Shortest path from an untrusted source to this component.", "type": "array", "items": { "type": "string" } },
+          "indirect_path": { "type": "array", "items": { "type": "string" } },
+          "reads": { "type": "array", "items": { "type": "string" } }, "writes": { "type": "array", "items": { "type": "string" } },
+          "instruction_stores": { "type": "array", "items": { "type": "string" } },
+          "per_action_approval": { "type": "boolean" },
+          "approval": {
+            "type": "object", "additionalProperties": false, "required": ["status", "evidence"],
+            "properties": {
+              "status": { "enum": ["yes", "no", "partial", "unverified"] },
+              "evidence": { "type": "array", "items": { "$ref": "#/$defs/keyEvidence" } }
+            }
+          },
+          "inherits": { "type": "boolean" },
+          "runs_on": { "type": "array", "items": { "enum": ["local", "cloud-routine", "web-chat"] } },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object", "additionalProperties": false, "required": ["id", "name", "entry", "caps", "source"],
+              "properties": {
+                "id": { "type": "string" }, "name": { "type": "string" }, "entry": { "type": ["string", "null"] },
+                "caps": { "type": "array", "items": { "$ref": "#/$defs/cap" } },
+                "source": { "$ref": "#/$defs/source" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "possible_agents": {
+      "description": "Found with one signal only: listed for confirmation, not assessed.",
+      "type": "array",
+      "items": { "type": "object", "additionalProperties": false, "required": ["id", "name", "path", "evidence"],
+        "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "path": { "type": "string" }, "evidence": { "type": "array", "items": { "type": "string" } } } }
+    },
+    "graph": {
+      "type": "object", "additionalProperties": false, "required": ["nodes", "edges"],
+      "properties": {
+        "nodes": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "kind", "label", "tainted"],
+          "properties": { "id": { "type": "string" }, "kind": { "enum": ["agent", "store", "grantee", "egress"] }, "label": { "type": "string" }, "parent": { "type": "string" }, "tainted": { "type": "boolean" } } } },
+        "edges": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["from", "to", "type"],
+          "properties": { "from": { "type": "string" }, "to": { "type": "string" }, "type": { "enum": ["reads", "writes", "instructs", "delegates", "egress", "syncs"] } } } }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "rule", "title", "severity", "base_severity", "agent", "path", "evidence", "detail", "remediation", "refs", "basis", "confidence", "uncertain", "assumptions", "cause"],
+        "properties": {
+          "id": { "description": "Stable: rule, component and path.", "type": "string" },
+          "rule": { "type": "string" }, "title": { "type": "string" },
+          "severity": { "$ref": "#/$defs/severity" }, "base_severity": { "$ref": "#/$defs/severity" },
+          "agent": { "type": ["string", "null"] },
+          "path": { "type": "array", "items": { "type": "string" } }, "evidence": { "type": "array", "items": { "type": "string" } },
+          "detail": { "description": "Technical detail of the engine, in English.", "type": "string" },
+          "remediation": { "type": "string" }, "refs": { "type": "array", "items": { "type": "string" } },
+          "basis": { "description": "detected: from the configuration; declared: exists only because of questionnaire answers.", "enum": ["detected", "declared"] },
+          "confidence": { "description": "confirmed: holds with the elements read in the configuration alone.", "enum": ["confirmed", "uncertain"] },
+          "uncertain": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["item", "agent", "source"],
+            "properties": { "item": { "type": "string" }, "agent": { "type": "string" }, "source": { "$ref": "#/$defs/source" } } } },
+          "assumptions": { "type": "array", "items": { "type": "string" } },
+          "cause": { "description": "Key of the cause: findings with the same rule and key are one thing to fix.", "type": "string" },
+          "declared": { "description": "Effect of a declaration about a space on the path: lowered by one level, or contradicted by the writers found.",
+            "type": "object", "additionalProperties": false, "required": ["store", "effect", "writers"],
+            "properties": { "store": { "type": "string" }, "effect": { "enum": ["lowered", "contradicted"] }, "writers": { "type": "array", "items": { "type": "string" } } } }
+        }
+      }
+    },
+    "causes": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "rule", "key", "severity", "confidence", "basis", "entities", "findings"],
+        "properties": {
+          "id": { "type": "string" }, "rule": { "type": "string" }, "key": { "type": "string" },
+          "severity": { "$ref": "#/$defs/severity" }, "confidence": { "enum": ["confirmed", "uncertain"] }, "basis": { "enum": ["detected", "declared"] },
+          "entities": { "type": "array", "items": { "type": "string" } }, "findings": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "not_evaluated": {
+      "description": "Rules not evaluated in this version: never reported as passed.",
+      "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["rule", "title", "reason"],
+        "properties": { "rule": { "type": "string" }, "title": { "type": "string" }, "reason": { "type": "string" } } }
+    },
+    "notes": { "type": "array", "items": { "type": "string" } },
+    "summary": {
+      "description": "Number of findings by severity.",
+      "type": "object", "additionalProperties": false, "required": ["critical", "high", "medium", "low", "review"],
+      "properties": { "critical": { "type": "integer" }, "high": { "type": "integer" }, "medium": { "type": "integer" }, "low": { "type": "integer" }, "review": { "type": "integer" } }
+    }
+  },
+  "$defs": {
+    "cap": { "enum": ["U", "P", "E", "W", "A"] },
+    "severity": { "enum": ["critical", "high", "medium", "low", "review"] },
+    "source": { "description": "config: read in the configuration; catalog: deduced from the catalog; trace: past trace only; declared: from the questionnaire.", "enum": ["config", "catalog", "trace", "declared"] },
+    "keyEvidence": { "type": "object", "additionalProperties": false, "required": ["file", "key", "value"],
+      "properties": { "file": { "type": "string" }, "key": { "type": "string" }, "value": { "type": "string" } } }
+  }
+}

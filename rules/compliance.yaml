@@ -4,7 +4,7 @@
 # why: the reason for the mapping, shown in the report. proof: the positive evidence that makes a requirement
 # "met"; without it, no findings means "not assessable", never conformity.
 # License: CC BY-SA 4.0. Draft to be reviewed by a legal / compliance profile.
-version: 0.3.0
+version: 0.4.0
 frameworks:
   - id: gdpr
     name: GDPR

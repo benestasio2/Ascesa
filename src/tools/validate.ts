@@ -21,6 +21,7 @@ ajv.addFormat('date', /^\d{4}-\d{2}-\d{2}$/);
 const snapshotOk = ajv.compile(readJson('schemas/snapshot.schema.json') as object);
 const entryOk = ajv.compile(readJson('schemas/catalog-entry.schema.json') as object);
 const rulesOk = ajv.compile(readJson('schemas/rules.schema.json') as object);
+const resultOk = ajv.compile(readJson('schemas/result.schema.json') as object);
 
 const problems: string[] = [];
 const fail = (where: string, msg: string) => problems.push(`${where}: ${msg}`);
@@ -51,6 +52,9 @@ for (const e of entries) {
 try {
   const rules = parse(readFileSync(join(root, 'rules', 'rules.yaml'), 'utf8')) as { rules?: { id: string }[] };
   if (!rulesOk(rules)) fail('rules/rules.yaml', errs(rulesOk.errors));
+// The documented export (result.json) checked on the golden result.
+const golden = readJson('tests/golden/mockup.result.json');
+if (!resultOk(golden)) fail('tests/golden/mockup.result.json', errs(resultOk.errors));
   const rids = (rules.rules ?? []).map(r => r.id);
   rids.filter((x, i) => rids.indexOf(x) !== i).forEach(x => fail('rules/rules.yaml', `duplicate rule ${x}`));
 } catch (e) { fail('rules/rules.yaml', 'not valid YAML: ' + (e as Error).message.split('\n')[0]); }

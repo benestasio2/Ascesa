@@ -1,0 +1,149 @@
+{
+  "at": "2026-11-04T09:00:00Z",
+  "causes": [
+    {
+      "id": "R1-0374ba",
+      "rule": "R1",
+      "key": "claude-code",
+      "severity": "critical",
+      "findings": [
+        "R1-789fea3b"
+      ],
+      "entities": [
+        "claude-code"
+      ]
+    },
+    {
+      "id": "R1-695843",
+      "rule": "R1",
+      "key": "claude-desktop",
+      "severity": "critical",
+      "findings": [
+        "R1-aab509c5"
+      ],
+      "entities": [
+        "claude-desktop"
+      ]
+    },
+    {
+      "id": "R1-afdc21",
+      "rule": "R1",
+      "key": "cursor",
+      "severity": "critical",
+      "findings": [
+        "R1-fb9080d0"
+      ],
+      "entities": [
+        "cursor"
+      ]
+    },
+    {
+      "id": "R2-10516b",
+      "rule": "R2",
+      "key": "cursor",
+      "severity": "critical",
+      "findings": [
+        "R2-384b1e83"
+      ],
+      "entities": [
+        "cursor"
+      ]
+    },
+    {
+      "id": "R2-b6f1d9",
+      "rule": "R2",
+      "key": "claude-desktop",
+      "severity": "critical",
+      "findings": [
+        "R2-5b5317c8"
+      ],
+      "entities": [
+        "claude-desktop"
+      ]
+    },
+    {
+      "id": "R3-18ee5f",
+      "rule": "R3",
+      "key": "claude-desktop",
+      "severity": "high",
+      "findings": [
+        "R3-c057d324"
+      ],
+      "entities": [
+        "claude-desktop"
+      ]
+    },
+    {
+      "id": "R3-3f4a6f",
+      "rule": "R3",
+      "key": "claude-code",
+      "severity": "high",
+      "findings": [
+        "R3-7fb61487"
+      ],
+      "entities": [
+        "claude-code"
+      ]
+    },
+    {
+      "id": "R3-9f552f",
+      "rule": "R3",
+      "key": "cursor",
+      "severity": "high",
+      "findings": [
+        "R3-215c217f"
+      ],
+      "entities": [
+        "cursor"
+      ]
+    },
+    {
+      "id": "R6-923dcf",
+      "rule": "R6",
+      "key": "st-shop-repo|claude-code",
+      "severity": "high",
+      "findings": [
+        "R6-9a1becb3"
+      ],
+      "entities": [
+        "ag-shop-reviewer"
+      ]
+    },
+    {
+      "id": "R7-84113c",
+      "rule": "R7",
+      "key": "claude-code",
+      "severity": "high",
+      "findings": [
+        "R7-d69356d9"
+      ],
+      "entities": [
+        "claude-code"
+      ]
+    },
+    {
+      "id": "R10-86b104",
+      "rule": "R10",
+      "key": "claude-code",
+      "severity": "medium",
+      "findings": [
+        "R10-5bd54e6a"
+      ],
+      "entities": [
+        "claude-code"
+      ]
+    },
+    {
+      "id": "R9-000000",
+      "rule": "R9",
+      "key": "claude-desktop|st-crm",
+      "severity": "medium",
+      "findings": [
+        "R9-00000000"
+      ],
+      "entities": [
+        "claude-desktop"
+      ]
+    }
+  ]
+}

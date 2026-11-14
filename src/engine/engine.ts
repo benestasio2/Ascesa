@@ -5,7 +5,7 @@
    Everything configured counts as usable: the snapshot cannot tell what a task actually uses. */
 import type { Cap, CatalogEntry, Check, Client, Predicate, Rule, RuleSet, Severity, Snapshot, Store } from './types.ts';
 
-export const ENGINE_VERSION = '0.3.0';
+export const ENGINE_VERSION = '0.4.0';
 const CAPS: Cap[] = ['U', 'P', 'E', 'W', 'A'];
 const SEVERITY: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
 const IMPLEMENTED: Check[] = ['direct-trifecta', 'indirect-trifecta', 'integrity', 'unclassified', 'contaminable-instructions', 'reachable-secret', 'shared-identity', 'folder-grant', 'disabled-sandbox'];
@@ -56,6 +56,9 @@ export interface Finding {
   /* Assumptions the finding rests on, in plain words (inherited tools, untrusted grantees, synced folders). */
   assumptions: string[];
   cause: string;
+  /* A declaration about a space the finding goes through (M2): it lowers the severity only when no exposed writer
+     was detected there; otherwise the declaration is contradicted by the evidence and the severity stays. */
+  declared?: { store: string; effect: 'lowered' | 'contradicted'; writers: string[] };
 }
 /* Findings with the same cause (same rule and same thing to fix) grouped; finding ids stay traceable inside. */
 export interface Cause {
@@ -335,7 +338,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   findings.sort((a, b) => SEVERITY.indexOf(a.severity) - SEVERITY.indexOf(b.severity) || cmp(a.rule, b.rule) || cmp(a.id, b.id));
   // Known, not detected: a finding that would not exist without the questionnaire answers.
   if (declaredSrc.size && !opts.inner) {
-    const bare: Snapshot = { ...snap, grants: (snap.grants ?? []).filter(g => g.grantee.kind !== 'other'), agents: (snap.agents ?? []).map(a => ({ ...a, declared: undefined })) };
+    const bare: Snapshot = { ...snap, grants: (snap.grants ?? []).filter(g => g.grantee.kind !== 'other'), agents: (snap.agents ?? []).map(a => ({ ...a, declared: undefined })), stores: (snap.stores ?? []).map(s => ({ ...s, declared: undefined })) };
     const detected = new Set(assess(bare, catalog, rules, { inner: true }).findings.map(x => `${x.rule}|${x.agent}`));
     findings.forEach(x => { if (!detected.has(`${x.rule}|${x.agent}`)) x.basis = 'declared'; });
   }
@@ -356,6 +359,16 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       x.assumptions = uniq(involved.map(inherited).filter((s): s is string => !!s));
     }
   }
+  // Spaces declared "only I write here" (M2). The declaration sits beside the evidence: it never raises confidence,
+  // and it lowers the severity by one level only if no exposed writer of that space was found in the configuration.
+  if (!opts.inner) for (const x of findings) {
+    const st = stores.find(s => s.declared?.only_me && (x.path.includes(s.id) || x.evidence.includes(s.id)));
+    if (!st) continue;
+    const exposed = uniq(sorted.filter(e => e.type === 'writes' && e.to === st.id && origin.has(e.from) && !declaredSrc.has(e.from)).map(e => e.from));
+    x.declared = { store: st.id, effect: exposed.length ? 'contradicted' : 'lowered', writers: exposed };
+    if (!exposed.length) x.severity = SEVERITY[Math.min(SEVERITY.indexOf(x.severity) + 1, SEVERITY.indexOf('low'))];
+  }
+  findings.sort((a, b) => SEVERITY.indexOf(a.severity) - SEVERITY.indexOf(b.severity) || cmp(a.rule, b.rule) || cmp(a.id, b.id));
   const causes: Cause[] = [];
   for (const x of findings) {
     const k = `${x.rule}|${x.cause}`;

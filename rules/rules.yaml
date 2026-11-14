@@ -1,7 +1,7 @@
 # ASCESA rules. License: CC BY-SA 4.0.
 # Each rule names a check from the closed list implemented by the engine (src/engine/engine.ts).
 # A check not implemented yet is reported as not evaluated, never as passed.
-version: 0.3.0
+version: 0.4.0
 rules:
   - id: R1
     check: direct-trifecta
@@ -18,6 +18,7 @@ rules:
       remediation: "Togli uno dei tre elementi: l’accesso a contenuti non fidati, ai dati privati o l’invio all’esterno, per esempio attivando la sandbox con la rete limitata. Nel frattempo, approva ogni azione."
       fix: "Sandbox con rete limitata, o separa web e dati"
       effort: medium
+      check: "La piattaforma non ha più insieme contenuti non fidati, dati privati e invio all’esterno."
       fixes:
         - clients: [claude-code]
           file: settings.json
@@ -46,6 +47,7 @@ rules:
       remediation: "Interrompi il percorso indicato: rendi lo spazio di sola lettura per chi porta dentro contenuti non fidati, oppure togli l’invio all’esterno."
       fix: "Interrompi il percorso nello spazio condiviso"
       effort: medium
+      check: "Il percorso indicato non porta più contenuti non fidati fino al componente."
       fixes:
         - note: "Togli la scrittura in {spazio} a chi porta dentro contenuti non fidati, oppure togli l’invio all’esterno a chi lo legge."
         - clients: [claude-code]
@@ -73,6 +75,7 @@ rules:
       remediation: "Chiedi conferma prima delle azioni irreversibili, o togli quegli strumenti."
       fix: "Conferma prima delle azioni irreversibili"
       effort: low
+      check: "Nessun contenuto non fidato raggiunge il componente con azioni irreversibili, oppure ogni azione richiede conferma."
       fixes:
         - clients: [claude-code]
           file: settings.json
@@ -113,6 +116,7 @@ rules:
       remediation: "Verifica cosa fa lo strumento e proponi una voce per il catalogo, oppure rimuovilo se non serve."
       fix: "Verifica gli strumenti non classificati"
       effort: low
+      check: "Lo strumento è nel catalogo o non è più configurato."
       fixes:
         - note: "Proponi una voce nel catalogo di ASCESA (cartella catalog/), oppure rimuovi lo strumento."
   - id: R6
@@ -128,6 +132,7 @@ rules:
       remediation: "Tieni le istruzioni in uno spazio in cui scrivi solo tu, o rendilo di sola lettura per gli altri componenti."
       fix: "Proteggi lo spazio con le istruzioni"
       effort: medium
+      check: "Nello spazio con le istruzioni non scrive più nessun componente esposto."
       fixes:
         - note: "Sposta le istruzioni in uno spazio in cui scrivi solo tu, oppure togli a chi è esposto la scrittura in {spazio}."
         - clients: [claude-desktop]
@@ -147,6 +152,7 @@ rules:
       remediation: "Dai la credenziale solo a un componente senza contenuti non fidati, riducine i permessi o spostala in un gestore di credenziali."
       fix: "Allontana le credenziali dai componenti esposti"
       effort: medium
+      check: "La credenziale non è più raggiungibile da un componente esposto."
       fixes:
         - clients: [claude-code]
           file: settings.json
@@ -167,6 +173,7 @@ rules:
       remediation: "Dai a ogni componente il suo account o token."
       fix: "Un account per ogni componente"
       effort: high
+      check: "Ogni piattaforma usa un account diverso."
       fixes:
         - note: "Crea un account o un token per ogni componente e revoca quello condiviso."
   - id: R9
@@ -182,6 +189,7 @@ rules:
       remediation: "Revoca nelle impostazioni dell’app i permessi che non servono più; tieni solo quelli delle routine attive, sulla cartella più piccola possibile."
       fix: "Revoca i permessi cloud sulle cartelle"
       effort: low
+      check: "Nelle impostazioni non c’è più il permesso su quella cartella (preferences.remoteSessionFolderGrants, preferences.routineFolderGrants)."
       fixes:
         - clients: [claude-desktop]
           file: claude_desktop_config.json
@@ -200,6 +208,7 @@ rules:
       remediation: "Attiva la sandbox e limita la rete, oppure togli le regole inutilizzate perché la configurazione dica cosa vale davvero."
       fix: "Attiva la sandbox o togli le regole inutili"
       effort: low
+      check: "sandbox.enabled = true nel file delle impostazioni, oppure nessuna regola di sandbox scritta."
       fixes:
         - clients: [claude-code]
           file: settings.json

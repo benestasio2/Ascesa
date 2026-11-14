@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "context": { "use": "organisation", "personal_data": "yes", "card_data": "no", "high_risk_area": "no" },
+  "stores": {
+    "~/code/shop": { "visibility": "private", "other_writers": ["none"], "data": ["credentials"] },
+    "~/Shared/crm": { "data": ["third", "economic"] },
+    "~/Shared/support/tickets.db": { "data": ["third"] }
+  },
+  "calibration": {
+    "untrusted": ["claude-desktop", "cursor"],
+    "private": ["claude-code", "claude-desktop", "cursor", "ag-shop-reviewer"],
+    "egress": ["unknown"],
+    "irreversible": ["claude-code", "vscode"],
+    "grants": ["none"],
+    "sandbox": ["claude-code"],
+    "connectors": ["Gmail", "Slack"]
+  }
+}

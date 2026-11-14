@@ -27,13 +27,17 @@ window.ascesaGraph = function () {
     a.onclick = ev => {
       ev.preventDefault();
       if (a.dataset.goto) show(a.dataset.goto);
-      if (a.dataset.agent) { view = a.dataset.agent; pick(); draw(); }
+      if (a.dataset.agent) { setView(a.dataset.agent); pick(); draw(); }
+      // A scenario (M8) plays exactly its path on the graph.
+      if (a.dataset.scenario) { steps = scenarioSteps(D.scenarios[+a.dataset.scenario]); at = -1; window.scrollTo(0, 0); $('play').click(); return; }
       reveal(a.dataset.scroll);
     };
   });
   document.querySelectorAll('[data-expand]').forEach(b => {
     b.onclick = () => b.closest('[role=tabpanel]').querySelectorAll('details').forEach(d => { d.open = b.dataset.expand === 'open'; });
   });
+  // The one-page summary for decision makers (M7): only that card is printed.
+  document.querySelectorAll('[data-print-exec]').forEach(b => { b.onclick = () => { document.body.classList.add('print-exec'); window.print(); document.body.classList.remove('print-exec'); }; });
   // Print: every tab in sequence (style.css), every finding open, the graph still; restored afterwards.
   let closed = [];
   window.onbeforeprint = () => { stopPlay(); $('graph').classList.remove('playing'); closed = [...document.querySelectorAll('details:not([open])')]; closed.forEach(d => { d.open = true; }); };
@@ -73,7 +77,9 @@ window.ascesaGraph = function () {
 
   // Views
   const ALL = '__all', SHARED = '__shared';
-  let view = ALL;
+  // The view survives a redraw (answers, what-if) when it still exists.
+  let view = window.ascesaView && (window.ascesaView === SHARED || A[window.ascesaView]) ? window.ascesaView : ALL;
+  const setView = v => { view = window.ascesaView = v; };
   const sharedStores = () => {
     const out = {};
     Object.values(nodes).filter(n => n.kind === 'store').forEach(s => {
@@ -206,7 +212,7 @@ window.ascesaGraph = function () {
       ty += 1;
       n.sl.forEach(l => { el('text', { x, y: ty, 'text-anchor': 'middle', class: 'gs' + (sev === 'critical' ? ' crit' : '') }, g, l); ty += 15; });
       el('title', {}, g, n.kind === 'grantee' ? n.label + ': ' + n.refs.join(', ') : n.label);
-      if (A[n.id]) { g.style.cursor = 'pointer'; g.onclick = () => { view = n.id; pick(); draw(); }; }
+      if (A[n.id]) { g.style.cursor = 'pointer'; g.onclick = () => { setView(n.id); pick(); draw(); }; }
     });
     svg.setAttribute('aria-label', `Grafo: ${Object.keys(pos).length} elementi e ${items.length} collegamenti. L’elenco in forma di testo è sotto il grafo.`);
     const ul = $('gpaths'); ul.replaceChildren();
@@ -237,7 +243,7 @@ window.ascesaGraph = function () {
     const p = $('pick'); p.replaceChildren();
     [[ALL, 'Tutto'], [SHARED, 'Spazi condivisi'], ...D.agents.map(a => [a.id, a.name])].forEach(([k, t]) => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', k === view);
-      b.onclick = () => { view = k; pick(); draw(); }; p.append(b);
+      b.onclick = () => { setView(k); pick(); draw(); }; p.append(b);
     });
   }
 
@@ -265,6 +271,13 @@ window.ascesaGraph = function () {
     if (a.caps.includes('E')) S.push({ k: [key(a.id, 'internet')], n: [a.id, 'internet'], t: `Può inviare dati all’esterno con ${list(capItems(a, 'E'))}.` });
     const sev = sevOf(a.id);
     S.push({ k: S.flatMap(s => s.k), n: S.flatMap(s => s.n), t: `Fine. ${sev ? 'Esposizione ' + D.sevIt[sev].toLowerCase() + ': ' : ''}${a.ingress === 'none' ? 'nessun contenuto non fidato lo raggiunge' : a.ingress === 'direct' ? 'i contenuti non fidati lo raggiungono direttamente' : 'i contenuti non fidati lo raggiungono attraverso altri componenti'}${a.caps.includes('E') ? ' e può inviare dati all’esterno.' : ', ma non può inviare dati all’esterno.'}` });
+    return S;
+  }
+  // Steps of a scenario: one per sentence; a sentence tied to an edge lights it, with the nodes at its ends.
+  function scenarioSteps(sc) {
+    const id = x => (x ? gmap[x] || x : null);
+    const S = sc.steps.map(st => { const f = id(st.from), t = id(st.to); return { k: f && t ? [f + '>' + t] : [], n: [sc.agent, ...(f ? [f] : []), ...(t ? [t] : [])], t: st.t }; });
+    S.push({ k: S.flatMap(s => s.k), n: S.flatMap(s => s.n), t: 'Fine dello scenario: è ciò che la configurazione consente, non qualcosa che è stato osservato.' });
     return S;
   }
   function step(i) {

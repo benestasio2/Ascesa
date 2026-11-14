@@ -59,3 +59,15 @@ test('compliance never counts conformity without a positive proof', () => {
   assert.ok(!/\d+%/.test(tab), 'no percentages');
   assert.ok(!tab.includes('rispettato, con prova') && tab.includes('non valutabile'), 'nothing met without proof in the mockup');
 });
+
+test('the page analyses answers like the command line, and SARIF lists every finding', async () => {
+  const { analyse } = await import('../engine/analysis.ts');
+  const { sarif } = await import('./sarif.ts');
+  const snap = applyAnswers(loadSnapshot(join(root, 'examples', 'mockup.snapshot.json')), { version: 1, calibration: { egress: ['cursor'] } });
+  const B = browser(), res = assess(snap, loadCatalog(), loadRules());
+  const a = { version: 1 as const, calibration: { egress: ['cursor'] } };
+  assert.deepEqual(B.analyse(snap, loadCatalog(), loadRules(), res, a), analyse(snap, loadCatalog(), loadRules(), res, a));
+  const s = sarif(res, loadRules(), 'test') as { version: string; runs: { results: unknown[] }[] };
+  assert.equal(s.version, '2.1.0');
+  assert.equal(s.runs[0].results.length, res.findings.length);
+});

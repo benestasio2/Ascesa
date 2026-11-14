@@ -268,7 +268,11 @@
               "source": { "type": "string" },
               "location": { "$ref": "#/$defs/path" },
               "status": { "enum": ["found", "absent", "unreadable", "unparsable", "skipped", "unsupported"] },
-              "detail": { "type": "string" }
+              "detail": { "type": "string" },
+              "sha256": { "description": "Fingerprint of the file as read.", "type": "string", "pattern": "^[0-9a-f]{64}$" },
+              "modified": { "description": "Last modification of the file.", "type": "string", "format": "date-time" },
+              "keys": { "description": "Keys the collector used, with their value; values that may hold a secret or an address are not kept.",
+                "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["key", "value"], "properties": { "key": { "type": "string" }, "value": { "type": "string" } } } }
             }
           }
         },

@@ -1,0 +1,27 @@
+/* Machine-readable export of the findings (M7): SARIF 2.1.0, next to the HTML report and result.json.
+   Findings have no source file and line: each one carries logical locations (component, path) and the ASCESA
+   fields (cause, confidence, basis) as properties. */
+import type { Result } from '../engine/engine.ts';
+import type { RuleSet, Severity } from '../engine/types.ts';
+
+const LEVEL: Record<Severity, 'error' | 'warning' | 'note'> = { critical: 'error', high: 'error', medium: 'warning', low: 'note', review: 'note' };
+
+export function sarif(res: Result, rules: RuleSet, version: string): Record<string, unknown> {
+  const name = new Map(res.graph.nodes.map(n => [n.id, n.label]));
+  return {
+    $schema: 'https://json.schemastore.org/sarif-2.1.0.json',
+    version: '2.1.0',
+    runs: [{
+      tool: { driver: { name: 'ASCESA', version, informationUri: 'https://github.com/benestasio2/ascesa',
+        rules: rules.rules.map(r => ({ id: r.id, name: r.check, shortDescription: { text: r.it?.title ?? r.title }, fullDescription: { text: r.it?.summary ?? r.summary },
+          help: { text: r.it?.remediation ?? r.remediation }, defaultConfiguration: { level: LEVEL[r.severity] }, properties: { severity: r.severity, refs: r.refs ?? [] } })) } },
+      results: res.findings.map(f => ({
+        ruleId: f.rule, level: LEVEL[f.severity],
+        message: { text: `${rules.rules.find(r => r.id === f.rule)?.it?.title ?? f.title}: ${f.path.map(p => name.get(p) ?? p).join(' → ')}` },
+        locations: [{ logicalLocations: [{ name: name.get(f.agent ?? '') ?? f.agent ?? f.path[0], fullyQualifiedName: f.path.join('/'), kind: 'module' }] }],
+        partialFingerprints: { ascesaFinding: f.id, ascesaCause: `${f.rule}|${f.cause}` },
+        properties: { severity: f.severity, base_severity: f.base_severity, confidence: f.confidence, basis: f.basis, cause: f.cause, evidence: f.evidence },
+      })),
+    }],
+  };
+}

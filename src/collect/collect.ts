@@ -11,7 +11,7 @@ import { claudeDesktop, plainMcpClients, vscode } from './desktop-and-others.ts'
 import type { Env } from './util.ts';
 import { root } from '../engine/load.ts';
 
-export const COLLECTOR_VERSION = '0.2.0';
+export const COLLECTOR_VERSION = '0.3.0';
 
 export function currentEnv(): Env {
   const home = homedir();
@@ -46,7 +46,11 @@ export function collect(env: Env, salt: string, now: Date): Record<string, unkno
     { area: 'Cloud routines and SaaS agents', reason: 'Seen only through the folder grants of local clients; the cloud plugin is not part of this version.' },
     { area: 'Runtime behaviour', reason: 'What agents actually do needs red teaming; this tool reads configuration only.' });
   const nonEmpty = (k: string, v: unknown[]) => (v.length ? { [k]: v } : {});
-  return {
+  // Last pass on every text: the home folder in any form a client writes it (permission rules, encoded project
+  // folders) becomes ~, so the snapshot never holds the user name. It also leaves plain objects, not the read trackers.
+  const scrub = (v: unknown): unknown => typeof v === 'string' ? b.cov.clean(v)
+    : Array.isArray(v) ? v.map(scrub) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [b.cov.clean(k), scrub(x)])) : v;
+  return scrub({
     schema_version: '0.1.0',
     collector: { name: 'ascesa', version: COLLECTOR_VERSION },
     collected_at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'),
@@ -57,7 +61,7 @@ export function collect(env: Env, salt: string, now: Date): Record<string, unkno
     ...nonEmpty('skills', b.skills), ...nonEmpty('stores', b.stores), ...nonEmpty('grants', b.grants),
     ...nonEmpty('secrets', b.secrets), ...nonEmpty('identities', b.identities),
     coverage: { searched: b.cov.searched, not_covered: b.cov.not_covered },
-  };
+  }) as Record<string, unknown>;
 }
 
 /* Fail-closed: a snapshot that does not match its schema is not assessed. */

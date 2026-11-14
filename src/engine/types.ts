@@ -20,7 +20,9 @@ export interface Skill { id: string; client: string; name: string; path?: string
 export interface SubAgent { id: string; client: string; name: string; defined_by: string; origin: string; path?: string; store?: string; instructions?: string[]; skills?: string[]; tools?: string[]; nickname?: string; runs_on?: ('local' | 'cloud-routine' | 'web-chat')[]; evidence?: string[]; confidence?: 'recognised' | 'possible';
   /* From the questionnaire, for agents whose tools are not visible from the machine. */
   declared?: { untrusted_input?: boolean; sources?: string[]; partial?: boolean; writes?: string[] } }
-export interface Store { id: string; kind: string; label?: string; location: string; remotes?: string[] }
+export interface Store { id: string; kind: string; label?: string; location: string; remotes?: string[];
+  /* From the questionnaire (never from the collector): only the user writes here; kinds of data it holds. */
+  declared?: { only_me?: boolean; data?: string[] } }
 export interface Grant { id: string; client: string; grantee: { kind: string; ref: string }; folders: string[] }
 export interface Secret { id: string; name: string; kind: string; client: string; mcp_server?: string }
 export interface Identity { id: string; kind: string; label?: string }
@@ -53,7 +55,7 @@ export interface Rule {
   id: string; check: Check; title: string; severity: Severity;
   reduced_by?: 'per-action-approval'; reduced_severity?: Severity;
   summary: string; remediation: string; refs?: string[];
-  it?: { title: string; summary: string; remediation: string; fix?: string; effort?: 'low' | 'medium' | 'high';
+  it?: { title: string; summary: string; remediation: string; fix?: string; effort?: 'low' | 'medium' | 'high'; check?: string;
     fixes?: { clients?: string[]; file?: string; key?: string; value?: string; block?: string; note: string }[] };
 }
 export interface RuleSet { version: string; rules: Rule[] }

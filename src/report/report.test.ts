@@ -110,14 +110,12 @@ test('1.10 regression: Italian of the generated texts', async () => {
   assert.match(section(html, 'tab-inventario', 'tab-compliance'), /tickets\.db · database/);
 });
 
-test('1.11 regression: the annex lists the answers and the accepted risks', () => {
+test('1.11 regression: the annex lists the answers', () => {
   const answers = JSON.parse(readFileSync(join(root, 'examples', 'mockup.answers.json'), 'utf8'));
-  const accepted = JSON.parse(readFileSync(join(root, 'examples', 'mockup.accepted.json'), 'utf8'));
-  const html = buildReport(mock(), answers, undefined, { accepted }).html;
+  const html = buildReport(mock(), answers).html;
   const annex = html.slice(html.indexOf('id="allegato"'), html.indexOf('id="metodo"'));
   assert.ok(annex.includes('Uso degli agenti') && annex.includes('per lavoro o per un’organizzazione'));
-  assert.ok(annex.includes('Responsabile sicurezza (esempio)') && annex.includes('2026-12-31'));
-  assert.ok(buildReport(mock()).html.includes('Nessun rischio accettato.'));
+  assert.ok(!annex.includes('accettat'));
 });
 
 test('1.12 regression: legend items carry their kind, so the page shows only the kinds drawn', () => {

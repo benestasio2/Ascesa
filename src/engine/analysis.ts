@@ -1,5 +1,6 @@
 /* What the report adds on top of the findings (phase 2): knowledge against evidence (M1), what-if and the plan of
-   actions by effect (M3), comparison with the previous scan and accepted risks (M4, M5), weight of the data (M6).
+   actions by effect (M3), comparison with the previous scan (M4, M5), weight of the data (M6). An assessment is a
+   picture of one moment: it does not manage risk (no accepted, transferred or avoided risks).
    Pure and deterministic like the engine: it runs on the command line and, for the questionnaire, in the page. */
 import type { Answers, Tri } from './answers.ts';
 import { beliefOf } from './answers.ts';
@@ -85,10 +86,10 @@ export interface Knowledge {
 export interface PrevKnowledge { q: string; value: string; belief?: Tri; actual: boolean | null }
 
 /* Score = (sum of weights known - sum of weights contradicted) / (sum of weights of the answered exposures + of the
-   contradicted safe states), at least 0. Known: answered and confirmed, or covered by an accepted risk.
+   contradicted safe states), at least 0. Known: answered and confirmed.
    Only answered items enter: an item left empty has no value, implicit or not (3.5). "I do not know" is a blind spot:
    it is in the denominator but never subtracts. A confident wrong belief subtracts. */
-export function knowledge(qs: CalQuestion[], answers?: Answers, acceptedComponents: string[] = [], prev?: { knowledge?: PrevKnowledge[]; inventory?: string[] }, inventory: Record<string, string> = {}): Knowledge {
+export function knowledge(qs: CalQuestion[], answers?: Answers, prev?: { knowledge?: PrevKnowledge[]; inventory?: string[] }, inventory: Record<string, string> = {}): Knowledge {
   const items: KnowItem[] = [];
   const before = new Map((prev?.knowledge ?? []).map(k => [`${k.q}|${k.value}`, k]));
   for (const q of qs) for (const [v, label] of q.options) {
@@ -98,7 +99,7 @@ export function knowledge(qs: CalQuestion[], answers?: Answers, acceptedComponen
     const quadrant: Quadrant = belief === undefined ? 'unanswered'
       : actual === null ? (b ? 'unverifiable' : 'neither')
       : b !== null && b !== actual ? 'contradicted'
-      : exposure ? (b === actual || acceptedComponents.includes(v) ? 'confirmed' : 'blind')
+      : exposure ? (b === actual ? 'confirmed' : 'blind')
       : 'neutral';
     const p = before.get(`${q.id}|${v}`);
     const envChanged = !!p && p.actual !== actual;
@@ -363,27 +364,29 @@ export function impact(snap: Snapshot, res: Result): { byFinding: Record<string,
   return { byFinding, byCause, data };
 }
 
-/* ---------- M4, M5: previous scan, accepted risks, history ---------- */
+/* ---------- M4, M5: previous scan, history ---------- */
 
 /* What the next scan needs of this one: the causes (comparison, remedies), the knowledge items and the inventory (3.8). */
 export interface Previous { at?: string; causes: { id: string; rule: string; key: string; severity: Severity; findings: string[]; entities?: string[] }[];
-  knowledge?: PrevKnowledge[]; inventory?: string[] }
-export interface Accepted { version: 1; accepted: { cause: string; reason: string; author: string; until: string }[] }
+  knowledge?: PrevKnowledge[]; inventory?: string[];
+  risks?: { id: string; kind: string; agent: string | null; subject: string; score: number; level: string; likelihood: number; consequence: number }[] }
 /* One line per scan. level: the label of files written before 0.5 (kept readable). */
 export interface HistoryEntry { at: string; severity?: Severity | null; tentative?: boolean; level?: string; causes: Record<string, number>; knowledge: number | null;
   /* Level of the report from the risks, and how many risks are above the threshold (Tappa 4). */
   risk?: RiskLevel | null; above?: number }
 
 export type Change = 'new' | 'persistent' | 'worse' | 'better';
-export interface Diff { byCause: Record<string, Change>; resolved: Previous['causes']; outcomes: { cause: Previous['causes'][0]; outcome: 'closed' | 'partial' | 'accepted' | 'open' }[] }
+/* Causes and risks compared with the previous scan: nothing more than present before or not, and how the values moved. */
+export interface Diff { byCause: Record<string, Change>; resolved: Previous['causes']; outcomes: { cause: Previous['causes'][0]; outcome: 'closed' | 'partial' | 'open' }[];
+  byRisk: Record<string, Change>; risksGone: NonNullable<Previous['risks']> }
 
-export const prevOf = (res: Result, at?: string, an?: Pick<Analysis, 'knowledge' | 'inventory'>): Previous => ({ ...(at ? { at } : {}),
+export const prevOf = (res: Result, at?: string, an?: Pick<Analysis, 'knowledge' | 'inventory'> & Partial<Pick<Analysis, 'risks'>>): Previous => ({ ...(at ? { at } : {}),
   causes: res.causes.map(c => ({ id: c.id, rule: c.rule, key: c.key, severity: c.severity, findings: c.findings, entities: c.entities })),
   ...(an ? { knowledge: an.knowledge.items.filter(i => i.belief !== undefined || i.actual !== null).map(i => ({ q: i.q, value: i.value, ...(i.belief ? { belief: i.belief } : {}), actual: i.actual })),
-    inventory: Object.keys(an.inventory).sort() } : {}) });
+    inventory: Object.keys(an.inventory).sort(),
+    ...(an.risks ? { risks: an.risks.map(r => ({ id: r.id, kind: r.kind, agent: r.agent, subject: r.subject, score: r.score, level: r.level, likelihood: r.likelihood.value, consequence: r.consequence.value })) } : {}) } : {}) });
 
-/* accepted: ids of the causes accepted and still valid now. */
-export function diff(prev: Previous, res: Result, accepted: string[] = []): Diff {
+export function diff(prev: Previous, res: Result, rs: Risk[] = []): Diff {
   const k = (c: { rule: string; key: string }) => `${c.rule}|${c.key}`;
   const before = new Map(prev.causes.map(c => [k(c), c]));
   const now = new Map(res.causes.map(c => [k(c), c]));
@@ -393,42 +396,35 @@ export function diff(prev: Previous, res: Result, accepted: string[] = []): Diff
     byCause[c.id] = !p ? 'new' : SEV.indexOf(c.severity) < SEV.indexOf(p.severity) ? 'worse' : SEV.indexOf(c.severity) > SEV.indexOf(p.severity) || c.findings.length < p.findings.length ? 'better' : 'persistent';
   }
   const resolved = prev.causes.filter(c => !now.has(k(c)));
-  // Remedies (M5, 1.6): closed, partly closed, accepted, or still open. "Not applied" would claim an attempt the scan cannot see.
+  // Each previous cause: no longer present, present with lower values, or still present as it was.
   const outcomes = prev.causes.map(c => {
     const n = now.get(k(c));
-    return { cause: c, outcome: !n ? 'closed' as const : accepted.includes(n.id) ? 'accepted' as const
+    return { cause: c, outcome: !n ? 'closed' as const
       : n.findings.length < c.findings.length || SEV.indexOf(n.severity) > SEV.indexOf(c.severity) ? 'partial' as const : 'open' as const };
   });
-  return { byCause, resolved, outcomes };
-}
-
-/* Accepted risks still valid at the date of the scan (not the date the page is opened: the result stays reproducible). */
-export function acceptedNow(acc: Accepted | undefined, res: Result, at?: string): Record<string, Accepted['accepted'][0] & { expired: boolean }> {
-  const day = (at ?? '').slice(0, 10);
-  const out: Record<string, Accepted['accepted'][0] & { expired: boolean }> = {};
-  for (const a of acc?.accepted ?? []) {
-    const c = res.causes.find(x => `${x.rule}|${x.key}` === a.cause);
-    if (c) out[c.id] = { ...a, expired: !!day && a.until < day };
-  }
-  return out;
+  // Risks: present before or new; if present, same, lower or higher in their values. Risks no longer present are listed.
+  const pr = new Map((prev.risks ?? []).map(r => [r.id, r]));
+  const byRisk: Record<string, Change> = Object.fromEntries(rs.map(r => { const p = pr.get(r.id); return [r.id, !p ? 'new' : r.score > p.score ? 'worse' : r.score < p.score ? 'better' : 'persistent'] as [string, Change]; }));
+  const risksGone = (prev.risks ?? []).filter(r => !rs.some(x => x.id === r.id));
+  return { byCause, resolved, outcomes, byRisk, risksGone };
 }
 
 /* ---------- Level and the whole analysis ---------- */
 
 /* Level (D-2): the worst open confirmed cause; a worse open cause resting on uncertain elements makes it "to be confirmed".
    Accepted risks still valid are not open. */
-export function levelOf(res: Result, accepted: Record<string, { expired: boolean }> = {}) {
-  const open = res.causes.filter(c => !accepted[c.id] || accepted[c.id].expired);
+export function levelOf(res: Result) {
+  const open = res.causes;
   const all = SEV.find(s => open.some(c => c.severity === s)) ?? null;
   const conf = SEV.find(s => open.some(c => c.severity === s && c.confidence === 'confirmed')) ?? null;
   return { severity: all, confirmed: conf, tentative: !!all && all !== conf, open };
 }
 
 /* stale: the saved answers were older than the threshold and were not applied (3.8). */
-export interface Context2 { prev?: Previous; accepted?: Accepted; history?: HistoryEntry[]; questions?: QuestionTable; stale?: boolean }
+export interface Context2 { prev?: Previous; history?: HistoryEntry[]; questions?: QuestionTable; stale?: boolean }
 export interface Analysis {
   calibration: CalQuestion[]; knowledge: Knowledge; interventions: Intervention[]; plan: Plan;
-  impact: ReturnType<typeof impact>; diff?: Diff; accepted: ReturnType<typeof acceptedNow>; history: HistoryEntry[];
+  impact: ReturnType<typeof impact>; diff?: Diff; history: HistoryEntry[];
   level: ReturnType<typeof levelOf>; remedies: Record<string, RemedyStatus>;
   /* The questions of this scan (Tappa 3) and the elements of the environment by id. */
   questionnaire?: Questionnaire; inventory: Record<string, string>; stale?: boolean;
@@ -441,14 +437,10 @@ export interface Analysis {
 /* snap is the snapshot with the answers applied, res its result. */
 export function analyse(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, res: Result, answers: Answers | undefined, ctx: Context2 = {}): Analysis {
   const at = (snap as { collected_at?: string }).collected_at;
-  const accepted = acceptedNow(ctx.accepted, res, at);
-  const valid = Object.entries(accepted).filter(([, a]) => !a.expired).map(([id]) => id);
-  const acceptedComponents = uniq(res.causes.filter(c => valid.includes(c.id)).flatMap(c => c.entities));
   const calibration_ = calibration(snap, res, catalog);
   const ivs = interventions(snap, res, catalog);
-  const skip = new Set(res.causes.filter(c => valid.includes(c.id)).map(c => `${c.rule}|${c.key}`));
   const inventory = inventoryOf(snap);
-  const level = levelOf(res, accepted), know = knowledge(calibration_, answers, acceptedComponents, ctx.prev, inventory);
+  const level = levelOf(res), know = knowledge(calibration_, answers, ctx.prev, inventory);
   // The knowledge block comes from the inventory: one table question per kind of fact, present even with no findings.
   // Risks: threshold from the answers (default medium), data of the spaces and owners declared.
   const threshold: RiskLevel = answers?.risk_threshold ?? 'medium';
@@ -462,8 +454,8 @@ export function analyse(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet,
     risk: riskLevel(register).level, above: register.filter(r => r.above).length };
   return {
     calibration: calibration_, knowledge: know, interventions: ivs,
-    plan: plan(snap, catalog, rules, res, ivs, skip), impact: impact(snap, res), ...(ctx.prev ? { diff: diff(ctx.prev, res, valid) } : {}),
-    accepted, history: [...(ctx.history ?? []).filter(h => h.at !== now.at), now], level, remedies: remedyChecks(snap, catalog, rules, res), inventory,
+    plan: plan(snap, catalog, rules, res, ivs), impact: impact(snap, res), ...(ctx.prev ? { diff: diff(ctx.prev, res, register) } : {}),
+    history: [...(ctx.history ?? []).filter(h => h.at !== now.at), now], level, remedies: remedyChecks(snap, catalog, rules, res), inventory,
     ...(ctx.questions ? { questionnaire: questionnaire(snap, res, ctx.questions, answers, blocks, ctx.prev?.inventory) } : {}), ...(ctx.stale ? { stale: true } : {}),
     risks: register, risk: riskLevel(register), threshold, blindRisks: register.filter(r => know.items.some(i => (i.state === 'blind' || i.state === 'wrong') && (i.value === r.agent || i.value === r.client))).map(r => r.id),
   };

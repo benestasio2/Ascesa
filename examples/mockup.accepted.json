@@ -1,6 +1,0 @@
-{
-  "version": 1,
-  "accepted": [
-    { "cause": "R10|claude-code", "reason": "La sandbox resta spenta finché il gruppo non sceglie le regole di rete; esempio fittizio.", "author": "Responsabile sicurezza (esempio)", "until": "2026-12-31" }
-  ]
-}

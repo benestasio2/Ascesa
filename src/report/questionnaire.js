@@ -9,9 +9,7 @@
   const A = window.ASCESA;
   const $ = id => document.getElementById(id);
   let answers = model.answers || { version: 2 };
-  // Accepted risks (M4): kept while the page is open, saved only by downloading accepted.json.
-  let accepted = model.accepted || { version: 1, accepted: [] };
-  const ctx = () => ({ prev: model.prev, accepted, history: model.history, questions: model.questions });
+  const ctx = () => ({ prev: model.prev, history: model.history, questions: model.questions });
   const analyse = (snap, res) => A.analyse(snap, model.catalog, model.rules, res, answers, ctx());
   const download = (obj, file) => {
     const a = document.createElement('a');
@@ -81,17 +79,6 @@
   $('qtab').addEventListener('change', ev => {
     if (ev.target.dataset && ev.target.dataset.iv) return;
     answers = read(); recompute();
-  });
-  // Accepting a risk, and saving the accepted ones. Delegated: the findings are redrawn after every change.
-  document.addEventListener('click', ev => {
-    const b = ev.target.closest && ev.target.closest('[data-accept]');
-    if (b) {
-      const box = b.closest('.accform'), v = k => box.querySelector(`[data-acc="${k}"]`).value.trim();
-      if (!v('reason') || !v('author') || !/^\d{4}-\d{2}-\d{2}$/.test(v('until'))) { alert('Servono motivazione, autore e scadenza.'); return; }
-      accepted = { version: 1, accepted: [...accepted.accepted.filter(x => x.cause !== b.dataset.accept), { cause: b.dataset.accept, reason: v('reason'), author: v('author'), until: v('until') }] };
-      recompute();
-    }
-    if (ev.target.id === 'accsave') download(accepted, 'accepted.json');
   });
   // What-if (M3): the chosen changes are applied to a copy of the configuration; only the graph and the counts change.
   document.addEventListener('change', ev => {

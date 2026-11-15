@@ -307,7 +307,7 @@ table.scale{min-width:0}
 table.scale td{white-space:normal;vertical-align:top}
 table.scale td:first-child{width:12%}
 table.scale td:nth-child(2){width:48%}
-/* Phase 2: decision card, knowledge, scenarios, what-if, accepted risks, observed against declared. */
+/* Phase 2: decision card, knowledge, scenarios, what-if, observed against declared. */
 .printbar{float:right;margin:0}
 ol.actions.compact{margin-top:6px}
 .scenario{background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:14px 18px;margin:10px 0}
@@ -319,7 +319,7 @@ ol.actions.compact{margin-top:6px}
 .cause dt.obs{color:var(--observed)}.cause dd.obs{border-left:3px solid var(--observed);padding-left:8px}
 .cause dt.decl{color:var(--declared)}.cause dd.decl{border-left:3px dashed var(--declared);padding-left:8px}
 @media print{
-  .printbar,.whatif,details.accept{display:none!important}
+  .printbar,.whatif{display:none!important}
   body.print-exec main>*:not(#tab-sintesi),body.print-exec #tab-sintesi>*:not(#decide){display:none!important}
   body.print-exec #tab-sintesi::before{content:none}
 }

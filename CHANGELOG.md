@@ -2,6 +2,13 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Tappa 4, second correction: an assessment is a picture (report 0.10.0)
+- Accepted risks removed (`accepted.json`, the form in the report, the chips, the effect on level, counts and
+  knowledge): ASCESA does not manage risk. Whoever uses it does.
+- Comparison between scans only: each risk is new, or present in the previous scan too with the same, lower or higher
+  values; risks no longer present are listed. Previous causes: no longer present, present with lower values, present
+  as before. `prev.json` now keeps the risks of the scan.
+
 ## Tappa 4, correction (report 0.9.0)
 - ASCESA assesses risk, it does not manage it: treatment, risk owner, review date and residual removed from the
   register; identification, analysis and evaluation against the threshold remain. The next scan shows the effect.

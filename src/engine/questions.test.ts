@@ -79,7 +79,7 @@ test('3.9: same environment, an answer from "yes" to "I do not know" is "forgott
   const s = mock(), res = assess(s, catalog, rules), qs = calibration(s, res, catalog);
   const first = knowledge(qs, { version: 2, calibration: { egress: { 'claude-code': 'yes' } } });
   const prev = prevOf(res, '2026-11-01', { knowledge: first, inventory: inventoryOf(s) });
-  const now = knowledge(qs, { version: 2, calibration: { egress: { 'claude-code': 'unknown' } } }, [], prev, inventoryOf(s));
+  const now = knowledge(qs, { version: 2, calibration: { egress: { 'claude-code': 'unknown' } } }, prev, inventoryOf(s));
   const item = now.items.find(i => i.q === 'egress' && i.value === 'claude-code')!;
   assert.equal(item.state, 'forgotten');
   assert.equal(item.change, 'knowledge');
@@ -88,7 +88,7 @@ test('3.9: same environment, an answer from "yes" to "I do not know" is "forgott
 test('3.9: a new element without an answer is "new and not known"', () => {
   const s = mock(), inv = inventoryOf(s), prevInv = Object.keys(inv).filter(id => id !== 'cursor');
   const res = assess(s, catalog, rules), qs = calibration(s, res, catalog);
-  const k = knowledge(qs, { version: 2 }, [], { inventory: prevInv }, inv);
+  const k = knowledge(qs, { version: 2 }, { inventory: prevInv }, inv);
   assert.deepEqual(k.novelty.map(n => [n.id, n.state]), [['cursor', 'new-unknown']]);
   // The novelty question comes first in the knowledge block.
   const qn = qnOf(s, undefined, prevInv);

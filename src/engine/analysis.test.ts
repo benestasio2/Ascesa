@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { acceptedNow, analyse, applyInterventions, calibration, diff, interventions, knowledge, plan, prevOf, remedyChecks } from './analysis.ts';
+import { analyse, applyInterventions, calibration, diff, interventions, knowledge, plan, prevOf, remedyChecks } from './analysis.ts';
 import { applyAnswers, contextOf } from './answers.ts';
 import type { Answers } from './answers.ts';
 import { compliance } from './compliance.ts';
@@ -130,31 +130,23 @@ test('1.7 regression: the trend includes the current scan, with the counts of th
   assert.equal(last.at, (snap as { collected_at?: string }).collected_at);
   assert.equal(last.severity, an.level.severity);
   assert.equal(Object.values(last.causes).reduce((n, v) => n + v, 0), an.level.open.length);
-  assert.equal(Object.keys(an.diff!.byCause).length, an.level.open.length + Object.keys(an.accepted).length);
+  assert.equal(Object.keys(an.diff!.byCause).length, an.level.open.length);
   // Run twice on the same scan: still one line for it.
   assert.equal(analyse(snap, catalog, rules, res, undefined, { history: an.history }).history.length, 2);
 });
 
-test('1.6 regression: an accepted cause has its own outcome and leaves bar and counts, with one rule everywhere', async () => {
+test('an assessment is a picture: no accepted risks; a risk found again is "present before", with how its values moved', async () => {
   const { render } = await import('../report/render.ts');
-  const r10 = res.causes.find(c => c.rule === 'R10')!;
-  const acc = { version: 1 as const, accepted: [{ cause: `R10|${r10.key}`, reason: 'esempio', author: 'test', until: '2026-12-31' }] };
-  const an = analyse(snap, catalog, rules, res, undefined, { accepted: acc, prev: prevOf(res) });
-  assert.equal(an.diff!.outcomes.find(o => o.cause.id === r10.id)!.outcome, 'accepted');
-  assert.equal(an.level.open.length, res.causes.length - 1);
-  const comp = compliance(res, loadCompliance());
-  const html = render(snap as never, res, rules, comp, { css: '', js: '' }, undefined, an);
-  const sintesi = html.slice(html.indexOf('id="tab-sintesi"'), html.indexOf('id="tab-grafo"'));
-  assert.match(sintesi, new RegExp(`${res.causes.length - 1} cause da sistemare · 1 rischio accettato`));
-  const barTotal = [...sintesi.matchAll(/style="flex:(\d+)"/g)].reduce((n, m) => n + Number(m[1]), 0);
-  assert.equal(barTotal, an.level.open.length);
-});
-
-test('an accepted risk leaves the level until it expires, at the date of the scan', () => {
-  const r10 = res.causes.find(c => c.rule === 'R10')!;
-  const acc = { version: 1 as const, accepted: [{ cause: `R10|${r10.key}`, reason: 'esempio', author: 'test', until: '2026-12-31' }] };
-  assert.equal(acceptedNow(acc, res, '2026-11-11T09:00:00Z')[r10.id].expired, false);
-  assert.equal(acceptedNow(acc, res, '2027-01-02T09:00:00Z')[r10.id].expired, true);
-  const an = analyse(snap, catalog, rules, res, undefined, { accepted: acc });
-  assert.ok(!an.level.open.some(c => c.id === r10.id));
+  const an0 = analyse(snap, catalog, rules, res, undefined, {});
+  const prev = prevOf(res, '2026-11-01', an0);
+  const an = analyse(snap, catalog, rules, res, undefined, { prev });
+  assert.ok(Object.values(an.diff!.byRisk).every(v => v === 'persistent'), 'same environment, same risks, same values');
+  assert.equal(an.diff!.risksGone.length, 0);
+  assert.ok(!('accepted' in an));
+  // A fixed environment: the sandbox risk factor goes, the risk is present with lower values or gone.
+  const fixed = applyInterventions(snap, [interventions(snap, res, catalog).find(i => i.id.startsWith('sandbox:claude-code'))!.id], catalog);
+  const res2 = assess(fixed, catalog, rules), an2 = analyse(fixed, catalog, rules, res2, undefined, { prev });
+  assert.ok(Object.values(an2.diff!.byRisk).some(v => v === 'better') || an2.diff!.risksGone.length > 0);
+  const html = render(snap as never, res, rules, compliance(res, loadCompliance()), { css: '', js: '' }, undefined, an);
+  assert.ok(html.includes('presente anche nella scansione precedente') && !html.includes('accettat'));
 });

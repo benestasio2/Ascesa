@@ -3,8 +3,7 @@
    prints the findings and opens the report in the browser. Default output folder: ./ascesa-report
    Answers to the optional questionnaire, saved as answers.json in the output folder, are used when present.
    --redact: the report hides personal identifiers behind stable placeholders; snapshot.json and result.json stay complete.
-   Also kept in the output folder: prev.json (the causes of this scan, compared by the next one), accepted.json (accepted
-   risks, downloaded from the report), history.json (one line per scan), findings.sarif (machine-readable findings). */
+   Also kept in the output folder: prev.json (causes, risks and knowledge of this scan, compared by the next one), history.json (one line per scan), findings.sarif (machine-readable findings). */
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { userInfo } from 'node:os';
@@ -13,7 +12,7 @@ import { checkSnapshot, collect, currentEnv, localSalt } from '../collect/collec
 import type { Snapshot } from '../engine/types.ts';
 import { buildReport, readAnswers, readJsonIf } from '../report/build.ts';
 import { prevOf } from '../engine/analysis.ts';
-import type { Accepted, HistoryEntry, Previous } from '../engine/analysis.ts';
+import type { HistoryEntry, Previous } from '../engine/analysis.ts';
 import { ENGINE_VERSION } from '../engine/engine.ts';
 import { loadRules } from '../engine/load.ts';
 import { sarif } from '../report/sarif.ts';
@@ -30,7 +29,7 @@ if (errors.length) { console.error('Snapshot does not match its schema; not asse
 const answers = readAnswers(join(out, 'answers.json'));
 const redact = args.includes('--redact') ? { salt, username: userInfo().username } : undefined;
 const history = readJsonIf<HistoryEntry[]>(join(out, 'history.json')) ?? [];
-const ctx = { prev: readJsonIf<Previous>(join(out, 'prev.json')), accepted: readJsonIf<Accepted>(join(out, 'accepted.json')) };
+const ctx = { prev: readJsonIf<Previous>(join(out, 'prev.json')) };
 const at = String((snap as { collected_at?: string }).collected_at ?? '');
 // The analysis adds this scan to the history, with the same counts as the report.
 const { html, res, an } = buildReport(snap as unknown as Snapshot, answers, redact, { ...ctx, history });

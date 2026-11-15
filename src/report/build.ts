@@ -18,7 +18,7 @@ export const readAnswers = (file: string): Answers | undefined => (existsSync(fi
 export const readJsonIf = <T>(file: string | undefined): T | undefined => (file && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) as T : undefined);
 
 /* redact: personal identifiers replaced by stable placeholders (--redact), in the page and in the model it embeds.
-   ctx: previous scan, accepted risks and history, read from the output folder by the command line. */
+   ctx: previous scan and history, read from the output folder by the command line. */
 export function buildReport(original: Snapshot, originalAnswers?: Answers, redact?: { salt: string; username?: string }, ctx: Context2 = {}) {
   const snap = redact ? redactSnapshot(original, redact.salt, redact.username) : original;
   const answers0 = redact ? redactAnswers(originalAnswers, redact.salt) : originalAnswers;

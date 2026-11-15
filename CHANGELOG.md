@@ -2,6 +2,11 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Tappa 4, correction (report 0.9.0)
+- ASCESA assesses risk, it does not manage it: treatment, risk owner, review date and residual removed from the
+  register; identification, analysis and evaluation against the threshold remain. The next scan shows the effect.
+- One disclaimer only, in the method and in the footer; the repeated ones in the tabs removed.
+
 ## Tappa 4: risk following the ISO 31000 process (engine 0.8.0, report 0.8.0)
 - Risks are possible scenarios (source, event, consequence), not incidents, with one or more findings as causes. One
   risk per scenario and subject (data leak, irreversible actions, altered instructions, cloud access, readable

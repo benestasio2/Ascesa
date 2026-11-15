@@ -243,7 +243,7 @@ window.ascesaGraph = function () {
     $('gisol').textContent = one + (isolated.length ? `Senza collegamenti in questa vista: ${list(isolated.map(name))}. Non leggono né scrivono spazi usati da altri componenti${view === ALL ? ', oppure le loro capacità non sono visibili dal PC' : ''}.` : '');
     stopPlay(); steps = null;
     $('playbar').hidden = !A[view];
-    $('pstep').textContent = A[view] ? `Premi Play per seguire, passo dopo passo, cosa potrebbe fare ${A[view].parent ? 'questo agente' : 'questa piattaforma'} quando lavora: è ciò che la configurazione consente, non ciò che è stato osservato.` : '';
+    $('pstep').textContent = A[view] ? `Premi Play per seguire, passo dopo passo, cosa potrebbe fare ${A[view].parent ? 'questo agente' : 'questa piattaforma'} quando lavora.` : '';
     $('gcap').textContent = caption();
   }
   function caption() {
@@ -294,7 +294,7 @@ window.ascesaGraph = function () {
   function scenarioSteps(sc) {
     const id = x => (x ? gmap[x] || x : null);
     const S = sc.steps.map(st => { const f = id(st.from), t = id(st.to); return { k: f && t ? [f + '>' + t] : [], n: [sc.agent, ...(f ? [f] : []), ...(t ? [t] : [])], t: st.t }; });
-    S.push({ k: S.flatMap(s => s.k), n: S.flatMap(s => s.n), t: 'Fine dello scenario: è ciò che la configurazione consente, non qualcosa che è stato osservato.' });
+    S.push({ k: S.flatMap(s => s.k), n: S.flatMap(s => s.n), t: 'Fine dello scenario.' });
     return S;
   }
   function step(i) {

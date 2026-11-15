@@ -4,7 +4,7 @@
 import type { Answers, Tri } from './answers.ts';
 import { beliefOf } from './answers.ts';
 import { inventoryOf, questionnaire } from './questions.ts';
-import { levelOfScore, riskLevel, risks } from './risk.ts';
+import { riskLevel, risks } from './risk.ts';
 import type { Risk, RiskLevel } from './risk.ts';
 import type { KnowledgeBlock, QuestionTable, Questionnaire } from './questions.ts';
 import type { Finding, Result } from './engine.ts';
@@ -334,26 +334,6 @@ export function remedyChecks(snap: Snapshot, catalog: CatalogEntry[], rules: Rul
   return out;
 }
 
-/* Risks with their residual (4.7): the remedies of all the causes of a risk applied together to a copy of the snapshot,
-   the engine run again, the same risk measured again. Never above the initial risk. */
-export function riskRegister(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, res: Result, opts: Parameters<typeof risks>[2]): Risk[] {
-  const rs = risks(snap, res, opts);
-  for (const r of rs) {
-    let s2: Snapshot = snap, done = 0;
-    for (const cid of r.causes) {
-      const next = applyRemedy(s2, snap, catalog, rules, res, res.causes.find(c => c.id === cid)!);
-      if (next) { s2 = next; done++; }
-    }
-    const simulated = done === r.causes.length ? 'yes' as const : 'partial' as const;
-    if (!done) { r.residual = { value: r.likelihood.value, consequence: r.consequence.value, score: r.score, level: r.level, simulated: 'no' }; continue; }
-    const res2 = assess(s2, catalog, rules, { inner: true });
-    const after = risks(s2, res2, opts).find(x => x.id === r.id);
-    const score = Math.min(after?.score ?? 0, r.score);
-    r.residual = after && score > 0 ? { value: Math.min(after.likelihood.value, r.likelihood.value), consequence: Math.min(after.consequence.value, r.consequence.value), score, level: levelOfScore(score), simulated }
-      : { value: 0, consequence: r.consequence.value, score: 0, level: null, simulated };
-  }
-  return rs;
-}
 
 /* ---------- M6: weight of the data ---------- */
 
@@ -473,7 +453,7 @@ export function analyse(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet,
   // Risks: threshold from the answers (default medium), data of the spaces and owners declared.
   const threshold: RiskLevel = answers?.risk_threshold ?? 'medium';
   const storeData = Object.fromEntries((snap.stores ?? []).filter(st => st.declared?.data?.length).map(st => [st.id, st.declared!.data!]));
-  const register = riskRegister(snap, catalog, rules, res, { threshold, storeData, owners: answers?.owners, at, open: level.open.map(c => c.id) });
+  const register = risks(snap, res, { threshold, storeData, open: level.open.map(c => c.id) });
   const blocks: KnowledgeBlock[] = calibration_.map(q => ({ id: q.id, text: q.text, help: q.help, options: q.options,
     trigger: q.id === 'connectors' ? q.options.map(o => o[0]).filter(v => snap.clients.some(c => (c.account_connectors ?? []).some(k => k.name.replace(/^claude\.ai /, '') === v))) : q.options.map(o => o[0]) }));
   // The trend always includes this scan, counted with the same rule as level and bar (1.7).

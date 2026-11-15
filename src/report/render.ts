@@ -12,7 +12,9 @@ import { CAP, dateOf, detailIt, EFFORT_IT, GLOSSARY, GRANTEE_IT, inputKind, LEVE
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.8.0';
+export const REPORT_VERSION = '0.9.0';
+/* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
+const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const SEV: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
@@ -230,7 +232,7 @@ ${K.items.some(i => i.change) ? `<p class="small">Cosa è cambiato: ${K.items.fi
   // One scenario per kind of cause (1.9): direct, indirect, instructions; then the others. The worst open cause of each kind.
   const scenarios = [['R1'], ['R2'], ['R6'], ['R3', 'R7']].map(rs => OPEN.filter(c => rs.includes(c.rule)).map(scenarioOf).find(x => !!x))
     .filter((x): x is NonNullable<ReturnType<typeof scenarioOf>> => !!x).slice(0, 3);
-  const scenarioBox = scenarios.length ? `<section><h2>Come potrebbe succedere</h2><p class="lead">Le cause più gravi raccontate in pochi passi: è ciò che la configurazione consente, non qualcosa che è stato osservato.</p>
+  const scenarioBox = scenarios.length ? `<section><h2>Come potrebbe succedere</h2><p class="lead">Le cause più gravi raccontate in pochi passi.</p>
 ${scenarios.map((sc, i) => `<div class="scenario"><h3>${esc(sc.title)} <span class="small">${esc(name(sc.agent))}</span></h3><ol>${sc.steps.map(st => `<li>${esc(st.t)}</li>`).join('')}</ol><p><a class="btn" href="#grafo" data-goto="grafo" data-agent="${esc(sc.agent)}" data-scenario="${i}">▶ Guarda nel grafo</a></p></div>`).join('')}</section>` : '';
   // A cause is feminine: nuova, peggiorata, migliorata (1.10).
   const CH_IT: Record<string, [string, string]> = { new: ['nuova', 'crit'], worse: ['peggiorata', 'high'], persistent: ['persistente', 'info'], better: ['migliorata', 'ok'] };
@@ -292,26 +294,23 @@ ${an?.interventions.length ? `<details class="plain whatif" id="whatif"><summary
   const DATA_IT: Record<string, string> = { credentials: 'credenziali', third: 'dati personali di altre persone', economic: 'dati economici', personal: 'dati personali propri', none: 'nessun dato sensibile' };
   const pts = (n: number) => (n > 0 ? `+${String(n).replace('.', ',')}` : String(n).replace('.', ','));
   const rsk = an?.risks ?? [];
-  const planFor = (r: Risk) => (an?.plan.steps ?? []).filter(st => st.closes.some(id => r.causes.includes(id)));
-  const SIM_IT: Record<string, string> = { yes: 'calcolato applicando i rimedi', partial: 'calcolato in parte: alcuni rimedi non sono simulabili', no: 'non simulabile: invariato fino alla prossima scansione' };
   const cell = (pv: number, cv: number) => { const here = rsk.filter(r => r.likelihood.value === pv && r.consequence.value === cv); const lv = pv * cv >= 12 ? 'crit' : pv * cv >= 8 ? 'high' : pv * cv >= 4 ? 'med' : 'info';
     return `<td class="mx ${lv}">${here.length ? `<b>${here.length}</b>` : ''}</td>`; };
   const matrix = `<div class="tablewrap"><table class="matrix" aria-label="Matrice dei rischi: probabilità per conseguenza"><thead><tr><th>Probabilità \\ Conseguenza</th><th>1</th><th>2</th><th>3</th><th>4</th></tr></thead><tbody>${[4, 3, 2, 1].map(pv => `<tr><th>${pv}</th>${[1, 2, 3, 4].map(cv => cell(pv, cv)).join('')}</tr>`).join('')}</tbody></table></div>`;
   const rischi = !an ? '' : `
-<p class="lead">I rischi sono scenari possibili, non incidenti: cosa la configurazione consente che accada. Ogni rischio ha come cause uno o più rilievi.</p>
-<p class="small"><b>Soglia di accettazione:</b> ${THR_IT[an.threshold]}${answers?.risk_threshold ? ' (dalle tue risposte)' : ' (predefinita)'}. ${plural(rk?.above ?? 0, 'rischio è', 'rischi sono')} sopra la soglia e ${(rk?.above ?? 0) === 1 ? 'va trattato' : 'vanno trattati'}.</p>
+<p class="lead">Rischi possibili, ciascuno con i rilievi che lo causano, analizzati e confrontati con la tua soglia di accettazione. La gestione del rischio resta a te: la prossima scansione mostrerà se si è ridotto.</p>
+<p class="small"><b>Soglia di accettazione:</b> ${THR_IT[an.threshold]}${answers?.risk_threshold ? ' (dalle tue risposte)' : ' (predefinita)'}. ${plural(rk?.above ?? 0, 'rischio è', 'rischi sono')} sopra la soglia.</p>
 ${matrix}
-<div class="tablewrap"><table class="ctab risks"><thead><tr><th>Rischio</th><th>Probabilità e conseguenza</th><th>Livello</th><th>Trattamento e residuo</th></tr></thead><tbody>${rsk.map(r => `
+<div class="tablewrap"><table class="ctab risks"><thead><tr><th>Rischio</th><th>Probabilità e conseguenza</th><th>Livello</th></tr></thead><tbody>${rsk.map(r => `
 <tr id="rischio-${esc(r.id)}"><td><b>${esc(riskTitle(r))}</b><br><span class="small">${esc(riskStory(r))}</span><br><span class="small">Cause: ${r.causes.map(id => goto('causa-' + id, 'dettagli', esc(C.find(c => c.id === id)!.rule))).join(', ')}${r.assets.length ? ` · Beni: ${esc(list(r.assets.map(name)))}` : ''}</span>${an.blindRisks.includes(r.id) ? '<br><span class="chip deduced">angolo cieco o convinzione errata su questo componente</span>' : ''}</td>
 <td class="small"><b>P ${r.likelihood.value}</b>: ${r.likelihood.factors.map(x => `${esc(FACT_IT[x.code] ?? x.code)} ${pts(x.points)}`).join('; ')}${r.likelihood.cap && r.likelihood.points > r.likelihood.cap ? ` (al massimo ${r.likelihood.cap}: esposizione indiretta)` : ''}<br><b>C ${r.consequence.value}</b>: ${r.consequence.data.length ? esc(list(r.consequence.data.map(d => DATA_IT[d] ?? d))) : r.kind === 'credential' ? 'credenziale' : 'dati non dichiarati'}${r.consequence.irreversible ? ', azioni irreversibili possibili' : ''}</td>
-<td>${chip([`${RL_IT[r.level]} (${r.score})`, RL_CLASS[r.level]])}${r.above ? '<br><span class="small">sopra la soglia</span>' : ''}${r.tentative ? '<br><span class="chip deduced">da confermare</span>' : ''}</td>
-<td class="small"><b>${r.treatment === 'reduce' ? 'Ridurre' : 'Accettare'}</b>${r.treatment === 'accept' ? ' (dentro la soglia)' : ''} · responsabile: ${esc(r.owner ?? 'non dichiarato')} · riesame entro il ${esc(r.review)}<br>${planFor(r).length ? `Azioni: ${planFor(r).map(st => esc(st.label)).join('; ')}` : 'Azioni: vedi i rimedi delle cause'}<br>Residuo: ${r.residual ? (r.residual.level ? `${RL_IT[r.residual.level]} (${r.residual.score})` : 'nessun rischio') : '—'} <span class="small">(${esc(SIM_IT[r.residual?.simulated ?? 'no'])})</span></td></tr>`).join('')}
+<td>${chip([`${RL_IT[r.level]} (${r.score})`, RL_CLASS[r.level]])}${r.above ? '<br><span class="small">sopra la soglia</span>' : ''}${r.tentative ? '<br><span class="chip deduced">da confermare</span>' : ''}</td></tr>`).join('')}
 </tbody></table></div>
 <details class="plain"><summary>Metodo di rischio</summary><div class="small">
-<p>Processo ISO 31000: contesto (questionario), identificazione (scenari dai rilievi), analisi (probabilità e conseguenza), ponderazione (soglia), trattamento (piano), monitoraggio (scansioni successive). ISO 31000 non prescrive un metodo: questo è il metodo di ASCESA. Attività corrispondenti nel NIST AI RMF: GOVERN 1.3, MAP 5.1, MEASURE 2.7, MANAGE 1.2. Etichette dei livelli sul modello del NIST SP 800-30.</p>
+<p>Valutazione del rischio secondo la ISO 31000: contesto (questionario), identificazione (scenari dai rilievi), analisi (probabilità e conseguenza), ponderazione (soglia di accettazione). Il trattamento non è compito di ASCESA: lo decide chi usa lo strumento, e la scansione successiva ne misura l’effetto. ISO 31000 non prescrive un metodo: questo è il metodo di ASCESA. Attività corrispondenti nel NIST AI RMF: GOVERN 1.3, MAP 5.1, MEASURE 2.7. Etichette dei livelli sul modello del NIST SP 800-30.</p>
 <p><b>Probabilità (1-4)</b>, solo da esposizione e impostazioni lette nella configurazione: trifecta diretta 3 punti; indiretta 2 con un passaggio, 1 con più passaggi (al massimo probabilità 3); approvazione assente +1, non verificata +0,5, provata −1; invio all’esterno senza sandbox di rete +1, rete limitata −1; strumenti MCP approvati automaticamente +1; pacchetti senza versione o con vulnerabilità note +1. Fino a 1,5 punti = 1, fino a 2,5 = 2, fino a 3,5 = 3, oltre = 4. La conoscenza non entra nella probabilità: è un indicatore a parte, segnalato accanto al rischio.</p>
 <p><b>Conseguenza (1-4)</b>: credenziali o dati personali di altre persone 4; dati economici o personali propri 3; dati non dichiarati 2; nessun dato sensibile 1; +1 se il componente può compiere azioni irreversibili.</p>
-<p><b>Livello</b> = probabilità × conseguenza: basso 1-3, medio 4-6, alto 8-9, critico 12-16. <b>Residuo</b>: i rimedi di tutte le cause applicati a una copia della configurazione e il rischio misurato di nuovo; mai sopra il rischio iniziale.</p></div></details>`;
+<p><b>Livello</b> = probabilità × conseguenza: basso 1-3, medio 4-6, alto 8-9, critico 12-16.</p></div></details>`;
 
   // ---- Compliance (D1-D5): no percentages; "met" only with a positive proof; no score while applicability is unknown.
   const causeLink = (id: string) => {
@@ -340,7 +339,7 @@ ${unchecked.length || fw.verify.length ? `<details class="plain"><summary>Da ver
 </section>`;
   }).join('');
   const compliance = `
-<p class="lead">In quali perimetri potresti ricadere e cosa dice la configurazione sui controlli che ASCESA sa verificare. Un controllo è “rispettato” solo con una prova nella configurazione; senza rilievi e senza prova è “non valutabile”. I componenti non visibili dal PC non sono mai contati. Sono indicatori, non un parere legale.</p>
+<p class="lead">In quali perimetri potresti ricadere e cosa dice la configurazione sui controlli che ASCESA sa verificare. Un controllo è “rispettato” solo con una prova nella configurazione; senza rilievi e senza prova è “non valutabile”. I componenti non visibili dal PC non sono mai contati.</p>
 ${comp.frameworks.some(x => x.applies === 'unknown') ? '<p class="note">Senza le risposte sul contesto non sappiamo se l’uso è personale o professionale né che dati trattano gli agenti: le leggi restano “da determinare” e la mappatura è senza punteggio. <a href="#questionario" data-goto="questionario">Rispondi al questionario</a>.</p>' : ''}
 <div class="tablewrap"><table class="inv"><thead><tr><th>Norma</th><th>Si applica</th><th>Dalla configurazione</th></tr></thead><tbody>${summaryRows}</tbody></table></div>
 ${fwSections}`;
@@ -507,6 +506,7 @@ ${[...rows.values()].map(s => `<tr><td>${esc(s.source)}</td><td><code>${esc(s.lo
 <dt>Eseguita da</dt><dd>Utente locale (nome non registrato), con ASCESA in sola lettura: nessun file del computer è stato modificato e nessun dato è stato inviato.</dd>
 <dt>Fonti lette</dt><dd>${plural(found, 'posizione letta', 'posizioni lette')}: file di configurazione delle piattaforme, file di istruzioni, definizioni degli agenti e spazi. Elenco completo nella ${goto('copertura', 'dettagli', 'copertura')}.</dd>
 <dt>Cosa è escluso</dt><dd>${esc(unseen.join(' · '))}.</dd>
+<dt>Avvertenza</dt><dd>${esc(DISCLAIMER)}</dd>
 <dt>Limiti noti</dt><dd><ul class="small"><li>Legge la configurazione, non osserva cosa fanno gli agenti: ogni rilievo dice cosa la configurazione consente.</li><li>Quando la configurazione non elenca gli strumenti integrati, le capacità vengono dal catalogo e possono essere incomplete per le versioni più recenti.</li><li>Gli agenti nel cloud e i connettori degli account si vedono solo in parte dal computer.</li><li>Gli accessi concessi a sessioni e routine restano finché non vengono revocati: dal computer non si vede se sono ancora usati.</li><li>Il risultato vale alla data della scansione.</li></ul></dd>
 </dl>
 <h3 id="scala">Scala di gravità</h3>
@@ -593,7 +593,7 @@ ${an ? `<div id="tab-rischi" role="tabpanel" data-title="Rischi">${rischi}</div>
 <footer><dl>
   <dt>Versioni</dt><dd>motore ${esc(res.meta.engine_version)} · regole ${esc(res.meta.rules_version)} · compliance ${esc(comp.version)} · report ${REPORT_VERSION} · collettore ${esc(snap.collector?.version ?? '')}</dd>
   <dt>Impronte</dt><dd>snapshot ${esc(res.meta.snapshot_hash)} · catalogo ${esc(res.meta.catalog_hash)} · regole ${esc(res.meta.rules_hash)}</dd>
-  <dt>Nota</dt><dd>Stesso snapshot, stesso catalogo e stesse regole danno sempre questo risultato. Il report è un file locale: non contiene segreti e non invia dati. ${privacy}</dd>
+  <dt>Nota</dt><dd>${DISCLAIMER} Stesso snapshot, stesso catalogo e stesse regole danno sempre questo risultato. Il report è un file locale: non contiene segreti e non invia dati. ${privacy}</dd>
 </dl></footer>
 </main>
 <script type="application/json" id="data">${data}</script>

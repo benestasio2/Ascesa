@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { analyse, applyInterventions, interventions, riskRegister } from './analysis.ts';
+import { analyse, applyInterventions, interventions } from './analysis.ts';
 import { assess } from './engine.ts';
 import { loadCatalog, loadRules, loadSnapshot, root } from './load.ts';
 import { levelOfScore, risks } from './risk.ts';
@@ -23,11 +23,6 @@ test('4.8: every risk has at least one cause, and every open cause belongs to a 
   assert.ok(rs.length > 0 && rs.every(r => r.causes.length >= 1));
   const covered = new Set(rs.flatMap(r => r.causes));
   for (const c of res.causes) assert.ok(covered.has(c.id), `${c.id} has no risk`);
-});
-
-test('4.8: the residual risk never exceeds the initial risk', () => {
-  const s = mock(), res = assess(s, catalog, rules);
-  for (const r of riskRegister(s, catalog, rules, res, {})) assert.ok(r.residual!.score <= r.score, r.id);
 });
 
 test('4.8: removing a capability never increases a risk', () => {
@@ -75,12 +70,12 @@ test('consequence comes from the data declared: it discriminates', () => {
   assert.equal(levelOfScore(16), 'critical'); assert.equal(levelOfScore(8), 'high'); assert.equal(levelOfScore(4), 'medium'); assert.equal(levelOfScore(3), 'low');
 });
 
-test('the acceptance threshold decides the treatment, and the level of the report comes from the risks', () => {
+test('the acceptance threshold decides what is above it, and the level of the report comes from the risks', () => {
   const s = mock(), res = assess(s, catalog, rules);
   const lowT = risks(s, res, { threshold: 'low' }), highT = risks(s, res, { threshold: 'high' });
   assert.ok(lowT.filter(r => r.above).length >= highT.filter(r => r.above).length);
   assert.ok(highT.every(r => r.above === (r.level === 'critical')));
-  assert.ok(lowT.every(r => r.treatment === (r.above ? 'reduce' : 'accept')));
+  assert.ok(lowT.every(r => !('treatment' in r) && !('residual' in r)), 'assessment only: no treatment, no residual');
   const an = analyse(s, catalog, rules, res, undefined, { questions: undefined });
   assert.equal(an.risk.level, an.risks[0].level);
 });

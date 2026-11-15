@@ -172,11 +172,19 @@ test('4.5 and 4.7 regression: the Risks tab has threshold, matrix, register with
   assert.ok(tab.includes('Soglia di accettazione:</b> medio (predefinita)'));
   assert.ok(tab.includes('class="matrix"'));
   for (const r of an.risks) assert.ok(tab.includes(`id="rischio-${r.id}"`), r.id);
-  assert.ok(tab.includes('Residuo:') && tab.includes('responsabile:') && tab.includes('riesame entro il'));
+  assert.ok(!tab.includes('Residuo') && !tab.includes('Ridurre') && !tab.includes('riesame'), 'assessment, not risk management');
   assert.ok(tab.includes('NIST AI RMF') && tab.includes('SP 800-30') && tab.includes('ISO 31000'));
   const sintesi = html.slice(html.indexOf('id="tab-sintesi"'), html.indexOf('id="tab-grafo"'));
   assert.ok(sintesi.includes('perché il rischio più alto è'));
   // A higher threshold leaves fewer risks above it.
   const high = buildReport(mock(), { version: 2, risk_threshold: 'high' }).an;
   assert.ok(high.risks.filter(r => r.above).length <= an.risks.filter(r => r.above).length);
+});
+
+test('one disclaimer only: in the method and in the footer, not repeated in the tabs', () => {
+  const html = buildReport(mock()).html;
+  const body = html.slice(html.indexOf('<main>'), html.indexOf('</main>'));
+  assert.equal(body.split('non pareri legali').length - 1, 2, 'method and footer');
+  assert.ok(!body.includes('non un parere legale'));
+  assert.equal(body.split('non ciò che è stato osservato').length - 1, 2);
 });

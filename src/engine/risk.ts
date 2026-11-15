@@ -5,37 +5,35 @@
      knowledge, which stay a separate indicator): a direct trifecta is more likely than an indirect one;
    - consequence comes from the kinds of data declared for the spaces touched and from irreversible actions;
    - level = likelihood x consequence on a 4x4 matrix, labels as in NIST SP 800-30; the acceptance threshold is a
-     setting of the user (default: medium). Activities map to NIST AI RMF GOVERN 1.3, MAP 5.1, MEASURE 2.7, MANAGE 1.2.
+     setting of the user (default: medium). Activities map to NIST AI RMF GOVERN 1.3, MAP 5.1, MEASURE 2.7.
+   ASCESA assesses risk (identification, analysis, evaluation); it does not manage it: no treatment, owner, review
+   date or residual. Whoever uses it manages the risk, and the next scan shows the effect.
    Pure and deterministic. */
 import type { Finding, Result } from './engine.ts';
 import type { Severity, Snapshot } from './types.ts';
 
 export type RiskKind = 'leak' | 'integrity' | 'instructions' | 'cloud' | 'credential' | 'supply' | 'accountability' | 'unknown' | 'governance' | 'weakness';
 export type RiskLevel = 'low' | 'medium' | 'high' | 'critical';
-export type Treatment = 'reduce' | 'accept';
 export interface Factor { code: string; points: number }
 export interface Risk {
   id: string; kind: RiskKind; agent: string | null; client: string | null; subject: string;
   causes: string[]; assets: string[];
   likelihood: { points: number; value: number; factors: Factor[]; cap?: number };
   consequence: { value: number; data: string[]; irreversible: boolean };
-  score: number; level: RiskLevel; above: boolean; treatment: Treatment; owner: string | null; review: string;
+  score: number; level: RiskLevel; above: boolean;
   /* Rests only on causes that depend on uncertain elements. */
   tentative: boolean;
-  /* simulated: yes = every remedy of the risk applied to the copy; partial = some remedies cannot be simulated; no = none can. */
-  residual?: { value: number; consequence: number; score: number; level: RiskLevel | null; simulated: 'yes' | 'partial' | 'no' };
 }
 export const LEVELS: RiskLevel[] = ['low', 'medium', 'high', 'critical'];
 export const levelOfScore = (s: number): RiskLevel => (s >= 12 ? 'critical' : s >= 8 ? 'high' : s >= 4 ? 'medium' : 'low');
 const SENS4 = ['credentials', 'third'], SENS3 = ['economic', 'personal'];
-const REVIEW_DAYS: Record<RiskLevel, number> = { critical: 30, high: 30, medium: 90, low: 180 };
 
 /* Which risk a cause belongs to. Weaknesses of a platform (settings) are contributing causes of its risks. */
 const SCENARIO: Record<string, RiskKind> = { R1: 'leak', R2: 'leak', R7: 'leak', R3: 'integrity', R6: 'instructions', R9: 'cloud', R12: 'credential',
   R8: 'accountability', R5: 'unknown', R15: 'governance' };
 const WEAKNESS = ['R4', 'R10', 'R11', 'R13', 'R14', 'R16'];
 
-export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel; storeData?: Record<string, string[]>; owners?: Record<string, string>; at?: string; open?: string[] } = {}): Risk[] {
+export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel; storeData?: Record<string, string[]>; open?: string[] } = {}): Risk[] {
   const threshold = opts.threshold ?? 'medium';
   const open = new Set(opts.open ?? res.causes.map(c => c.id));
   const causes = res.causes.filter(c => open.has(c.id));
@@ -122,11 +120,9 @@ export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel
     const consequence = Math.min(4, base + (irreversible ? 1 : 0));
     const score = value * consequence, level = levelOfScore(score);
     const above = LEVELS.indexOf(level) > LEVELS.indexOf(threshold);
-    const days = REVIEW_DAYS[level], at = (opts.at ?? '').slice(0, 10);
-    const review = at ? new Date(Date.parse(at) + days * 86400000).toISOString().slice(0, 10) : '';
     out.push({ id: `RK-${key.replace(/[^\w|.-]/g, '').slice(0, 60)}`, kind: g.kind, agent: g.agent, client: g.client, subject: g.subject, causes: g.causes, assets,
       likelihood: { points, value, factors, ...(cap ? { cap } : {}) }, consequence: { value: consequence, data, irreversible },
-      score, level, above, treatment: above ? 'reduce' : 'accept', owner: (g.client && opts.owners?.[g.client]) ?? (g.agent && opts.owners?.[g.agent]) ?? null, review,
+      score, level, above,
       tentative: cs.every(c => c.confidence === 'uncertain') });
   }
   return out.sort((x, y) => y.score - x.score || (x.id < y.id ? -1 : 1));

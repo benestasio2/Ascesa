@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 import type { Advisories, CatalogEntry, RuleSet, Snapshot } from './types.ts';
 import type { Mapping } from './compliance.ts';
+import type { QuestionTable } from './questions.ts';
 
 export const root = fileURLToPath(new URL('../../', import.meta.url));
 const walk = (dir: string): string[] => readdirSync(dir).sort().flatMap(f => {
@@ -18,4 +19,5 @@ export const loadCatalog = (dir = join(root, 'catalog')): CatalogEntry[] =>
 export const loadRules = (file = join(root, 'rules', 'rules.yaml'), adv = join(root, 'advisories', 'advisories.yaml')): RuleSet =>
   ({ ...(parse(readFileSync(file, 'utf8')) as RuleSet), ...(existsSync(adv) ? { advisories: parse(readFileSync(adv, 'utf8')) as Advisories } : {}) });
 export const loadSnapshot = (file: string): Snapshot => JSON.parse(readFileSync(file, 'utf8')) as Snapshot;
+export const loadQuestions = (file = join(root, 'questions', 'triggers.yaml')): QuestionTable => parse(readFileSync(file, 'utf8')) as QuestionTable;
 export const loadCompliance = (file = join(root, 'rules', 'compliance.yaml')): Mapping => parse(readFileSync(file, 'utf8')) as Mapping;

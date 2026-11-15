@@ -11,7 +11,7 @@ import { CAP, dateOf, detailIt, EFFORT_IT, GLOSSARY, GRANTEE_IT, inputKind, LEVE
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.6.0';
+export const REPORT_VERSION = '0.7.0';
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const SEV: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
@@ -159,7 +159,7 @@ export function render(snap: Snap, res: Result, rules: RuleSet, comp: { version:
     ? `<p class="note">Nessuna combinazione di modifiche che ASCESA sa simulare chiude la causa che determina il livello (${goto('causa-' + an.plan.levelCause, 'dettagli', esc(causeTitle(an.plan.levelCause)))}): segui i rimedi indicati nella causa.</p>` : '';
   const K = an?.knowledge;
   const QW: Record<string, string> = { untrusted: 'legge contenuti non fidati', private: 'legge dati privati', egress: 'invia all’esterno', irreversible: 'compie azioni irreversibili', grants: 'aperta a sessioni o routine cloud', sandbox: 'sandbox attiva', connectors: 'collegato' };
-  const fact = (i: Knowledge['items'][0], v: boolean | null) => `${i.label}: ${v ? '' : 'non '}${QW[i.q] ?? i.question}`;
+  const fact = (i: Knowledge['items'][0], v: boolean | null | string | undefined) => `${i.label}: ${v === true || v === 'yes' ? '' : 'non '}${QW[i.q] ?? i.question}`;
   const top = (q: string, n: number) => (K?.items ?? []).filter(i => i.quadrant === q).sort((a, b) => b.weight - a.weight).slice(0, n);
   const knowledgeBox = !an ? '' : !K?.answered
     ? `<section><h2>Conoscenza contro evidenza</h2><p class="small">Le domande “Quanto conosci i tuoi agenti” del <a href="#questionario" data-goto="questionario">questionario</a> misurano quanto quello che sai coincide con quello che la scansione vede. Senza risposte l’indicatore non c’è.</p></section>`
@@ -170,6 +170,10 @@ export function render(snap: Snap, res: Result, rules: RuleSet, comp: { version:
 ${K.counts.contradicted ? `<p class="small"><b>Convinzioni da correggere (${K.counts.contradicted})</b>: ${top('contradicted', 5).map(i => `pensavi “${esc(fact(i, i.belief))}”, la scansione vede il contrario`).join(' · ')}</p>` : ''}
 ${K.counts.blind ? `<p class="small"><b>Angoli ciechi principali (${K.counts.blind})</b>: ${top('blind', 3).map(i => esc(fact(i, i.actual))).join(' · ')}</p>` : ''}
 ${K.counts.unverifiable ? `<p class="small"><b>Dichiarazioni non verificabili (${K.counts.unverifiable})</b>: ${top('unverifiable', 5).map(i => esc(fact(i, true))).join(' · ')}</p>` : ''}
+${K.states.forgotten ? `<p class="small"><b>Dimenticato (${K.states.forgotten})</b>: lo sapevi alla scansione precedente e l’ambiente non è cambiato: ${K.items.filter(i => i.state === 'forgotten').slice(0, 5).map(i => esc(fact(i, i.actual))).join(' · ')}</p>` : ''}
+${K.novelty.length ? `<p class="small"><b>Elementi nuovi dalla scansione precedente (${K.novelty.length})</b>: ${K.novelty.map(x => `${esc(x.label)} (${x.state === 'known' ? 'lo sapevi' : 'novità non conosciuta'})`).join(' · ')}</p>` : ''}
+${K.items.some(i => i.change) ? `<p class="small">Cosa è cambiato: ${K.items.filter(i => i.change === 'environment').length} voci per l’ambiente (elemento nuovo, tolto o modificato), ${K.items.filter(i => i.change === 'knowledge').length} solo per la conoscenza.</p>` : ''}
+<p class="small">L’indice misura quanto il sistema è documentato e seguito, non la persona. Non dice se esistono politiche o procedure: quelle sono nei controlli. Le voci lasciate senza risposta (${K.counts.unanswered}) non entrano nel calcolo.</p>
 </div></section>`;
   // Scenarios (M8): the two or three worst causes with a chain, told in steps and played on the graph.
   const scenarioOf = (c: Result['causes'][0]) => {
@@ -466,8 +470,12 @@ ${[...rows.values()].map(s => `<tr><td>${esc(s.source)}</td><td><code>${esc(s.lo
   const CTX_IT: Record<string, string> = { use: 'Uso degli agenti', personal_data: 'Dati personali di altre persone', card_data: 'Dati di carte di pagamento', high_risk_area: 'Decisioni su persone in ambiti sensibili' };
   const v = (x: unknown) => (Array.isArray(x) ? x : [x]).map(y => TRI_IT[String(y)] ?? String(y)).join(', ');
   const ans: [string, string][] = !answers ? [] : [
-    ...(an?.calibration ?? []).filter(q => answers.calibration?.[q.id]).map(q => [q.text, answers.calibration![q.id].includes('unknown') ? 'non so'
-      : answers.calibration![q.id].includes('none') ? 'nessuna' : list(answers.calibration![q.id].map(id => q.options.find(o => o[0] === id)?.[1] ?? id))] as [string, string]),
+    // Knowledge block: the answer given for each item, as the knowledge index reads it.
+    ...(K?.items ?? []).filter(i => i.belief !== undefined).map(i => [`${i.question} · ${i.label}`, TRI_IT[i.belief!] ?? i.belief!] as [string, string]),
+    ...(K?.novelty ?? []).map(x => [`Elemento nuovo: ${x.label}`, x.state === 'known' ? 'lo sapevo' : 'non lo sapevo o nessuna risposta'] as [string, string]),
+    ...Object.entries(answers.owners ?? {}).map(([id, o]) => [`Responsabile di ${name(id)}`, o] as [string, string]),
+    ...Object.entries(answers.needs ?? {}).flatMap(([p, m]) => Object.entries(m).map(([e, x]) => [`${name(p)} ha bisogno di ${e}`, v(x)] as [string, string])),
+    ...(answers.meta?.responder ? [['Chi ha risposto', `${answers.meta.responder}${answers.meta.date ? `, il ${answers.meta.date}` : ''}`] as [string, string]] : []),
     ...Object.entries(answers.context ?? {}).map(([k, x]) => [CTX_IT[k] ?? k, v(x)] as [string, string]),
     ...Object.entries(answers.stores ?? {}).flatMap(([loc, x]) => Object.entries(x).map(([k, y]) => [`${loc}: ${k === 'other_writers' ? 'chi altro scrive' : k === 'visibility' ? 'visibilità' : 'dati contenuti'}`, v(y)] as [string, string])),
     ...Object.entries(answers.agents ?? {}).flatMap(([n, x]) => Object.entries(x).map(([k, y]) => [`${n}: ${k === 'sources' ? 'da dove legge' : k === 'writes' ? 'dove scrive' : k}`, v(y)] as [string, string])),
@@ -521,7 +529,7 @@ ${metodo}`;
 <div id="tab-grafo" role="tabpanel" data-title="Grafo">${grafo}</div>
 <div id="tab-inventario" role="tabpanel" data-title="Inventario">${inventory(snap as never, res)}</div>
 <div id="tab-compliance" role="tabpanel" data-title="Compliance">${compliance}</div>
-<div id="tab-questionario" role="tabpanel" data-title="Questionario">${questionnaire(snap, res, answers, an?.calibration)}</div>
+<div id="tab-questionario" role="tabpanel" data-title="Questionario"><div id="qtab">${questionnaire(answers, an?.questionnaire, an?.stale)}</div></div>
 <div id="tab-dettagli" role="tabpanel" data-title="Dettagli">${dettagli}</div>
 <footer><dl>
   <dt>Versioni</dt><dd>motore ${esc(res.meta.engine_version)} · regole ${esc(res.meta.rules_version)} · compliance ${esc(comp.version)} · report ${REPORT_VERSION} · collettore ${esc(snap.collector?.version ?? '')}</dd>

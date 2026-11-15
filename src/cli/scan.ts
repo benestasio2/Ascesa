@@ -39,7 +39,7 @@ mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'snapshot.json'), JSON.stringify(snap, null, 2) + '\n');
 writeFileSync(join(out, 'result.json'), JSON.stringify(res, null, 2) + '\n');
 writeFileSync(join(out, 'findings.sarif'), JSON.stringify(sarif(res, loadRules(), ENGINE_VERSION), null, 2) + '\n');
-writeFileSync(join(out, 'prev.json'), JSON.stringify(prevOf(res, at), null, 2) + '\n');
+writeFileSync(join(out, 'prev.json'), JSON.stringify(prevOf(res, at, an), null, 2) + '\n');
 writeFileSync(join(out, 'history.json'), JSON.stringify(hist, null, 2) + '\n');
 const report = join(out, 'report.html');
 writeFileSync(report, html);

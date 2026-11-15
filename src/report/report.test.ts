@@ -149,3 +149,18 @@ test('2.5 and 2.6 regression: unverified catalog entries and unchecked keys are 
   // A remedy for another operating system is not shown: the mockup runs on macOS.
   assert.ok(!det.includes('Su Windows nativo'));
 });
+
+/* Tappa 3: what the page shows of the questionnaire. */
+test('3.4 and 3.7 regression: levels with size and time, the reason of every question, knowledge before the targeted ones', () => {
+  const html = buildReport(mock()).html;
+  const q = html.slice(html.indexOf('id="qtab"'), html.indexOf('id="tab-dettagli"'));
+  assert.match(q, /Mirato<\/b> <span class="small">\d+ domande, circa \d+ minuti/);
+  const why = [...q.matchAll(/<p class="small qwhy">([^<]+)/g)].map(m => m[1]);
+  assert.ok(why.length > 5 && why.every(w => w.trim().length > 10), 'every question says why');
+  // Without locked answers the targeted step is hidden: it reveals the findings.
+  assert.ok(q.indexOf('data-step="knowledge"') < q.indexOf('data-step="targeted"'));
+  assert.match(q, /data-step="targeted" hidden/);
+  assert.ok(q.includes('id="qlock"'));
+  // "Non so" is always there.
+  assert.ok(q.includes('Non so'));
+});

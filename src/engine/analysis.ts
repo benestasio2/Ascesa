@@ -1,7 +1,10 @@
 /* What the report adds on top of the findings (phase 2): knowledge against evidence (M1), what-if and the plan of
    actions by effect (M3), comparison with the previous scan and accepted risks (M4, M5), weight of the data (M6).
    Pure and deterministic like the engine: it runs on the command line and, for the questionnaire, in the page. */
-import type { Answers } from './answers.ts';
+import type { Answers, Tri } from './answers.ts';
+import { beliefOf } from './answers.ts';
+import { inventoryOf, questionnaire } from './questions.ts';
+import type { KnowledgeBlock, QuestionTable, Questionnaire } from './questions.ts';
 import type { Finding, Result } from './engine.ts';
 import { assess } from './engine.ts';
 import type { CatalogEntry, RuleSet, Severity, Snapshot } from './types.ts';
@@ -62,40 +65,63 @@ export function calibration(snap: Snapshot, res: Result, catalog: CatalogEntry[]
   return qs;
 }
 
-export type Quadrant = 'confirmed' | 'blind' | 'contradicted' | 'unverifiable' | 'neither' | 'neutral';
+export type Quadrant = 'confirmed' | 'blind' | 'contradicted' | 'unverifiable' | 'neither' | 'neutral' | 'unanswered';
+/* State of an item over time (3.8): known, blind spot, wrong belief, forgotten (known before, not now, same environment). */
+export type KnowState = 'known' | 'blind' | 'wrong' | 'forgotten' | 'unverifiable' | 'neutral' | 'unanswered';
+export interface KnowItem { q: string; question: string; value: string; label: string; quadrant: Quadrant; state: KnowState; weight: number;
+  actual: boolean | null; belief: Tri | undefined; exposure: boolean;
+  /* What changed since the previous scan: the environment (the fact itself) or only the knowledge of it. */
+  change?: 'environment' | 'knowledge' }
 export interface Knowledge {
   answered: boolean; score: number | null; known: number; total: number;
-  counts: Record<Quadrant, number>;
-  items: { q: string; question: string; value: string; label: string; quadrant: Quadrant; weight: number; actual: boolean | null; belief: boolean | null; exposure: boolean }[];
+  counts: Record<Quadrant, number>; states: Record<KnowState, number>;
+  items: KnowItem[];
+  /* Elements new since the previous scan (3.5): known, or "new and not known" (also when not answered). */
+  novelty: { id: string; label: string; state: 'known' | 'new-unknown' }[];
 }
+/* What the previous scan kept of the knowledge block, to tell what changed. */
+export interface PrevKnowledge { q: string; value: string; belief?: Tri; actual: boolean | null }
 
-/* Score = (sum of weights known - sum of weights contradicted) / (sum of weights of the exposures seen + of the
-   contradicted safe states), at least 0. Known: declared and confirmed, or covered by an accepted risk.
-   "I do not know" and no answer count 0; a confident wrong belief counts against. */
-export function knowledge(qs: CalQuestion[], answers?: Answers, acceptedComponents: string[] = []): Knowledge {
-  const cal = answers?.calibration ?? {};
-  const items: Knowledge['items'] = [];
-  for (const q of qs) {
-    const ans = cal[q.id];
-    const unknown = !ans || ans.includes('unknown');
-    for (const [v, label] of q.options) {
-      const actual = q.facts[v], belief = unknown ? null : ans!.includes(v);
-      const exposure = actual !== null && q.exposure[v];
-      const quadrant: Quadrant = actual === null ? (belief ? 'unverifiable' : 'neither')
-        : belief !== null && belief !== actual ? 'contradicted'
-        : exposure ? (belief === actual || acceptedComponents.includes(v) ? 'confirmed' : 'blind')
-        : 'neutral';
-      items.push({ q: q.id, question: q.text, value: v, label, quadrant, weight: q.weight[v] ?? 1, actual, belief, exposure });
-    }
+/* Score = (sum of weights known - sum of weights contradicted) / (sum of weights of the answered exposures + of the
+   contradicted safe states), at least 0. Known: answered and confirmed, or covered by an accepted risk.
+   Only answered items enter: an item left empty has no value, implicit or not (3.5). "I do not know" is a blind spot:
+   it is in the denominator but never subtracts. A confident wrong belief subtracts. */
+export function knowledge(qs: CalQuestion[], answers?: Answers, acceptedComponents: string[] = [], prev?: { knowledge?: PrevKnowledge[]; inventory?: string[] }, inventory: Record<string, string> = {}): Knowledge {
+  const items: KnowItem[] = [];
+  const before = new Map((prev?.knowledge ?? []).map(k => [`${k.q}|${k.value}`, k]));
+  for (const q of qs) for (const [v, label] of q.options) {
+    const actual = q.facts[v], belief = beliefOf(answers, q.id, v);
+    const exposure = actual !== null && q.exposure[v];
+    const b = belief === 'yes' ? true : belief === 'no' ? false : null;
+    const quadrant: Quadrant = belief === undefined ? 'unanswered'
+      : actual === null ? (b ? 'unverifiable' : 'neither')
+      : b !== null && b !== actual ? 'contradicted'
+      : exposure ? (b === actual || acceptedComponents.includes(v) ? 'confirmed' : 'blind')
+      : 'neutral';
+    const p = before.get(`${q.id}|${v}`);
+    const envChanged = !!p && p.actual !== actual;
+    const knewBefore = !!p && p.actual !== null && (p.belief === 'yes' ? true : p.belief === 'no' ? false : null) === p.actual;
+    // Forgotten: same environment, known before, now "I do not know" or not answered.
+    const forgotten = !!p && !envChanged && knewBefore && (belief === 'unknown' || belief === undefined) && exposure;
+    const state: KnowState = forgotten ? 'forgotten' : quadrant === 'confirmed' ? 'known' : quadrant === 'blind' ? 'blind' : quadrant === 'contradicted' ? 'wrong'
+      : quadrant === 'unverifiable' ? 'unverifiable' : quadrant === 'unanswered' ? 'unanswered' : 'neutral';
+    const change = envChanged ? 'environment' as const : p && (p.belief ?? null) !== (belief ?? null) ? 'knowledge' as const : undefined;
+    items.push({ q: q.id, question: q.text, value: v, label, quadrant, state, weight: q.weight[v] ?? 1, actual, belief, exposure, ...(change ? { change } : {}) });
   }
-  const counts = Object.fromEntries((['confirmed', 'blind', 'contradicted', 'unverifiable', 'neither', 'neutral'] as Quadrant[]).map(k => [k, items.filter(i => i.quadrant === k).length])) as Record<Quadrant, number>;
-  const sum = (xs: typeof items) => xs.reduce((n, i) => n + i.weight, 0);
-  // Denominator: the exposures the scan sees, plus the safe states the user got wrong.
-  const total = sum(items.filter(i => i.exposure || i.quadrant === 'contradicted'));
+  const QS: Quadrant[] = ['confirmed', 'blind', 'contradicted', 'unverifiable', 'neither', 'neutral', 'unanswered'];
+  const ST: KnowState[] = ['known', 'blind', 'wrong', 'forgotten', 'unverifiable', 'neutral', 'unanswered'];
+  const counts = Object.fromEntries(QS.map(k => [k, items.filter(i => i.quadrant === k).length])) as Record<Quadrant, number>;
+  const states = Object.fromEntries(ST.map(k => [k, items.filter(i => i.state === k).length])) as Record<KnowState, number>;
+  const sum = (xs: KnowItem[]) => xs.reduce((n, i) => n + i.weight, 0);
+  const answeredItems = items.filter(i => i.quadrant !== 'unanswered');
+  const total = sum(answeredItems.filter(i => i.exposure || i.quadrant === 'contradicted'));
   const known = sum(items.filter(i => i.quadrant === 'confirmed')), wrong = sum(items.filter(i => i.quadrant === 'contradicted'));
-  const answered = Object.keys(cal).length > 0;
+  const answered = answeredItems.length > 0;
+  // Novelty: new elements since the previous scan, asked first in the block.
+  const fresh = prev?.inventory ? Object.keys(inventory).filter(id => !prev.inventory!.includes(id)).sort() : [];
+  const novelty = fresh.map(id => ({ id, label: inventory[id], state: beliefOf(answers, 'novelty', id) === 'yes' ? 'known' as const : 'new-unknown' as const }));
   return { answered, score: answered && total ? Math.max(0, Math.round(100 * (known - wrong) / total)) : null,
-    known: counts.confirmed, total: items.filter(i => i.exposure).length, counts, items };
+    known: counts.confirmed, total: items.filter(i => i.exposure).length, counts, states, items, novelty };
 }
 
 /* ---------- M3: interventions, what-if and the plan by effect ---------- */
@@ -278,6 +304,7 @@ export function remedyChecks(snap: Snapshot, catalog: CatalogEntry[], rules: Rul
         if (pt.remove_broad_allow && cl.permissions) cl.permissions = { ...cl.permissions, allow: (cl.permissions.allow ?? []).filter(a => !/^(Bash|PowerShell)(\(\*\))?$/.test(a)), evidence: (cl.permissions.evidence ?? []).filter(e => e.key !== 'permissions.allow') };
         if (pt.remove_auto_approve) delete cl.auto_approved_mcp;
         if (pt.remove_sandbox_rules) cl.sandbox = { present: false, enabled: null };
+        if (pt.remove_unneeded) for (const [entry, v] of Object.entries(cl.declared_needs ?? {})) if (v === 'no') ivs.push(`item:${id}|${entry}`);
         if (pt.pin_packages) s2.mcp_servers = (s2.mcp_servers ?? []).map(m => (m.client === id && m.pinned === false ? { ...m, pinned: true } : m));
         const a = res.agents.find(x => x.id === id);
         for (const it of a?.items ?? []) {
@@ -325,7 +352,9 @@ export function impact(snap: Snapshot, res: Result): { byFinding: Record<string,
 
 /* ---------- M4, M5: previous scan, accepted risks, history ---------- */
 
-export interface Previous { at?: string; causes: { id: string; rule: string; key: string; severity: Severity; findings: string[]; entities?: string[] }[] }
+/* What the next scan needs of this one: the causes (comparison, remedies), the knowledge items and the inventory (3.8). */
+export interface Previous { at?: string; causes: { id: string; rule: string; key: string; severity: Severity; findings: string[]; entities?: string[] }[];
+  knowledge?: PrevKnowledge[]; inventory?: string[] }
 export interface Accepted { version: 1; accepted: { cause: string; reason: string; author: string; until: string }[] }
 /* One line per scan. level: the label of files written before 0.5 (kept readable). */
 export interface HistoryEntry { at: string; severity?: Severity | null; tentative?: boolean; level?: string; causes: Record<string, number>; knowledge: number | null }
@@ -333,7 +362,10 @@ export interface HistoryEntry { at: string; severity?: Severity | null; tentativ
 export type Change = 'new' | 'persistent' | 'worse' | 'better';
 export interface Diff { byCause: Record<string, Change>; resolved: Previous['causes']; outcomes: { cause: Previous['causes'][0]; outcome: 'closed' | 'partial' | 'accepted' | 'open' }[] }
 
-export const prevOf = (res: Result, at?: string): Previous => ({ ...(at ? { at } : {}), causes: res.causes.map(c => ({ id: c.id, rule: c.rule, key: c.key, severity: c.severity, findings: c.findings, entities: c.entities })) });
+export const prevOf = (res: Result, at?: string, an?: Pick<Analysis, 'knowledge' | 'inventory'>): Previous => ({ ...(at ? { at } : {}),
+  causes: res.causes.map(c => ({ id: c.id, rule: c.rule, key: c.key, severity: c.severity, findings: c.findings, entities: c.entities })),
+  ...(an ? { knowledge: an.knowledge.items.filter(i => i.belief !== undefined || i.actual !== null).map(i => ({ q: i.q, value: i.value, ...(i.belief ? { belief: i.belief } : {}), actual: i.actual })),
+    inventory: Object.keys(an.inventory).sort() } : {}) });
 
 /* accepted: ids of the causes accepted and still valid now. */
 export function diff(prev: Previous, res: Result, accepted: string[] = []): Diff {
@@ -377,11 +409,14 @@ export function levelOf(res: Result, accepted: Record<string, { expired: boolean
   return { severity: all, confirmed: conf, tentative: !!all && all !== conf, open };
 }
 
-export interface Context2 { prev?: Previous; accepted?: Accepted; history?: HistoryEntry[] }
+/* stale: the saved answers were older than the threshold and were not applied (3.8). */
+export interface Context2 { prev?: Previous; accepted?: Accepted; history?: HistoryEntry[]; questions?: QuestionTable; stale?: boolean }
 export interface Analysis {
   calibration: CalQuestion[]; knowledge: Knowledge; interventions: Intervention[]; plan: Plan;
   impact: ReturnType<typeof impact>; diff?: Diff; accepted: ReturnType<typeof acceptedNow>; history: HistoryEntry[];
   level: ReturnType<typeof levelOf>; remedies: Record<string, RemedyStatus>;
+  /* The questions of this scan (Tappa 3) and the elements of the environment by id. */
+  questionnaire?: Questionnaire; inventory: Record<string, string>; stale?: boolean;
 }
 
 /* snap is the snapshot with the answers applied, res its result. */
@@ -393,13 +428,18 @@ export function analyse(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet,
   const calibration_ = calibration(snap, res, catalog);
   const ivs = interventions(snap, res, catalog);
   const skip = new Set(res.causes.filter(c => valid.includes(c.id)).map(c => `${c.rule}|${c.key}`));
-  const level = levelOf(res, accepted), know = knowledge(calibration_, answers, acceptedComponents);
+  const inventory = inventoryOf(snap);
+  const level = levelOf(res, accepted), know = knowledge(calibration_, answers, acceptedComponents, ctx.prev, inventory);
+  // The knowledge block comes from the inventory: one table question per kind of fact, present even with no findings.
+  const blocks: KnowledgeBlock[] = calibration_.map(q => ({ id: q.id, text: q.text, help: q.help, options: q.options,
+    trigger: q.id === 'connectors' ? q.options.map(o => o[0]).filter(v => snap.clients.some(c => (c.account_connectors ?? []).some(k => k.name.replace(/^claude\.ai /, '') === v))) : q.options.map(o => o[0]) }));
   // The trend always includes this scan, counted with the same rule as level and bar (1.7).
   const now: HistoryEntry = { at: at ?? '', severity: level.severity, tentative: level.tentative,
     causes: Object.fromEntries(SEV.map(sv => [sv, level.open.filter(c => c.severity === sv).length])), knowledge: know.score };
   return {
     calibration: calibration_, knowledge: know, interventions: ivs,
     plan: plan(snap, catalog, rules, res, ivs, skip), impact: impact(snap, res), ...(ctx.prev ? { diff: diff(ctx.prev, res, valid) } : {}),
-    accepted, history: [...(ctx.history ?? []).filter(h => h.at !== now.at), now], level, remedies: remedyChecks(snap, catalog, rules, res),
+    accepted, history: [...(ctx.history ?? []).filter(h => h.at !== now.at), now], level, remedies: remedyChecks(snap, catalog, rules, res), inventory,
+    ...(ctx.questions ? { questionnaire: questionnaire(snap, res, ctx.questions, answers, blocks, ctx.prev?.inventory) } : {}), ...(ctx.stale ? { stale: true } : {}),
   };
 }

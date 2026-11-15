@@ -1,10 +1,10 @@
 {
   "meta": {
-    "engine_version": "0.6.0",
-    "rules_version": "0.6.0",
+    "engine_version": "0.7.0",
+    "rules_version": "0.7.0",
     "snapshot_hash": "55be28eaaf1cd296",
     "catalog_hash": "0abd675ee2fd399f",
-    "rules_hash": "3a6c993f8a9283cd"
+    "rules_hash": "0fcd2c93fa293aae"
   },
   "agents": [
     {
@@ -1039,13 +1039,7 @@
       ]
     }
   ],
-  "not_evaluated": [
-    {
-      "rule": "R4",
-      "title": "Latent capability",
-      "reason": "Serve sapere cosa usano davvero i compiti: non valutata in questa versione."
-    }
-  ],
+  "not_evaluated": [],
   "controls": [
     {
       "rule": "R1",
@@ -1126,31 +1120,25 @@
       "rule": "R4",
       "subject": "claude-code",
       "outcome": "not-evaluated",
-      "note": "regola non valutata in questa versione"
+      "note": "nessuna risposta sulle capacitÃ  necessarie"
     },
     {
       "rule": "R4",
       "subject": "claude-desktop",
       "outcome": "not-evaluated",
-      "note": "regola non valutata in questa versione"
+      "note": "nessuna risposta sulle capacitÃ  necessarie"
     },
     {
       "rule": "R4",
       "subject": "cursor",
       "outcome": "not-evaluated",
-      "note": "regola non valutata in questa versione"
+      "note": "nessuna risposta sulle capacitÃ  necessarie"
     },
     {
       "rule": "R4",
       "subject": "vscode",
       "outcome": "not-evaluated",
-      "note": "regola non valutata in questa versione"
-    },
-    {
-      "rule": "R4",
-      "subject": "ag-shop-reviewer",
-      "outcome": "not-evaluated",
-      "note": "regola non valutata in questa versione"
+      "note": "nessuna risposta sulle capacitÃ  necessarie"
     },
     {
       "rule": "R5",
@@ -1260,37 +1248,37 @@
       "rule": "R11",
       "subject": "srv-crm",
       "outcome": "not-applicable",
-      "note": "non è un pacchetto avviato da un gestore"
+      "note": "non Ã¨ un pacchetto avviato da un gestore"
     },
     {
       "rule": "R11",
       "subject": "srv-github",
       "outcome": "not-applicable",
-      "note": "non è un pacchetto avviato da un gestore"
+      "note": "non Ã¨ un pacchetto avviato da un gestore"
     },
     {
       "rule": "R11",
       "subject": "srv-reporting",
       "outcome": "not-applicable",
-      "note": "non è un pacchetto avviato da un gestore"
+      "note": "non Ã¨ un pacchetto avviato da un gestore"
     },
     {
       "rule": "R11",
       "subject": "srv-tickets-cursor",
       "outcome": "not-applicable",
-      "note": "non è un pacchetto avviato da un gestore"
+      "note": "non Ã¨ un pacchetto avviato da un gestore"
     },
     {
       "rule": "R11",
       "subject": "srv-tickets-desktop",
       "outcome": "not-applicable",
-      "note": "non è un pacchetto avviato da un gestore"
+      "note": "non Ã¨ un pacchetto avviato da un gestore"
     },
     {
       "rule": "R11",
       "subject": "srv-webhook",
       "outcome": "not-applicable",
-      "note": "non è un pacchetto avviato da un gestore"
+      "note": "non Ã¨ un pacchetto avviato da un gestore"
     },
     {
       "rule": "R12",
@@ -1316,25 +1304,25 @@
       "rule": "R13",
       "subject": "claude-code",
       "outcome": "not-evaluated",
-      "note": "nessun file imposta la modalità di approvazione"
+      "note": "nessun file imposta la modalitÃ  di approvazione"
     },
     {
       "rule": "R13",
       "subject": "claude-desktop",
       "outcome": "not-evaluated",
-      "note": "nessun file imposta la modalità di approvazione"
+      "note": "nessun file imposta la modalitÃ  di approvazione"
     },
     {
       "rule": "R13",
       "subject": "cursor",
       "outcome": "not-evaluated",
-      "note": "nessun file imposta la modalità di approvazione"
+      "note": "nessun file imposta la modalitÃ  di approvazione"
     },
     {
       "rule": "R13",
       "subject": "vscode",
       "outcome": "not-evaluated",
-      "note": "nessun file imposta la modalità di approvazione"
+      "note": "nessun file imposta la modalitÃ  di approvazione"
     },
     {
       "rule": "R14",

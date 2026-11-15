@@ -5,10 +5,10 @@
    Everything configured counts as usable: the snapshot cannot tell what a task actually uses. */
 import type { Cap, CatalogEntry, Check, Client, Predicate, Rule, RuleSet, Severity, Snapshot, Store } from './types.ts';
 
-export const ENGINE_VERSION = '0.6.0';
+export const ENGINE_VERSION = '0.7.0';
 const CAPS: Cap[] = ['U', 'P', 'E', 'W', 'A'];
 const SEVERITY: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
-const IMPLEMENTED: Check[] = ['direct-trifecta', 'indirect-trifecta', 'integrity', 'unclassified', 'contaminable-instructions', 'reachable-secret', 'shared-identity', 'folder-grant', 'disabled-sandbox',
+const IMPLEMENTED: Check[] = ['direct-trifecta', 'indirect-trifecta', 'integrity', 'latent-capability', 'unclassified', 'contaminable-instructions', 'reachable-secret', 'shared-identity', 'folder-grant', 'disabled-sandbox',
   'unpinned-package', 'plaintext-credential', 'no-approval', 'auto-approved-mcp', 'no-owner', 'known-vulnerability'];
 const INTERNET = 'internet';
 
@@ -119,7 +119,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     const deduced = !builtins;
     if (!builtins) {
       builtins = catalog.filter(e => e.kind === 'builtin-tool' && e.match.client_kinds?.includes(c.kind)).flatMap(e => e.match.names ?? []);
-      if (builtins.length) notes.push(`${c.label ?? c.kind}: gli strumenti integrati non sono elencati nella configurazione; usato l’elenco del catalogo (può essere incompleto per le versioni più recenti).`);
+      if (builtins.length) notes.push(`${c.label ?? c.kind}: gli strumenti integrati non sono elencati nella configurazione; usato lâ€™elenco del catalogo (puÃ² essere incompleto per le versioni piÃ¹ recenti).`);
     }
     const groups = new Map<string, string[]>();
     for (const t of builtins.filter(t => !deny.includes(t) && !deny.includes(`${t}(*)`))) {
@@ -299,7 +299,11 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
         detail: `untrusted content arrives via ${a.indirect_path.join(' > ')}; private data: ${withCap(a, 'P').join(', ')}; egress: ${withCap(a, 'E').join(', ')}` })),
     'integrity': () => agents.filter(a => !a.inherits && a.ingress !== 'none' && a.caps.includes('A'))
       .map(a => ({ agent: a.id, path: a.taint_path, evidence: ev(a, ['A']), detail: `irreversible actions: ${withCap(a, 'A').join(', ')}` })),
-    'latent-capability': () => [],
+    // R4 (least privilege): a capability the user declared not needed. The configuration alone cannot tell what is
+    // used, so the rule rests on the answers: without them it is not evaluated, never passed.
+    'latent-capability': () => snap.clients.filter(c => c.declared_needs).sort((a, b) => cmp(a.id, b.id)).flatMap(c =>
+      items.filter(it => it.client === c.id && it.entry && c.declared_needs![it.entry] === 'no')
+        .map(it => ({ agent: c.id, path: [c.id, it.id], evidence: [it.id], detail: `${it.name} not needed (declared), still configured` }))),
     'unclassified': () => items.filter(it => !it.entry)
       .map(it => ({ agent: it.client, path: [it.client, it.id], evidence: [it.id], detail: `${it.kind} "${it.name}" is not in the catalog` })),
     'contaminable-instructions': () => agents.flatMap(a => a.instruction_stores.flatMap(s => {
@@ -397,22 +401,23 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   const none = (note: string): Sub[] => [{ subject: '-', state: 'na', note }];
   const subjects: Record<Check, () => Sub[]> = {
     'direct-trifecta': () => comp(own), 'indirect-trifecta': () => comp(own), 'integrity': () => comp(own),
-    'latent-capability': () => comp(own).map(x => ({ ...x, state: 'ne' as const, note: 'regola non valutata in questa versione' })),
+    'latent-capability': () => plat.map(a => { const c = clients.get(a.client)!; return c.declared_needs && Object.keys(c.declared_needs).length
+      ? { subject: a.id, state: 'ok' as const, note: 'valutato sulle capacitÃ  dichiarate necessarie' } : { subject: a.id, state: 'ne' as const, note: 'nessuna risposta sulle capacitÃ  necessarie' }; }),
     'unclassified': () => plat.map(a => ({ subject: a.id, state: a.items.length ? 'ok' as const : 'na' as const })),
     'contaminable-instructions': () => agents.map(a => ({ subject: a.id, state: a.instruction_stores.length ? 'ok' as const : 'na' as const, ...(a.instruction_stores.length ? {} : { note: 'nessun file di istruzioni trovato' }) })),
     'reachable-secret': () => ((snap.secrets ?? []).length ? (snap.secrets ?? []).map(x => ({ subject: x.id, state: 'ok' as const })) : none('nessuna credenziale trovata nei file letti')),
     'shared-identity': () => { const ids = (snap.identities ?? []).filter(i => i.kind !== 'local-user'); return ids.length ? ids.map(i => ({ subject: i.id, state: 'ok' as const })) : none('nessun account rilevato'); },
     'folder-grant': () => snap.clients.map(c => ({ subject: c.id, state: c.kind === 'claude-desktop' ? 'ok' as const : 'na' as const, ...(c.kind === 'claude-desktop' ? {} : { note: 'la piattaforma non concede cartelle a sessioni o routine' }) })),
     'disabled-sandbox': () => snap.clients.map(c => ({ subject: c.id, state: c.sandbox?.present ? 'ok' as const : 'na' as const, ...(c.sandbox?.present ? {} : { note: 'nessuna sandbox configurata' }) })),
-    'unpinned-package': () => (servers.length ? servers.map(m => ({ subject: m.id, state: m.pinned === undefined ? 'na' as const : 'ok' as const, ...(m.pinned === undefined ? { note: 'non è un pacchetto avviato da un gestore' } : {}) })) : none('nessun server MCP configurato')),
+    'unpinned-package': () => (servers.length ? servers.map(m => ({ subject: m.id, state: m.pinned === undefined ? 'na' as const : 'ok' as const, ...(m.pinned === undefined ? { note: 'non Ã¨ un pacchetto avviato da un gestore' } : {}) })) : none('nessun server MCP configurato')),
     'plaintext-credential': () => snap.clients.map(c => ({ subject: c.id, state: 'ok' as const })),
-    'no-approval': () => plat.map(a => ({ subject: a.id, state: a.approval.status === 'unverified' ? 'ne' as const : 'ok' as const, ...(a.approval.status === 'unverified' ? { note: 'nessun file imposta la modalità di approvazione' } : {}) })),
+    'no-approval': () => plat.map(a => ({ subject: a.id, state: a.approval.status === 'unverified' ? 'ne' as const : 'ok' as const, ...(a.approval.status === 'unverified' ? { note: 'nessun file imposta la modalitÃ  di approvazione' } : {}) })),
     'auto-approved-mcp': () => snap.clients.map(c => ({ subject: c.id, state: (c.mcp_servers ?? []).length || c.auto_approved_mcp ? 'ok' as const : 'na' as const, ...((c.mcp_servers ?? []).length || c.auto_approved_mcp ? {} : { note: 'nessun server MCP' }) })),
     'no-owner': () => owned.map(o => ({ subject: o.id, state: ownersDeclared ? 'ok' as const : 'ne' as const, ...(ownersDeclared ? {} : { note: 'nessun responsabile dichiarato nel questionario' }) })),
     'known-vulnerability': () => (servers.filter(m => m.package).length ? servers.filter(m => m.package).map(m => ({ subject: m.id, state: !rules.advisories ? 'ne' as const : m.version ? 'ok' as const : 'ne' as const,
-      ...(!rules.advisories ? { note: 'archivio delle vulnerabilità non disponibile' } : m.version ? {} : { note: 'versione non fissata o non leggibile: non confrontabile' }) })) : none('nessun pacchetto MCP')),
+      ...(!rules.advisories ? { note: 'archivio delle vulnerabilitÃ  non disponibile' } : m.version ? {} : { note: 'versione non fissata o non leggibile: non confrontabile' }) })) : none('nessun pacchetto MCP')),
   };
-  const failedOn = (rule: Rule, h: Hit) => (rule.check === 'reachable-secret' || rule.check === 'unpinned-package' || rule.check === 'known-vulnerability' ? h.evidence[0]
+  const failedOn = (rule: Rule, h: Hit) => (rule.check === 'latent-capability' ? h.agent! : rule.check === 'reachable-secret' || rule.check === 'unpinned-package' || rule.check === 'known-vulnerability' ? h.evidence[0]
     : rule.check === 'shared-identity' || rule.check === 'no-owner' ? h.path[0] : h.agent ?? h.path[0]);
   const controls: Control[] = [];
   for (const r of rules.rules as Rule[]) {
@@ -426,9 +431,10 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   }
   findings.sort((a, b) => SEVERITY.indexOf(a.severity) - SEVERITY.indexOf(b.severity) || cmp(a.rule, b.rule) || cmp(a.id, b.id));
   // Known, not detected: a finding that would not exist without the questionnaire answers.
-  if (declaredSrc.size && !opts.inner) {
+  // Declared needs (R4) and owners (R15) are answers too: findings resting on them are known, not detected.
+  if ((declaredSrc.size || snap.clients.some(c => c.declared_needs) || ownersDeclared) && !opts.inner) {
     const bare: Snapshot = { ...snap, grants: (snap.grants ?? []).filter(g => g.grantee.kind !== 'other'), agents: (snap.agents ?? []).map(a => ({ ...a, declared: undefined, owner: undefined })), stores: (snap.stores ?? []).map(s => ({ ...s, declared: undefined })),
-      clients: snap.clients.map(c => ({ ...c, owner: undefined })) };
+      clients: snap.clients.map(c => ({ ...c, owner: undefined, declared_needs: undefined })) };
     const detected = new Set(assess(bare, catalog, rules, { inner: true }).findings.map(x => `${x.rule}|${x.agent}`));
     findings.forEach(x => { if (!detected.has(`${x.rule}|${x.agent}`)) x.basis = 'declared'; });
   }

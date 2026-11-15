@@ -8,9 +8,14 @@ export type Tri = 'yes' | 'no' | 'unknown';
 export type Source = 'web' | 'email' | 'files' | 'other' | 'none' | 'unknown';
 export type DataKind = 'personal' | 'third' | 'economic' | 'credentials' | 'none' | 'unknown';
 const KNOWN: Source[] = ['web', 'email', 'files', 'other'];
+/* Version 2 (Tappa 3): an explicit answer for every item of the knowledge block, owners, needs, date and responder.
+   Version 1 files are still read (lists in calibration: listed = yes, others = no). */
 export interface Answers {
-  version: 1;
-  context?: { use?: 'personal' | 'organisation'; personal_data?: Tri; card_data?: Tri; high_risk_area?: Tri };
+  version: 1 | 2;
+  /* Who answered and when (3.6, 3.8); level chosen; locked: the knowledge block was closed before the targeted questions. */
+  meta?: { date?: string; responder?: string; level?: 'base' | 'targeted' | 'extended'; locked?: boolean };
+  context?: { use?: 'personal' | 'organisation'; personal_data?: Tri; card_data?: Tri; high_risk_area?: Tri;
+    sector?: 'finance' | 'essential' | 'important' | 'other' | 'unknown'; size?: 'micro' | 'small' | 'medium' | 'large' | 'unknown'; ai_role?: 'deployer' | 'provider' | 'both' | 'unknown' };
   /* By store location. */
   stores?: Record<string, { visibility?: 'public' | 'private' | 'unknown'; other_writers?: ('none' | 'people' | 'cloud' | 'unknown')[];
     /* Kinds of data in the space (M6). */
@@ -22,7 +27,24 @@ export interface Answers {
   connectors?: Record<string, Tri>;
   /* Calibration (M1): questions the scan knows the answer to, answered before seeing the results. Each list holds the
      ids the user believes true; ['unknown'] means "I do not know"; a missing list means not answered. */
-  calibration?: Record<string, string[]>;
+  calibration?: Record<string, string[] | Record<string, Tri>>;
+  /* Capabilities a platform really needs (R4): by platform id, then catalog entry. */
+  needs?: Record<string, Record<string, Tri>>;
+  /* Owner of each platform, agent or space, by id (3.6). */
+  owners?: Record<string, string>;
+  /* Cloud access on a folder still needed, by "client|folder". */
+  grants_needed?: Record<string, Tri>;
+  /* Controls the configuration cannot show, answered by declaration (extended level). */
+  declared_controls?: Record<string, 'yes' | 'partial' | 'no' | 'unknown'>;
+}
+
+/* The answer the user gave about one item of a knowledge question: yes, no, unknown, or undefined when not answered.
+   Version 1 lists: an answered list makes every item yes or no; ["unknown"] makes every item unknown. */
+export function beliefOf(a: Answers | undefined, q: string, item: string): Tri | undefined {
+  const v = a?.calibration?.[q];
+  if (!v) return undefined;
+  if (Array.isArray(v)) return v.includes('unknown') ? 'unknown' : v.includes(item) ? 'yes' : 'no';
+  return v[item];
 }
 
 const tri = (v?: Tri) => (v === 'yes' ? true : v === 'no' ? false : undefined);
@@ -58,6 +80,15 @@ export function applyAnswers(snap: Snapshot, a?: Answers): Snapshot {
     if (untrusted || writes.length || ans.sources?.includes('unknown')) ag.declared = { ...(untrusted ? { untrusted_input: true } : {}), ...(sources.length ? { sources } : {}),
       ...(ans.sources?.includes('unknown') ? { partial: true } : {}), ...(writes.length ? { writes } : {}) };
   }
+  // Owners and needs: declared facts on the elements, kept apart from what was read (3.6, R4).
+  const own = a.owners ?? {};
+  for (const c of s.clients) {
+    if (own[c.id]) c.owner = own[c.id];
+    const nd = a.needs?.[c.id];
+    if (nd) c.declared_needs = Object.fromEntries(Object.entries(nd).filter(([, v]) => v === 'yes' || v === 'no')) as Record<string, 'yes' | 'no'>;
+  }
+  for (const ag of s.agents ?? []) if (own[ag.id]) ag.owner = own[ag.id];
+  for (const st of s.stores ?? []) if (own[st.id]) st.declared = { ...(st.declared ?? {}), owner: own[st.id] };
   for (const c of s.clients) {
     if (!c.account_connectors) continue;
     c.account_connectors = c.account_connectors.filter(k => a.connectors?.[k.name] !== 'no')

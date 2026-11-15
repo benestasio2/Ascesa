@@ -127,8 +127,19 @@ test('an unknown server is reported, not assumed safe', () => {
   assert.deepEqual(rulesOf(s), ['R5:cc:review']);
 });
 
-test('a non-implemented check is reported as not evaluated', () => {
-  assert.deepEqual(run(base()).not_evaluated.map(n => n.rule), ['R4']);
+test('R4 regression: least privilege rests on the answers; without them it is not evaluated, never passed', () => {
+  const s = base();
+  assert.deepEqual(run(s).not_evaluated, []);
+  assert.equal(run(s).controls.find(c => c.rule === 'R4' && c.subject === 'cc')!.outcome, 'not-evaluated');
+  // Declared not needed: a finding, known from the answers; declared needed: passed by declaration.
+  s.clients[0].declared_needs = { 'claude-code-web': 'no', 'claude-code-files': 'yes' };
+  const res = run(s);
+  const r4 = res.findings.filter(f => f.rule === 'R4');
+  assert.equal(r4.length, 1);
+  assert.equal(r4[0].basis, 'declared', 'it exists only because of the answer');
+  assert.equal(res.controls.find(c => c.rule === 'R4' && c.subject === 'cc')!.outcome, 'failed');
+  s.clients[0].declared_needs = { 'claude-code-web': 'yes' };
+  assert.equal(run(s).controls.find(c => c.rule === 'R4' && c.subject === 'cc')!.outcome, 'passed');
 });
 
 test('two folders synced with the same repository: a grant on one reaches the instructions in the other', () => {

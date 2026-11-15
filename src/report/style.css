@@ -325,3 +325,8 @@ ol.actions.compact{margin-top:6px}
 }
 ul.outcomes{list-style:none;padding:0}ul.outcomes li{padding:6px 0;border-bottom:1px solid var(--rule)}
 .glegend[hidden],.glegend span[hidden]{display:none}
+.qlevels{display:flex;flex-wrap:wrap;gap:8px 18px;margin:10px 0}.qlevels label{display:flex;gap:6px;align-items:baseline;cursor:pointer}
+.qwhy{color:var(--ink-2)}.qeffect{display:block;margin-top:2px;color:var(--declared)}
+table.qmatrix{border-collapse:collapse;margin-top:6px}table.qmatrix td{padding:4px 12px 4px 0;vertical-align:middle;border:0}
+input.qtext{font:inherit;font-size:.9rem;padding:4px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--surface);color:var(--ink);min-width:220px}
+.qstep[hidden]{display:none}

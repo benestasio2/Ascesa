@@ -45,6 +45,7 @@
                         "remove_irreversible_items": { "description": "Connectors, MCP servers and features with irreversible actions removed.", "const": true },
                         "remove_secret": { "description": "The credential moved out of the reach of the platform.", "const": true },
                         "pin_packages": { "description": "Every package of the platform run with a fixed version.", "const": true },
+                        "remove_unneeded": { "description": "Tools and connectors declared not needed removed.", "const": true },
                         "remove_broad_allow": { "description": "Broad shell allows removed.", "const": true },
                         "remove_auto_approve": { "description": "Automatic approval of MCP servers and tools removed.", "const": true },
                         "remove_sandbox_rules": { "description": "Sandbox rules that do not apply removed from the settings.", "const": true } } } } } } }

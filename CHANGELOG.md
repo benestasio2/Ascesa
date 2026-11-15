@@ -2,6 +2,23 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Tappa 3: questionnaire driven by the scan (engine 0.7.0, rules 0.7.0, report 0.7.0, questions 0.1.0)
+- Declarative table `questions/triggers.yaml`: trigger -> question -> controls. Every question has a trigger found in
+  the scan (finding, uncertainty, asset, gate, novelty) recorded in the data, says why it is asked and what it changes.
+- Three levels: base (gates and knowledge), targeted (default, at most 15 questions ordered by risk), extended (the
+  rest by area, skippable by block). The page shows "X questions, about Y minutes" for each level.
+- Gates and profiles: use, sector, size, personal data, card data, AI role, high-risk area. A norm switched off by a
+  gate asks nothing; the personal profile has no questions on ISO/IEC 42001, DORA, NIS2.
+- Knowledge block from the inventory, present with no findings too: an explicit yes / no / don't know per item; items
+  left empty do not enter the index; "don't know" never subtracts. New elements since the previous scan come first
+  ("did you know?"). The block precedes the targeted questions and is locked once closed.
+- Over time: environment changed and knowledge changed are told apart; states known, blind spot, wrong belief,
+  forgotten, new and not known. Answers older than 90 days are reported and not reused.
+- Owners (3.6): asked per platform, agent and space, with responder and date; R15 evaluated once owners are declared.
+- R4 (least privilege) now evaluated from the answers: a capability declared not needed is a finding, with a remedy
+  checked by the engine; declared needed passes by declaration; no answer is "not evaluated".
+- Answers file version 2; version 1 files are still read.
+
 ## Tappa 2: complete vulnerability assessment (engine 0.6.0, rules 0.6.0, collector 0.5.0, report 0.6.0)
 - Controls run: the result lists every rule on every subject with its outcome (passed, failed, not applicable, not
   evaluated); the report shows the list and declares "evaluated X checks out of Y applicable". A component not

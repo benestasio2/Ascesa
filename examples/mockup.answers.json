@@ -1,18 +1,20 @@
 {
-  "version": 1,
-  "context": { "use": "organisation", "personal_data": "yes", "card_data": "no", "high_risk_area": "no" },
+  "version": 2,
+  "meta": { "date": "2026-11-11", "responder": "Responsabile sicurezza (esempio)", "level": "targeted", "locked": true },
+  "context": { "use": "organisation", "sector": "other", "size": "small", "personal_data": "yes", "card_data": "no", "ai_role": "deployer", "high_risk_area": "no" },
+  "calibration": {
+    "untrusted": { "claude-desktop": "yes", "cursor": "yes", "claude-code": "no", "vscode": "no", "ag-shop-reviewer": "no" },
+    "private": { "claude-code": "yes", "claude-desktop": "yes", "cursor": "yes", "ag-shop-reviewer": "yes" },
+    "egress": { "claude-code": "unknown", "claude-desktop": "unknown", "cursor": "unknown" },
+    "irreversible": { "claude-code": "yes", "vscode": "yes" },
+    "sandbox": { "claude-code": "yes" },
+    "connectors": { "Gmail": "yes", "Slack": "yes" }
+  },
   "stores": {
     "~/code/shop": { "visibility": "private", "other_writers": ["none"], "data": ["credentials"] },
     "~/Shared/crm": { "data": ["third", "economic"] },
     "~/Shared/support/tickets.db": { "data": ["third"] }
   },
-  "calibration": {
-    "untrusted": ["claude-desktop", "cursor"],
-    "private": ["claude-code", "claude-desktop", "cursor", "ag-shop-reviewer"],
-    "egress": ["unknown"],
-    "irreversible": ["claude-code", "vscode"],
-    "grants": ["none"],
-    "sandbox": ["claude-code"],
-    "connectors": ["Gmail", "Slack"]
-  }
+  "needs": { "claude-code": { "claude-code-web": "no", "claude-code-shell": "yes" } },
+  "owners": { "claude-code": "Team sviluppo (esempio)", "claude-desktop": "Assistenza clienti (esempio)" }
 }

@@ -1,7 +1,7 @@
 # ASCESA rules. License: CC BY-SA 4.0.
 # Each rule names a check from the closed list implemented by the engine (src/engine/engine.ts).
 # A check not implemented yet is reported as not evaluated, never as passed.
-version: 0.6.0
+version: 0.7.0
 rules:
   - id: R1
     check: direct-trifecta
@@ -128,16 +128,21 @@ rules:
           patch: { remove_untrusted_items: true }
   - id: R4
     check: latent-capability
-    title: Latent capability
+    title: Capability not needed
     severity: medium
-    summary: Permissions allow private reads or egress that no task uses.
-    remediation: Remove the permissions the agent does not need.
+    summary: The user declared that a platform does not need a capability it has. Having more permissions than needed widens what manipulated content can do, whether or not they are used.
+    remediation: Remove the permission, the tool or the connector that is not needed.
     refs: [OWASP ASI03]
     it:
-      title: "Permessi non usati"
-      summary: "Ci sono permessi che nessun compito usa."
-      remediation: "Togli i permessi che non servono."
+      title: "Permessi più ampi del necessario"
+      summary: "Hai dichiarato che la piattaforma non ha bisogno di una capacità che però ha. Un permesso che non serve allarga ciò che un contenuto manipolato può fare, anche se non viene usato: è un problema di minimo privilegio."
+      remediation: "Togli il permesso, lo strumento o il connettore che non serve."
       fix: "Togli i permessi che non servono"
+      effort: low
+      check: "La capacità dichiarata non necessaria non è più configurata."
+      fixes:
+        - note: "Togli dalla piattaforma gli strumenti e i connettori che hai indicato come non necessari: vietali nelle impostazioni o scollegali dall’account."
+          patch: { remove_unneeded: true }
   - id: R5
     check: unclassified
     title: Unclassified tool

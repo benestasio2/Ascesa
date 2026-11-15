@@ -15,8 +15,8 @@ export interface Client {
   hooks?: { event: string; matcher?: string; command: string; script?: string; origin: string; provenance?: string }[];
   /* MCP tools approved without asking (2.4): where the configuration says so. */
   auto_approved_mcp?: { file: string; key: string; value: string }[];
-  /* From the questionnaire: who answers for this platform (3.6). */
-  owner?: string;
+  /* From the questionnaire: who answers for this platform (3.6); capabilities it really needs, by catalog entry (R4). */
+  owner?: string; declared_needs?: Record<string, 'yes' | 'no'>;
 }
 /* version: of the package, when the configuration fixes it. pinned: true when a version is fixed, false when the
    runner takes whatever is latest at each start; absent when the server is not a package run by a runner (2.2). */
@@ -69,7 +69,7 @@ export interface Rule {
 }
 /* A remedy as a change of the snapshot (1.3): the engine runs again on it to check that the cause closes. */
 export interface Patch { sandbox?: true; deny?: string[]; mode?: 'ask'; revoke_space?: true; remove_egress_items?: true; remove_untrusted_items?: true; remove_irreversible_items?: true; remove_secret?: true;
-  pin_packages?: true; remove_broad_allow?: true; remove_auto_approve?: true; remove_sandbox_rules?: true }
+  pin_packages?: true; remove_unneeded?: true; remove_broad_allow?: true; remove_auto_approve?: true; remove_sandbox_rules?: true }
 /* Known vulnerabilities of packages (2.3): shipped with the tool, updated on purpose, never during a scan. */
 export interface Advisory { id: string; aliases?: string[]; package: string; ecosystem: string; summary: string; severity: string; published: string;
   ranges: { introduced: string; fixed?: string; last_affected?: string }[] }

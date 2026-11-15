@@ -5,7 +5,7 @@
    Everything configured counts as usable: the snapshot cannot tell what a task actually uses. */
 import type { Cap, CatalogEntry, Check, Client, Predicate, Rule, RuleSet, Severity, Snapshot, Store } from './types.ts';
 
-export const ENGINE_VERSION = '0.7.0';
+export const ENGINE_VERSION = '0.8.0';
 const CAPS: Cap[] = ['U', 'P', 'E', 'W', 'A'];
 const SEVERITY: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
 const IMPLEMENTED: Check[] = ['direct-trifecta', 'indirect-trifecta', 'integrity', 'latent-capability', 'unclassified', 'contaminable-instructions', 'reachable-secret', 'shared-identity', 'folder-grant', 'disabled-sandbox',

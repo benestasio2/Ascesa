@@ -7,11 +7,12 @@ import type { Finding, Result } from '../engine/engine.ts';
 import type { Cap, RuleSet, Severity, Snapshot } from '../engine/types.ts';
 import type { Answers } from '../engine/answers.ts';
 import type { Analysis, Knowledge } from '../engine/analysis.ts';
+import type { Risk } from '../engine/risk.ts';
 import { CAP, dateOf, detailIt, EFFORT_IT, GLOSSARY, GRANTEE_IT, inputKind, LEVEL, NOT_COVERED_IT, prepA, SCALE, SEV_LABEL, SEV_PLURAL, STORE_IT } from './glossary.ts';
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.7.0';
+export const REPORT_VERSION = '0.8.0';
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const SEV: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
@@ -95,6 +96,32 @@ export function render(snap: Snap, res: Result, rules: RuleSet, comp: { version:
   const levelCause = worstAll ? OPEN.find(c => c.severity === worstAll && (tentative || c.confidence === 'confirmed'))! : null;
   const levelText = !worstAll ? 'Nessuna esposizione' : LEVEL_IT[worstAll] + (tentative ? ' (da confermare)' : '');
   const levelWhy = levelCause ? `${LEVEL_IT[worstAll!]} perché ${esc(list(levelCause.entities.map(name)) || 'un componente')}: ${esc(lcFirst(t(levelCause.rule).title))}.${tentative ? ` Dipende da elementi incerti; con i soli elementi confermati il livello sarebbe ${worstConf ? esc(LEVEL_IT[worstConf].toLowerCase()) : 'nessuna esposizione'}.` : ''}` : 'Nessuna causa trovata nelle configurazioni lette.';
+  // Risks (Tappa 4): the level of the report comes from them (4.5) when the analysis is there.
+  const RL_IT: Record<string, string> = { low: 'Basso', medium: 'Medio', high: 'Alto', critical: 'Critico' };
+  const RL_CLASS: Record<string, string> = { low: 'info', medium: 'med', high: 'high', critical: 'crit' };
+  const riskTitle = (r: Risk) => ({
+    leak: `Uscita di dati da ${name(r.agent)}`, integrity: `Azioni irreversibili guidate da contenuti non fidati su ${name(r.agent)}`,
+    instructions: `Istruzioni alterate per ${name(r.agent)}`, cloud: `Lavoro dal cloud su ${name(r.subject)}`, credential: `Credenziale leggibile in ${r.subject}`,
+    supply: `Componenti di terzi non controllati su ${name(r.client)}`, accountability: 'Azioni non attribuibili: account condiviso', unknown: `Strumento sconosciuto su ${name(r.client)}`,
+    governance: 'Elementi senza responsabile', weakness: `Impostazioni non sicure su ${name(r.client)}` } as Record<string, string>)[r.kind];
+  const riskStory = (r: Risk) => ({
+    leak: 'Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno.',
+    integrity: 'Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare.',
+    instructions: 'Un componente esposto scrive nelle istruzioni dell’agente; a ogni avvio l’agente le segue.',
+    cloud: 'Sessioni remote o routine lavorano sulla cartella con richieste che dal computer non si vedono.',
+    credential: 'Chi legge il file, una sua copia o un backup ottiene la credenziale.',
+    supply: 'Un pacchetto aggiornato senza controllo o con una vulnerabilità nota entra in funzione.',
+    accountability: 'Un’azione dannosa non si può attribuire né revocare per un solo componente.',
+    unknown: 'Uno strumento di cui non si conoscono le capacità agisce senza che nessuno lo abbia valutato.',
+    governance: 'Un cambiamento o un guasto passa inosservato perché nessuno ne risponde.',
+    weakness: 'Impostazioni non sicure rendono più facile qualunque abuso della piattaforma.' } as Record<string, string>)[r.kind];
+  const rk = an?.risks.length ? an.risk : null;
+  const THR_IT: Record<string, string> = { low: 'basso', medium: 'medio', high: 'alto' };
+  const levelClass = rk?.level ? RL_CLASS[rk.level] : worstAll ? SEV_CLASS[worstAll] : 'ok';
+  const levelLabel = !an ? levelText : rk?.level ? RL_IT[rk.level] + (rk.tentative ? ' (da confermare)' : '') : 'Nessun rischio';
+  const levelReason = rk?.cause
+    ? `${RL_IT[rk.level!]} perché il rischio più alto è “${esc(riskTitle(rk.cause))}”: probabilità ${rk.cause.likelihood.value} su 4, conseguenza ${rk.cause.consequence.value} su 4. ${plural(rk.above, 'rischio è', 'rischi sono')} sopra la soglia di accettazione (${THR_IT[an!.threshold]}).${rk.tentative ? ` Il rischio più alto dipende da elementi incerti; con i soli confermati il livello sarebbe ${rk.confirmed ? RL_IT[rk.confirmed].toLowerCase() : 'nessun rischio'}.` : ''}`
+    : levelWhy;
   // Capabilities deduced from the catalog instead of read in the configuration (C2).
   const deducedOn = platforms.filter(p => p.items.some(i => i.source === 'catalog'));
   // Agents of the cloud account: what they can do is not visible from this machine, so it is shown as unknown, not as "no".
@@ -214,7 +241,7 @@ ${scenarios.map((sc, i) => `<div class="scenario"><h3>${esc(sc.title)} <span cla
   const changes = d ? `<section><h2>Cosa è cambiato</h2><p class="small">Rispetto alla scansione precedente: ${(['new', 'worse', 'better', 'persistent'] as const).map(k => plural(Object.values(d.byCause).filter(v => v === k).length, CH_PL[k][0], CH_PL[k][1])).join(' · ')} · ${plural(d.resolved.length, 'risolta', 'risolte')}.</p>
 ${d.outcomes.length ? `<h3>Esito dei rimedi</h3><ul class="outcomes">${[...d.outcomes].sort((a, b) => OUT_ORDER.indexOf(a.outcome) - OUT_ORDER.indexOf(b.outcome)).map(o => `<li>${chip(OUT_IT[o.outcome])} <b>${esc(o.cause.rule)} ${esc(t(o.cause.rule).title)}</b>${o.cause.entities?.length ? ` <span class="small">(${esc(list(o.cause.entities.map(name)))})</span>` : ''}<br><span class="small">Verifica: ${esc(t(o.cause.rule).check ?? 'la causa non compare più.')}</span></li>`).join('')}</ul>` : ''}</section>` : '';
   const hist = an?.history ?? [];
-  const trend = hist.length > 1 ? `<section><h2>Andamento</h2><div class="tablewrap"><table class="scale"><thead><tr><th>Scansione</th><th>Livello</th><th>Cause aperte</th><th>Indice di conoscenza</th></tr></thead><tbody>${hist.map(h => `<tr><td>${esc(h.at.slice(0, 10))}</td><td>${esc(h.severity ? LEVEL_IT[h.severity] + (h.tentative ? ' (da confermare)' : '') : h.severity === null ? 'Nessuna esposizione' : h.level ?? '—')}</td><td>${(['critical', 'high', 'medium'] as Severity[]).map(s => `${h.causes[s] ?? 0} ${SEV_PLURAL[s][(h.causes[s] ?? 0) === 1 ? 0 : 1]}`).join(', ')}</td><td>${h.knowledge ?? '—'}</td></tr>`).join('')}</tbody></table></div></section>` : '';
+  const trend = hist.length > 1 ? `<section><h2>Andamento</h2><div class="tablewrap"><table class="scale"><thead><tr><th>Scansione</th><th>Livello</th><th>Rischi sopra soglia</th><th>Cause aperte</th><th>Indice di conoscenza</th></tr></thead><tbody>${hist.map(h => `<tr><td>${esc(h.at.slice(0, 10))}</td><td>${esc(h.risk ? RL_IT[h.risk] : h.risk === null ? 'Nessun rischio' : h.severity ? LEVEL_IT[h.severity] + (h.tentative ? ' (da confermare)' : '') : h.severity === null ? 'Nessuna esposizione' : h.level ?? '—')}</td><td>${h.above ?? '—'}</td><td>${(['critical', 'high', 'medium'] as Severity[]).map(s => `${h.causes[s] ?? 0} ${SEV_PLURAL[s][(h.causes[s] ?? 0) === 1 ? 0 : 1]}`).join(', ')}</td><td>${h.knowledge ?? '—'}</td></tr>`).join('')}</tbody></table></div></section>` : '';
   // One list for what was not seen (C8): the same in the summary, the coverage and the method.
   const unseen = [...snap.coverage.not_covered.map(x => NOT_COVERED_IT[x.area] ?? x.area), ...res.not_evaluated.map(x => t(x.rule).title + ' (regola non valutata)')];
   const hasAnswers = !!answers && Object.keys(answers).length > 1;
@@ -222,8 +249,8 @@ ${d.outcomes.length ? `<h3>Esito dei rimedi</h3><ul class="outcomes">${[...d.out
 <div class="exec" id="decide">
   <p class="printbar"><button class="linkbtn" type="button" data-print-exec="1">Stampa la sintesi per chi decide</button></p>
   <span class="label">Livello di esposizione</span>
-  <span class="level ${worstAll ? SEV_CLASS[worstAll] : 'ok'}">${esc(levelText)}</span>
-  <p class="small basis">${levelWhy} ${goto('scala', 'dettagli', 'Come si calcola')}</p>
+  <span class="level ${levelClass}">${esc(levelLabel)}</span>
+  <p class="small basis">${levelReason} ${goto('scala', 'dettagli', 'Come si calcola')} · ${goto('rischi', 'rischi', 'Registro dei rischi')}</p>
   ${K?.answered ? `<p class="small basis"><b>Indice di conoscenza: ${K.score ?? '—'} su 100</b> · conosci ${K.known} delle ${K.total} cose che la scansione vede${K.counts.contradicted ? ` · ${plural(K.counts.contradicted, 'convinzione', 'convinzioni')} da correggere` : ''}</p>` : ''}
   <p class="headline">${esc(headline)}</p>
   <p class="small basis">${coverageLine} ${goto('controlli', 'dettagli', 'Elenco dei controlli')}</p>
@@ -255,6 +282,36 @@ ${trend}
 <p class="small" id="gisol"></p>
 ${an?.interventions.length ? `<details class="plain whatif" id="whatif"><summary>E se… prova una modifica</summary><p class="small">Scegli una o più modifiche: grafo, conteggi e livello vengono ricalcolati su una copia della configurazione. Sul PC non cambia nulla.</p><div class="opts">${an.interventions.map(iv => `<label><input type="checkbox" data-iv="${esc(iv.id)}"> ${esc(iv.label)} <span class="small">(sforzo ${EFFORT_IT[iv.effort]})</span></label>`).join('')}</div><p class="small" id="wiout" aria-live="polite"></p></details>` : ''}
 <details class="plain" id="gtext"><summary>I collegamenti in forma di testo</summary><ul class="small gpaths" id="gpaths"></ul></details>`;
+
+  // ---- Rischi (Tappa 4): register, matrix, method.
+  const FACT_IT: Record<string, string> = { 'exposure-direct': 'contenuti non fidati letti direttamente', 'exposure-indirect-1': 'contenuti non fidati attraverso un passaggio',
+    'exposure-indirect-2': 'contenuti non fidati attraverso due o più passaggi', 'exposure-cloud': 'accesso dal cloud', 'exposure-latent': 'esposizione latente',
+    'approval-no': 'nessuna approvazione (provata)', 'approval-unverified': 'approvazione non verificata', 'approval-yes': 'approvazione di ogni azione (provata)',
+    'no-network-sandbox': 'invio all’esterno senza sandbox di rete', 'network-restricted': 'rete limitata (provata)', 'auto-mcp': 'strumenti MCP approvati automaticamente',
+    supply: 'pacchetti senza versione fissata o con vulnerabilità note' };
+  const DATA_IT: Record<string, string> = { credentials: 'credenziali', third: 'dati personali di altre persone', economic: 'dati economici', personal: 'dati personali propri', none: 'nessun dato sensibile' };
+  const pts = (n: number) => (n > 0 ? `+${String(n).replace('.', ',')}` : String(n).replace('.', ','));
+  const rsk = an?.risks ?? [];
+  const planFor = (r: Risk) => (an?.plan.steps ?? []).filter(st => st.closes.some(id => r.causes.includes(id)));
+  const SIM_IT: Record<string, string> = { yes: 'calcolato applicando i rimedi', partial: 'calcolato in parte: alcuni rimedi non sono simulabili', no: 'non simulabile: invariato fino alla prossima scansione' };
+  const cell = (pv: number, cv: number) => { const here = rsk.filter(r => r.likelihood.value === pv && r.consequence.value === cv); const lv = pv * cv >= 12 ? 'crit' : pv * cv >= 8 ? 'high' : pv * cv >= 4 ? 'med' : 'info';
+    return `<td class="mx ${lv}">${here.length ? `<b>${here.length}</b>` : ''}</td>`; };
+  const matrix = `<div class="tablewrap"><table class="matrix" aria-label="Matrice dei rischi: probabilità per conseguenza"><thead><tr><th>Probabilità \\ Conseguenza</th><th>1</th><th>2</th><th>3</th><th>4</th></tr></thead><tbody>${[4, 3, 2, 1].map(pv => `<tr><th>${pv}</th>${[1, 2, 3, 4].map(cv => cell(pv, cv)).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const rischi = !an ? '' : `
+<p class="lead">I rischi sono scenari possibili, non incidenti: cosa la configurazione consente che accada. Ogni rischio ha come cause uno o più rilievi.</p>
+<p class="small"><b>Soglia di accettazione:</b> ${THR_IT[an.threshold]}${answers?.risk_threshold ? ' (dalle tue risposte)' : ' (predefinita)'}. ${plural(rk?.above ?? 0, 'rischio è', 'rischi sono')} sopra la soglia e ${(rk?.above ?? 0) === 1 ? 'va trattato' : 'vanno trattati'}.</p>
+${matrix}
+<div class="tablewrap"><table class="ctab risks"><thead><tr><th>Rischio</th><th>Probabilità e conseguenza</th><th>Livello</th><th>Trattamento e residuo</th></tr></thead><tbody>${rsk.map(r => `
+<tr id="rischio-${esc(r.id)}"><td><b>${esc(riskTitle(r))}</b><br><span class="small">${esc(riskStory(r))}</span><br><span class="small">Cause: ${r.causes.map(id => goto('causa-' + id, 'dettagli', esc(C.find(c => c.id === id)!.rule))).join(', ')}${r.assets.length ? ` · Beni: ${esc(list(r.assets.map(name)))}` : ''}</span>${an.blindRisks.includes(r.id) ? '<br><span class="chip deduced">angolo cieco o convinzione errata su questo componente</span>' : ''}</td>
+<td class="small"><b>P ${r.likelihood.value}</b>: ${r.likelihood.factors.map(x => `${esc(FACT_IT[x.code] ?? x.code)} ${pts(x.points)}`).join('; ')}${r.likelihood.cap && r.likelihood.points > r.likelihood.cap ? ` (al massimo ${r.likelihood.cap}: esposizione indiretta)` : ''}<br><b>C ${r.consequence.value}</b>: ${r.consequence.data.length ? esc(list(r.consequence.data.map(d => DATA_IT[d] ?? d))) : r.kind === 'credential' ? 'credenziale' : 'dati non dichiarati'}${r.consequence.irreversible ? ', azioni irreversibili possibili' : ''}</td>
+<td>${chip([`${RL_IT[r.level]} (${r.score})`, RL_CLASS[r.level]])}${r.above ? '<br><span class="small">sopra la soglia</span>' : ''}${r.tentative ? '<br><span class="chip deduced">da confermare</span>' : ''}</td>
+<td class="small"><b>${r.treatment === 'reduce' ? 'Ridurre' : 'Accettare'}</b>${r.treatment === 'accept' ? ' (dentro la soglia)' : ''} · responsabile: ${esc(r.owner ?? 'non dichiarato')} · riesame entro il ${esc(r.review)}<br>${planFor(r).length ? `Azioni: ${planFor(r).map(st => esc(st.label)).join('; ')}` : 'Azioni: vedi i rimedi delle cause'}<br>Residuo: ${r.residual ? (r.residual.level ? `${RL_IT[r.residual.level]} (${r.residual.score})` : 'nessun rischio') : '—'} <span class="small">(${esc(SIM_IT[r.residual?.simulated ?? 'no'])})</span></td></tr>`).join('')}
+</tbody></table></div>
+<details class="plain"><summary>Metodo di rischio</summary><div class="small">
+<p>Processo ISO 31000: contesto (questionario), identificazione (scenari dai rilievi), analisi (probabilità e conseguenza), ponderazione (soglia), trattamento (piano), monitoraggio (scansioni successive). ISO 31000 non prescrive un metodo: questo è il metodo di ASCESA. Attività corrispondenti nel NIST AI RMF: GOVERN 1.3, MAP 5.1, MEASURE 2.7, MANAGE 1.2. Etichette dei livelli sul modello del NIST SP 800-30.</p>
+<p><b>Probabilità (1-4)</b>, solo da esposizione e impostazioni lette nella configurazione: trifecta diretta 3 punti; indiretta 2 con un passaggio, 1 con più passaggi (al massimo probabilità 3); approvazione assente +1, non verificata +0,5, provata −1; invio all’esterno senza sandbox di rete +1, rete limitata −1; strumenti MCP approvati automaticamente +1; pacchetti senza versione o con vulnerabilità note +1. Fino a 1,5 punti = 1, fino a 2,5 = 2, fino a 3,5 = 3, oltre = 4. La conoscenza non entra nella probabilità: è un indicatore a parte, segnalato accanto al rischio.</p>
+<p><b>Conseguenza (1-4)</b>: credenziali o dati personali di altre persone 4; dati economici o personali propri 3; dati non dichiarati 2; nessun dato sensibile 1; +1 se il componente può compiere azioni irreversibili.</p>
+<p><b>Livello</b> = probabilità × conseguenza: basso 1-3, medio 4-6, alto 8-9, critico 12-16. <b>Residuo</b>: i rimedi di tutte le cause applicati a una copia della configurazione e il rischio misurato di nuovo; mai sopra il rischio iniziale.</p></div></details>`;
 
   // ---- Compliance (D1-D5): no percentages; "met" only with a positive proof; no score while applicability is unknown.
   const causeLink = (id: string) => {
@@ -454,8 +511,9 @@ ${[...rows.values()].map(s => `<tr><td>${esc(s.source)}</td><td><code>${esc(s.lo
 </dl>
 <h3 id="scala">Scala di gravità</h3>
 <div class="tablewrap"><table class="scale"><thead><tr><th>Gravità</th><th>Quando</th><th>Esempio</th></tr></thead><tbody>${SCALE.map(([g, crit, ex]) => `<tr><td><b>${esc(g)}</b></td><td class="small">${esc(crit)}</td><td class="small">${esc(ex)}</td></tr>`).join('')}</tbody></table></div>
-<p class="small"><b>Livello di esposizione</b> = la gravità più alta tra le cause confermate. Se una causa più grave dipende da elementi incerti, il livello è quella gravità con “(da confermare)”. Una gravità si riduce solo con la prova, nella configurazione, che ogni azione viene approvata.</p>
-<p class="small"><b>In questo report:</b> ${levelWhy}</p>
+<p class="small"><b>Gravità dei rilievi</b>: la scala qui sopra classifica le vulnerabilità. Una gravità si riduce solo con la prova, nella configurazione, che ogni azione viene approvata.</p>
+<p class="small"><b>Livello del report</b> = il rischio più alto del registro (probabilità × conseguenza, vedi la scheda Rischi). Se dipende solo da elementi incerti è “(da confermare)”.</p>
+<p class="small"><b>In questo report:</b> ${levelReason}</p>
 <h3>Glossario</h3><dl class="gloss">${GLOSSARY.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
 </section>`;
   type Cov = { location: string; status: string; sha256?: string; modified?: string; keys?: { key: string; value: string }[] };
@@ -524,9 +582,10 @@ ${metodo}`;
   <h1>Assessment degli agenti AI</h1>
   <p class="meta">${esc(scanOf)} · ${esc(OS_IT[snap.host.os] ?? snap.host.os)} · ASCESA ${esc(res.meta.engine_version)}${assets.redacted ? ' · <span class="chip info">oscurato</span>' : ''}</p>
 </header>
-<nav class="tabs" role="tablist" data-start="${hasAnswers ? 'sintesi' : 'questionario'}">${tab('questionario', 'Questionario')}${tab('sintesi', 'Sintesi')}${tab('grafo', 'Grafo')}${tab('inventario', 'Inventario')}${tab('compliance', 'Compliance')}${tab('dettagli', 'Dettagli')}</nav>
+<nav class="tabs" role="tablist" data-start="${hasAnswers ? 'sintesi' : 'questionario'}">${tab('questionario', 'Questionario')}${tab('sintesi', 'Sintesi')}${tab('grafo', 'Grafo')}${an ? tab('rischi', 'Rischi') : ''}${tab('inventario', 'Inventario')}${tab('compliance', 'Compliance')}${tab('dettagli', 'Dettagli')}</nav>
 <div id="tab-sintesi" role="tabpanel" data-title="Sintesi">${sintesi}</div>
 <div id="tab-grafo" role="tabpanel" data-title="Grafo">${grafo}</div>
+${an ? `<div id="tab-rischi" role="tabpanel" data-title="Rischi">${rischi}</div>` : ''}
 <div id="tab-inventario" role="tabpanel" data-title="Inventario">${inventory(snap as never, res)}</div>
 <div id="tab-compliance" role="tabpanel" data-title="Compliance">${compliance}</div>
 <div id="tab-questionario" role="tabpanel" data-title="Questionario"><div id="qtab">${questionnaire(answers, an?.questionnaire, an?.stale)}</div></div>

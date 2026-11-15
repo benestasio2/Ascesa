@@ -1,0 +1,143 @@
+/* Risk (Tappa 4), following the ISO 31000 process: context, identification, analysis, evaluation, treatment,
+   monitoring. ISO 31000 prescribes no method; this one is declared in the report and in spec/:
+   - a risk is a possible scenario (source, event, consequence) with one or more findings as causes: not an incident;
+   - likelihood comes only from exposure and settings read in the configuration (never from the answers about
+     knowledge, which stay a separate indicator): a direct trifecta is more likely than an indirect one;
+   - consequence comes from the kinds of data declared for the spaces touched and from irreversible actions;
+   - level = likelihood x consequence on a 4x4 matrix, labels as in NIST SP 800-30; the acceptance threshold is a
+     setting of the user (default: medium). Activities map to NIST AI RMF GOVERN 1.3, MAP 5.1, MEASURE 2.7, MANAGE 1.2.
+   Pure and deterministic. */
+import type { Finding, Result } from './engine.ts';
+import type { Severity, Snapshot } from './types.ts';
+
+export type RiskKind = 'leak' | 'integrity' | 'instructions' | 'cloud' | 'credential' | 'supply' | 'accountability' | 'unknown' | 'governance' | 'weakness';
+export type RiskLevel = 'low' | 'medium' | 'high' | 'critical';
+export type Treatment = 'reduce' | 'accept';
+export interface Factor { code: string; points: number }
+export interface Risk {
+  id: string; kind: RiskKind; agent: string | null; client: string | null; subject: string;
+  causes: string[]; assets: string[];
+  likelihood: { points: number; value: number; factors: Factor[]; cap?: number };
+  consequence: { value: number; data: string[]; irreversible: boolean };
+  score: number; level: RiskLevel; above: boolean; treatment: Treatment; owner: string | null; review: string;
+  /* Rests only on causes that depend on uncertain elements. */
+  tentative: boolean;
+  /* simulated: yes = every remedy of the risk applied to the copy; partial = some remedies cannot be simulated; no = none can. */
+  residual?: { value: number; consequence: number; score: number; level: RiskLevel | null; simulated: 'yes' | 'partial' | 'no' };
+}
+export const LEVELS: RiskLevel[] = ['low', 'medium', 'high', 'critical'];
+export const levelOfScore = (s: number): RiskLevel => (s >= 12 ? 'critical' : s >= 8 ? 'high' : s >= 4 ? 'medium' : 'low');
+const SENS4 = ['credentials', 'third'], SENS3 = ['economic', 'personal'];
+const REVIEW_DAYS: Record<RiskLevel, number> = { critical: 30, high: 30, medium: 90, low: 180 };
+
+/* Which risk a cause belongs to. Weaknesses of a platform (settings) are contributing causes of its risks. */
+const SCENARIO: Record<string, RiskKind> = { R1: 'leak', R2: 'leak', R7: 'leak', R3: 'integrity', R6: 'instructions', R9: 'cloud', R12: 'credential',
+  R8: 'accountability', R5: 'unknown', R15: 'governance' };
+const WEAKNESS = ['R4', 'R10', 'R11', 'R13', 'R14', 'R16'];
+
+export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel; storeData?: Record<string, string[]>; owners?: Record<string, string>; at?: string; open?: string[] } = {}): Risk[] {
+  const threshold = opts.threshold ?? 'medium';
+  const open = new Set(opts.open ?? res.causes.map(c => c.id));
+  const causes = res.causes.filter(c => open.has(c.id));
+  const fOf = (cid: string) => res.findings.filter(f => causes.find(c => c.id === cid)!.findings.includes(f.id));
+  const agentOf = (id: string | null) => (id ? res.agents.find(a => a.id === id) : undefined);
+  const clientOf = (agent: string | null) => agentOf(agent)?.client ?? (agent && snap.clients.some(c => c.id === agent) ? agent : null);
+  const stores = new Set(res.graph.nodes.filter(n => n.kind === 'store').map(n => n.id));
+  const storesOf = (f: Finding) => { const on = [...f.path, ...f.evidence].filter(x => stores.has(x)); return on.length ? on : agentOf(f.agent)?.reads ?? []; };
+
+  // 1. Identification: one risk per scenario and subject; settings weaknesses join the risks of their platform.
+  const groups = new Map<string, { kind: RiskKind; agent: string | null; client: string | null; subject: string; causes: string[] }>();
+  const add = (key: string, g: { kind: RiskKind; agent: string | null; client: string | null; subject: string }, cid: string) => {
+    const x = groups.get(key) ?? { ...g, causes: [] };
+    if (!x.causes.includes(cid)) x.causes.push(cid);
+    groups.set(key, x);
+  };
+  const weak: string[] = [];
+  for (const c of causes) {
+    const f = fOf(c.id)[0];
+    const kind = SCENARIO[c.rule];
+    if (!kind) { weak.push(c.id); continue; }
+    const subject = kind === 'cloud' ? f.path[f.path.length - 1] : kind === 'credential' ? f.evidence[1] || f.evidence[0] : kind === 'accountability' ? f.path[0] : kind === 'governance' ? 'owners' : f.agent ?? f.path[0];
+    const agent = ['leak', 'integrity', 'instructions', 'unknown'].includes(kind) ? f.agent : kind === 'credential' ? f.agent : null;
+    add(`${kind}|${subject}`, { kind, agent, client: clientOf(f.agent), subject }, c.id);
+  }
+  for (const cid of weak) {
+    const f = fOf(cid)[0], cl = clientOf(f.agent);
+    const mine = [...groups.entries()].filter(([, g]) => g.client === cl && ['leak', 'integrity', 'instructions'].includes(g.kind));
+    if (mine.length) mine.forEach(([k, g]) => add(k, g, cid));
+    else add(`${WEAKNESS.includes(causes.find(c => c.id === cid)!.rule) && ['R11', 'R16'].includes(causes.find(c => c.id === cid)!.rule) ? 'supply' : 'weakness'}|${cl}`,
+      { kind: ['R11', 'R16'].includes(causes.find(c => c.id === cid)!.rule) ? 'supply' : 'weakness', agent: cl, client: cl, subject: cl ?? '-' }, cid);
+  }
+
+  // 2. Analysis: likelihood from exposure and settings, consequence from data and actions.
+  const out: Risk[] = [];
+  for (const [key, g] of [...groups].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+    const cs = causes.filter(c => g.causes.includes(c.id));
+    const fs = cs.flatMap(c => fOf(c.id));
+    const rules = new Set(cs.map(c => c.rule));
+    const a = agentOf(g.agent);
+    const cl = snap.clients.find(c => c.id === g.client);
+    const factors: Factor[] = [];
+    // Exposure: direct trifecta 3; indirect by number of intermediate steps (one: 2, more: 1).
+    const hops = (p: string[]) => Math.max(1, p.length - 2);
+    let cap: number | undefined;
+    if (g.kind === 'leak' || g.kind === 'integrity') {
+      const direct = rules.has('R1') || (a?.ingress === 'direct' && (rules.has('R3') || rules.has('R7')));
+      if (direct) factors.push({ code: 'exposure-direct', points: 3 });
+      else if (a && a.ingress !== 'none') {
+        const p = rules.has('R2') ? a.indirect_path : a.taint_path;
+        const h = hops(p);
+        factors.push({ code: h === 1 ? 'exposure-indirect-1' : 'exposure-indirect-2', points: h === 1 ? 2 : 1 }); cap = 3;
+      }
+    } else if (g.kind === 'instructions') {
+      const h = hops(fs[0].path.slice(0, -1));
+      factors.push({ code: h <= 1 ? 'exposure-indirect-1' : 'exposure-indirect-2', points: h <= 1 ? 2 : 1 }); cap = 3;
+    } else if (g.kind === 'cloud') { factors.push({ code: 'exposure-cloud', points: 2 }); cap = 3; }
+    else factors.push({ code: 'exposure-latent', points: 1 });
+    // Settings of the platform.
+    const ap = a?.approval.status ?? (cl ? res.agents.find(x => x.id === cl.id)?.approval.status : undefined);
+    if (['leak', 'integrity', 'instructions'].includes(g.kind) && ap) {
+      if (ap === 'no') factors.push({ code: 'approval-no', points: 1 });
+      else if (ap === 'unverified' || ap === 'partial') factors.push({ code: 'approval-unverified', points: 0.5 });
+      else if (ap === 'yes') factors.push({ code: 'approval-yes', points: -1 });
+    }
+    if (g.kind === 'leak' && a?.caps.includes('E')) {
+      const restricted = cl?.sandbox?.enabled === true && cl.sandbox.network?.restricted === true && snap.host.os !== 'windows';
+      factors.push(restricted ? { code: 'network-restricted', points: -1 } : { code: 'no-network-sandbox', points: 1 });
+    }
+    const platformRules = new Set(res.findings.filter(f => clientOf(f.agent) === g.client && open.has(res.causes.find(c => c.findings.includes(f.id))!.id)).map(f => f.rule));
+    if (platformRules.has('R14')) factors.push({ code: 'auto-mcp', points: 1 });
+    if (platformRules.has('R11') || platformRules.has('R16')) factors.push({ code: 'supply', points: 1 });
+    const points = factors.reduce((n, x) => n + x.points, 0);
+    let value = points <= 1.5 ? 1 : points <= 2.5 ? 2 : points <= 3.5 ? 3 : 4;
+    if (cap) value = Math.min(value, cap);
+    // Consequence: data of the spaces touched (credentials or personal data of others 4, economic or own 3,
+    // not declared 2, declared not sensitive 1); +1 for irreversible actions on the scenarios that act.
+    const assets = [...new Set(fs.flatMap(storesOf))].sort();
+    const data = [...new Set(assets.flatMap(s => opts.storeData?.[s] ?? []))].sort();
+    const base = g.kind === 'credential' ? 4 : g.kind === 'governance' ? 1
+      : data.some(d => SENS4.includes(d)) ? 4 : data.some(d => SENS3.includes(d)) ? 3
+      : assets.length && assets.every(s => (opts.storeData?.[s] ?? []).length && opts.storeData![s].every(d => d === 'none')) ? 1 : 2;
+    const irreversible = ['leak', 'integrity', 'instructions'].includes(g.kind) && !!a?.caps.includes('A');
+    const consequence = Math.min(4, base + (irreversible ? 1 : 0));
+    const score = value * consequence, level = levelOfScore(score);
+    const above = LEVELS.indexOf(level) > LEVELS.indexOf(threshold);
+    const days = REVIEW_DAYS[level], at = (opts.at ?? '').slice(0, 10);
+    const review = at ? new Date(Date.parse(at) + days * 86400000).toISOString().slice(0, 10) : '';
+    out.push({ id: `RK-${key.replace(/[^\w|.-]/g, '').slice(0, 60)}`, kind: g.kind, agent: g.agent, client: g.client, subject: g.subject, causes: g.causes, assets,
+      likelihood: { points, value, factors, ...(cap ? { cap } : {}) }, consequence: { value: consequence, data, irreversible },
+      score, level, above, treatment: above ? 'reduce' : 'accept', owner: (g.client && opts.owners?.[g.client]) ?? (g.agent && opts.owners?.[g.agent]) ?? null, review,
+      tentative: cs.every(c => c.confidence === 'uncertain') });
+  }
+  return out.sort((x, y) => y.score - x.score || (x.id < y.id ? -1 : 1));
+}
+
+/* Level of the report from the risks (4.5): the worst risk; "to be confirmed" when it rests on uncertain causes only
+   and a confirmed risk would set a lower level. */
+export function riskLevel(rs: Risk[]) {
+  const worst = rs[0] ?? null;
+  const confirmed = rs.find(r => !r.tentative) ?? null;
+  return { level: worst?.level ?? null, tentative: !!worst && worst.tentative && (!confirmed || confirmed.level !== worst.level),
+    confirmed: confirmed?.level ?? null, above: rs.filter(r => r.above).length, cause: worst };
+}
+export type { Severity };

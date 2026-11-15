@@ -4,6 +4,8 @@
 import type { Answers, Tri } from './answers.ts';
 import { beliefOf } from './answers.ts';
 import { inventoryOf, questionnaire } from './questions.ts';
+import { levelOfScore, riskLevel, risks } from './risk.ts';
+import type { Risk, RiskLevel } from './risk.ts';
 import type { KnowledgeBlock, QuestionTable, Questionnaire } from './questions.ts';
 import type { Finding, Result } from './engine.ts';
 import { assess } from './engine.ts';
@@ -275,27 +277,29 @@ export const spaceOf = (f: Finding, res: Result): string | undefined => {
   return f.rule === 'R6' ? f.evidence[0] : f.rule === 'R9' ? f.path[f.path.length - 1] : f.rule === 'R2' ? f.path.find(isStore) : undefined;
 };
 
-export function remedyChecks(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, res: Result): Record<string, RemedyStatus> {
-  const kinds = new Map(snap.clients.map(c => [c.id, c.kind]));
+/* The remedy of a cause applied on top of base (a copy of the snapshot, possibly already changed by other remedies).
+   null: the remedy cannot be expressed as a change of the snapshot. */
+export function applyRemedy(base: Snapshot, snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, res: Result, c: Result['causes'][0]): Snapshot | null {
+  const kinds = new Map(snap.clients.map(x => [x.id, x.kind]));
   const byEntry = new Map(catalog.map(e => [e.id, e]));
-  const out: Record<string, RemedyStatus> = {};
-  for (const c of res.causes) {
+  {
     const fs = res.findings.filter(f => c.findings.includes(f.id));
     const ids = new Set(fs.flatMap(f => [f.agent ?? '', ...f.path, ...f.evidence]));
     const clients = uniq([...res.agents.filter(a => ids.has(a.id)).map(a => a.client), ...(snap.grants ?? []).filter(g => ids.has(`grant:${g.id}`)).map(g => g.client)]);
     const fixes = (rules.rules.find(r => r.id === c.rule)?.it?.fixes ?? []).filter(fx => fx.patch && (!fx.os || fx.os.includes(snap.host.os)) && (!fx.clients || clients.some(id => fx.clients!.includes(kinds.get(id)!))));
-    if (!fixes.length) { out[c.id] = 'manual'; continue; }
+    if (!fixes.length) return null;
     // The whole remedy: every applicable patch, on the platforms of the cause and on its space.
     const space = spaceOf(fs[0], res);
     const spaces = space ? uniq([space, ...res.graph.edges.filter(e => e.type === 'syncs' && (e.from === space || e.to === space)).flatMap(e => [e.from, e.to])]) : [];
     const folders = (snap.stores ?? []).filter(s => spaces.includes(s.id)).map(s => s.location);
     const ivs: string[] = [];
-    let s2: Snapshot = JSON.parse(JSON.stringify(snap));
+    let s2: Snapshot = JSON.parse(JSON.stringify(base));
     for (const fx of fixes) {
       const targets = clients.filter(id => !fx.clients || fx.clients.includes(kinds.get(id)!));
       const pt = fx.patch!;
       for (const id of targets) {
-        const cl = s2.clients.find(x => x.id === id)!;
+        const cl = s2.clients.find(x => x.id === id);
+        if (!cl) continue;
         if (pt.sandbox) ivs.push(`sandbox:${id}`);
         if (pt.deny) cl.permissions = { ...(cl.permissions ?? { mode: 'unknown' }), deny: uniq([...(cl.permissions?.deny ?? []), ...pt.deny]) };
         if (pt.mode === 'ask') cl.permissions = { ...(cl.permissions ?? { mode: 'unknown' }), mode: 'ask',
@@ -315,11 +319,40 @@ export function remedyChecks(snap: Snapshot, catalog: CatalogEntry[], rules: Rul
       }
       if (pt.remove_secret) s2.secrets = (s2.secrets ?? []).filter(x => !ids.has(x.id));
     }
-    s2 = applyInterventions(s2, uniq(ivs), catalog);
+    return applyInterventions(s2, uniq(ivs), catalog);
+  }
+}
+
+export function remedyChecks(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, res: Result): Record<string, RemedyStatus> {
+  const out: Record<string, RemedyStatus> = {};
+  for (const c of res.causes) {
+    const s2 = applyRemedy(snap, snap, catalog, rules, res, c);
+    if (!s2) { out[c.id] = 'manual'; continue; }
     const after = assess(s2, catalog, rules, { inner: true }).causes.find(x => keyOf(x) === keyOf(c));
     out[c.id] = !after ? 'closes' : after.findings.length < c.findings.length || SEV.indexOf(after.severity) > SEV.indexOf(c.severity) ? 'partial' : 'none';
   }
   return out;
+}
+
+/* Risks with their residual (4.7): the remedies of all the causes of a risk applied together to a copy of the snapshot,
+   the engine run again, the same risk measured again. Never above the initial risk. */
+export function riskRegister(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, res: Result, opts: Parameters<typeof risks>[2]): Risk[] {
+  const rs = risks(snap, res, opts);
+  for (const r of rs) {
+    let s2: Snapshot = snap, done = 0;
+    for (const cid of r.causes) {
+      const next = applyRemedy(s2, snap, catalog, rules, res, res.causes.find(c => c.id === cid)!);
+      if (next) { s2 = next; done++; }
+    }
+    const simulated = done === r.causes.length ? 'yes' as const : 'partial' as const;
+    if (!done) { r.residual = { value: r.likelihood.value, consequence: r.consequence.value, score: r.score, level: r.level, simulated: 'no' }; continue; }
+    const res2 = assess(s2, catalog, rules, { inner: true });
+    const after = risks(s2, res2, opts).find(x => x.id === r.id);
+    const score = Math.min(after?.score ?? 0, r.score);
+    r.residual = after && score > 0 ? { value: Math.min(after.likelihood.value, r.likelihood.value), consequence: Math.min(after.consequence.value, r.consequence.value), score, level: levelOfScore(score), simulated }
+      : { value: 0, consequence: r.consequence.value, score: 0, level: null, simulated };
+  }
+  return rs;
 }
 
 /* ---------- M6: weight of the data ---------- */
@@ -357,7 +390,9 @@ export interface Previous { at?: string; causes: { id: string; rule: string; key
   knowledge?: PrevKnowledge[]; inventory?: string[] }
 export interface Accepted { version: 1; accepted: { cause: string; reason: string; author: string; until: string }[] }
 /* One line per scan. level: the label of files written before 0.5 (kept readable). */
-export interface HistoryEntry { at: string; severity?: Severity | null; tentative?: boolean; level?: string; causes: Record<string, number>; knowledge: number | null }
+export interface HistoryEntry { at: string; severity?: Severity | null; tentative?: boolean; level?: string; causes: Record<string, number>; knowledge: number | null;
+  /* Level of the report from the risks, and how many risks are above the threshold (Tappa 4). */
+  risk?: RiskLevel | null; above?: number }
 
 export type Change = 'new' | 'persistent' | 'worse' | 'better';
 export interface Diff { byCause: Record<string, Change>; resolved: Previous['causes']; outcomes: { cause: Previous['causes'][0]; outcome: 'closed' | 'partial' | 'accepted' | 'open' }[] }
@@ -417,6 +452,10 @@ export interface Analysis {
   level: ReturnType<typeof levelOf>; remedies: Record<string, RemedyStatus>;
   /* The questions of this scan (Tappa 3) and the elements of the environment by id. */
   questionnaire?: Questionnaire; inventory: Record<string, string>; stale?: boolean;
+  /* Register of the risks (Tappa 4) and the level of the report that comes from it (4.5). */
+  risks: Risk[]; risk: ReturnType<typeof riskLevel>; threshold: RiskLevel;
+  /* Risks resting on a component the user has a blind spot or a wrong belief about (4.4, option A): shown, not scored. */
+  blindRisks: string[];
 }
 
 /* snap is the snapshot with the answers applied, res its result. */
@@ -431,15 +470,21 @@ export function analyse(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet,
   const inventory = inventoryOf(snap);
   const level = levelOf(res, accepted), know = knowledge(calibration_, answers, acceptedComponents, ctx.prev, inventory);
   // The knowledge block comes from the inventory: one table question per kind of fact, present even with no findings.
+  // Risks: threshold from the answers (default medium), data of the spaces and owners declared.
+  const threshold: RiskLevel = answers?.risk_threshold ?? 'medium';
+  const storeData = Object.fromEntries((snap.stores ?? []).filter(st => st.declared?.data?.length).map(st => [st.id, st.declared!.data!]));
+  const register = riskRegister(snap, catalog, rules, res, { threshold, storeData, owners: answers?.owners, at, open: level.open.map(c => c.id) });
   const blocks: KnowledgeBlock[] = calibration_.map(q => ({ id: q.id, text: q.text, help: q.help, options: q.options,
     trigger: q.id === 'connectors' ? q.options.map(o => o[0]).filter(v => snap.clients.some(c => (c.account_connectors ?? []).some(k => k.name.replace(/^claude\.ai /, '') === v))) : q.options.map(o => o[0]) }));
   // The trend always includes this scan, counted with the same rule as level and bar (1.7).
   const now: HistoryEntry = { at: at ?? '', severity: level.severity, tentative: level.tentative,
-    causes: Object.fromEntries(SEV.map(sv => [sv, level.open.filter(c => c.severity === sv).length])), knowledge: know.score };
+    causes: Object.fromEntries(SEV.map(sv => [sv, level.open.filter(c => c.severity === sv).length])), knowledge: know.score,
+    risk: riskLevel(register).level, above: register.filter(r => r.above).length };
   return {
     calibration: calibration_, knowledge: know, interventions: ivs,
     plan: plan(snap, catalog, rules, res, ivs, skip), impact: impact(snap, res), ...(ctx.prev ? { diff: diff(ctx.prev, res, valid) } : {}),
     accepted, history: [...(ctx.history ?? []).filter(h => h.at !== now.at), now], level, remedies: remedyChecks(snap, catalog, rules, res), inventory,
     ...(ctx.questions ? { questionnaire: questionnaire(snap, res, ctx.questions, answers, blocks, ctx.prev?.inventory) } : {}), ...(ctx.stale ? { stale: true } : {}),
+    risks: register, risk: riskLevel(register), threshold, blindRisks: register.filter(r => know.items.some(i => (i.state === 'blind' || i.state === 'wrong') && (i.value === r.agent || i.value === r.client))).map(r => r.id),
   };
 }

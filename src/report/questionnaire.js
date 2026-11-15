@@ -53,7 +53,7 @@
   }
   function recompute() {
     const doc = render();
-    ['tab-sintesi', 'tab-grafo', 'tab-inventario', 'tab-compliance', 'tab-dettagli'].forEach(id => { $(id).innerHTML = doc.getElementById(id).innerHTML; });
+    ['tab-sintesi', 'tab-grafo', 'tab-rischi', 'tab-inventario', 'tab-compliance', 'tab-dettagli'].forEach(id => { if ($(id) && doc.getElementById(id)) $(id).innerHTML = doc.getElementById(id).innerHTML; });
     // The questions depend on the answers (a gate switches norms on or off): the questionnaire is redrawn only when
     // the set of questions changes, so a field being filled in is not lost.
     const ids = root => [...root.querySelectorAll('[data-q]')].map(q => q.dataset.q).join('|');

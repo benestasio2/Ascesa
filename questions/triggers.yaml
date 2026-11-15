@@ -57,6 +57,13 @@ gates:
     why: "Lavoro e selezione, credito, assicurazioni, istruzione, sanità, servizi pubblici: sono le aree ad alto rischio dell’AI Act."
     input: tri
 
+  - id: risk_threshold
+    key: [risk_threshold]
+    text: "Fino a che livello accetti un rischio senza trattarlo?"
+    why: "È la soglia di accettazione: i rischi sopra la soglia devono essere trattati. Se non rispondi vale “medio”."
+    input: single
+    options: [[low, "Basso: tratto tutto ciò che è medio o più"], [medium, "Medio (predefinito)"], [high, "Alto: tratto solo i rischi critici"]]
+
 questions:
   # --- trigger: finding (a rule fired) ---
   - id: grant-needed

@@ -36,6 +36,8 @@ export interface Answers {
   grants_needed?: Record<string, Tri>;
   /* Controls the configuration cannot show, answered by declaration (extended level). */
   declared_controls?: Record<string, 'yes' | 'partial' | 'no' | 'unknown'>;
+  /* Acceptance threshold of risks (4.5): risks above it need treatment. Default: medium. */
+  risk_threshold?: 'low' | 'medium' | 'high';
 }
 
 /* The answer the user gave about one item of a knowledge question: yes, no, unknown, or undefined when not answered.

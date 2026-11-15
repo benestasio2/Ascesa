@@ -2,6 +2,24 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Tappa 4: risk following the ISO 31000 process (engine 0.8.0, report 0.8.0)
+- Risks are possible scenarios (source, event, consequence), not incidents, with one or more findings as causes. One
+  risk per scenario and subject (data leak, irreversible actions, altered instructions, cloud access, readable
+  credential...); weaknesses of a platform's settings are contributing causes of its risks.
+- Likelihood (1-4) only from exposure and settings read in the configuration: direct trifecta 3 points, indirect 2
+  or 1 by number of steps (likelihood at most 3), approval proved / unverified / absent, network sandbox, automatic MCP
+  approvals, unpinned or vulnerable packages. Knowledge of the user is a separate indicator shown next to the risk,
+  never part of the likelihood (decision A).
+- Consequence (1-4) from the kinds of data declared for the spaces touched (not declared = 2) and irreversible
+  actions: it now discriminates.
+- Level = likelihood x consequence on a 4x4 matrix, labels modelled on NIST SP 800-30. Acceptance threshold set in the
+  questionnaire, default medium; the level of the report now comes from the risks.
+- Register: description, causes, assets, likelihood and consequence with their factors, level, owner, treatment
+  (reduce above the threshold, accept within it), actions of the plan, residual risk computed by applying the remedies
+  of all the causes to a copy of the snapshot, review date. Method declared in the report, with NIST AI RMF
+  GOVERN 1.3, MAP 5.1, MEASURE 2.7, MANAGE 1.2.
+- Trend: level from the risks and number of risks above the threshold.
+
 ## Tappa 3: questionnaire driven by the scan (engine 0.7.0, rules 0.7.0, report 0.7.0, questions 0.1.0)
 - Declarative table `questions/triggers.yaml`: trigger -> question -> controls. Every question has a trigger found in
   the scan (finding, uncertainty, asset, gate, novelty) recorded in the data, says why it is asked and what it changes.

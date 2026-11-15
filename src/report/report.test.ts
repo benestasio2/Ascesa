@@ -164,3 +164,19 @@ test('3.4 and 3.7 regression: levels with size and time, the reason of every que
   // "Non so" is always there.
   assert.ok(q.includes('Non so'));
 });
+
+/* Tappa 4: the risk register in the page. */
+test('4.5 and 4.7 regression: the Risks tab has threshold, matrix, register with residual, and sets the level', () => {
+  const { html, an } = buildReport(mock());
+  const tab = html.slice(html.indexOf('id="tab-rischi"'), html.indexOf('id="tab-inventario"'));
+  assert.ok(tab.includes('Soglia di accettazione:</b> medio (predefinita)'));
+  assert.ok(tab.includes('class="matrix"'));
+  for (const r of an.risks) assert.ok(tab.includes(`id="rischio-${r.id}"`), r.id);
+  assert.ok(tab.includes('Residuo:') && tab.includes('responsabile:') && tab.includes('riesame entro il'));
+  assert.ok(tab.includes('NIST AI RMF') && tab.includes('SP 800-30') && tab.includes('ISO 31000'));
+  const sintesi = html.slice(html.indexOf('id="tab-sintesi"'), html.indexOf('id="tab-grafo"'));
+  assert.ok(sintesi.includes('perché il rischio più alto è'));
+  // A higher threshold leaves fewer risks above it.
+  const high = buildReport(mock(), { version: 2, risk_threshold: 'high' }).an;
+  assert.ok(high.risks.filter(r => r.above).length <= an.risks.filter(r => r.above).length);
+});

@@ -27,6 +27,7 @@ export function browserModules(): string {
     js = js.replace(/^import\s*\{([^}]*)\}\s*from\s*'\.\.?\/(?:[\w/]*\/)?([\w-]+)\.ts';?$/gm, (_m, names, mod) => `const {${names}} = M[${JSON.stringify(mod)}];`)
       .replace(/^export\s+/gm, '');
     if (/^import\s/m.test(js)) throw new Error(`${file}: an import the browser copy cannot resolve`);
+    if (/^const \{[^}]*\bas\b[^}]*\} = M\[/m.test(js)) throw new Error(`${file}: an import with an alias (x as y) the browser copy cannot resolve`);
     return `M[${JSON.stringify(name)}] = (() => {\n${js}\nreturn { ${exported.join(', ')} };\n})();`;
   });
   // Inline in the page: a literal "</script" in the code would end the script element, so it is escaped.

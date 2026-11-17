@@ -1,4 +1,4 @@
-/* Usage: npm run scan -- [--out <folder>] [--no-open] [--redact]
+/* Usage: npm run scan -- [--out <folder>] [--no-open] [--redact] [--summary]
    Reads the agent clients of this machine (read-only, offline), writes snapshot, result and report,
    prints the findings and opens the report in the browser. Default output folder: ./ascesa-report
    Answers to the optional questionnaire, saved as answers.json in the output folder, are used when present.
@@ -16,6 +16,9 @@ import type { HistoryEntry, Previous } from '../engine/analysis.ts';
 import { ENGINE_VERSION } from '../engine/engine.ts';
 import { loadRules } from '../engine/load.ts';
 import { sarif } from '../report/sarif.ts';
+import { createHash } from 'node:crypto';
+import { summaryOf } from '../engine/summary.ts';
+import { REPORT_VERSION } from '../report/render.ts';
 
 const args = process.argv.slice(2);
 const out = resolve(args.includes('--out') ? args[args.indexOf('--out') + 1] : 'ascesa-report');
@@ -40,6 +43,8 @@ writeFileSync(join(out, 'result.json'), JSON.stringify(res, null, 2) + '\n');
 writeFileSync(join(out, 'findings.sarif'), JSON.stringify(sarif(res, loadRules(), ENGINE_VERSION), null, 2) + '\n');
 writeFileSync(join(out, 'prev.json'), JSON.stringify(prevOf(res, at, an), null, 2) + '\n');
 writeFileSync(join(out, 'history.json'), JSON.stringify(hist, null, 2) + '\n');
+// Anonymous summary (6.4): only on purpose. The environment id comes from the local salt and cannot be reversed.
+if (args.includes('--summary')) writeFileSync(join(out, 'summary.json'), JSON.stringify(summaryOf(snap as unknown as Snapshot, res, an, answers, createHash('sha256').update(salt + ':environment').digest('hex').slice(0, 12), REPORT_VERSION), null, 2) + '\n');
 const report = join(out, 'report.html');
 writeFileSync(report, html);
 

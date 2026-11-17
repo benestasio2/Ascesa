@@ -35,6 +35,7 @@ The report opens in your browser. Files are written to `./ascesa-report`:
 | `snapshot.json` | what was read, in a documented format (`schemas/snapshot.schema.json`); open it to see exactly what ASCESA kept |
 | `result.json` | the full result of the engine (`schemas/result.schema.json`) |
 | `findings.sarif` | the findings in SARIF 2.1.0, for other tools |
+| `summary.json` | only with `--summary`: an anonymous summary (scores, counts, dates, profile; no names or paths) that `npx ascesa aggregate` joins with others |
 | `answers.json` | your questionnaire answers, if you save them there: the next scan uses them |
 | `prev.json`, `history.json` | causes, risks and knowledge of the last scan, and one line per scan: the next report shows what is present again, new or gone, and the trend |
 

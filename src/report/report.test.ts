@@ -56,7 +56,7 @@ test('--redact hides personal identifiers and keeps the findings', () => {
 
 test('5.2 and 5.3 regression: a control is never implemented for lack of evidence; deviations use "scostamento rilevato"', () => {
   const { html, an } = buildReport(mock(), { version: 2, context: { use: 'organisation', personal_data: 'yes', card_data: 'no' } });
-  const tab = html.slice(html.indexOf('id="tab-compliance"'), html.indexOf('id="tab-questionario"'));
+  const tab = html.slice(html.indexOf('id="tab-norme"'), html.indexOf('id="tab-conoscenza"'));
   assert.ok(!/\d+%/.test(tab), 'no percentages');
   assert.ok(!/non rispettat/i.test(tab), 'indicator wording only (official titles such as 42001 clause 10.2 may contain the word nonconformity)');
   assert.ok(tab.includes('scostamento rilevato'));
@@ -85,13 +85,13 @@ const section = (html: string, from: string, to: string) => html.slice(html.inde
 test('1.8 regression: every platform shows its product next to its name', () => {
   const s = mock();
   s.clients.find(c => c.kind === 'claude-code')!.version = '2.0.14';
-  const sintesi = section(buildReport(s, { version: 1, context: { use: 'personal' } }).html, 'tab-sintesi', 'tab-grafo');
+  const sintesi = section(buildReport(s, { version: 1, context: { use: 'personal' } }).html, 'tab-stato', 'tab-rilievi');
   assert.match(sintesi, /Assistente codice<\/span><span class="small">Claude Code 2\.0\.14</);
   assert.match(sintesi, /Triage supporto<\/span><span class="small">Claude Desktop</);
 });
 
 test('1.9 regression: one scenario per kind of cause, citing only the inputs the component has', () => {
-  const sintesi = section(buildReport(mock(), { version: 1, context: { use: 'personal' } }).html, 'tab-sintesi', 'tab-grafo');
+  const sintesi = section(buildReport(mock(), { version: 1, context: { use: 'personal' } }).html, 'tab-rilievi', 'tab-rischi');
   const titles = [...sintesi.matchAll(/<div class="scenario"><h3>([^<]+)/g)].map(m => m[1].trim());
   assert.ok(titles.length >= 2);
   assert.equal(new Set(titles).size, titles.length, 'no scenario repeated with the same model');
@@ -112,13 +112,13 @@ test('1.10 regression: Italian of the generated texts', async () => {
   assert.ok(html.includes('Scansione dell’11 novembre 2026'));
   assert.ok(!/ a Assistente/.test(section(html, 'tab-sintesi', 'tab-questionario')), '"ad" before a name starting with a');
   // A database is not shown as a folder.
-  assert.match(section(html, 'tab-inventario', 'tab-compliance'), /tickets\.db · database/);
+  assert.match(section(html, 'tab-stato', 'tab-rilievi'), /tickets\.db · database/);
 });
 
 test('1.11 regression: the annex lists the answers', () => {
   const answers = JSON.parse(readFileSync(join(root, 'examples', 'mockup.answers.json'), 'utf8'));
   const html = buildReport(mock(), answers).html;
-  const annex = html.slice(html.indexOf('id="allegato"'), html.indexOf('id="metodo"'));
+  const annex = html.slice(html.indexOf('id="allegato"'), html.indexOf('<footer>'));
   assert.ok(annex.includes('Uso degli agenti') && annex.includes('per lavoro o per un’organizzazione'));
   assert.ok(!annex.includes('accettat'));
 });
@@ -146,7 +146,7 @@ test('2.3 regression: the page declares the source and the date of the archive o
 
 test('2.5 and 2.6 regression: unverified catalog entries and unchecked keys are said so', () => {
   const html = buildReport(mock(), { version: 1, context: { use: 'personal' } }).html;
-  const det = html.slice(html.indexOf('id="tab-dettagli"'), html.indexOf('id="controlli"'));
+  const det = html.slice(html.indexOf('id="tab-rilievi"'), html.indexOf('id="controlli"'));
   assert.ok(det.includes('voci non verificate'), 'catalog entries without a source');
   assert.ok(det.includes('chiave verificata sulla documentazione il 2026-11-14'));
   // A remedy for another operating system is not shown: the mockup runs on macOS.
@@ -156,7 +156,7 @@ test('2.5 and 2.6 regression: unverified catalog entries and unchecked keys are 
 /* Tappa 3: what the page shows of the questionnaire. */
 test('3.4 and 3.7 regression: levels with size and time, the reason of every question, knowledge before the targeted ones', () => {
   const html = buildReport(mock()).html;
-  const q = html.slice(html.indexOf('id="qtab"'), html.indexOf('id="tab-dettagli"'));
+  const q = html.slice(html.indexOf('id="qtab"'), html.indexOf('id="tab-metodo"'));
   assert.match(q, /Mirato<\/b> <span class="small">\d+ domande, circa \d+ minuti/);
   const why = [...q.matchAll(/<p class="small qwhy">([^<]+)/g)].map(m => m[1]);
   assert.ok(why.length > 5 && why.every(w => w.trim().length > 10), 'every question says why');
@@ -171,14 +171,15 @@ test('3.4 and 3.7 regression: levels with size and time, the reason of every que
 /* Tappa 4: the risk register in the page. */
 test('4.5 and 4.7 regression: the Risks tab has threshold, matrix, register with residual, and sets the level', () => {
   const { html, an } = buildReport(mock());
-  const tab = html.slice(html.indexOf('id="tab-rischi"'), html.indexOf('id="tab-inventario"'));
+  const tab = html.slice(html.indexOf('id="tab-rischi"'), html.indexOf('id="tab-norme"'));
   assert.ok(tab.includes('Soglia di accettazione:</b> medio (predefinita)'));
   assert.ok(tab.includes('class="matrix"'));
   for (const r of an.risks) assert.ok(tab.includes(`id="rischio-${r.id}"`), r.id);
   assert.ok(!tab.includes('Residuo') && !tab.includes('Ridurre') && !tab.includes('riesame'), 'assessment, not risk management');
   assert.ok(tab.includes('NIST AI RMF') && tab.includes('SP 800-30') && tab.includes('ISO 31000'));
-  const sintesi = html.slice(html.indexOf('id="tab-sintesi"'), html.indexOf('id="tab-grafo"'));
-  assert.ok(sintesi.includes('perché il rischio più alto è'));
+  const sintesi = html.slice(html.indexOf('id="tab-sintesi"'), html.indexOf('id="tab-stato"'));
+  assert.ok(sintesi.includes('Rischio generale') && sintesi.includes('class="matrix"'));
+  assert.ok(html.includes('perché il rischio più alto è'), 'the reason of the level is in the method');
   // A higher threshold leaves fewer risks above it.
   const high = buildReport(mock(), { version: 2, risk_threshold: 'high' }).an;
   assert.ok(high.risks.filter(r => r.above).length <= an.risks.filter(r => r.above).length);
@@ -190,4 +191,32 @@ test('one disclaimer only: in the method and in the footer, not repeated in the 
   assert.equal(body.split('non pareri legali').length - 1, 2, 'method and footer');
   assert.ok(!body.includes('non un parere legale'));
   assert.equal(body.split('non ciò che è stato osservato').length - 1, 2);
+});
+
+/* Tappa 6: the summary for whoever decides. */
+test('6.1 and 6.2 regression: tabs in the new order; the summary has overall risk, what is at stake, numbers and the matrix, no details', () => {
+  const { html, an } = buildReport(mock(), JSON.parse(readFileSync(join(root, 'examples', 'mockup.answers.json'), 'utf8')));
+  const nav = html.slice(html.indexOf('<nav class="tabs"'), html.indexOf('</nav>'));
+  const tabs = [...nav.matchAll(/data-tab="([a-z]+)"/g)].map(m => m[1]);
+  assert.deepEqual(tabs, ['questionario', 'sintesi', 'stato', 'rilievi', 'rischi', 'norme', 'conoscenza', 'metodo']);
+  const s = section(html, 'tab-sintesi', 'tab-stato');
+  assert.ok(s.includes('Rischio generale') && s.includes('Cosa si rischia'));
+  assert.ok(s.includes(`${an.risks.filter(r => r.above).length}<small> su ${an.risks.length}</small>`));
+  for (const w of ['Bassa', 'Media', 'Alta', 'Critica', 'Basso', 'Medio', 'Alto', 'Critico']) assert.ok(s.includes(`>${w}<`), w);
+  assert.ok(!/[Mm]olto alt/.test(html), 'the top level is called critico');
+  assert.ok(!s.includes('class="cause"') && !s.includes('class="tile') && !s.includes('class="actions'), 'no details in the summary');
+  assert.ok(!/ 1 alti| 1 medi\b| 1 bassi/.test(s), 'singular after 1');
+});
+
+test('6.3 regression: the trend shows each measure on its own small chart once there are two scans', () => {
+  const history = JSON.parse(readFileSync(join(root, 'examples', 'mockup.history.json'), 'utf8'));
+  const html = buildReport(mock(), undefined, undefined, { history }).html;
+  const k = section(html, 'tab-conoscenza', 'tab-questionario');
+  assert.ok((k.match(/<figure class="mini">/g) ?? []).length >= 2);
+  assert.ok(buildReport(mock()).html.includes('L’andamento compare dalla seconda scansione.'));
+});
+
+test('the bundle refuses imports it cannot translate (aliases): they would break the page', async () => {
+  const src = browserModules();
+  assert.ok(!/const \{[^}]* as [^}]*\} = M\[/.test(src));
 });

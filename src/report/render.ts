@@ -7,11 +7,12 @@ import type { Cap, RuleSet, Severity, Snapshot } from '../engine/types.ts';
 import type { Answers } from '../engine/answers.ts';
 import type { Analysis, Knowledge } from '../engine/analysis.ts';
 import type { Risk } from '../engine/risk.ts';
+import { levelOfScore } from '../engine/risk.ts';
 import { CAP, dateOf, detailIt, EFFORT_IT, GLOSSARY, GRANTEE_IT, inputKind, LEVEL, NOT_COVERED_IT, prepA, SCALE, SEV_LABEL, SEV_PLURAL, STORE_IT } from './glossary.ts';
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.11.0';
+export const REPORT_VERSION = '0.12.0';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -67,7 +68,10 @@ export function render(snap: Snap, res: Result, rules: RuleSet,
   const withCap = (a: Agent | undefined, c: Cap) => (a ? a.items.filter(i => i.caps.includes(c)).map(i => i.name) : []);
   const storeOf = (id: string) => (snap.stores ?? []).find(s => s.id === id);
   const spaceOf = (x: Finding) => x.rule === 'R6' ? x.evidence[0] : x.rule === 'R9' ? x.path[x.path.length - 1] : x.rule === 'R2' ? x.path.find(p => storeOf(p)) : undefined;
-  const goto = (id: string, tab: string, label: string) => `<a href="#${esc(id)}" data-goto="${tab}" data-scroll="${esc(id)}">${label}</a>`;
+  // Tab holding an element (Tappa 6): findings and checks in Rilievi, controls in Norme, method and coverage in Metodo.
+  const tabOf = (id: string) => id.startsWith('causa-') || id === 'controlli' || id === 'raccomandazioni' ? 'rilievi' : id.startsWith('ctl-') || id.startsWith('norma-') || id === 'controlli-comuni' ? 'norme'
+    : id.startsWith('rischio') || id === 'rischi' ? 'rischi' : id === 'conoscenza' || id === 'andamento' ? 'conoscenza' : 'metodo';
+  const goto = (id: string, _tab: string, label: string) => `<a href="#${esc(id)}" data-goto="${tabOf(id)}" data-scroll="${esc(id)}">${label}</a>`;
 
   // ---- Sintesi: one sentence, a severity bar, one tile per agent, three short actions.
   const trif = [...new Set(f.filter(x => x.rule === 'R1' || x.rule === 'R2').map(x => x.agent!))];
@@ -95,6 +99,9 @@ export function render(snap: Snap, res: Result, rules: RuleSet,
   const levelWhy = levelCause ? `${LEVEL_IT[worstAll!]} perché ${esc(list(levelCause.entities.map(name)) || 'un componente')}: ${esc(lcFirst(t(levelCause.rule).title))}.${tentative ? ` Dipende da elementi incerti; con i soli elementi confermati il livello sarebbe ${worstConf ? esc(LEVEL_IT[worstConf].toLowerCase()) : 'nessuna esposizione'}.` : ''}` : 'Nessuna causa trovata nelle configurazioni lette.';
   // Risks (Tappa 4): the level of the report comes from them (4.5) when the analysis is there.
   const RL_IT: Record<string, string> = { low: 'Basso', medium: 'Medio', high: 'Alto', critical: 'Critico' };
+  // Probability and impact in words (Tappa 6): never the numbers of the scale in what the reader sees.
+  const PL_IT: Record<number, string> = { 1: 'bassa', 2: 'media', 3: 'alta', 4: 'critica' }, IL_IT: Record<number, string> = { 1: 'basso', 2: 'medio', 3: 'alto', 4: 'critico' };
+  const cap1 = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
   const RL_CLASS: Record<string, string> = { low: 'info', medium: 'med', high: 'high', critical: 'crit' };
   const riskTitle = (r: Risk) => ({
     leak: `Uscita di dati da ${name(r.agent)}`, integrity: `Azioni irreversibili guidate da contenuti non fidati su ${name(r.agent)}`,
@@ -117,7 +124,7 @@ export function render(snap: Snap, res: Result, rules: RuleSet,
   const levelClass = rk?.level ? RL_CLASS[rk.level] : worstAll ? SEV_CLASS[worstAll] : 'ok';
   const levelLabel = !an ? levelText : rk?.level ? RL_IT[rk.level] + (rk.tentative ? ' (da confermare)' : '') : 'Nessun rischio';
   const levelReason = rk?.cause
-    ? `${RL_IT[rk.level!]} perché il rischio più alto è “${esc(riskTitle(rk.cause))}”: probabilità ${rk.cause.likelihood.value} su 4, conseguenza ${rk.cause.consequence.value} su 4. ${plural(rk.above, 'rischio è', 'rischi sono')} sopra la soglia di accettazione (${THR_IT[an!.threshold]}).${rk.tentative ? ` Il rischio più alto dipende da elementi incerti; con i soli confermati il livello sarebbe ${rk.confirmed ? RL_IT[rk.confirmed].toLowerCase() : 'nessun rischio'}.` : ''}`
+    ? `${RL_IT[rk.level!]} perché il rischio più alto è “${esc(riskTitle(rk.cause))}”: probabilità ${PL_IT[rk.cause.likelihood.value]}, impatto ${IL_IT[rk.cause.consequence.value]}. ${plural(rk.above, 'rischio è', 'rischi sono')} sopra la soglia di accettazione (${THR_IT[an!.threshold]}).${rk.tentative ? ` Il rischio più alto dipende da elementi incerti; con i soli confermati il livello sarebbe ${rk.confirmed ? RL_IT[rk.confirmed].toLowerCase() : 'nessun rischio'}.` : ''}`
     : levelWhy;
   // Capabilities deduced from the catalog instead of read in the configuration (C2).
   const deducedOn = platforms.filter(p => p.items.some(i => i.source === 'catalog'));
@@ -139,7 +146,7 @@ export function render(snap: Snap, res: Result, rules: RuleSet,
   const tile = (a: Agent) => {
     const w = worstOf(a.id);
     const u = hidden(a);
-    return `<a class="tile ${w ? SEV_CLASS[w] : u ? 'unk' : 'ok'}" href="#grafo" data-goto="grafo" data-agent="${esc(a.id)}"><span class="tn">${esc(a.name)}</span>${productLine(a) ? `<span class="small">${esc(productLine(a))}</span>` : ''}${a.parent ? `<span class="small">agente su ${esc(name(a.parent))}</span>` : ''}
+    return `<a class="tile ${w ? SEV_CLASS[w] : u ? 'unk' : 'ok'}" href="#grafo" data-goto="stato" data-agent="${esc(a.id)}"><span class="tn">${esc(a.name)}</span>${productLine(a) ? `<span class="small">${esc(productLine(a))}</span>` : ''}${a.parent ? `<span class="small">agente su ${esc(name(a.parent))}</span>` : ''}
 <span class="tsev">${w ? esc(SEV_IT[w]) : u ? 'Non visibile dal PC' : 'Nessun problema'}</span>${w ? `<span class="small why">${esc(reasonOf(a.id))}</span>` : ''}<span class="legs">${(['U', 'P', 'E'] as Cap[]).map(c => leg(a, c)).join('')}</span></a>`;
   };
   const byRule = [...new Set(f.map(x => x.rule))].map(r => ({ r, items: f.filter(x => x.rule === r) }));
@@ -228,7 +235,7 @@ ${K.items.some(i => i.change) ? `<p class="small">Cosa è cambiato: ${K.items.fi
   const scenarios = [['R1'], ['R2'], ['R6'], ['R3', 'R7']].map(rs => OPEN.filter(c => rs.includes(c.rule)).map(scenarioOf).find(x => !!x))
     .filter((x): x is NonNullable<ReturnType<typeof scenarioOf>> => !!x).slice(0, 3);
   const scenarioBox = scenarios.length ? `<section><h2>Come potrebbe succedere</h2><p class="lead">Le cause più gravi raccontate in pochi passi.</p>
-${scenarios.map((sc, i) => `<div class="scenario"><h3>${esc(sc.title)} <span class="small">${esc(name(sc.agent))}</span></h3><ol>${sc.steps.map(st => `<li>${esc(st.t)}</li>`).join('')}</ol><p><a class="btn" href="#grafo" data-goto="grafo" data-agent="${esc(sc.agent)}" data-scenario="${i}">▶ Guarda nel grafo</a></p></div>`).join('')}</section>` : '';
+${scenarios.map((sc, i) => `<div class="scenario"><h3>${esc(sc.title)} <span class="small">${esc(name(sc.agent))}</span></h3><ol>${sc.steps.map(st => `<li>${esc(st.t)}</li>`).join('')}</ol><p><a class="btn" href="#grafo" data-goto="stato" data-agent="${esc(sc.agent)}" data-scenario="${i}">▶ Guarda nel grafo</a></p></div>`).join('')}</section>` : '';
   // A cause is feminine: nuova, peggiorata, migliorata (1.10).
   const CH_IT: Record<string, [string, string]> = { new: ['nuova', 'crit'], worse: ['peggiorata', 'high'], persistent: ['persistente', 'info'], better: ['migliorata', 'ok'] };
   const CH_PL: Record<string, [string, string]> = { new: ['nuova', 'nuove'], worse: ['peggiorata', 'peggiorate'], persistent: ['persistente', 'persistenti'], better: ['migliorata', 'migliorate'] };
@@ -239,34 +246,93 @@ ${scenarios.map((sc, i) => `<div class="scenario"><h3>${esc(sc.title)} <span cla
 ${d.outcomes.length ? `<h3>Cause della scansione precedente</h3><ul class="outcomes">${[...d.outcomes].sort((a, b) => OUT_ORDER.indexOf(a.outcome) - OUT_ORDER.indexOf(b.outcome)).map(o => `<li>${chip(OUT_IT[o.outcome])} <b>${esc(o.cause.rule)} ${esc(t(o.cause.rule).title)}</b>${o.cause.entities?.length ? ` <span class="small">(${esc(list(o.cause.entities.map(name)))})</span>` : ''}</li>`).join('')}</ul>` : ''}${d.risksGone.length ? `<h3>Rischi non più presenti</h3><ul class="outcomes">${d.risksGone.map(r => `<li>${esc(riskTitle(r as never))} <span class="small">(era ${esc(RL_IT[r.level] ?? r.level)}, ${r.score})</span></li>`).join('')}</ul>` : ''}</section>` : '';
   const hist = an?.history ?? [];
   const trend = hist.length > 1 ? `<section><h2>Andamento</h2><div class="tablewrap"><table class="scale"><thead><tr><th>Scansione</th><th>Livello</th><th>Rischi sopra soglia</th><th>Cause aperte</th><th>Indice di conoscenza</th></tr></thead><tbody>${hist.map(h => `<tr><td>${esc(h.at.slice(0, 10))}</td><td>${esc(h.risk ? RL_IT[h.risk] : h.risk === null ? 'Nessun rischio' : h.severity ? LEVEL_IT[h.severity] + (h.tentative ? ' (da confermare)' : '') : h.severity === null ? 'Nessuna esposizione' : h.level ?? '—')}</td><td>${h.above ?? '—'}</td><td>${(['critical', 'high', 'medium'] as Severity[]).map(s => `${h.causes[s] ?? 0} ${SEV_PLURAL[s][(h.causes[s] ?? 0) === 1 ? 0 : 1]}`).join(', ')}</td><td>${h.knowledge ?? '—'}</td></tr>`).join('')}</tbody></table></div></section>` : '';
+  // Trend (6.3): small multiples, one per measure, so that the change between sessions shows at a glance.
+  const RLV: Record<string, number> = { low: 1, medium: 2, high: 3, critical: 4 };
+  const series: [string, (h: typeof hist[0]) => number | null, (v: number) => string, boolean][] = [
+    ['Livello di rischio', h => (h.risk ? RLV[h.risk] : h.risk === null ? 0 : null), v => (['Nessuno', 'Basso', 'Medio', 'Alto', 'Critico'][v] ?? ''), true],
+    ['Rischi sopra soglia', h => h.above ?? null, v => String(v), true],
+    ['Cause aperte', h => Object.values(h.causes).reduce((n, x) => n + x, 0), v => String(v), true],
+    ['Indice di conoscenza', h => h.knowledge, v => String(v), false],
+  ];
+  const mini = ([title, get, fmt, lowerIsBetter]: typeof series[0]) => {
+    const pts = hist.map(h => ({ at: h.at.slice(0, 10), v: get(h) })).filter((x): x is { at: string; v: number } => x.v !== null);
+    if (pts.length < 2) return '';
+    const W = 220, H = 110, pad = 26, max = Math.max(...pts.map(x => x.v), 1), min = Math.min(...pts.map(x => x.v), 0);
+    const x = (i: number) => pad + (i * (W - 2 * pad)) / (pts.length - 1), y = (v: number) => H - pad - ((v - min) * (H - 2 * pad)) / (max - min || 1);
+    const first = pts[0].v, last = pts[pts.length - 1].v, better = lowerIsBetter ? last < first : last > first, worse = lowerIsBetter ? last > first : last < first;
+    return `<figure class="mini"><figcaption><b>${esc(title)}</b> <span class="small ${better ? 'up' : worse ? 'down' : ''}">da ${esc(fmt(first))} a ${esc(fmt(last))}</span></figcaption>
+<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}: ${pts.map(pt => `${pt.at} ${fmt(pt.v)}`).join(', ')}"><line x1="${pad}" y1="${H - pad}" x2="${W - pad}" y2="${H - pad}" class="axis"/>
+<polyline points="${pts.map((pt, i) => `${x(i)},${y(pt.v)}`).join(' ')}" class="trendline"/>${pts.map((pt, i) => `<circle cx="${x(i)}" cy="${y(pt.v)}" r="4" class="trenddot"/><text x="${x(i)}" y="${y(pt.v) - 8}" text-anchor="middle" class="trendval">${esc(fmt(pt.v))}</text>`).join('')}
+<text x="${pad}" y="${H - 8}" class="trendlab">${pts[0].at}</text><text x="${W - pad}" y="${H - 8}" text-anchor="end" class="trendlab">${pts[pts.length - 1].at}</text></svg></figure>`;
+  };
+  const trendChart = hist.length > 1 ? `<section id="andamento"><h2>Andamento tra le scansioni</h2><div class="minis">${series.map(mini).join('')}</div><p class="small">I valori di ogni scansione sono nella tabella qui sotto.</p></section>`
+    : '<section id="andamento"><h2>Andamento tra le scansioni</h2><p class="small">L’andamento compare dalla seconda scansione.</p></section>';
   // One list for what was not seen (C8): the same in the summary, the coverage and the method.
   const unseen = [...snap.coverage.not_covered.map(x => NOT_COVERED_IT[x.area] ?? x.area), ...res.not_evaluated.map(x => t(x.rule).title + ' (regola non valutata)')];
   const hasAnswers = !!answers && Object.keys(answers).length > 1;
-  const sintesi = `
+  // Matrix probability x impact: each cell shows the level of risk it stands for; cells holding risks of this
+  // assessment are outlined, with how many (Tappa 6).
+  const matrixOf = (rs: Risk[]) => `<table class="matrix" aria-label="Matrice probabilità per impatto"><thead><tr><th class="ax">Probabilità ↓ · Impatto →</th>${[1, 2, 3, 4].map(cv => `<th>${cap1(IL_IT[cv])}</th>`).join('')}</tr></thead><tbody>${[4, 3, 2, 1].map(pv => `<tr><th>${cap1(PL_IT[pv])}</th>${[1, 2, 3, 4].map(cv => {
+    const n = rs.filter(r => r.likelihood.value === pv && r.consequence.value === cv).length, lv = levelOfScore(pv * cv);
+    return `<td class="mx ${RL_CLASS[lv]}${n ? ' here' : ''}">${RL_IT[lv]}${n ? `<br><small>${plural(n, 'rischio', 'rischi')}</small>` : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
+  // ---- Sintesi (Tappa 6): the page for whoever decides. Overall risk, what is at stake with this configuration,
+  // key numbers, the matrix. No details: those are in the other tabs.
+  const above = (an?.risks ?? []).filter(r => r.above);
+  const ofKind = (k: string) => above.filter(r => r.kind === k);
+  const DATA_S: Record<string, string> = { credentials: 'credenziali', third: 'dati personali di clienti o di altre persone', economic: 'dati economici', personal: 'dati personali propri' };
+  const dataOfRisks = (rs: Risk[]) => [...new Set(rs.flatMap(r => r.consequence.data))].map(d => DATA_S[d]).filter((x): x is string => !!x);
+  const leakR = ofKind('leak'), integR = ofKind('integrity'), instrR = ofKind('instructions'), credR = (an?.risks ?? []).filter(r => r.kind === 'credential');
+  const entry = uniqS(leakR.concat(integR).flatMap(r => byId.get(r.agent ?? '')?.items.filter(i => i.caps.includes('U')).map(i => inputKind(i.name)) ?? []));
+  const what = dataOfRisks(leakR);
+  const stake = !above.length ? (an?.risks.length ? 'Con la configurazione attuale non ci sono rischi sopra la soglia di accettazione.' : 'Con la configurazione attuale non abbiamo rilevato rischi.')
+    : `Con la configurazione attuale, ${entry.length ? `un contenuto scritto da altri (${list(entry.slice(0, 3))})` : 'un contenuto scritto da altri'} può ${[leakR.length ? `far uscire ${what.length ? list(what.slice(0, 2)) : 'i dati che gli agenti vedono'}` : '', integR.length ? 'far compiere azioni che non si annullano' : '', instrR.length && !leakR.length && !integR.length ? 'alterare le istruzioni degli agenti' : ''].filter(Boolean).join(' e ')}${above.some(r => r.likelihood.factors.some(x => x.code === 'approval-unverified' || x.code === 'approval-no')) ? ', senza che nessuno le approvi' : ''}.`;
+  const lvN = (l: string) => (an?.risks ?? []).filter(r => r.level === l).length;
+  const LV_PL: Record<string, [string, string]> = { high: ['alto', 'alti'], medium: ['medio', 'medi'], low: ['basso', 'bassi'] };
+  const exposedPlatforms = platforms.filter(pl => above.some(r => r.client === pl.id)).length;
+  const ctlEval = an?.compliance ? an.compliance.controls.filter(c => c.deviation).length : 0;
+  const normsTouched = an?.compliance ? an.compliance.norms.filter(n => n.applies !== 'no' && n.refs.some(r => r.inScope && r.deviation)).map(n => n.name) : [];
+  const stat = (n: string, label: string, sub = '', cls = '') => `<div class="stat ${cls}"><b>${n}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  const sayList = [
+    leakR.length ? `<li><b>Uscita di dati.</b> ${leakR.length === 1 ? '1 piattaforma può essere spinta' : `${leakR.length} piattaforme possono essere spinte`} da un contenuto esterno a inviare fuori ${esc(what.length ? list(what) : 'i dati che vedono')}.</li>` : '',
+    integR.length ? `<li><b>Azioni irreversibili.</b> ${integR.length === 1 ? '1 piattaforma può' : `${integR.length} piattaforme possono`} cancellare, sovrascrivere o pubblicare su istruzione di un contenuto esterno${integR.some(r => r.likelihood.factors.some(x => x.code !== 'approval-yes' && x.code.startsWith('approval'))) ? ', senza un’approvazione verificata' : ''}.</li>` : '',
+    instrR.length ? `<li><b>Comportamento alterato.</b> ${instrR.length === 1 ? '1 agente segue' : `${instrR.length} agenti seguono`} istruzioni che un componente esposto può riscrivere: l’alterazione resterebbe valida a ogni avvio.</li>` : '',
+    ofKind('cloud').length ? `<li><b>Accessi dal cloud.</b> ${plural(ofKind('cloud').length, 'cartella è aperta', 'cartelle sono aperte')} a sessioni o routine che lavorano con richieste non visibili dal computer.</li>` : '',
+    credR.length ? `<li><b>Credenziali.</b> ${credR.length === 1 ? '1 credenziale è scritta' : `${credR.length} credenziali sono scritte`} in chiaro in file di configurazione.</li>` : '',
+    ofKind('supply').length ? `<li><b>Componenti di terzi.</b> pacchetti senza versione fissata o con vulnerabilità note su ${plural(ofKind('supply').length, 'piattaforma', 'piattaforme')}.</li>` : '',
+  ].filter(Boolean).join('');
+  const rd = an?.diff;
+  const prevLine = rd && an?.risks.length && Object.keys(rd.byRisk).length && (an as { diff?: { byRisk: Record<string, string> } }).diff
+    ? (() => { const v = Object.values(rd.byRisk); return `Rispetto alla scansione precedente: ${plural(v.filter(x => x === 'new').length, 'rischio nuovo', 'rischi nuovi')} · ${v.filter(x => x !== 'new').length} presenti anche prima · ${plural(rd.risksGone.length, 'non più presente', 'non più presenti')}.`; })() : '';
+  const sintesi = !an ? '' : `
 <div class="exec" id="decide">
   <p class="printbar"><button class="linkbtn" type="button" data-print-exec="1">Stampa la sintesi per chi decide</button></p>
-  <span class="label">Livello di esposizione</span>
+  <span class="label">Rischio generale</span>
   <span class="level ${levelClass}">${esc(levelLabel)}</span>
-  <p class="small basis">${levelReason} ${goto('scala', 'dettagli', 'Come si calcola')} · ${goto('rischi', 'rischi', 'Registro dei rischi')}</p>
-  ${K?.answered ? `<p class="small basis"><b>Indice di conoscenza: ${K.score ?? '—'} su 100</b> · conosci ${K.known} delle ${K.total} cose che la scansione vede${K.counts.contradicted ? ` · ${plural(K.counts.contradicted, 'convinzione', 'convinzioni')} da correggere` : ''}</p>` : ''}
-  <p class="headline">${esc(headline)}</p>
-  <p class="small basis">${coverageLine} ${goto('controlli', 'dettagli', 'Elenco dei controlli')}</p>
-  ${bar}
-  ${plan.length ? `<p class="small basis"><b>${plan.length === 1 ? 'L’azione' : `Le ${Math.min(3, plan.length)} azioni`} con più effetto</b></p><ol class="actions compact">${planList(plan.slice(0, 3))}</ol>` : ''}${levelUncovered}
-  ${C.length ? `<p class="small basis">${plural(OPEN.length, 'causa da sistemare', 'cause da sistemare')} · ${plural(entities, 'componente coinvolto', 'componenti coinvolti')} · ${plural(f.length, 'rilievo', 'rilievi')} in tutto</p>
-  <p class="small basis"><span class="chip observed">confermate</span> ${OPEN.length - uncertainC} · <span class="chip deduced">dipendono da elementi incerti</span> ${uncertainC}${known ? ` · <span class="chip known">conosciuto</span> ${known} ${known === 1 ? 'rilievo emerso' : 'rilievi emersi'} solo dalle tue risposte` : ''}</p>` : ''}
-  ${deducedOn.length ? `<p class="small basis deduced-note">Le capacità di ${esc(list(deducedOn.map(p => p.name)))} sono <b>dedotte dal catalogo</b>: i suoi strumenti integrati non sono elencati nei file di configurazione. I rilievi che ne dipendono sono marcati “dipendono da elementi incerti”.</p>` : ''}
-</div>
-<section><h2>Piattaforme e agenti</h2><p class="lead">I tre elementi della trifecta: quando sono presenti tutti e tre, basta un contenuto manipolato per far uscire i dati.</p>
+  <p class="headline">${esc(stake)}</p>
+  <div class="stats">
+    ${stat(`${above.length}<small> su ${an.risks.length}</small>`, 'rischi sopra la soglia', `soglia: ${THR_IT[an.threshold]}`, above.length ? 'crit' : '')}
+    ${stat(String(lvN('critical')), lvN('critical') === 1 ? 'rischio critico' : 'rischi critici', (['high', 'medium', 'low'] as const).map(l => `${lvN(l)} ${LV_PL[l][lvN(l) === 1 ? 0 : 1]}`).join(' · '), lvN('critical') ? 'crit' : '')}
+    ${stat(`${exposedPlatforms}<small> su ${platforms.length}</small>`, 'piattaforme con rischi sopra soglia', plural(subagents.length, 'agente in tutto', 'agenti in tutto'))}
+    ${stat(`${evaluated}<small> su ${applicable}</small>`, 'controlli tecnici valutati', 'gli altri non sono visibili dalla configurazione')}
+    ${stat(String(ctlEval), ctlEval === 1 ? 'controllo con scostamento' : 'controlli con scostamento', normsTouched.join(', '))}
+    ${stat(K?.answered ? `${K.score ?? '—'}<small>/100</small>` : '—', 'indice di conoscenza', K?.answered ? plural(K.counts.contradicted, 'convinzione da correggere', 'convinzioni da correggere') : 'questionario non compilato')}
+  </div>
+  <div class="twocol">
+    <div><p class="small basis"><b>Cosa si rischia</b></p>${sayList ? `<ul class="risk-say">${sayList}</ul>` : '<p class="small">Nessun rischio sopra la soglia.</p>'}</div>
+    ${an.risks.length ? `<div><p class="small basis"><b>Probabilità × impatto</b></p>${matrixOf(an.risks)}</div>` : ''}
+  </div>
+  ${prevLine ? `<p class="small basis">${prevLine}</p>` : ''}
+  <p class="small basis">${goto('rischi', 'rischi', 'Registro dei rischi')} · ${goto('controlli', 'rilievi', 'Rilievi e controlli eseguiti')} · ${goto('metodo', 'metodo', 'Metodo e perimetro')}</p>
+</div>`;
+  // ---- Pieces of the other tabs (Tappa 6).
+  const tilesBox = `<section><h2>Piattaforme e agenti</h2><p class="lead">I tre elementi della trifecta: quando sono presenti tutti e tre, basta un contenuto manipolato per far uscire i dati.</p>
 <h3 class="grp">Piattaforme <span class="small">eseguono gli agenti e ne possiedono strumenti e permessi</span></h3><div class="tiles">${platforms.map(tile).join('')}</div>
-${subagents.length ? `<h3 class="grp">Agenti <span class="small">hanno istruzioni proprie e lavorano attraverso una piattaforma</span></h3><div class="tiles">${subagents.map(tile).join('')}</div>` : ''}</section>
-${knowledgeBox}
-${plan.length ? `<section><h2>Cosa fare per primo: ${plural(plan.length, 'azione', 'azioni')}</h2><p class="small">Ordinate per effetto: quanta esposizione tolgono per unità di sforzo, una dopo l’altra. A parità di gravità, prima le azioni su elementi letti nella configurazione. Calcolate rifacendo l’analisi su una copia della configurazione, senza toccare il PC.</p><ol class="actions">${planList(plan)}</ol>${levelUncovered}<p class="small"><a href="#dettagli" data-goto="dettagli">Tutte le ${C.length} cause nei dettagli →</a></p></section>`
-  : actions ? `<section><h2>Cosa fare per primo</h2><ol class="actions">${actions}</ol><p class="small"><a href="#dettagli" data-goto="dettagli">Tutte le ${C.length} cause nei dettagli →</a></p></section>` : ''}
-${scenarioBox}
-${changes}
-${trend}
-<section><h2>Cosa non abbiamo visto</h2><p class="small">${esc(unseen.join(' · '))}. Il risultato vale solo per quello che abbiamo letto: ${goto('metodo', 'dettagli', 'metodo e perimetro')}, ${goto('copertura', 'dettagli', 'copertura')}.</p>${hasAnswers ? '<p class="small">Il report tiene conto delle risposte al questionario, segnate come conosciute.</p>' : '<p class="small">Il <a href="#questionario" data-goto="questionario">questionario</a> aggiunge quello che dal PC non si vede: chi altro scrive negli spazi con istruzioni, cosa fanno gli agenti nel cloud, il contesto per la compliance.</p>'}</section>`;
+${subagents.length ? `<h3 class="grp">Agenti <span class="small">hanno istruzioni proprie e lavorano attraverso una piattaforma</span></h3><div class="tiles">${subagents.map(tile).join('')}</div>` : ''}</section>`;
+  const recommendations = plan.length ? `<section id="raccomandazioni"><h2>Raccomandazioni ordinate per effetto: ${plural(plan.length, 'azione', 'azioni')}</h2><p class="small">Ordinate per quanta esposizione tolgono per unità di sforzo, una dopo l’altra. A parità di gravità, prima le azioni su elementi letti nella configurazione. Calcolate rifacendo l’analisi su una copia della configurazione, senza toccare il PC.</p><ol class="actions">${planList(plan)}</ol>${levelUncovered}</section>`
+    : actions ? `<section id="raccomandazioni"><h2>Raccomandazioni</h2><ol class="actions">${actions}</ol></section>` : '';
+  const unseenBox = `<section><h2>Cosa non abbiamo visto</h2><p class="small">${esc(unseen.join(' · '))}. Il risultato vale solo per quello che abbiamo letto: ${goto('copertura', 'metodo', 'copertura')}.</p>${hasAnswers ? '<p class="small">Il report tiene conto delle risposte al questionario, segnate come conosciute.</p>' : '<p class="small">Il <a href="#questionario" data-goto="questionario">questionario</a> aggiunge quello che dal PC non si vede: chi altro scrive negli spazi con istruzioni, cosa fanno gli agenti nel cloud, il contesto per le norme.</p>'}</section>`;
+  const severityBox = C.length ? `<p class="small basis">${plural(OPEN.length, 'causa da sistemare', 'cause da sistemare')} · ${plural(entities, 'componente coinvolto', 'componenti coinvolti')} · ${plural(f.length, 'rilievo', 'rilievi')} in tutto · <span class="chip observed">confermate</span> ${OPEN.length - uncertainC} · <span class="chip deduced">dipendono da elementi incerti</span> ${uncertainC}${known ? ` · <span class="chip known">conosciuto</span> ${known}` : ''}</p>${bar}
+${deducedOn.length ? `<p class="small basis deduced-note">Le capacità di ${esc(list(deducedOn.map(pl => pl.name)))} sono <b>dedotte dal catalogo</b>: i suoi strumenti integrati non sono elencati nei file di configurazione. I rilievi che ne dipendono sono marcati “dipendono da elementi incerti”.</p>` : ''}` : '';
 
   // ---- Grafo: drawn by graph.js. Line styles differ as well as colours (E3); the text list mirrors the drawing (E6).
   const sample = (k: string) => `<svg width="34" height="10" aria-hidden="true" focusable="false"><line x1="1" y1="5" x2="33" y2="5" class="ge ${k}"/></svg>`;
@@ -292,23 +358,21 @@ ${an?.interventions.length ? `<details class="plain whatif" id="whatif"><summary
   // Comparison with the previous scan (a picture of each moment): present before or new, and how the values moved.
   const RISK_CH: Record<string, string> = { new: 'nuovo rispetto alla scansione precedente', persistent: 'presente anche nella scansione precedente, con gli stessi valori',
     better: 'presente anche nella scansione precedente, con valori più bassi', worse: 'presente anche nella scansione precedente, con valori più alti' };
-  const cell = (pv: number, cv: number) => { const here = rsk.filter(r => r.likelihood.value === pv && r.consequence.value === cv); const lv = pv * cv >= 12 ? 'crit' : pv * cv >= 8 ? 'high' : pv * cv >= 4 ? 'med' : 'info';
-    return `<td class="mx ${lv}">${here.length ? `<b>${here.length}</b>` : ''}</td>`; };
-  const matrix = `<div class="tablewrap"><table class="matrix" aria-label="Matrice dei rischi: probabilità per conseguenza"><thead><tr><th>Probabilità \\ Conseguenza</th><th>1</th><th>2</th><th>3</th><th>4</th></tr></thead><tbody>${[4, 3, 2, 1].map(pv => `<tr><th>${pv}</th>${[1, 2, 3, 4].map(cv => cell(pv, cv)).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const matrix = `<div class="tablewrap">${matrixOf(rsk)}</div>`;
   const rischi = !an ? '' : `
 <p class="lead">Rischi possibili, ciascuno con i rilievi che lo causano, analizzati e confrontati con la tua soglia di accettazione. La gestione del rischio resta a te: la prossima scansione mostrerà se si è ridotto.</p>
 <p class="small"><b>Soglia di accettazione:</b> ${THR_IT[an.threshold]}${answers?.risk_threshold ? ' (dalle tue risposte)' : ' (predefinita)'}. ${plural(rk?.above ?? 0, 'rischio è', 'rischi sono')} sopra la soglia.</p>
 ${matrix}
-<div class="tablewrap"><table class="ctab risks"><thead><tr><th>Rischio</th><th>Probabilità e conseguenza</th><th>Livello</th></tr></thead><tbody>${rsk.map(r => `
+<div class="tablewrap"><table class="ctab risks"><thead><tr><th>Rischio</th><th>Probabilità e impatto</th><th>Livello</th></tr></thead><tbody>${rsk.map(r => `
 <tr id="rischio-${esc(r.id)}"><td><b>${esc(riskTitle(r))}</b><br><span class="small">${esc(riskStory(r))}</span><br><span class="small">Cause: ${r.causes.map(id => goto('causa-' + id, 'dettagli', esc(C.find(c => c.id === id)!.rule))).join(', ')}${r.assets.length ? ` · Beni: ${esc(list(r.assets.map(name)))}` : ''}</span>${an.blindRisks.includes(r.id) ? '<br><span class="chip deduced">angolo cieco o convinzione errata su questo componente</span>' : ''}</td>
-<td class="small"><b>P ${r.likelihood.value}</b>: ${r.likelihood.factors.map(x => `${esc(FACT_IT[x.code] ?? x.code)} ${pts(x.points)}`).join('; ')}${r.likelihood.cap && r.likelihood.points > r.likelihood.cap ? ` (al massimo ${r.likelihood.cap}: esposizione indiretta)` : ''}<br><b>C ${r.consequence.value}</b>: ${r.consequence.data.length ? esc(list(r.consequence.data.map(d => DATA_IT[d] ?? d))) : r.kind === 'credential' ? 'credenziale' : 'dati non dichiarati'}${r.consequence.irreversible ? ', azioni irreversibili possibili' : ''}</td>
+<td class="small"><b>Probabilità ${PL_IT[r.likelihood.value]}</b>: ${r.likelihood.factors.map(x => `${esc(FACT_IT[x.code] ?? x.code)} ${pts(x.points)}`).join('; ')}${r.likelihood.cap && r.likelihood.points > r.likelihood.cap ? ` (al massimo ${r.likelihood.cap}: esposizione indiretta)` : ''}<br><b>Impatto ${IL_IT[r.consequence.value]}</b>: ${r.consequence.data.length ? esc(list(r.consequence.data.map(d => DATA_IT[d] ?? d))) : r.kind === 'credential' ? 'credenziale' : 'dati non dichiarati'}${r.consequence.irreversible ? ', azioni irreversibili possibili' : ''}</td>
 <td>${chip([`${RL_IT[r.level]} (${r.score})`, RL_CLASS[r.level]])}${r.above ? '<br><span class="small">sopra la soglia</span>' : ''}${r.tentative ? '<br><span class="chip deduced">da confermare</span>' : ''}${d?.byRisk[r.id] ? `<br><span class="small">${esc(RISK_CH[d.byRisk[r.id]])}</span>` : ''}</td></tr>`).join('')}
 </tbody></table></div>
 <details class="plain"><summary>Metodo di rischio</summary><div class="small">
-<p>Valutazione del rischio secondo la ISO 31000: contesto (questionario), identificazione (scenari dai rilievi), analisi (probabilità e conseguenza), ponderazione (soglia di accettazione). Il trattamento non è compito di ASCESA: lo decide chi usa lo strumento, e la scansione successiva ne misura l’effetto. ISO 31000 non prescrive un metodo: questo è il metodo di ASCESA. Attività corrispondenti nel NIST AI RMF: GOVERN 1.3, MAP 5.1, MEASURE 2.7. Etichette dei livelli sul modello del NIST SP 800-30.</p>
-<p><b>Probabilità (1-4)</b>, solo da esposizione e impostazioni lette nella configurazione: trifecta diretta 3 punti; indiretta 2 con un passaggio, 1 con più passaggi (al massimo probabilità 3); approvazione assente +1, non verificata +0,5, provata −1; invio all’esterno senza sandbox di rete +1, rete limitata −1; strumenti MCP approvati automaticamente +1; pacchetti senza versione o con vulnerabilità note +1. Fino a 1,5 punti = 1, fino a 2,5 = 2, fino a 3,5 = 3, oltre = 4. La conoscenza non entra nella probabilità: è un indicatore a parte, segnalato accanto al rischio.</p>
-<p><b>Conseguenza (1-4)</b>: credenziali o dati personali di altre persone 4; dati economici o personali propri 3; dati non dichiarati 2; nessun dato sensibile 1; +1 se il componente può compiere azioni irreversibili.</p>
-<p><b>Livello</b> = probabilità × conseguenza: basso 1-3, medio 4-6, alto 8-9, critico 12-16.</p></div></details>`;
+<p>Valutazione del rischio secondo la ISO 31000: contesto (questionario), identificazione (scenari dai rilievi), analisi (probabilità e impatto), ponderazione (soglia di accettazione). Il trattamento non è compito di ASCESA: lo decide chi usa lo strumento, e la scansione successiva ne misura l’effetto. ISO 31000 non prescrive un metodo: questo è il metodo di ASCESA. Attività corrispondenti nel NIST AI RMF: GOVERN 1.3, MAP 5.1, MEASURE 2.7. Etichette dei livelli sul modello del NIST SP 800-30.</p>
+<p><b>Probabilità</b> (bassa, media, alta, critica = 1-4), solo da esposizione e impostazioni lette nella configurazione: trifecta diretta 3 punti; indiretta 2 con un passaggio, 1 con più passaggi (al massimo probabilità 3); approvazione assente +1, non verificata +0,5, provata −1; invio all’esterno senza sandbox di rete +1, rete limitata −1; strumenti MCP approvati automaticamente +1; pacchetti senza versione o con vulnerabilità note +1. Fino a 1,5 punti = 1, fino a 2,5 = 2, fino a 3,5 = 3, oltre = 4. La conoscenza non entra nella probabilità: è un indicatore a parte, segnalato accanto al rischio.</p>
+<p><b>Impatto</b> (basso, medio, alto, critico = 1-4): credenziali o dati personali di altre persone 4; dati economici o personali propri 3; dati non dichiarati 2; nessun dato sensibile 1; +1 se il componente può compiere azioni irreversibili.</p>
+<p><b>Livello</b> = probabilità × impatto: basso 1-3, medio 4-6, alto 8-9, critico 12-16.</p></div></details>`;
 
   // ---- Norme (Tappa 5): common controls evaluated once, impact on the norms, gap analysis ISO/IEC 42001.
   const CS_IT: Record<string, [string, string]> = { evidence: ['attuato con evidenza', 'ok'], declared: ['attuato (dichiarato)', 'known'], partial: ['parziale', 'med'],
@@ -554,16 +618,26 @@ ${[...rows.values()].map(s => `<tr><td>${esc(s.source)}</td><td><code>${esc(s.lo
 <h3>Risposte al questionario</h3>${ans.length ? `<div class="tablewrap"><table class="scale"><thead><tr><th>Domanda</th><th>Risposta</th></tr></thead><tbody>${ans.map(([q, a]) => `<tr><td class="small">${esc(q)}</td><td class="small">${esc(a)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="small">Nessuna risposta: il report si basa solo sulla scansione.</p>'}
 </section>`;
   const expand = '<p class="expand"><button class="btn" type="button" data-expand="open">Espandi tutti</button> <button class="btn" type="button" data-expand="close">Comprimi tutti</button></p>';
-  const dettagli = `
-<section><h2>Rilievi</h2><p class="lead">${plural(res.causes.length, 'causa', 'cause')} (${plural(f.length, 'rilievo', 'rilievi')}), dalla più grave. I rilievi con la stessa causa sono raggruppati; gli identificativi sono in fondo a ogni causa. Come si legge: ${goto('metodo', 'dettagli', 'metodo e perimetro')}.</p>${expand}${findings || '<p>Nessuno.</p>'}</section>
-<section><h2>Piattaforme e agenti</h2><p class="lead">Cosa può fare ogni componente, dagli strumenti configurati e dal catalogo.</p>${agents}</section>
-${res.possible_agents.length ? `<section><h2>Possibili agenti</h2><p class="lead">Un solo segnale: non li abbiamo valutati. Se sono agenti, confermalo nel questionario.</p><ul>${res.possible_agents.map(p => `<li><b>${esc(p.name)}</b> <code>${esc(p.path)}</code> <span class="small">${esc(p.evidence.map(e => SIGNAL_IT[e] ?? e).join(', '))}</span></li>`).join('')}</ul></section>` : ''}
-${res.notes.length ? `<section><h2>Note</h2><ul>${res.notes.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
+  const rilievi = `
+<section id="rilievi-cause"><h2>Rilievi</h2><p class="lead">${plural(res.causes.length, 'causa', 'cause')} (${plural(f.length, 'rilievo', 'rilievi')}), dalla più grave. I rilievi con la stessa causa sono raggruppati; gli identificativi sono in fondo a ogni causa.</p>${severityBox}${expand}${findings || '<p>Nessuno.</p>'}</section>
+${recommendations}
+${scenarioBox}
 ${controlsBox}
+<section><h2>Piattaforme e agenti nel dettaglio</h2><p class="lead">Cosa può fare ogni componente, dagli strumenti configurati e dal catalogo.</p>${agents}</section>
+${res.possible_agents.length ? `<section><h2>Possibili agenti</h2><p class="lead">Un solo segnale: non li abbiamo valutati. Se sono agenti, confermalo nel questionario.</p><ul>${res.possible_agents.map(pa => `<li><b>${esc(pa.name)}</b> <code>${esc(pa.path)}</code> <span class="small">${esc(pa.evidence.map(e => SIGNAL_IT[e] ?? e).join(', '))}</span></li>`).join('')}</ul></section>` : ''}
+${res.notes.length ? `<section><h2>Note</h2><ul>${res.notes.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}`;
+  const stato = `${tilesBox}
+<section id="grafo"><h2>Grafo dei flussi</h2>${grafo}</section>
+<section id="inventario"><h2>Inventario</h2>${inventory(snap as never, res)}</section>`;
+  const conoscenza = `<div id="conoscenza">${knowledgeBox}</div>
+${trendChart}
+${changes}
+${trend}`;
+  const metodoTab = `${metodo}
+${unseenBox}
 <section id="copertura"><h2>Copertura</h2><p class="lead">Ogni posizione controllata e il suo esito. Non coperto: ${esc(unseen.join(' · '))}.</p>${coverage}</section>
 ${appendix}
-${annex}
-${metodo}`;
+${annex}`;
 
   // Data for the graph script: only what it draws. "<" escaped so the JSON cannot close the script element.
   const data = JSON.stringify({
@@ -592,14 +666,15 @@ ${metodo}`;
   <h1>Assessment degli agenti AI</h1>
   <p class="meta">${esc(scanOf)} · ${esc(OS_IT[snap.host.os] ?? snap.host.os)} · ASCESA ${esc(res.meta.engine_version)}${assets.redacted ? ' · <span class="chip info">oscurato</span>' : ''}</p>
 </header>
-<nav class="tabs" role="tablist" data-start="${hasAnswers ? 'sintesi' : 'questionario'}">${tab('questionario', 'Questionario')}${tab('sintesi', 'Sintesi')}${tab('grafo', 'Grafo')}${an ? tab('rischi', 'Rischi') : ''}${tab('inventario', 'Inventario')}${tab('compliance', 'Compliance')}${tab('dettagli', 'Dettagli')}</nav>
+<nav class="tabs" role="tablist" data-start="${hasAnswers ? 'sintesi' : 'questionario'}">${tab('questionario', 'Questionario')}${tab('sintesi', 'Sintesi')}${tab('stato', 'Stato attuale')}${tab('rilievi', 'Rilievi')}${an ? tab('rischi', 'Rischi') : ''}${tab('norme', 'Controlli e norme')}${tab('conoscenza', 'Conoscenza')}${tab('metodo', 'Metodo')}</nav>
 <div id="tab-sintesi" role="tabpanel" data-title="Sintesi">${sintesi}</div>
-<div id="tab-grafo" role="tabpanel" data-title="Grafo">${grafo}</div>
+<div id="tab-stato" role="tabpanel" data-title="Stato attuale">${stato}</div>
+<div id="tab-rilievi" role="tabpanel" data-title="Rilievi">${rilievi}</div>
 ${an ? `<div id="tab-rischi" role="tabpanel" data-title="Rischi">${rischi}</div>` : ''}
-<div id="tab-inventario" role="tabpanel" data-title="Inventario">${inventory(snap as never, res)}</div>
-<div id="tab-compliance" role="tabpanel" data-title="Compliance">${compliance}</div>
+<div id="tab-norme" role="tabpanel" data-title="Controlli e norme">${compliance}</div>
+<div id="tab-conoscenza" role="tabpanel" data-title="Conoscenza">${conoscenza}</div>
 <div id="tab-questionario" role="tabpanel" data-title="Questionario"><div id="qtab">${questionnaire(answers, an?.questionnaire, an?.stale)}</div></div>
-<div id="tab-dettagli" role="tabpanel" data-title="Dettagli">${dettagli}</div>
+<div id="tab-metodo" role="tabpanel" data-title="Metodo">${metodoTab}</div>
 <footer><dl>
   <dt>Versioni</dt><dd>motore ${esc(res.meta.engine_version)} · regole ${esc(res.meta.rules_version)} · controlli ${esc(an?.compliance?.version ?? '—')} · report ${REPORT_VERSION} · collettore ${esc(snap.collector?.version ?? '')}</dd>
   <dt>Impronte</dt><dd>snapshot ${esc(res.meta.snapshot_hash)} · catalogo ${esc(res.meta.catalog_hash)} · regole ${esc(res.meta.rules_hash)}</dd>

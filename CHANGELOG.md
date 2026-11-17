@@ -2,6 +2,19 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Tappa 6: structure of the report and trend (report 0.12.0)
+- Tabs: Questionario, Sintesi, Stato attuale (platforms and agents, graph, inventory), Rilievi (findings,
+  recommendations by effect, scenarios, checks run, components), Rischi, Controlli e norme, Conoscenza (index, trend,
+  comparison with the previous scan), Metodo (method, what was not seen, coverage, appendix, annex).
+- Summary for whoever decides: overall risk, one sentence on what is at stake with the current configuration, six key
+  numbers, what is at stake by kind of risk without details, the probability x impact matrix. No list of actions.
+- Matrix and register speak of impact, not consequence; probability and impact in words (bassa, media, alta, critica;
+  basso, medio, alto, critico); cells show the level of risk and how many risks of this assessment fall in them.
+- Trend as small multiples (risk level, risks above the threshold, open causes, knowledge index), one chart per measure.
+- `--summary`: anonymous summary of an assessment; `ascesa aggregate`: first session against latest for several
+  environments, with distribution and median.
+- The bundle refuses imports with an alias, which would break the page.
+
 ## Tappa 5: common controls, gap analysis ISO/IEC 42001, impact on the norms (controls 0.1.0, report 0.11.0)
 - One set of 24 common controls (`controls/controls.yaml`), each mapped once on GDPR, AI Act, DORA, NIS2, PCI DSS,
   ISO/IEC 27001 and ISO/IEC 42001 (`controls/norms.yaml`), with a reason for every mapping. Replaces `rules/compliance.yaml`.

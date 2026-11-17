@@ -1,0 +1,179 @@
+# Norms covered by ASCESA (Tappa 5). Only identifiers and reformulated titles: never the text of the norms.
+# edition: the edition the references are taken from. verified: date the references (numbering, titles) were checked
+# on the text of that edition, null when never checked. ISO texts are copyrighted: the user keeps a licensed copy.
+# refs: every reference of the norm that a common control maps to; for ISO/IEC 42001 the whole Annex A and
+# clauses 4-10, so that the gap analysis can say what is covered and what is not.
+# License: CC BY-SA 4.0.
+version: 0.1.0
+norms:
+  - id: gdpr
+    name: GDPR
+    kind: legge
+    edition: "Regolamento (UE) 2016/679"
+    verified: null
+    refs:
+      - { ref: "Art. 5(1)(c)", title: "Minimizzazione dei dati" }
+      - { ref: "Art. 5(1)(d)", title: "Esattezza dei dati" }
+      - { ref: "Art. 5(1)(f)", title: "Integrità e riservatezza" }
+      - { ref: "Art. 13-14", title: "Informazioni alle persone interessate" }
+      - { ref: "Art. 25", title: "Protezione dei dati fin dalla progettazione e per impostazione predefinita" }
+      - { ref: "Art. 28", title: "Responsabile del trattamento (fornitori)" }
+      - { ref: "Art. 30", title: "Registro delle attività di trattamento" }
+      - { ref: "Art. 32", title: "Sicurezza del trattamento" }
+      - { ref: "Art. 33-34", title: "Notifica e comunicazione delle violazioni" }
+      - { ref: "Art. 35", title: "Valutazione d’impatto sulla protezione dei dati" }
+  - id: aiact
+    name: AI Act
+    kind: legge
+    edition: "Regolamento (UE) 2024/1689"
+    verified: null
+    refs:
+      - { ref: "Art. 4", title: "Alfabetizzazione in materia di AI", scope: organisation }
+      - { ref: "Art. 26(1)", title: "Uso secondo le istruzioni (utilizzatore di un sistema ad alto rischio)", scope: high-risk }
+      - { ref: "Art. 26(2)", title: "Sorveglianza umana affidata a persone competenti (alto rischio)", scope: high-risk }
+      - { ref: "Art. 26(5)", title: "Monitoraggio e segnalazione di incidenti gravi (alto rischio)", scope: high-risk }
+      - { ref: "Art. 26(6)", title: "Conservazione dei log generati automaticamente (alto rischio)", scope: high-risk }
+      - { ref: "Art. 27", title: "Valutazione d’impatto sui diritti fondamentali (alcuni utilizzatori)", scope: high-risk }
+      - { ref: "Art. 50", title: "Trasparenza verso le persone", scope: organisation }
+  - id: dora
+    name: DORA
+    kind: legge
+    edition: "Regolamento (UE) 2022/2554"
+    verified: null
+    refs:
+      - { ref: "Art. 5", title: "Governance e organizzazione" }
+      - { ref: "Art. 6", title: "Quadro per la gestione dei rischi ICT" }
+      - { ref: "Art. 8", title: "Identificazione delle funzioni e degli asset ICT" }
+      - { ref: "Art. 9", title: "Protezione e prevenzione" }
+      - { ref: "Art. 10", title: "Individuazione delle anomalie" }
+      - { ref: "Art. 17-19", title: "Gestione, classificazione e segnalazione degli incidenti ICT" }
+      - { ref: "Art. 28", title: "Rischio ICT derivante da terzi" }
+  - id: nis2
+    name: NIS2
+    kind: legge
+    edition: "Direttiva (UE) 2022/2555 (in Italia: d.lgs. 138/2024)"
+    verified: null
+    refs:
+      - { ref: "Art. 20", title: "Governance: responsabilità degli organi di gestione" }
+      - { ref: "Art. 21(1)", title: "Misure di gestione dei rischi proporzionate" }
+      - { ref: "Art. 21(2)(b)", title: "Gestione degli incidenti" }
+      - { ref: "Art. 21(2)(d)", title: "Sicurezza della catena di approvvigionamento" }
+      - { ref: "Art. 21(2)(e)", title: "Sicurezza di acquisizione, sviluppo e manutenzione, gestione delle vulnerabilità" }
+      - { ref: "Art. 21(2)(i)", title: "Controllo degli accessi e gestione degli asset" }
+      - { ref: "Art. 21(2)(j)", title: "Autenticazione e comunicazioni protette" }
+      - { ref: "Art. 23", title: "Obblighi di segnalazione" }
+  - id: pci
+    name: PCI DSS
+    kind: contratto
+    edition: "PCI DSS v4.0.1"
+    verified: null
+    refs:
+      - { ref: "Req. 1.3.2", title: "Traffico in uscita dall’ambiente dei dati di carta limitato" }
+      - { ref: "Req. 2.2", title: "Componenti di sistema configurati in modo sicuro" }
+      - { ref: "Req. 6.3.3", title: "Componenti protetti da vulnerabilità note" }
+      - { ref: "Req. 7.2", title: "Accesso assegnato secondo il bisogno" }
+      - { ref: "Req. 8.2.1", title: "Identificativi univoci per utenti e sistemi" }
+      - { ref: "Req. 8.6", title: "Account applicativi e di sistema gestiti, credenziali protette" }
+      - { ref: "Req. 10.2", title: "Log di audit delle attività" }
+      - { ref: "Req. 12.5.1", title: "Inventario dei componenti nel perimetro" }
+  - id: iso27001
+    name: ISO/IEC 27001
+    kind: norma volontaria
+    edition: "ISO/IEC 27001:2022 (presunta)"
+    verified: null
+    refs:
+      - { ref: "Clausole 4-10", title: "Sistema di gestione per la sicurezza delle informazioni" }
+      - { ref: "A.5.1", title: "Politiche per la sicurezza delle informazioni" }
+      - { ref: "A.5.2", title: "Ruoli e responsabilità" }
+      - { ref: "A.5.9", title: "Inventario delle informazioni e degli asset" }
+      - { ref: "A.5.12", title: "Classificazione delle informazioni" }
+      - { ref: "A.5.15", title: "Controllo degli accessi" }
+      - { ref: "A.5.16", title: "Gestione delle identità" }
+      - { ref: "A.5.17", title: "Informazioni di autenticazione" }
+      - { ref: "A.5.18", title: "Diritti di accesso" }
+      - { ref: "A.5.19-A.5.22", title: "Sicurezza nei rapporti con i fornitori" }
+      - { ref: "A.5.24-A.5.26", title: "Gestione degli incidenti" }
+      - { ref: "A.6.3", title: "Consapevolezza, istruzione e formazione" }
+      - { ref: "A.6.7", title: "Lavoro da remoto" }
+      - { ref: "A.8.2", title: "Diritti di accesso privilegiati" }
+      - { ref: "A.8.5", title: "Autenticazione sicura" }
+      - { ref: "A.8.8", title: "Gestione delle vulnerabilità tecniche" }
+      - { ref: "A.8.9", title: "Gestione della configurazione" }
+      - { ref: "A.8.12", title: "Prevenzione della fuga di dati" }
+      - { ref: "A.8.15", title: "Registrazione degli eventi" }
+      - { ref: "A.8.16", title: "Monitoraggio delle attività" }
+      - { ref: "A.8.32", title: "Gestione dei cambiamenti" }
+  - id: iso42001
+    name: ISO/IEC 42001
+    kind: norma volontaria
+    edition: "ISO/IEC 42001:2023 (presunta)"
+    verified: null
+    profile: organisation
+    refs:
+      # Clauses 4-10
+      - { ref: "4.1", title: "Comprendere l’organizzazione e il suo contesto", area: "Clausole 4-10" }
+      - { ref: "4.2", title: "Esigenze e aspettative delle parti interessate", area: "Clausole 4-10" }
+      - { ref: "4.3", title: "Campo di applicazione del sistema di gestione dell’AI", area: "Clausole 4-10" }
+      - { ref: "4.4", title: "Sistema di gestione dell’AI", area: "Clausole 4-10" }
+      - { ref: "5.1", title: "Leadership e impegno", area: "Clausole 4-10" }
+      - { ref: "5.2", title: "Politica sull’AI", area: "Clausole 4-10" }
+      - { ref: "5.3", title: "Ruoli, responsabilità e autorità", area: "Clausole 4-10" }
+      - { ref: "6.1.1", title: "Azioni per affrontare rischi e opportunità: generalità", area: "Clausole 4-10" }
+      - { ref: "6.1.2", title: "Valutazione del rischio AI", area: "Clausole 4-10" }
+      - { ref: "6.1.3", title: "Trattamento del rischio AI", area: "Clausole 4-10" }
+      - { ref: "6.1.4", title: "Valutazione d’impatto dei sistemi AI", area: "Clausole 4-10" }
+      - { ref: "6.2", title: "Obiettivi per l’AI e pianificazione per raggiungerli", area: "Clausole 4-10" }
+      - { ref: "6.3", title: "Pianificazione dei cambiamenti", area: "Clausole 4-10" }
+      - { ref: "7.1", title: "Risorse", area: "Clausole 4-10" }
+      - { ref: "7.2", title: "Competenza", area: "Clausole 4-10" }
+      - { ref: "7.3", title: "Consapevolezza", area: "Clausole 4-10" }
+      - { ref: "7.4", title: "Comunicazione", area: "Clausole 4-10" }
+      - { ref: "7.5", title: "Informazioni documentate", area: "Clausole 4-10" }
+      - { ref: "8.1", title: "Pianificazione e controllo operativi", area: "Clausole 4-10" }
+      - { ref: "8.2", title: "Valutazione del rischio AI (esecuzione)", area: "Clausole 4-10" }
+      - { ref: "8.3", title: "Trattamento del rischio AI (esecuzione)", area: "Clausole 4-10" }
+      - { ref: "8.4", title: "Valutazione d’impatto dei sistemi AI (esecuzione)", area: "Clausole 4-10" }
+      - { ref: "9.1", title: "Monitoraggio, misurazione, analisi e valutazione", area: "Clausole 4-10" }
+      - { ref: "9.2", title: "Audit interno", area: "Clausole 4-10" }
+      - { ref: "9.3", title: "Riesame della direzione", area: "Clausole 4-10" }
+      - { ref: "10.1", title: "Miglioramento continuo", area: "Clausole 4-10" }
+      - { ref: "10.2", title: "Non conformità e azioni correttive", area: "Clausole 4-10" }
+      # Annex A
+      - { ref: "A.2.2", title: "Politica sull’AI", area: "A.2 Politiche sull’AI" }
+      - { ref: "A.2.3", title: "Coerenza con le altre politiche dell’organizzazione", area: "A.2 Politiche sull’AI" }
+      - { ref: "A.2.4", title: "Riesame della politica sull’AI", area: "A.2 Politiche sull’AI" }
+      - { ref: "A.3.2", title: "Ruoli e responsabilità per l’AI", area: "A.3 Organizzazione interna" }
+      - { ref: "A.3.3", title: "Segnalazione di criticità", area: "A.3 Organizzazione interna" }
+      - { ref: "A.4.2", title: "Documentazione delle risorse", area: "A.4 Risorse per i sistemi AI" }
+      - { ref: "A.4.3", title: "Risorse di dati", area: "A.4 Risorse per i sistemi AI" }
+      - { ref: "A.4.4", title: "Risorse di strumenti", area: "A.4 Risorse per i sistemi AI" }
+      - { ref: "A.4.5", title: "Risorse di sistema e di calcolo", area: "A.4 Risorse per i sistemi AI" }
+      - { ref: "A.4.6", title: "Risorse umane", area: "A.4 Risorse per i sistemi AI" }
+      - { ref: "A.5.2", title: "Processo di valutazione d’impatto dei sistemi AI", area: "A.5 Valutazione degli impatti" }
+      - { ref: "A.5.3", title: "Documentazione delle valutazioni d’impatto", area: "A.5 Valutazione degli impatti" }
+      - { ref: "A.5.4", title: "Impatto su persone o gruppi di persone", area: "A.5 Valutazione degli impatti" }
+      - { ref: "A.5.5", title: "Impatti sulla società", area: "A.5 Valutazione degli impatti" }
+      - { ref: "A.6.1.2", title: "Obiettivi per lo sviluppo responsabile", area: "A.6 Ciclo di vita" }
+      - { ref: "A.6.1.3", title: "Processi per progettazione e sviluppo responsabili", area: "A.6 Ciclo di vita" }
+      - { ref: "A.6.2.2", title: "Requisiti e specifiche del sistema AI", area: "A.6 Ciclo di vita" }
+      - { ref: "A.6.2.3", title: "Documentazione di progettazione e sviluppo", area: "A.6 Ciclo di vita" }
+      - { ref: "A.6.2.4", title: "Verifica e validazione", area: "A.6 Ciclo di vita" }
+      - { ref: "A.6.2.5", title: "Messa in esercizio", area: "A.6 Ciclo di vita" }
+      - { ref: "A.6.2.6", title: "Funzionamento e monitoraggio", area: "A.6 Ciclo di vita" }
+      - { ref: "A.6.2.7", title: "Documentazione tecnica", area: "A.6 Ciclo di vita" }
+      - { ref: "A.6.2.8", title: "Registrazione degli eventi", area: "A.6 Ciclo di vita" }
+      - { ref: "A.7.2", title: "Dati per sviluppo e miglioramento", area: "A.7 Dati per i sistemi AI" }
+      - { ref: "A.7.3", title: "Acquisizione dei dati", area: "A.7 Dati per i sistemi AI" }
+      - { ref: "A.7.4", title: "Qualità dei dati", area: "A.7 Dati per i sistemi AI" }
+      - { ref: "A.7.5", title: "Provenienza dei dati", area: "A.7 Dati per i sistemi AI" }
+      - { ref: "A.7.6", title: "Preparazione dei dati", area: "A.7 Dati per i sistemi AI" }
+      - { ref: "A.8.2", title: "Documentazione e informazioni per gli utenti", area: "A.8 Informazioni per le parti interessate" }
+      - { ref: "A.8.3", title: "Comunicazioni verso l’esterno", area: "A.8 Informazioni per le parti interessate" }
+      - { ref: "A.8.4", title: "Comunicazione degli incidenti", area: "A.8 Informazioni per le parti interessate" }
+      - { ref: "A.8.5", title: "Informazioni per le parti interessate", area: "A.8 Informazioni per le parti interessate" }
+      - { ref: "A.9.2", title: "Processi per l’uso responsabile", area: "A.9 Uso dei sistemi AI" }
+      - { ref: "A.9.3", title: "Obiettivi per l’uso responsabile", area: "A.9 Uso dei sistemi AI" }
+      - { ref: "A.9.4", title: "Uso previsto del sistema AI", area: "A.9 Uso dei sistemi AI" }
+      - { ref: "A.10.2", title: "Ripartizione delle responsabilità", area: "A.10 Terze parti e clienti" }
+      - { ref: "A.10.3", title: "Fornitori", area: "A.10 Terze parti e clienti" }
+      - { ref: "A.10.4", title: "Clienti", area: "A.10 Terze parti e clienti" }

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { root } from '../engine/load.ts';
 
 const MODULES: [string, string][] = [
-  ['engine', 'src/engine/engine.ts'], ['questions', 'src/engine/questions.ts'], ['answers', 'src/engine/answers.ts'], ['risk', 'src/engine/risk.ts'], ['analysis', 'src/engine/analysis.ts'], ['compliance', 'src/engine/compliance.ts'],
+  ['engine', 'src/engine/engine.ts'], ['questions', 'src/engine/questions.ts'], ['answers', 'src/engine/answers.ts'], ['risk', 'src/engine/risk.ts'], ['controls', 'src/engine/controls.ts'], ['analysis', 'src/engine/analysis.ts'],
   ['glossary', 'src/report/glossary.ts'], ['inventory', 'src/report/inventory.ts'], ['questionnaire-view', 'src/report/questionnaire-view.ts'], ['render', 'src/report/render.ts'],
 ];
 

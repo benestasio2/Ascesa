@@ -61,6 +61,28 @@ if (!resultOk(golden)) fail('tests/golden/mockup.result.json', errs(resultOk.err
   if (!advOk(adv)) fail('advisories/advisories.yaml', errs(advOk.errors));
   const rids = (rules.rules ?? []).map(r => r.id);
   rids.filter((x, i) => rids.indexOf(x) !== i).forEach(x => fail('rules/rules.yaml', `duplicate rule ${x}`));
+  // Common controls (Tappa 5): every mapping points to a norm and a reference that exist, every rule exists,
+  // every reference of ISO/IEC 42001 is covered, every norm has its review sheet.
+  type Ctl = { id: string; rules: string[]; maps: { norm: string; ref: string; why: string }[] };
+  type Nrm = { id: string; refs: { ref: string }[] };
+  const ctls = (parse(readFileSync(join(root, 'controls', 'controls.yaml'), 'utf8')) as { controls: Ctl[] }).controls;
+  const nrms = (parse(readFileSync(join(root, 'controls', 'norms.yaml'), 'utf8')) as { norms: Nrm[] }).norms;
+  const cids = ctls.map(c => c.id);
+  cids.filter((x, i) => cids.indexOf(x) !== i).forEach(x => fail('controls/controls.yaml', `duplicate control ${x}`));
+  for (const c of ctls) {
+    c.rules.filter(r => !rids.includes(r)).forEach(r => fail('controls/controls.yaml', `${c.id}: unknown rule ${r}`));
+    for (const m of c.maps) {
+      const n = nrms.find(x => x.id === m.norm);
+      if (!n) fail('controls/controls.yaml', `${c.id}: unknown norm ${m.norm}`);
+      else if (!n.refs.some(r => r.ref === m.ref)) fail('controls/controls.yaml', `${c.id}: ${m.norm} has no reference ${m.ref}`);
+      if (!m.why?.trim()) fail('controls/controls.yaml', `${c.id} -> ${m.norm} ${m.ref}: no reason`);
+    }
+  }
+  for (const r of nrms.find(n => n.id === 'iso42001')?.refs ?? [])
+    if (!ctls.some(c => c.maps.some(m => m.norm === 'iso42001' && m.ref === r.ref))) fail('controls/norms.yaml', `iso42001 ${r.ref} is not covered by any control`);
+  for (const n of nrms) {
+    try { readFileSync(join(root, 'controls', 'reviews', `${n.id}.yaml`), 'utf8'); } catch { fail('controls/reviews', `no review sheet for ${n.id}`); }
+  }
 } catch (e) { fail('rules/rules.yaml', 'not valid YAML: ' + (e as Error).message.split('\n')[0]); }
 
 // Snapshots

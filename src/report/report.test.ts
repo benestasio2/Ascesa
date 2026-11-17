@@ -54,11 +54,16 @@ test('--redact hides personal identifiers and keeps the findings', () => {
   assert.equal(buildReport(withGrant, undefined, { salt: 'test-salt' }).html, buildReport(withGrant, undefined, { salt: 'test-salt' }).html);
 });
 
-test('compliance never counts conformity without a positive proof', () => {
-  const html = buildReport(loadSnapshot(join(root, 'examples', 'mockup.snapshot.json')), { version: 1, context: { use: 'organisation', personal_data: true, card_data: false } } as never).html;
+test('5.2 and 5.3 regression: a control is never implemented for lack of evidence; deviations use "scostamento rilevato"', () => {
+  const { html, an } = buildReport(mock(), { version: 2, context: { use: 'organisation', personal_data: 'yes', card_data: 'no' } });
   const tab = html.slice(html.indexOf('id="tab-compliance"'), html.indexOf('id="tab-questionario"'));
   assert.ok(!/\d+%/.test(tab), 'no percentages');
-  assert.ok(!tab.includes('rispettato, con prova') && tab.includes('non valutabile'), 'nothing met without proof in the mockup');
+  assert.ok(!/non rispettat/i.test(tab), 'indicator wording only (official titles such as 42001 clause 10.2 may contain the word nonconformity)');
+  assert.ok(tab.includes('scostamento rilevato'));
+  const cs = an.compliance!.controls;
+  assert.ok(cs.filter(c => c.state === 'evidence').every(c => c.proofHolds), 'evidence only with a positive proof');
+  assert.ok(cs.filter(c => c.declarationOnly).every(c => c.state === 'not-evaluated'), 'no answer, no evaluation');
+  assert.match(tab, /Valutati \d+ controlli su \d+/);
 });
 
 test('the page analyses answers like the command line, and SARIF lists every finding', async () => {

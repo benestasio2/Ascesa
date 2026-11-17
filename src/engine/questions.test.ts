@@ -6,15 +6,15 @@ import { analyse, calibration, knowledge, prevOf } from './analysis.ts';
 import { applyAnswers } from './answers.ts';
 import type { Answers } from './answers.ts';
 import { assess } from './engine.ts';
-import { loadCatalog, loadQuestions, loadRules, loadSnapshot, root } from './load.ts';
+import { loadCatalog, loadControls, loadQuestions, loadRules, loadSnapshot, root } from './load.ts';
 import { inventoryOf, normsOff, questionnaire, staleAnswers } from './questions.ts';
 import type { Snapshot } from './types.ts';
 
-const catalog = loadCatalog(), rules = loadRules(), table = loadQuestions();
+const catalog = loadCatalog(), rules = loadRules(), table = loadQuestions(), controls = loadControls();
 const mock = () => loadSnapshot(join(root, 'examples', 'mockup.snapshot.json'));
 const qnOf = (s: Snapshot, a?: Answers, prevInv?: string[]) => {
   const snap = applyAnswers(s, a), res = assess(snap, catalog, rules);
-  return analyse(snap, catalog, rules, res, a, { questions: table, ...(prevInv ? { prev: { causes: [], inventory: prevInv } } : {}) }).questionnaire!;
+  return analyse(snap, catalog, rules, res, a, { questions: table, controls, ...(prevInv ? { prev: { causes: [], inventory: prevInv } } : {}) }).questionnaire!;
 };
 // A clean environment: one platform reading only local files, nothing else.
 const clean = (): Snapshot => ({ schema_version: '0.1.0', host: { os: 'macos' }, coverage: {},
@@ -44,10 +44,10 @@ test('3.9: every generated question has a trigger present in the snapshot', () =
 test('3.9: a norm switched off by a gate generates no questions', () => {
   const s = mock();
   const org = qnOf(s, { version: 2, context: { use: 'organisation' } });
-  assert.ok(org.questions.some(q => q.template === 'ai-policy'), 'organisation: the 42001 question is there');
+  assert.ok(org.questions.some(q => q.id === 'control:CC-13'), 'organisation: the 42001 question is there');
   const personal = qnOf(s, { version: 2, context: { use: 'personal' } });
   assert.ok(personal.norms_off.includes('iso42001') && personal.norms_off.includes('nis2') && personal.norms_off.includes('dora'));
-  assert.ok(!personal.questions.some(q => ['ai-policy', 'incident-process', 'supplier-agreements'].includes(q.template)), 'personal profile: no 42001, DORA, NIS2 questions');
+  assert.ok(!personal.questions.some(q => q.template === 'control'), 'personal profile: no 42001, DORA, NIS2 questions');
   assert.ok(!personal.questions.some(q => q.template === 'sector'), 'organisation gates are not asked');
   assert.deepEqual(normsOff({ use: 'organisation', sector: 'other' }).filter(n => n === 'dora' || n === 'nis2'), ['dora', 'nis2']);
 });

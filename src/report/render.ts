@@ -2,7 +2,6 @@
    Tabs: Questionario, Sintesi (plain Italian, graphic, for readers outside the field), Grafo (with Play), Inventario,
    Compliance, Dettagli (findings by cause, components, coverage, method and scope).
    Style from docs/mockup/report-assessment-agenti.html; the graph script is src/report/graph.js. */
-import type { FrameworkView } from '../engine/compliance.ts';
 import type { Finding, Result } from '../engine/engine.ts';
 import type { Cap, RuleSet, Severity, Snapshot } from '../engine/types.ts';
 import type { Answers } from '../engine/answers.ts';
@@ -12,7 +11,7 @@ import { CAP, dateOf, detailIt, EFFORT_IT, GLOSSARY, GRANTEE_IT, inputKind, LEVE
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.10.0';
+export const REPORT_VERSION = '0.11.0';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -25,7 +24,6 @@ const OS_IT: Record<string, string> = { windows: 'Windows', macos: 'macOS', linu
 const ORIGIN_IT: Record<string, string> = { user: 'te', project: 'un repository', plugin: 'un plugin di terzi', extension: 'un’estensione di terzi', managed: 'l’organizzazione', unknown: 'non si sa' };
 const EDGE_IT: Record<string, string> = { reads: 'legge', writes: 'scrive', instructs: 'dà istruzioni', delegates: 'delega il compito', egress: 'invia all’esterno', untrusted: 'legge contenuti non fidati', syncs: 'si sincronizza con (stesso repository remoto)' };
 const APPLIES_IT: Record<string, [string, string]> = { yes: ['si applica', 'high'], no: ['non si applica', 'info'], limited: ['obblighi limitati', 'info'], voluntary: ['volontaria', 'info'], unknown: ['da determinare', 'med'] };
-const REQ_IT: Record<string, [string, string]> = { met: ['rispettato, con prova', 'ok'], 'not-met': ['non rispettato', 'crit'], 'not-assessable': ['non valutabile', 'info'], 'not-checked': ['da verificare', 'info'] };
 const CLIENT_IT: Record<string, string> = { 'claude-code': 'Claude Code', 'claude-desktop': 'Claude Desktop', 'claude-account': 'Account Claude', vscode: 'VS Code', cursor: 'Cursor', cline: 'Cline', windsurf: 'Windsurf', continue: 'Continue', 'gemini-cli': 'Gemini CLI', 'codex-cli': 'Codex CLI', zed: 'Zed', goose: 'Goose', 'lm-studio': 'LM Studio' };
 const SIGNAL_IT: Record<string, string> = { collection: 'in una raccolta di agenti', registry: 'in un elenco di agenti', 'routine-mentioned': 'citato come routine', 'skill-mentioned': 'citato come skill', 'skill-package': 'pacchetto di skill', 'role-content': 'descrive un ruolo', 'role-section': 'sezione di ruolo', 'trigger-phrase': 'frase di attivazione' };
 /* Configuration keys of the folder grants, by kind of grantee (Claude Desktop). */
@@ -40,7 +38,7 @@ type Snap = Snapshot & { collected_at?: string; collector?: { version: string };
 type Agent = Result['agents'][0];
 
 /* assets.model and assets.bundle are embedded only in the file written to disk; the page calls render again without them. */
-export function render(snap: Snap, res: Result, rules: RuleSet, comp: { version: string; frameworks: FrameworkView[] },
+export function render(snap: Snap, res: Result, rules: RuleSet,
   assets: { css: string; js: string; bundle?: string; model?: string; redacted?: boolean }, answers?: Answers, an?: Analysis): string {
   const rule = (id: string) => rules.rules.find(r => r.id === id)!;
   const t = (id: string) => ({ fix: rule(id).title, ...(rule(id).it ?? { title: rule(id).title, summary: rule(id).summary, remediation: rule(id).remediation }) });
@@ -312,37 +310,51 @@ ${matrix}
 <p><b>Conseguenza (1-4)</b>: credenziali o dati personali di altre persone 4; dati economici o personali propri 3; dati non dichiarati 2; nessun dato sensibile 1; +1 se il componente può compiere azioni irreversibili.</p>
 <p><b>Livello</b> = probabilità × conseguenza: basso 1-3, medio 4-6, alto 8-9, critico 12-16.</p></div></details>`;
 
-  // ---- Compliance (D1-D5): no percentages; "met" only with a positive proof; no score while applicability is unknown.
-  const causeLink = (id: string) => {
-    const c = C.find(x => x.id === id)!, sp = spaceOf(f.find(x => x.id === c.findings[0])!), ents = c.entities.map(name);
-    return `<li>${goto('causa-' + id, 'dettagli', `<b>${esc(c.rule)}</b> ${esc(t(c.rule).title)}`)} <span class="small">${ents.length > 1 ? `stessa causa per ${esc(list(ents))}` : esc(list(ents))}${sp ? ` · ${esc(name(sp))}` : ''}</span>${c.basis === 'declared' ? ' <span class="chip known">conosciuto</span>' : ''}</li>`;
+  // ---- Norme (Tappa 5): common controls evaluated once, impact on the norms, gap analysis ISO/IEC 42001.
+  const CS_IT: Record<string, [string, string]> = { evidence: ['attuato con evidenza', 'ok'], declared: ['attuato (dichiarato)', 'known'], partial: ['parziale', 'med'],
+    absent: ['assente', 'crit'], 'not-applicable': ['non applicabile', 'info'], 'not-evaluated': ['non valutato', 'info'], uncovered: ['non coperto', 'info'] };
+  const PROOF_IT: Record<string, string> = { 'approval-each-action': 'approvazione di ogni azione impostata nella configurazione', 'network-restricted': 'rete limitata per le piattaforme che inviano all’esterno',
+    'packages-pinned': 'tutti i pacchetti MCP con versione fissata e senza vulnerabilità note' };
+  const DEC_IT: Record<string, string> = { yes: 'sì, attuato', partial: 'in parte', no: 'no', unknown: 'non so' };
+  const cmpl = an?.compliance;
+  const normName = (id: string) => cmpl?.norms.find(n => n.id === id)?.name ?? id;
+  const reviewChip = (r: NonNullable<typeof cmpl>['norms'][0]['review']) => chip(r.status === 'not-validated' ? ['mappatura non validata', 'med'] : r.status === 'lawyer' ? ['rivista da giurista', 'ok'] : ['rivista da auditor', 'ok']);
+  const ctlRow = (c: NonNullable<typeof cmpl>['controls'][0]) => {
+    const byNorm = [...new Set(c.refs.map(m => m.norm))].filter(nid => cmpl!.norms.find(n => n.id === nid)?.applies !== 'no');
+    const basisText = [
+      c.causes.length ? `Rilievi: ${c.causes.map(id => goto('causa-' + id, 'dettagli', esc(C.find(x => x.id === id)?.rule ?? id))).join(', ')}` : '',
+      c.proof ? `Prova cercata: ${esc(PROOF_IT[c.proof])} (${c.proofHolds ? 'presente' : 'assente'})` : '',
+      c.declarationOnly ? 'Valutabile solo per dichiarazione: la configurazione non può mostrarlo' : '',
+      c.declared ? `Dichiarato: ${esc(DEC_IT[c.declared] ?? c.declared)}` : '',
+      c.subjects.passed + c.subjects.failed + c.subjects.notEvaluated ? `Elementi: ${c.subjects.failed} falliti, ${c.subjects.passed} superati, ${c.subjects.notEvaluated} non valutati` : '',
+    ].filter(Boolean).join('<br>');
+    return `<tr id="ctl-${esc(c.id)}"><td><b>${esc(c.id)}</b> ${esc(c.title)}<br><span class="small">${esc(c.area)}</span></td><td>${chip(CS_IT[c.state])}${c.deviation ? '<br><span class="small"><b>scostamento rilevato</b></span>' : ''}${c.contradiction ? '<br><span class="chip crit">dichiarato attuato, ma la scansione mostra uno scostamento</span>' : ''}</td><td class="small">${basisText || '—'}</td><td class="small">${byNorm.map(nid => `<b>${esc(normName(nid))}</b> ${esc(c.refs.filter(m => m.norm === nid).map(m => m.ref).join(', '))}`).join('<br>') || '—'}</td></tr>`;
   };
-  const summaryRows = comp.frameworks.map(fw => {
-    const k = fw.counts;
-    const cell = fw.applies === 'no' ? '—'
-      : !k.verifiable ? '<span class="small">nessun controllo verificabile dalla configurazione</span>'
-      : fw.applies === 'unknown' ? `<span class="small">mappatura senza punteggio: applicabilità da determinare · ${plural(k.verifiable, 'controllo verificabile', 'controlli verificabili')}</span>`
-      : `<b>${k.not_met} su ${k.verifiable}</b> controlli verificabili dalla configurazione non rispettati<br><span class="small">${k.met} rispettati con prova · ${k.not_assessable} non valutabili</span>`;
-    return `<tr><td><a href="#fw-${fw.id}" data-scroll="fw-${fw.id}"><b>${esc(fw.name)}</b></a><br><span class="small">${esc(fw.kind)}</span></td><td>${chip(APPLIES_IT[fw.applies])}</td><td>${cell}</td></tr>`;
-  }).join('');
-  const fwSections = comp.frameworks.filter(fw => fw.applies !== 'no').map(fw => {
-    const scored = fw.applies !== 'unknown';
-    const reqs = fw.requirements.filter(r => r.status !== 'not-checked'), unchecked = fw.requirements.filter(r => r.status === 'not-checked');
-    const order = ['not-met', 'not-assessable', 'met'];
-    return `<section class="fwsec" id="fw-${fw.id}"><h2>${esc(fw.name)} <span class="small">${esc(fw.kind)}</span></h2>
-<p class="chips">${chip(APPLIES_IT[fw.applies])}${scored && reqs.length ? ` <span class="chip ${fw.counts.not_met ? 'crit' : 'info'}">${fw.counts.not_met} su ${fw.counts.verifiable} non rispettati</span>` : ''}</p>
-<p class="small">${esc(fw.reason)} I controlli qui sotto sono il sottoinsieme che ASCESA sa verificare dalla configurazione${scored ? '' : '; finché non si sa se la norma si applica, è una mappatura senza punteggio'}.</p>
-${reqs.length ? `<div class="tablewrap"><table class="ctab"><thead><tr><th>Requisito</th>${scored ? '<th>Esito</th>' : ''}<th>Perché la regola si collega</th><th>Rilievi collegati</th></tr></thead><tbody>
-${[...reqs].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status)).map(r => `<tr><td><b>${esc(r.ref)}</b><br><span class="small">${esc(r.title)}</span></td>${scored ? `<td>${chip(REQ_IT[r.status])}${r.status === 'not-assessable' ? '<br><span class="small">nessun rilievo, ma la configurazione non lo dimostra</span>' : ''}</td>` : ''}<td class="small">${esc(r.why)} <span class="rule">(${esc(r.rules.join(', '))})</span></td><td class="small">${r.causes.length ? `${esc(list(r.failing.map(name)))}<ul class="ents">${r.causes.map(causeLink).join('')}</ul>` : '—'}</td></tr>`).join('')}
-</tbody></table></div>` : ''}
-${unchecked.length || fw.verify.length ? `<details class="plain"><summary>Da verificare fuori dalla configurazione (${unchecked.length + fw.verify.length})</summary><ul class="small">${[...unchecked, ...fw.verify].map(v => `<li><b>${esc(v.ref)}</b> ${esc(v.title)}</li>`).join('')}</ul></details>` : ''}
+  const normRow = (n: NonNullable<typeof cmpl>['norms'][0]) => {
+    const touched = n.refs.filter(r => r.inScope && r.deviation);
+    return `<tr><td><a href="#norma-${n.id}" data-scroll="norma-${n.id}"><b>${esc(n.name)}</b></a><br><span class="small">${esc(n.edition)}</span></td><td>${chip(APPLIES_IT[n.applies])}<br><span class="small">${esc(n.reason)}</span></td>
+<td class="small">${n.applies === 'no' ? '—' : `Valutati ${n.counts.evaluated} controlli su ${n.counts.controls}${touched.length ? `<br><b>Scostamento rilevato</b> su: ${esc(touched.map(r => r.ref).join(', '))}` : ''}`}</td><td>${reviewChip(n.review)}</td></tr>`;
+  };
+  const normSection = (n: NonNullable<typeof cmpl>['norms'][0]) => {
+    const scope = n.refs.filter(r => r.inScope), touched = scope.filter(r => r.deviation);
+    const legal = n.kind === 'legge';
+    const areas = [...new Set(scope.map(r => r.area ?? ''))];
+    const gap = n.gap ? `<h3>${n.gap === 'full' ? 'Gap analysis' : 'Gap analysis mirata'} ISO/IEC 42001</h3><p class="small">${n.gap === 'full' ? 'Tutti i controlli dell’Allegato A e le clausole 4-10, con la dichiarazione di applicabilità che deriva dal profilo.' : 'Valutati solo i controlli con un innesco nella scansione o una risposta. Per la gap analysis completa compila il livello Esteso del questionario.'} Copertura: ${scope.filter(r => ['evidence', 'declared', 'partial', 'absent'].includes(r.state)).length} riferimenti valutati su ${scope.length}.</p>
+${areas.map(ar => `<details class="plain"${scope.some(r => (r.area ?? '') === ar && r.deviation) ? ' open' : ''}><summary>${esc(ar || 'Riferimenti')} · ${scope.filter(r => (r.area ?? '') === ar && ['evidence', 'declared', 'partial', 'absent'].includes(r.state)).length} su ${scope.filter(r => (r.area ?? '') === ar).length} valutati</summary><table class="scale"><tbody>${scope.filter(r => (r.area ?? '') === ar).map(r => `<tr><td><b>${esc(r.ref)}</b> ${esc(r.title)}</td><td>${chip(CS_IT[r.state])}${r.deviation ? ' <span class="small"><b>scostamento rilevato</b></span>' : ''}</td><td class="small">${r.controls.map(id => goto('ctl-' + id, 'compliance', esc(id))).join(', ') || '—'}</td></tr>`).join('')}</tbody></table></details>`).join('')}` : '';
+    return `<section class="fwsec" id="norma-${n.id}"><h2>${esc(n.name)} <span class="small">${esc(n.kind)}</span></h2>
+<p class="chips">${chip(APPLIES_IT[n.applies])} ${reviewChip(n.review)}</p>
+<p class="small">${esc(n.reason)} Edizione: ${esc(n.edition)}${n.verified ? `, riferimenti verificati il ${esc(n.verified)}` : ', riferimenti non ancora verificati sul testo della norma'}.${n.review.status !== 'not-validated' ? ` Mappatura rivista da ${esc(n.review.reviewer ?? '')}${n.review.qualification ? ` (${esc(n.review.qualification)})` : ''}${n.review.date ? ` il ${esc(n.review.date)}` : ''}${legal && n.review.status === 'auditor' ? ': lettura tecnica di un auditor' : ''}${n.review.authorOfTool ? '; il revisore è anche l’autore dello strumento' : ''}${n.review.second ? '; con seconda firma indipendente' : '; senza seconda firma indipendente'}.` : ''}</p>
+${touched.length ? `<h3>Obblighi toccati</h3><ul class="outcomes">${touched.map(r => `<li><b>${esc(r.ref)}</b> ${esc(r.title)}: <b>scostamento rilevato</b> <span class="small">(${r.controls.filter(id => cmpl!.controls.find(c => c.id === id)?.deviation).map(id => goto('ctl-' + id, 'compliance', esc(id))).join(', ')})</span></li>`).join('')}</ul>` : '<p class="small">Nessuno scostamento rilevato sui controlli valutati.</p>'}
+${gap || `<details class="plain"><summary>Tutti i riferimenti mappati (${scope.length})</summary><table class="scale"><tbody>${scope.map(r => `<tr><td><b>${esc(r.ref)}</b> ${esc(r.title)}</td><td>${chip(CS_IT[r.state])}</td><td class="small">${r.controls.map(id => goto('ctl-' + id, 'compliance', esc(id))).join(', ')}</td></tr>`).join('')}</tbody></table></details>`}
 </section>`;
-  }).join('');
-  const compliance = `
-<p class="lead">In quali perimetri potresti ricadere e cosa dice la configurazione sui controlli che ASCESA sa verificare. Un controllo è “rispettato” solo con una prova nella configurazione; senza rilievi e senza prova è “non valutabile”. I componenti non visibili dal PC non sono mai contati.</p>
-${comp.frameworks.some(x => x.applies === 'unknown') ? '<p class="note">Senza le risposte sul contesto non sappiamo se l’uso è personale o professionale né che dati trattano gli agenti: le leggi restano “da determinare” e la mappatura è senza punteggio. <a href="#questionario" data-goto="questionario">Rispondi al questionario</a>.</p>' : ''}
-<div class="tablewrap"><table class="inv"><thead><tr><th>Norma</th><th>Si applica</th><th>Dalla configurazione</th></tr></thead><tbody>${summaryRows}</tbody></table></div>
-${fwSections}`;
+  };
+  const compliance = !cmpl ? '' : `
+<p class="lead">Un solo insieme di controlli comuni, valutati una volta e mappati su tutte le norme. Un controllo è “attuato con evidenza” solo con una prova nella configurazione; senza prova e senza risposta è “non valutato”. Un rilievo su un controllo è uno <b>scostamento rilevato</b>.</p>
+${cmpl.norms.some(x => x.applies === 'unknown') ? '<p class="note">Senza le risposte sul contesto alcune norme restano “da determinare”. <a href="#questionario" data-goto="questionario">Rispondi al questionario</a>.</p>' : ''}
+<div class="tablewrap"><table class="inv"><thead><tr><th>Norma</th><th>Si applica</th><th>Controlli</th><th>Mappatura</th></tr></thead><tbody>${cmpl.norms.map(normRow).join('')}</tbody></table></div>
+<section id="controlli-comuni"><h2>Controlli comuni</h2><p class="small">Valutati ${cmpl.controls.filter(c => ['evidence', 'declared', 'partial', 'absent'].includes(c.state)).length} controlli su ${cmpl.controls.filter(c => c.state !== 'not-applicable').length} applicabili; ${cmpl.controls.filter(c => c.deviation).length} con scostamento rilevato.</p>
+<div class="tablewrap"><table class="ctab"><thead><tr><th>Controllo</th><th>Stato</th><th>Su cosa si basa</th><th>Norme toccate</th></tr></thead><tbody>${cmpl.controls.map(ctlRow).join('')}</tbody></table></div></section>
+${cmpl.norms.filter(n => n.applies !== 'no').map(normSection).join('')}`;
 
   // ---- Dettagli
   const capChips = (caps: Cap[]) => caps.map(c => `<span class="cap ${c.toLowerCase()}">${c} ${esc(CAP_IT[c])}</span>`).join('') || '<span class="cap x">nessuna capacità rilevante</span>';
@@ -589,7 +601,7 @@ ${an ? `<div id="tab-rischi" role="tabpanel" data-title="Rischi">${rischi}</div>
 <div id="tab-questionario" role="tabpanel" data-title="Questionario"><div id="qtab">${questionnaire(answers, an?.questionnaire, an?.stale)}</div></div>
 <div id="tab-dettagli" role="tabpanel" data-title="Dettagli">${dettagli}</div>
 <footer><dl>
-  <dt>Versioni</dt><dd>motore ${esc(res.meta.engine_version)} · regole ${esc(res.meta.rules_version)} · compliance ${esc(comp.version)} · report ${REPORT_VERSION} · collettore ${esc(snap.collector?.version ?? '')}</dd>
+  <dt>Versioni</dt><dd>motore ${esc(res.meta.engine_version)} · regole ${esc(res.meta.rules_version)} · controlli ${esc(an?.compliance?.version ?? '—')} · report ${REPORT_VERSION} · collettore ${esc(snap.collector?.version ?? '')}</dd>
   <dt>Impronte</dt><dd>snapshot ${esc(res.meta.snapshot_hash)} · catalogo ${esc(res.meta.catalog_hash)} · regole ${esc(res.meta.rules_hash)}</dd>
   <dt>Nota</dt><dd>${DISCLAIMER} Stesso snapshot, stesso catalogo e stesse regole danno sempre questo risultato. Il report è un file locale: non contiene segreti e non invia dati. ${privacy}</dd>
 </dl></footer>

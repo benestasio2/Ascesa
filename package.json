@@ -9,6 +9,7 @@
   },
   "scripts": {
     "check": "tsc --noEmit",
+    "refs-doc": "node --disable-warning=ExperimentalWarning src/tools/refs-doc.ts",
     "advisories:update": "node --disable-warning=ExperimentalWarning src/tools/advisories-update.ts",
     "validate": "node src/tools/validate.ts",
     "assess": "node src/cli/assess.ts",

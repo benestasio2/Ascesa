@@ -63,7 +63,9 @@ export function inventoryOf(snap: Snapshot): Record<string, string> {
   return out;
 }
 
-export function questionnaire(snap: Snapshot, res: Result, table: QuestionTable, answers: Answers | undefined, blocks: KnowledgeBlock[], prevInventory?: string[]): Questionnaire {
+/* controls: the questions of the common controls that rest on a declaration (extended level, by area). */
+export function questionnaire(snap: Snapshot, res: Result, table: QuestionTable, answers: Answers | undefined, blocks: KnowledgeBlock[], prevInventory?: string[],
+  controls: (off: string[], profile: string) => { id: string; area: string; text: string; title: string; norms: string[] }[] = () => []): Questionnaire {
   const ctx = answers?.context ?? {};
   const profile = ctx.use ?? 'unknown';
   const off = normsOff(ctx);
@@ -124,6 +126,11 @@ export function questionnaire(snap: Snapshot, res: Result, table: QuestionTable,
     },
     'always': t => add(t, 'gate', [], {}),
   };
+  // Extended level: the common controls that rest on a declaration, by area.
+  for (const c of controls(off, profile)) out.push({ id: `control:${c.id}`, template: 'control', level: 'extended', area: c.area, trigger: { kind: 'gate', ref: [] },
+    text: c.text, why: `Perché il controllo ${c.id} (${c.title}) non si vede dalla configurazione e riguarda ${c.norms.length === 1 ? 'una norma attiva' : 'norme attive'}.`,
+    effect: 'La risposta valuta il controllo per dichiarazione; se la scansione mostra uno scostamento, prevale lo scostamento e la contraddizione si vede.',
+    input: 'declared', options: DECLARED, key: ['declared_controls', c.id], controls: [c.id], priority: 0 });
   for (const t of table.questions) {
     // A norm switched off by a gate asks nothing; nor does the organisation level in the personal profile.
     if (t.norms_only && (profile !== 'organisation' || t.norms_only.every(n => off.includes(n)))) continue;

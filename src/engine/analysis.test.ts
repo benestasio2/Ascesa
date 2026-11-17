@@ -5,9 +5,9 @@ import { join } from 'node:path';
 import { analyse, applyInterventions, calibration, diff, interventions, knowledge, plan, prevOf, remedyChecks } from './analysis.ts';
 import { applyAnswers, contextOf } from './answers.ts';
 import type { Answers } from './answers.ts';
-import { compliance } from './compliance.ts';
+import { assessControls } from './controls.ts';
 import { assess } from './engine.ts';
-import { loadCatalog, loadCompliance, loadRules, loadSnapshot, root } from './load.ts';
+import { loadCatalog, loadControls, loadRules, loadSnapshot, root } from './load.ts';
 
 const snap = loadSnapshot(join(root, 'examples', 'mockup.snapshot.json'));
 const catalog = loadCatalog(), rules = loadRules();
@@ -53,14 +53,14 @@ test('a connector no longer linked leaves the findings; personal use exempts fro
   const r = assess(applyAnswers(snap, { version: 1, connectors: { [name]: 'no' } }), catalog, rules);
   assert.ok(!r.findings.some(f => f.evidence.some(e => e.endsWith(':' + name.toLowerCase()))));
   assert.ok(r.findings.length < res.findings.length);
-  const c = compliance(res, loadCompliance(), contextOf({ version: 1, context: { use: 'personal' } }));
-  assert.equal(c.frameworks.find(f => f.id === 'gdpr')!.applies, 'no');
+  const c = assessControls(snap, res, loadControls(), undefined, contextOf({ version: 1, context: { use: 'personal' } }));
+  assert.equal(c.norms.find(f => f.id === 'gdpr')!.applies, 'no');
 });
 
 test('GDPR per space: with personal data of others declared in one space, only findings touching it count', () => {
   const a: Answers = { version: 1, context: { use: 'organisation' }, stores: { '~/Shared/crm': { data: ['third'] } } };
   const r = assess(applyAnswers(snap, a), catalog, rules);
-  const g = compliance(r, loadCompliance(), contextOf(a, snap)).frameworks.find(f => f.id === 'gdpr')!;
+  const g = assessControls(snap, r, loadControls(), a, contextOf(a, snap)).norms.find(f => f.id === 'gdpr')!;
   assert.equal(g.applies, 'yes');
   assert.match(g.reason, /crm/i);
 });
@@ -147,6 +147,6 @@ test('an assessment is a picture: no accepted risks; a risk found again is "pres
   const fixed = applyInterventions(snap, [interventions(snap, res, catalog).find(i => i.id.startsWith('sandbox:claude-code'))!.id], catalog);
   const res2 = assess(fixed, catalog, rules), an2 = analyse(fixed, catalog, rules, res2, undefined, { prev });
   assert.ok(Object.values(an2.diff!.byRisk).some(v => v === 'better') || an2.diff!.risksGone.length > 0);
-  const html = render(snap as never, res, rules, compliance(res, loadCompliance()), { css: '', js: '' }, undefined, an);
+  const html = render(snap as never, res, rules, { css: '', js: '' }, undefined, an);
   assert.ok(html.includes('presente anche nella scansione precedente') && !html.includes('accettat'));
 });

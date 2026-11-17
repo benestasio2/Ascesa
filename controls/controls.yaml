@@ -1,0 +1,293 @@
+# Common controls (Tappa 5): one set, each control mapped once on every norm (controls/norms.yaml).
+# rules: the ASCESA rules that give evidence on the control (their findings are deviations).
+# proof: the positive evidence, from a closed list implemented in src/engine/controls.ts, that makes the control
+#   "implemented with evidence". Without a proof the configuration cannot show it: the control is evaluated by
+#   declaration only (question in the extended level), and the report says so.
+# declared_from: answers that make the control "implemented by declaration" without a question (owners, data).
+# question: what the extended level asks when the control rests on a declaration.
+# maps: norm, reference, why the control gives information on that reference.
+# Draft: every mapping is "not validated" until a review sheet (controls/reviews/) is filled in.
+# License: CC BY-SA 4.0.
+version: 0.1.0
+controls:
+  - id: CC-01
+    area: "Inventario"
+    title: "Inventario dei sistemi AI, degli agenti e dei componenti"
+    rules: [R5]
+    question: "Esiste un inventario aggiornato dei sistemi AI, degli agenti e dei componenti che usano (server, connettori, estensioni)?"
+    maps:
+      - { norm: iso27001, ref: "A.5.9", why: "Gli agenti e i loro componenti sono asset da inventariare." }
+      - { norm: iso42001, ref: "A.4.2", why: "Le risorse dei sistemi AI vanno documentate." }
+      - { norm: iso42001, ref: "A.4.4", why: "Gli strumenti usati dai sistemi AI sono risorse da documentare." }
+      - { norm: nis2, ref: "Art. 21(2)(i)", why: "La gestione degli asset è tra le misure minime." }
+      - { norm: dora, ref: "Art. 8", why: "Gli asset ICT vanno identificati e classificati." }
+      - { norm: pci, ref: "Req. 12.5.1", why: "I componenti nel perimetro vanno inventariati." }
+  - id: CC-02
+    area: "Ruoli"
+    title: "Responsabili per piattaforme, agenti e spazi"
+    rules: [R15]
+    declared_from: owners
+    maps:
+      - { norm: iso27001, ref: "A.5.2", why: "Ogni asset ha un responsabile." }
+      - { norm: iso42001, ref: "A.3.2", why: "Ruoli e responsabilità per l’AI vanno definiti." }
+      - { norm: iso42001, ref: "5.3", why: "Ruoli e autorità del sistema di gestione." }
+      - { norm: nis2, ref: "Art. 20", why: "Gli organi di gestione rispondono delle misure." }
+      - { norm: dora, ref: "Art. 5", why: "Responsabilità definite per i rischi ICT." }
+  - id: CC-03
+    area: "Accessi"
+    title: "Minimo privilegio degli agenti"
+    rules: [R4, R13]
+    maps:
+      - { norm: gdpr, ref: "Art. 5(1)(c)", why: "Un agente con più accesso del necessario tratta più dati del necessario." }
+      - { norm: gdpr, ref: "Art. 25", why: "La protezione per impostazione predefinita chiede il minimo accesso." }
+      - { norm: iso27001, ref: "A.5.15", why: "Accessi limitati a quanto serve." }
+      - { norm: iso27001, ref: "A.8.2", why: "Permessi ampi sulla shell e azioni senza approvazione sono privilegi." }
+      - { norm: pci, ref: "Req. 7.2", why: "Accesso assegnato secondo il bisogno." }
+      - { norm: nis2, ref: "Art. 21(2)(i)", why: "Il controllo degli accessi è tra le misure minime." }
+      - { norm: dora, ref: "Art. 9", why: "Politiche di accesso secondo il minimo privilegio." }
+  - id: CC-04
+    area: "Dati"
+    title: "Classificazione dei dati negli spazi usati dagli agenti"
+    rules: []
+    declared_from: store-data
+    maps:
+      - { norm: iso27001, ref: "A.5.12", why: "Le informazioni vanno classificate." }
+      - { norm: iso42001, ref: "A.4.3", why: "I dati usati dai sistemi AI sono risorse da documentare." }
+      - { norm: gdpr, ref: "Art. 30", why: "Sapere quali dati personali stanno dove è la base del registro." }
+      - { norm: dora, ref: "Art. 8", why: "Gli asset informativi vanno classificati." }
+  - id: CC-05
+    area: "Integrità"
+    title: "Protezione delle istruzioni degli agenti da modifiche non controllate"
+    rules: [R6]
+    maps:
+      - { norm: iso27001, ref: "A.8.32", why: "Le istruzioni cambiano il comportamento dell’agente: sono cambiamenti da controllare." }
+      - { norm: iso27001, ref: "A.8.9", why: "Le istruzioni fanno parte della configurazione." }
+      - { norm: iso42001, ref: "A.6.2.6", why: "Istruzioni alterate fanno funzionare il sistema diversamente da come previsto." }
+      - { norm: nis2, ref: "Art. 21(2)(e)", why: "Sicurezza nella manutenzione dei sistemi." }
+  - id: CC-06
+    area: "Fornitori"
+    title: "Componenti di terzi controllati e aggiornati"
+    rules: [R5, R11, R16]
+    proof: packages-pinned
+    question: "I fornitori delle piattaforme AI, dei connettori e dei server sono valutati e regolati da accordi su sicurezza e dati?"
+    maps:
+      - { norm: iso27001, ref: "A.5.19-A.5.22", why: "Server e connettori sono forniture da governare." }
+      - { norm: iso27001, ref: "A.8.8", why: "Versioni con vulnerabilità note sono vulnerabilità tecniche." }
+      - { norm: iso42001, ref: "A.10.3", why: "I fornitori di componenti AI vanno valutati." }
+      - { norm: nis2, ref: "Art. 21(2)(d)", why: "Sicurezza della catena di approvvigionamento." }
+      - { norm: nis2, ref: "Art. 21(2)(e)", why: "Gestione delle vulnerabilità." }
+      - { norm: dora, ref: "Art. 28", why: "Rischio ICT derivante da terzi." }
+      - { norm: pci, ref: "Req. 6.3.3", why: "Componenti protetti da vulnerabilità note." }
+      - { norm: gdpr, ref: "Art. 28", why: "I fornitori che trattano dati sono responsabili del trattamento." }
+  - id: CC-07
+    area: "Fuga di dati"
+    title: "Prevenzione dell’uscita non autorizzata di dati"
+    rules: [R1, R2]
+    proof: network-restricted
+    maps:
+      - { norm: gdpr, ref: "Art. 32", why: "Un percorso di uscita dei dati è una misura di sicurezza che manca." }
+      - { norm: gdpr, ref: "Art. 5(1)(f)", why: "Riservatezza dei dati." }
+      - { norm: iso27001, ref: "A.8.12", why: "La trifecta è un percorso di fuga dei dati." }
+      - { norm: pci, ref: "Req. 1.3.2", why: "Traffico in uscita non limitato." }
+      - { norm: dora, ref: "Art. 9", why: "Protezione dei dati e prevenzione." }
+  - id: CC-08
+    area: "Supervisione"
+    title: "Supervisione umana delle azioni degli agenti"
+    rules: [R3, R13]
+    proof: approval-each-action
+    maps:
+      - { norm: aiact, ref: "Art. 26(2)", why: "Azioni senza approvazione non sono sotto sorveglianza umana." }
+      - { norm: iso42001, ref: "A.9.2", why: "L’uso responsabile richiede che le azioni critiche siano approvate." }
+      - { norm: iso42001, ref: "A.6.2.6", why: "Il funzionamento va sorvegliato." }
+  - id: CC-09
+    area: "Credenziali"
+    title: "Protezione delle credenziali usate dagli agenti"
+    rules: [R7, R12]
+    maps:
+      - { norm: iso27001, ref: "A.5.17", why: "Le credenziali in chiaro o raggiungibili non sono protette." }
+      - { norm: iso27001, ref: "A.8.5", why: "L’autenticazione degli strumenti dipende da quelle credenziali." }
+      - { norm: pci, ref: "Req. 8.6", why: "Credenziali di account applicativi protette." }
+      - { norm: nis2, ref: "Art. 21(2)(j)", why: "Autenticazione sicura." }
+      - { norm: dora, ref: "Art. 9", why: "Protezione delle credenziali." }
+      - { norm: gdpr, ref: "Art. 32", why: "Credenziali esposte permettono accessi non autorizzati ai dati." }
+  - id: CC-10
+    area: "Tracciabilità"
+    title: "Identità distinte per piattaforme e agenti"
+    rules: [R8]
+    maps:
+      - { norm: iso27001, ref: "A.5.16", why: "Un’identità condivisa non è riconducibile a una sola entità." }
+      - { norm: iso42001, ref: "A.6.2.8", why: "Gli eventi non si attribuiscono al sistema che li ha generati." }
+      - { norm: aiact, ref: "Art. 26(6)", why: "Log non attribuibili." }
+      - { norm: pci, ref: "Req. 8.2.1", why: "Identificativi univoci." }
+  - id: CC-11
+    area: "Accessi"
+    title: "Accessi dal cloud e da remoto alle cartelle del computer"
+    rules: [R9]
+    maps:
+      - { norm: iso27001, ref: "A.6.7", why: "Sessioni remote e routine lavorano da fuori sul computer." }
+      - { norm: iso27001, ref: "A.5.18", why: "Diritti di accesso da rivedere." }
+      - { norm: nis2, ref: "Art. 21(2)(i)", why: "Controllo degli accessi." }
+      - { norm: gdpr, ref: "Art. 5(1)(c)", why: "Accessi più ampi del necessario ai dati." }
+  - id: CC-12
+    area: "Configurazione"
+    title: "Configurazione sicura delle piattaforme"
+    rules: [R10, R14]
+    maps:
+      - { norm: iso27001, ref: "A.8.9", why: "Sandbox spenta e approvazioni automatiche sono configurazioni non controllate." }
+      - { norm: pci, ref: "Req. 2.2", why: "Componenti configurati in modo sicuro." }
+      - { norm: nis2, ref: "Art. 21(2)(e)", why: "Sicurezza nella manutenzione." }
+      - { norm: dora, ref: "Art. 9", why: "Protezione dei sistemi." }
+  - id: CC-13
+    area: "Governo dell’AI"
+    title: "Politica sull’uso dell’AI"
+    rules: []
+    question: "Esiste una politica scritta sull’uso dei sistemi AI, coerente con le altre politiche e riesaminata?"
+    maps:
+      - { norm: iso42001, ref: "A.2.2", why: "Politica sull’AI." }
+      - { norm: iso42001, ref: "A.2.3", why: "Coerenza con le altre politiche." }
+      - { norm: iso42001, ref: "A.2.4", why: "Riesame della politica." }
+      - { norm: iso42001, ref: "5.2", why: "Politica del sistema di gestione." }
+      - { norm: iso27001, ref: "A.5.1", why: "Politiche di sicurezza che coprano l’uso dell’AI." }
+  - id: CC-14
+    area: "Incidenti"
+    title: "Gestione e segnalazione degli incidenti che coinvolgono agenti"
+    rules: []
+    question: "Esiste una procedura per gestire, comunicare e segnalare un incidente che coinvolge un agente AI?"
+    maps:
+      - { norm: iso27001, ref: "A.5.24-A.5.26", why: "Gestione degli incidenti." }
+      - { norm: iso42001, ref: "A.3.3", why: "Segnalazione di criticità." }
+      - { norm: iso42001, ref: "A.8.4", why: "Comunicazione degli incidenti." }
+      - { norm: nis2, ref: "Art. 23", why: "Obblighi di segnalazione." }
+      - { norm: nis2, ref: "Art. 21(2)(b)", why: "Gestione degli incidenti." }
+      - { norm: dora, ref: "Art. 17-19", why: "Gestione e segnalazione degli incidenti ICT." }
+      - { norm: gdpr, ref: "Art. 33-34", why: "Notifica delle violazioni di dati personali." }
+      - { norm: aiact, ref: "Art. 26(5)", why: "Segnalazione di incidenti gravi." }
+  - id: CC-15
+    area: "Rischio"
+    title: "Valutazione periodica del rischio AI"
+    rules: []
+    question: "Il rischio legato ai sistemi AI è valutato con un metodo documentato e a intervalli definiti?"
+    maps:
+      - { norm: iso42001, ref: "6.1.1", why: "Rischi e opportunità." }
+      - { norm: iso42001, ref: "6.1.2", why: "Valutazione del rischio AI." }
+      - { norm: iso42001, ref: "8.2", why: "Esecuzione della valutazione." }
+      - { norm: iso27001, ref: "Clausole 4-10", why: "Valutazione del rischio del sistema di gestione." }
+      - { norm: nis2, ref: "Art. 21(1)", why: "Misure basate sul rischio." }
+      - { norm: dora, ref: "Art. 6", why: "Quadro di gestione dei rischi ICT." }
+  - id: CC-16
+    area: "Impatti"
+    title: "Valutazione d’impatto dei sistemi AI"
+    rules: []
+    question: "Gli impatti dei sistemi AI su persone, gruppi e società sono valutati e documentati?"
+    maps:
+      - { norm: iso42001, ref: "A.5.2", why: "Processo di valutazione d’impatto." }
+      - { norm: iso42001, ref: "A.5.3", why: "Documentazione delle valutazioni." }
+      - { norm: iso42001, ref: "A.5.4", why: "Impatto su persone." }
+      - { norm: iso42001, ref: "A.5.5", why: "Impatti sulla società." }
+      - { norm: iso42001, ref: "6.1.4", why: "Valutazione d’impatto nel sistema di gestione." }
+      - { norm: iso42001, ref: "8.4", why: "Esecuzione della valutazione d’impatto." }
+      - { norm: gdpr, ref: "Art. 35", why: "Valutazione d’impatto sulla protezione dei dati." }
+      - { norm: aiact, ref: "Art. 27", why: "Valutazione d’impatto sui diritti fondamentali." }
+  - id: CC-17
+    area: "Ciclo di vita"
+    title: "Ciclo di vita dei sistemi AI: requisiti, verifica, rilascio, documentazione"
+    rules: []
+    question: "Per gli agenti costruiti dall’organizzazione esistono requisiti, verifiche prima del rilascio e documentazione tecnica?"
+    maps:
+      - { norm: iso42001, ref: "A.6.1.2", why: "Obiettivi per lo sviluppo responsabile." }
+      - { norm: iso42001, ref: "A.6.1.3", why: "Processi di progettazione e sviluppo." }
+      - { norm: iso42001, ref: "A.6.2.2", why: "Requisiti e specifiche." }
+      - { norm: iso42001, ref: "A.6.2.3", why: "Documentazione di progettazione." }
+      - { norm: iso42001, ref: "A.6.2.4", why: "Verifica e validazione." }
+      - { norm: iso42001, ref: "A.6.2.5", why: "Messa in esercizio." }
+      - { norm: iso42001, ref: "A.6.2.7", why: "Documentazione tecnica." }
+  - id: CC-18
+    area: "Dati per l’AI"
+    title: "Dati usati dai sistemi AI: acquisizione, qualità, provenienza, preparazione"
+    rules: []
+    question: "Per i dati con cui gli agenti lavorano o vengono migliorati sono note provenienza, qualità e modalità di preparazione?"
+    maps:
+      - { norm: iso42001, ref: "A.7.2", why: "Dati per sviluppo e miglioramento." }
+      - { norm: iso42001, ref: "A.7.3", why: "Acquisizione dei dati." }
+      - { norm: iso42001, ref: "A.7.4", why: "Qualità dei dati." }
+      - { norm: iso42001, ref: "A.7.5", why: "Provenienza dei dati." }
+      - { norm: iso42001, ref: "A.7.6", why: "Preparazione dei dati." }
+      - { norm: gdpr, ref: "Art. 5(1)(d)", why: "Esattezza dei dati personali." }
+  - id: CC-19
+    area: "Risorse e competenze"
+    title: "Risorse e competenze per l’uso dei sistemi AI"
+    rules: []
+    question: "Chi usa gli agenti ha formazione e competenze adeguate, e le risorse di calcolo e personale sono definite?"
+    maps:
+      - { norm: iso42001, ref: "A.4.5", why: "Risorse di sistema e di calcolo." }
+      - { norm: iso42001, ref: "A.4.6", why: "Risorse umane." }
+      - { norm: iso42001, ref: "7.1", why: "Risorse." }
+      - { norm: iso42001, ref: "7.2", why: "Competenza." }
+      - { norm: aiact, ref: "Art. 4", why: "Alfabetizzazione in materia di AI." }
+      - { norm: iso27001, ref: "A.6.3", why: "Consapevolezza e formazione." }
+  - id: CC-20
+    area: "Informazioni"
+    title: "Informazioni per utenti e parti interessate"
+    rules: []
+    question: "Le persone che interagiscono con gli agenti o ne subiscono gli effetti ricevono informazioni chiare?"
+    maps:
+      - { norm: iso42001, ref: "A.8.2", why: "Informazioni per gli utenti." }
+      - { norm: iso42001, ref: "A.8.3", why: "Comunicazioni verso l’esterno." }
+      - { norm: iso42001, ref: "A.8.5", why: "Informazioni per le parti interessate." }
+      - { norm: aiact, ref: "Art. 50", why: "Trasparenza verso le persone." }
+      - { norm: gdpr, ref: "Art. 13-14", why: "Informazioni alle persone interessate." }
+  - id: CC-21
+    area: "Uso"
+    title: "Uso previsto e obiettivi di uso responsabile"
+    rules: []
+    question: "Per ogni agente sono definiti l’uso previsto e i limiti di uso?"
+    maps:
+      - { norm: iso42001, ref: "A.9.3", why: "Obiettivi per l’uso responsabile." }
+      - { norm: iso42001, ref: "A.9.4", why: "Uso previsto." }
+      - { norm: aiact, ref: "Art. 26(1)", why: "Uso secondo le istruzioni." }
+  - id: CC-22
+    area: "Terze parti"
+    title: "Responsabilità con terze parti e clienti"
+    rules: []
+    question: "Sono ripartite per iscritto le responsabilità sui sistemi AI con fornitori, partner e clienti?"
+    maps:
+      - { norm: iso42001, ref: "A.10.2", why: "Ripartizione delle responsabilità." }
+      - { norm: iso42001, ref: "A.10.4", why: "Clienti." }
+  - id: CC-23
+    area: "Sistema di gestione"
+    title: "Sistema di gestione: contesto, perimetro, obiettivi, audit, riesame, miglioramento"
+    rules: []
+    question: "Esiste un sistema di gestione che copre i sistemi AI, con perimetro, obiettivi, audit interni e riesami?"
+    maps:
+      - { norm: iso42001, ref: "4.1", why: "Contesto." }
+      - { norm: iso42001, ref: "4.2", why: "Parti interessate." }
+      - { norm: iso42001, ref: "4.3", why: "Campo di applicazione." }
+      - { norm: iso42001, ref: "4.4", why: "Sistema di gestione." }
+      - { norm: iso42001, ref: "5.1", why: "Leadership." }
+      - { norm: iso42001, ref: "6.1.3", why: "Trattamento del rischio." }
+      - { norm: iso42001, ref: "6.2", why: "Obiettivi." }
+      - { norm: iso42001, ref: "6.3", why: "Cambiamenti." }
+      - { norm: iso42001, ref: "7.3", why: "Consapevolezza." }
+      - { norm: iso42001, ref: "7.4", why: "Comunicazione." }
+      - { norm: iso42001, ref: "7.5", why: "Informazioni documentate." }
+      - { norm: iso42001, ref: "8.1", why: "Controllo operativo." }
+      - { norm: iso42001, ref: "8.3", why: "Esecuzione del trattamento." }
+      - { norm: iso42001, ref: "9.1", why: "Monitoraggio." }
+      - { norm: iso42001, ref: "9.2", why: "Audit interno." }
+      - { norm: iso42001, ref: "9.3", why: "Riesame della direzione." }
+      - { norm: iso42001, ref: "10.1", why: "Miglioramento continuo." }
+      - { norm: iso42001, ref: "10.2", why: "Azioni correttive." }
+      - { norm: iso27001, ref: "Clausole 4-10", why: "Sistema di gestione." }
+  - id: CC-24
+    area: "Tracciabilità"
+    title: "Registrazione e monitoraggio delle attività degli agenti"
+    rules: []
+    question: "Le azioni degli agenti sono registrate in log conservati e controllati?"
+    maps:
+      - { norm: iso27001, ref: "A.8.15", why: "Registrazione degli eventi." }
+      - { norm: iso27001, ref: "A.8.16", why: "Monitoraggio." }
+      - { norm: iso42001, ref: "A.6.2.8", why: "Registrazione degli eventi del sistema AI." }
+      - { norm: aiact, ref: "Art. 26(6)", why: "Conservazione dei log." }
+      - { norm: pci, ref: "Req. 10.2", why: "Log di audit." }
+      - { norm: dora, ref: "Art. 10", why: "Individuazione delle anomalie." }
+      - { norm: nis2, ref: "Art. 21(2)(b)", why: "Rilevare gli incidenti richiede registrazioni." }

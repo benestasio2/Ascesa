@@ -9,7 +9,7 @@
   const A = window.ASCESA;
   const $ = id => document.getElementById(id);
   let answers = model.answers || { version: 2 };
-  const ctx = () => ({ prev: model.prev, history: model.history, questions: model.questions });
+  const ctx = () => ({ prev: model.prev, history: model.history, questions: model.questions, controls: model.controls });
   const analyse = (snap, res) => A.analyse(snap, model.catalog, model.rules, res, answers, ctx());
   const download = (obj, file) => {
     const a = document.createElement('a');
@@ -46,8 +46,7 @@
   function render() {
     const snap = A.applyAnswers(model.snap, answers);
     const res = A.assess(snap, model.catalog, model.rules);
-    const comp = A.compliance(res, model.map, A.contextOf(answers, model.snap));
-    return new DOMParser().parseFromString(A.render(snap, res, model.rules, comp, { css: '', js: '', redacted: !!model.redacted }, answers, analyse(snap, res)), 'text/html');
+    return new DOMParser().parseFromString(A.render(snap, res, model.rules, { css: '', js: '', redacted: !!model.redacted }, answers, analyse(snap, res)), 'text/html');
   }
   function recompute() {
     const doc = render();
@@ -86,7 +85,7 @@
     const ids = [...document.querySelectorAll('[data-iv]:checked')].map(i => i.dataset.iv);
     const base = A.applyAnswers(model.snap, answers), res0 = A.assess(base, model.catalog, model.rules);
     const snap = A.applyInterventions(base, ids, model.catalog), res = A.assess(snap, model.catalog, model.rules);
-    const doc = new DOMParser().parseFromString(A.render(snap, res, model.rules, A.compliance(res, model.map, A.contextOf(answers, model.snap)), { css: '', js: '' }, answers), 'text/html');
+    const doc = new DOMParser().parseFromString(A.render(snap, res, model.rules, { css: '', js: '' }, answers), 'text/html');
     $('data').textContent = doc.getElementById('data').textContent;
     const lv = A.levelOf(res), lv0 = A.levelOf(res0), L = { critical: 'Critico', high: 'Alto', medium: 'Medio', low: 'Info', review: 'Info' };
     $('wiout').textContent = ids.length ? `Con queste modifiche: livello ${lv.severity ? L[lv.severity] + (lv.tentative ? ' (da confermare)' : '') : 'nessuna esposizione'} (ora ${lv0.severity ? L[lv0.severity] : 'nessuna esposizione'}), ${res.causes.length} cause (ora ${res0.causes.length}), ${res.findings.length} rilievi (ora ${res0.findings.length}). Il grafo mostra la situazione simulata.` : '';

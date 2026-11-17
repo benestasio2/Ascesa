@@ -1,0 +1,24 @@
+# Review sheet of the mappings common control -> AI Act (Tappa 5, point 5.7).
+# Until "outcome" is filled in, every mapping of this norm is shown as "non validata".
+# kind: auditor (technical review, e.g. ISO lead auditor) or lawyer (legal review). For laws, a review by an auditor
+# is a technical reading, not a legal opinion: the report says so.
+# author_of_tool: true when the reviewer is also the author of ASCESA; the report declares it.
+# second: an independent second signature, optional.
+norm: aiact
+edition: null          # edition of the norm the reviewer checked the references on
+reviewer: null         # name
+qualification: null    # e.g. "ISO/IEC 27001 Lead Auditor"
+scheme: null           # certification scheme the qualification belongs to
+kind: null          # auditor | lawyer
+author_of_tool: null   # true | false
+date: null             # YYYY-MM-DD
+outcome: null          # approved | approved-with-notes | rejected
+notes: null
+second:
+  reviewer: null
+  qualification: null
+  kind: null
+  date: null
+  outcome: null
+# Per mapping, optional: { control: CC-xx, ref: "...", outcome: approved | changed | rejected, note: "..." }
+mappings: []

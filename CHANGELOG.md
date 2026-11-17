@@ -2,6 +2,22 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Tappa 5: common controls, gap analysis ISO/IEC 42001, impact on the norms (controls 0.1.0, report 0.11.0)
+- One set of 24 common controls (`controls/controls.yaml`), each mapped once on GDPR, AI Act, DORA, NIS2, PCI DSS,
+  ISO/IEC 27001 and ISO/IEC 42001 (`controls/norms.yaml`), with a reason for every mapping. Replaces `rules/compliance.yaml`.
+- States: implemented with evidence (only with a positive proof read in the configuration), implemented by
+  declaration, partial, absent, not applicable, not evaluated. Findings on a control are a deviation ("scostamento
+  rilevato"); a declaration contradicted by a finding is shown, and the finding wins.
+- Controls that the configuration cannot show are evaluated only by declaration: one question each in the extended
+  level, by area, for the norms not switched off and in the organisation profile only.
+- ISO/IEC 42001: whole Annex A and clauses 4-10 (titles reformulated, edition presumed 2023), every reference covered
+  by a control (checked by the validator). "Targeted gap analysis" until the extended level is answered.
+- Norms: applicability from the gates (sector and size for DORA and NIS2; AI Act deployer obligations only for
+  high-risk uses), edition and date of verification of the references. Per norm, the obligations with a deviation.
+- Review sheets in `controls/reviews/` (reviewer, qualification, scheme, date, outcome, author of the tool, second
+  signature); without a filled sheet a mapping is "not validated". `npm run refs-doc` writes the list of references
+  to check on a licensed copy of each norm (`docs/riferimenti-da-verificare.md`).
+
 ## Tappa 4, second correction: an assessment is a picture (report 0.10.0)
 - Accepted risks removed (`accepted.json`, the form in the report, the chips, the effect on level, counts and
   knowledge): ASCESA does not manage risk. Whoever uses it does.

@@ -1,7 +1,7 @@
 /* Questionnaire answers (optional). They are applied to a copy of the snapshot as declared facts, never mixed
    with what was found: declared writers become grantees of kind "other", declared capabilities of cloud agents
    become a "declared" item. Keys are paths and agent names, which stay the same between scans. Pure. */
-import type { Context } from './compliance.ts';
+import type { Context } from './controls.ts';
 import type { Snapshot } from './types.ts';
 
 export type Tri = 'yes' | 'no' | 'unknown';
@@ -55,7 +55,7 @@ const tri = (v?: Tri) => (v === 'yes' ? true : v === 'no' ? false : undefined);
 export function contextOf(a?: Answers, snap?: Snapshot): Context {
   const c = a?.context ?? {};
   const third = (snap?.stores ?? []).filter(s => a?.stores?.[s.location]?.data?.includes('third')).map(s => s.id);
-  return { ...(c.use ? { use: c.use } : {}), ...(third.length ? { personal_stores: third } : {}), ...(tri(c.personal_data) !== undefined ? { personal_data: tri(c.personal_data) } : {}),
+  return { ...(c.use ? { use: c.use } : {}), ...(third.length ? { personal_stores: third } : {}), ...(c.sector ? { sector: c.sector } : {}), ...(c.size ? { size: c.size } : {}), ...(tri(c.personal_data) !== undefined ? { personal_data: tri(c.personal_data) } : {}),
     ...(tri(c.card_data) !== undefined ? { card_data: tri(c.card_data) } : {}), ...(tri(c.high_risk_area) !== undefined ? { high_risk_area: tri(c.high_risk_area) } : {}) };
 }
 

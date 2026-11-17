@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { applyAnswers, contextOf } from './answers.ts';
 import type { Answers } from './answers.ts';
-import { compliance } from './compliance.ts';
+import { assessControls } from './controls.ts';
 import { assess } from './engine.ts';
-import { loadCatalog, loadCompliance, loadRules } from './load.ts';
+import { loadCatalog, loadControls, loadRules } from './load.ts';
 import type { Snapshot } from './types.ts';
 
 const snap: Snapshot = {
@@ -38,10 +38,10 @@ test('declared other writers of a repository are a source, not a client grant', 
 
 test('context answers decide which laws apply', () => {
   const res = run();
-  const personal = compliance(res, loadCompliance(), contextOf({ version: 1, context: { use: 'personal' } }));
-  assert.equal(personal.frameworks.find(f => f.id === 'gdpr')!.applies, 'no');
-  const work = compliance(res, loadCompliance(), contextOf({ version: 1, context: { use: 'organisation', personal_data: 'yes', card_data: 'no' } }));
-  assert.deepEqual(work.frameworks.filter(f => f.id === 'gdpr' || f.id === 'pci').map(f => f.applies), ['yes', 'no']);
+  const personal = assessControls(snap, res, loadControls(), undefined, contextOf({ version: 1, context: { use: 'personal' } }));
+  assert.equal(personal.norms.find(f => f.id === 'gdpr')!.applies, 'no');
+  const work = assessControls(snap, res, loadControls(), undefined, contextOf({ version: 1, context: { use: 'organisation', personal_data: 'yes', card_data: 'no' } }));
+  assert.deepEqual(work.norms.filter(f => f.id === 'gdpr' || f.id === 'pci').map(f => f.applies), ['yes', 'no']);
 });
 
 test('answers never change the original snapshot', () => {

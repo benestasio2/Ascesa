@@ -6,6 +6,9 @@ import type { Answers, Tri } from './answers.ts';
 import { beliefOf } from './answers.ts';
 import { inventoryOf, questionnaire } from './questions.ts';
 import { riskLevel, risks } from './risk.ts';
+import { assessControls, controlQuestions } from './controls.ts';
+import type { ControlSet } from './controls.ts';
+import { contextOf } from './answers.ts';
 import type { Risk, RiskLevel } from './risk.ts';
 import type { KnowledgeBlock, QuestionTable, Questionnaire } from './questions.ts';
 import type { Finding, Result } from './engine.ts';
@@ -421,13 +424,15 @@ export function levelOf(res: Result) {
 }
 
 /* stale: the saved answers were older than the threshold and were not applied (3.8). */
-export interface Context2 { prev?: Previous; history?: HistoryEntry[]; questions?: QuestionTable; stale?: boolean }
+export interface Context2 { prev?: Previous; history?: HistoryEntry[]; questions?: QuestionTable; stale?: boolean; controls?: ControlSet }
 export interface Analysis {
   calibration: CalQuestion[]; knowledge: Knowledge; interventions: Intervention[]; plan: Plan;
   impact: ReturnType<typeof impact>; diff?: Diff; history: HistoryEntry[];
   level: ReturnType<typeof levelOf>; remedies: Record<string, RemedyStatus>;
   /* The questions of this scan (Tappa 3) and the elements of the environment by id. */
   questionnaire?: Questionnaire; inventory: Record<string, string>; stale?: boolean;
+  /* Common controls and norms (Tappa 5). */
+  compliance?: ReturnType<typeof assessControls>;
   /* Register of the risks (Tappa 4) and the level of the report that comes from it (4.5). */
   risks: Risk[]; risk: ReturnType<typeof riskLevel>; threshold: RiskLevel;
   /* Risks resting on a component the user has a blind spot or a wrong belief about (4.4, option A): shown, not scored. */
@@ -456,7 +461,8 @@ export function analyse(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet,
     calibration: calibration_, knowledge: know, interventions: ivs,
     plan: plan(snap, catalog, rules, res, ivs), impact: impact(snap, res), ...(ctx.prev ? { diff: diff(ctx.prev, res, register) } : {}),
     history: [...(ctx.history ?? []).filter(h => h.at !== now.at), now], level, remedies: remedyChecks(snap, catalog, rules, res), inventory,
-    ...(ctx.questions ? { questionnaire: questionnaire(snap, res, ctx.questions, answers, blocks, ctx.prev?.inventory) } : {}), ...(ctx.stale ? { stale: true } : {}),
+    ...(ctx.questions ? { questionnaire: questionnaire(snap, res, ctx.questions, answers, blocks, ctx.prev?.inventory, ctx.controls ? (off, profile) => controlQuestions(ctx.controls!, off, profile) : undefined) } : {}),
+    ...(ctx.controls ? { compliance: assessControls(snap, res, ctx.controls, answers, contextOf(answers, snap)) } : {}), ...(ctx.stale ? { stale: true } : {}),
     risks: register, risk: riskLevel(register), threshold, blindRisks: register.filter(r => know.items.some(i => (i.state === 'blind' || i.state === 'wrong') && (i.value === r.agent || i.value === r.client))).map(r => r.id),
   };
 }

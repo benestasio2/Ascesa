@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r13-limite-senza-prova",
+  "title": "Bypass senza file e chiave che lo provino: non valutata",
+  "rule": "R13",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R13"
+    ],
+    "controls": [
+      {
+        "rule": "R13",
+        "subject": "cc",
+        "outcome": "not-evaluated"
+      }
+    ]
+  }
+}

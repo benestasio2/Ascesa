@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r13-negativo",
+  "title": "Approvazione di ogni azione impostata nel file",
+  "rule": "R13",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R13"
+    ],
+    "controls": [
+      {
+        "rule": "R13",
+        "subject": "cc",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

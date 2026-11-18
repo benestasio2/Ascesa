@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r02-limite-anche-diretto",
+  "title": "Chi riceve ha anche un ingresso diretto: il percorso indiretto resta",
+  "rule": "R2",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R1",
+        "agent": "reader"
+      },
+      {
+        "rule": "R2",
+        "agent": "reader"
+      }
+    ]
+  }
+}

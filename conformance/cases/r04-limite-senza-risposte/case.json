@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r04-limite-senza-risposte",
+  "title": "Senza risposte la regola è non valutata, mai superata",
+  "rule": "R4",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R4"
+    ],
+    "controls": [
+      {
+        "rule": "R4",
+        "subject": "cc",
+        "outcome": "not-evaluated"
+      }
+    ]
+  }
+}

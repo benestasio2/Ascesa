@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r06-limite-sincronizzata",
+  "title": "La concessione è su una copia sincronizzata con lo stesso repository",
+  "rule": "R6",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R6",
+        "agent": "cc"
+      }
+    ]
+  }
+}

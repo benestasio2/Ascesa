@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r11-positivo",
+  "title": "Pacchetto avviato senza versione fissata",
+  "rule": "R11",
+  "kind": "positive",
+  "expect": {
+    "present": [
+      {
+        "rule": "R11",
+        "agent": "cc"
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r09-negativo",
+  "title": "Nessuna cartella concessa",
+  "rule": "R9",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R9"
+    ],
+    "controls": [
+      {
+        "rule": "R9",
+        "subject": "cd",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

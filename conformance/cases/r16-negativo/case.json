@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r16-negativo",
+  "title": "Versione con la correzione",
+  "rule": "R16",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R16"
+    ],
+    "controls": [
+      {
+        "rule": "R16",
+        "subject": "srv-n",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

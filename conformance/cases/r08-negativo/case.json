@@ -1,0 +1,12 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r08-negativo",
+  "title": "Un account per piattaforma",
+  "rule": "R8",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R8"
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r16-limite-senza-versione",
+  "title": "Versione non leggibile: non valutata",
+  "rule": "R16",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R16"
+    ],
+    "controls": [
+      {
+        "rule": "R16",
+        "subject": "srv-n",
+        "outcome": "not-evaluated"
+      }
+    ]
+  }
+}

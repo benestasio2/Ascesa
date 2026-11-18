@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r15-limite-nessun-responsabile",
+  "title": "Nessun responsabile dichiarato: non valutata",
+  "rule": "R15",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R15"
+    ],
+    "controls": [
+      {
+        "rule": "R15",
+        "subject": "cc",
+        "outcome": "not-evaluated"
+      }
+    ]
+  }
+}

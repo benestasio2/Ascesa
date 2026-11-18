@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r08-positivo",
+  "title": "Lo stesso account web su due piattaforme",
+  "rule": "R8",
+  "kind": "positive",
+  "expect": {
+    "present": [
+      {
+        "rule": "R8",
+        "agent": null,
+        "severity": "medium"
+      }
+    ]
+  }
+}

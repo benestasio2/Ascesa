@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r07-positivo",
+  "title": "Credenziale di una piattaforma che legge il web",
+  "rule": "R7",
+  "kind": "positive",
+  "expect": {
+    "present": [
+      {
+        "rule": "R7",
+        "agent": "cc",
+        "severity": "high"
+      }
+    ],
+    "absent": [
+      "R12"
+    ]
+  }
+}

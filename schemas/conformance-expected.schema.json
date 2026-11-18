@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ascesa.dev/schemas/conformance-expected/1.0.0",
+  "title": "ASCESA conformance expected result",
+  "description": "expected.json of a conformance case: the result of the reference implementation, with the rules version and the catalog fingerprint it was computed with. Finding ids are left out: they are an implementation detail. Arrays are in the order of the reference implementation; compare them as sets when the order is not part of the specification. License: CC BY-SA 4.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "rules_version", "catalog_hash", "findings", "causes", "controls", "risks", "level"],
+  "properties": {
+    "$schema": { "const": "https://ascesa.dev/schemas/conformance-expected/1.0.0" },
+    "rules_version": { "type": "string" },
+    "catalog_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "findings": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["rule", "agent", "severity", "basis", "confidence"],
+      "properties": { "rule": { "type": "string" }, "agent": { "type": ["string", "null"] }, "severity": { "enum": ["critical", "high", "medium", "low", "review"] },
+        "basis": { "enum": ["detected", "declared"] }, "confidence": { "enum": ["confirmed", "uncertain"] } } } },
+    "causes": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 1 } },
+    "controls": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["rule", "subject", "outcome"],
+      "properties": { "rule": { "type": "string" }, "subject": { "type": "string" }, "outcome": { "enum": ["passed", "failed", "not-applicable", "not-evaluated"] } } } },
+    "risks": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "kind", "likelihood", "consequence", "score", "level", "above"],
+      "properties": { "id": { "type": "string" }, "kind": { "type": "string" }, "likelihood": { "type": "integer", "minimum": 1, "maximum": 4 }, "consequence": { "type": "integer", "minimum": 1, "maximum": 4 },
+        "score": { "type": "integer", "minimum": 1, "maximum": 16 }, "level": { "enum": ["low", "medium", "high", "critical"] }, "above": { "type": "boolean" } } } },
+    "level": { "enum": ["low", "medium", "high", "critical", null] }
+  }
+}

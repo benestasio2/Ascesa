@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r11-limite-non-pacchetto",
+  "title": "Server non avviato da un gestore di pacchetti: non applicabile",
+  "rule": "R11",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R11"
+    ],
+    "controls": [
+      {
+        "rule": "R11",
+        "subject": "srv-m",
+        "outcome": "not-applicable"
+      }
+    ]
+  }
+}

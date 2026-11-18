@@ -1,0 +1,230 @@
+/* Conformance suite (7.6): synthetic environments, each with the intent written by hand (which rules must and must
+   not fire, on which component, with which severity). Every rule has a positive, a negative and a boundary case.
+   The files in conformance/cases/ are written from these definitions (npm run conformance -- --write) together with
+   the result of the reference implementation; the test checks that the result keeps the intent. Fictitious data only. */
+import type { Answers } from '../engine/answers.ts';
+import type { Advisories, Client, Snapshot } from '../engine/types.ts';
+
+export type Kind = 'positive' | 'negative' | 'boundary' | 'risk';
+export interface Expect {
+  /* Findings that must exist: rule, component (null for findings without one), severity when it matters. */
+  present?: { rule: string; agent?: string | null; severity?: string; basis?: 'detected' | 'declared' }[];
+  /* Rules that must not fire at all. */
+  absent?: string[];
+  /* Outcome of the technical check of a rule on a subject. */
+  controls?: { rule: string; subject: string; outcome: 'passed' | 'failed' | 'not-applicable' | 'not-evaluated' }[];
+  /* Number of causes of a rule. */
+  causes?: Record<string, number>;
+  /* Risks: id with likelihood, consequence and level. */
+  risks?: { id: string; likelihood: number; consequence: number; level: string }[];
+}
+export interface Case { id: string; title: string; rule: string; kind: Kind; snapshot: Snapshot; answers?: Answers; advisories?: Advisories; expect: Expect }
+
+const AT = '2026-11-01T09:00:00Z';
+const SETTINGS = '~/.claude/settings.json';
+const snap = (clients: Client[], more: Partial<Snapshot> = {}, os: 'windows' | 'macos' | 'linux' = 'windows'): Snapshot => ({
+  schema_version: '0.1.0', collector: { name: 'ascesa-conformance', version: '1.0.0' }, collected_at: AT, host: { os },
+  clients, coverage: { searched: [], not_covered: [] }, ...more } as Snapshot);
+/* Claude Code with the built-in tools given, edits accepted without proof, no sandbox. */
+const cc = (id: string, tools: string[], more: Partial<Client> = {}): Client => ({
+  id, kind: 'claude-code', config_files: [SETTINGS], working_folders: ['~/work'], builtin_tools: tools,
+  permissions: { mode: 'accept-edits' }, sandbox: { present: false, enabled: null }, ...more } as Client);
+const desktop = (id: string, more: Partial<Client> = {}): Client => ({ id, kind: 'claude-desktop', config_files: ['~/AppData/Roaming/Claude/claude_desktop_config.json'], ...more } as Client);
+const proof = (value: string, key = 'permissions.defaultMode') => [{ file: SETTINGS, key, value }];
+const ASK = { mode: 'ask' as const, evidence: proof('default') };
+const mcp = (id: string, client: string, pkg: string, more: Record<string, unknown> = {}) => ({ id, name: id, client, scope: 'user', transport: 'stdio', package: pkg, ...more });
+const ADV: Advisories = { schema_version: 1, updated: '2026-11-01', source: 'conformance', packages_checked: ['@netlify/mcp'],
+  advisories: [{ id: 'GHSA-conf-0001', package: '@netlify/mcp', ecosystem: 'npm', summary: 'fictitious advisory', severity: 'critical', published: '2026-01-01', ranges: [{ introduced: '1.0.0', fixed: '1.4.0' }] },
+    { id: 'GHSA-conf-0002', package: '@netlify/mcp', ecosystem: 'npm', summary: 'fictitious advisory, no fix', severity: 'medium', published: '2026-02-01', ranges: [{ introduced: '2.0.0', last_affected: '2.1.0' }] }] } as Advisories;
+
+/* Two platforms sharing ~/shared: "writer" reads the web and edits there, "reader" reads there and can send out (Netlify MCP: P, E, A). */
+const shared = (writerTools: string[], readerTools: string[]) => snap([
+  cc('writer', writerTools, { working_folders: ['~/shared'] }),
+  cc('reader', readerTools, { working_folders: ['~/shared'], mcp_servers: ['srv-netlify'] }),
+], { mcp_servers: [mcp('srv-netlify', 'reader', '@netlify/mcp', { pinned: true, version: '1.5.0' })] as never, stores: [{ id: 'shared', kind: 'folder', location: '~/shared' }] });
+
+/* Instructions of Claude Code in ~/vault. */
+const withVault = (more: Partial<Snapshot> = {}, tools = ['Read']) => snap([cc('cc', tools, { instructions: ['ins'] })], {
+  instructions: [{ id: 'ins', client: 'cc', kind: 'claude-md', scope: 'user', path: '~/vault/CLAUDE.md', store: 'vault' }] as never,
+  stores: [{ id: 'vault', kind: 'folder', location: '~/vault' }], ...more });
+
+export const CASES: Case[] = [
+  // R1 direct trifecta
+  { id: 'r01-positivo', title: 'Legge il web, legge file, WebFetch invia: trifecta diretta', rule: 'R1', kind: 'positive',
+    snapshot: snap([cc('cc', ['Read', 'WebFetch'])]), expect: { present: [{ rule: 'R1', agent: 'cc', severity: 'critical' }] } },
+  { id: 'r01-negativo', title: 'WebSearch porta contenuti non fidati ma non invia: niente trifecta', rule: 'R1', kind: 'negative',
+    snapshot: snap([cc('cc', ['Read', 'WebSearch'])]), expect: { absent: ['R1', 'R2'], controls: [{ rule: 'R1', subject: 'cc', outcome: 'passed' }] } },
+  { id: 'r01-limite-approvazione', title: 'Approvazione di ogni azione provata: la trifecta resta, ma alta', rule: 'R1', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read', 'WebFetch'], { permissions: ASK })]), expect: { present: [{ rule: 'R1', agent: 'cc', severity: 'high' }] } },
+  { id: 'r01-limite-negato', title: 'WebFetch negato nei permessi: non conta', rule: 'R1', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read', 'WebFetch'], { permissions: { mode: 'accept-edits', deny: ['WebFetch'] } })]), expect: { absent: ['R1'] } },
+  { id: 'r01-limite-sandbox-windows', title: 'Sandbox con rete limitata su Windows nativo: non toglie l’invio della shell', rule: 'R1', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Bash', 'Read'], { sandbox: { present: true, enabled: true, network: { restricted: true } } })]), expect: { present: [{ rule: 'R1', agent: 'cc' }] } },
+  { id: 'r01-limite-sandbox-macos', title: 'Stessa sandbox su macOS: la shell non invia e non legge il web', rule: 'R1', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Bash', 'Read'], { sandbox: { present: true, enabled: true, network: { restricted: true } } })], {}, 'macos'), expect: { absent: ['R1', 'R3'] } },
+
+  // R2 indirect trifecta
+  { id: 'r02-positivo', title: 'Il contenuto del web arriva attraverso la cartella condivisa', rule: 'R2', kind: 'positive',
+    snapshot: shared(['WebSearch', 'Edit'], ['Read']), expect: { present: [{ rule: 'R2', agent: 'reader', severity: 'critical' }], absent: ['R1'] } },
+  { id: 'r02-negativo', title: 'Chi legge il web non scrive nella cartella condivisa', rule: 'R2', kind: 'negative',
+    snapshot: shared(['WebSearch', 'Read'], ['Read']), expect: { absent: ['R2'] } },
+  { id: 'r02-limite-anche-diretto', title: 'Chi riceve ha anche un ingresso diretto: il percorso indiretto resta', rule: 'R2', kind: 'boundary',
+    snapshot: shared(['WebSearch', 'Edit'], ['Read', 'WebSearch']), expect: { present: [{ rule: 'R1', agent: 'reader' }, { rule: 'R2', agent: 'reader' }] } },
+
+  // R3 integrity
+  { id: 'r03-positivo', title: 'Contenuti non fidati e azioni irreversibili (Azure MCP)', rule: 'R3', kind: 'positive',
+    snapshot: snap([cc('cc', ['Read', 'WebSearch'], { mcp_servers: ['srv-azure'] })], { mcp_servers: [mcp('srv-azure', 'cc', '@azure/mcp')] as never }),
+    expect: { present: [{ rule: 'R3', agent: 'cc', severity: 'high' }], absent: ['R1'] } },
+  { id: 'r03-negativo', title: 'Azioni irreversibili senza contenuti non fidati', rule: 'R3', kind: 'negative',
+    snapshot: snap([cc('cc', ['Read'], { mcp_servers: ['srv-azure'] })], { mcp_servers: [mcp('srv-azure', 'cc', '@azure/mcp')] as never }), expect: { absent: ['R3'] } },
+  { id: 'r03-limite-approvazione', title: 'Approvazione di ogni azione: media', rule: 'R3', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read', 'WebSearch'], { mcp_servers: ['srv-azure'], permissions: ASK })], { mcp_servers: [mcp('srv-azure', 'cc', '@azure/mcp')] as never }),
+    expect: { present: [{ rule: 'R3', agent: 'cc', severity: 'medium' }] } },
+
+  // R4 least privilege, from the answers
+  { id: 'r04-positivo', title: 'Il web è dichiarato non necessario ma è configurato', rule: 'R4', kind: 'positive',
+    snapshot: snap([cc('cc', ['Read', 'WebSearch'])]), answers: { version: 2, needs: { cc: { 'claude-code-web': 'no', 'claude-code-files': 'yes' } } },
+    expect: { present: [{ rule: 'R4', agent: 'cc', basis: 'declared' }], controls: [{ rule: 'R4', subject: 'cc', outcome: 'failed' }] } },
+  { id: 'r04-negativo', title: 'Tutto ciò che è configurato è dichiarato necessario', rule: 'R4', kind: 'negative',
+    snapshot: snap([cc('cc', ['Read', 'WebSearch'])]), answers: { version: 2, needs: { cc: { 'claude-code-web': 'yes' } } },
+    expect: { absent: ['R4'], controls: [{ rule: 'R4', subject: 'cc', outcome: 'passed' }] } },
+  { id: 'r04-limite-senza-risposte', title: 'Senza risposte la regola è non valutata, mai superata', rule: 'R4', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read', 'WebSearch'])]), expect: { absent: ['R4'], controls: [{ rule: 'R4', subject: 'cc', outcome: 'not-evaluated' }] } },
+
+  // R5 unclassified
+  { id: 'r05-positivo', title: 'Server MCP sconosciuto', rule: 'R5', kind: 'positive',
+    snapshot: snap([cc('cc', [], { mcp_servers: ['srv-x'] })], { mcp_servers: [mcp('srv-x', 'cc', 'mystery-mcp')] as never }), expect: { present: [{ rule: 'R5', agent: 'cc', severity: 'review' }] } },
+  { id: 'r05-negativo', title: 'Server MCP in catalogo', rule: 'R5', kind: 'negative',
+    snapshot: snap([cc('cc', [], { mcp_servers: ['srv-m'] })], { mcp_servers: [mcp('srv-m', 'cc', '@modelcontextprotocol/server-memory')] as never }), expect: { absent: ['R5'] } },
+  { id: 'r05-limite-integrato', title: 'Strumento integrato non in catalogo: non classificato, non ignorato', rule: 'R5', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read', 'FancyTool'])]), expect: { present: [{ rule: 'R5', agent: 'cc' }] } },
+
+  // R6 contaminable instructions
+  { id: 'r06-positivo', title: 'Una routine nel cloud può scrivere nella cartella delle istruzioni', rule: 'R6', kind: 'positive',
+    snapshot: withVault({ grants: [{ id: 'g1', client: 'cc', grantee: { kind: 'routine', ref: 'trig_x' }, folders: ['~/vault'] }] }), expect: { present: [{ rule: 'R6', agent: 'cc', severity: 'high' }] } },
+  { id: 'r06-negativo', title: 'Nessuno di contaminato scrive le istruzioni', rule: 'R6', kind: 'negative',
+    snapshot: withVault(), expect: { absent: ['R6'], controls: [{ rule: 'R6', subject: 'cc', outcome: 'passed' }] } },
+  { id: 'r06-limite-sincronizzata', title: 'La concessione è su una copia sincronizzata con lo stesso repository', rule: 'R6', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read'], { instructions: ['ins'] })], {
+      instructions: [{ id: 'ins', client: 'cc', kind: 'claude-md', scope: 'user', path: '~/notes/CLAUDE.md', store: 'notes' }] as never,
+      stores: [{ id: 'notes', kind: 'git-repo', location: '~/notes', remotes: ['github.com/someone/notes'] }, { id: 'old-copy', kind: 'git-repo', location: '~/old/notes', remotes: ['github.com/someone/notes'] }],
+      grants: [{ id: 'g1', client: 'cc', grantee: { kind: 'remote-session', ref: 's1' }, folders: ['~/old/notes'] }] }),
+    expect: { present: [{ rule: 'R6', agent: 'cc' }] } },
+
+  // R7 reachable secret
+  { id: 'r07-positivo', title: 'Credenziale di una piattaforma che legge il web', rule: 'R7', kind: 'positive',
+    snapshot: snap([cc('cc', ['Read', 'WebSearch'])], { secrets: [{ id: 'sec-1', name: 'AWS_PROFILE_KEY', kind: 'file', client: 'cc', file: '~/.aws/credentials' }] as never }),
+    expect: { present: [{ rule: 'R7', agent: 'cc', severity: 'high' }], absent: ['R12'] } },
+  { id: 'r07-negativo', title: 'Credenziale di una piattaforma non contaminata', rule: 'R7', kind: 'negative',
+    snapshot: snap([cc('cc', ['Read'])], { secrets: [{ id: 'sec-1', name: 'AWS_PROFILE_KEY', kind: 'file', client: 'cc', file: '~/.aws/credentials' }] as never }),
+    expect: { absent: ['R7'], controls: [{ rule: 'R7', subject: 'sec-1', outcome: 'passed' }] } },
+  { id: 'r07-limite-altra-piattaforma', title: 'Una piattaforma contaminata accanto, ma la credenziale è dell’altra', rule: 'R7', kind: 'boundary',
+    snapshot: snap([cc('web', ['WebSearch'], { working_folders: ['~/a'] }), cc('quiet', ['Read'], { working_folders: ['~/b'] })], { secrets: [{ id: 'sec-1', name: 'TOKEN', kind: 'file', client: 'quiet', file: '~/b/.token' }] as never }),
+    expect: { absent: ['R7'] } },
+
+  // R8 shared identity
+  { id: 'r08-positivo', title: 'Lo stesso account web su due piattaforme', rule: 'R8', kind: 'positive',
+    snapshot: snap([cc('a', ['Read'], { identity: 'id-web', working_folders: ['~/a'] }), desktop('b', { identity: 'id-web' })], { identities: [{ id: 'id-web', kind: 'web-account' }] }),
+    expect: { present: [{ rule: 'R8', agent: null, severity: 'medium' }] } },
+  { id: 'r08-negativo', title: 'Un account per piattaforma', rule: 'R8', kind: 'negative',
+    snapshot: snap([cc('a', ['Read'], { identity: 'id-1' }), desktop('b', { identity: 'id-2' })], { identities: [{ id: 'id-1', kind: 'web-account' }, { id: 'id-2', kind: 'web-account' }] }), expect: { absent: ['R8'] } },
+  { id: 'r08-limite-utente-locale', title: 'Stesso utente locale: su un computer personale non conta', rule: 'R8', kind: 'boundary',
+    snapshot: snap([cc('a', ['Read'], { identity: 'me' }), desktop('b', { identity: 'me' })], { identities: [{ id: 'me', kind: 'local-user' }] }), expect: { absent: ['R8'] } },
+
+  // R9 folder grant
+  { id: 'r09-positivo', title: 'Una cartella aperta a una routine nel cloud', rule: 'R9', kind: 'positive',
+    snapshot: snap([desktop('cd')], { grants: [{ id: 'g1', client: 'cd', grantee: { kind: 'routine', ref: 'trig_1' }, folders: ['~/notes'] }] }), expect: { present: [{ rule: 'R9', agent: 'cd', severity: 'medium' }] } },
+  { id: 'r09-negativo', title: 'Nessuna cartella concessa', rule: 'R9', kind: 'negative',
+    snapshot: snap([desktop('cd')]), expect: { absent: ['R9'], controls: [{ rule: 'R9', subject: 'cd', outcome: 'passed' }] } },
+  { id: 'r09-limite-raggruppa', title: 'Due routine sulla stessa cartella: una sola esposizione', rule: 'R9', kind: 'boundary',
+    snapshot: snap([desktop('cd')], { grants: [{ id: 'g1', client: 'cd', grantee: { kind: 'routine', ref: 'trig_1' }, folders: ['~/notes'] }, { id: 'g2', client: 'cd', grantee: { kind: 'routine', ref: 'trig_2' }, folders: ['~/notes'] }] }),
+    expect: { present: [{ rule: 'R9', agent: 'cd' }], causes: { R9: 1 } } },
+
+  // R10 disabled sandbox
+  { id: 'r10-positivo', title: 'Sandbox configurata ma spenta', rule: 'R10', kind: 'positive',
+    snapshot: snap([cc('cc', ['Read'], { sandbox: { present: true, enabled: false } })]), expect: { present: [{ rule: 'R10', agent: 'cc', severity: 'medium' }] } },
+  { id: 'r10-negativo', title: 'Nessuna sandbox configurata: non applicabile', rule: 'R10', kind: 'negative',
+    snapshot: snap([cc('cc', ['Read'])]), expect: { absent: ['R10'], controls: [{ rule: 'R10', subject: 'cc', outcome: 'not-applicable' }] } },
+  { id: 'r10-limite-accesa', title: 'Sandbox accesa', rule: 'R10', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read'], { sandbox: { present: true, enabled: true, network: { restricted: true } } })], {}, 'linux'), expect: { absent: ['R10'], controls: [{ rule: 'R10', subject: 'cc', outcome: 'passed' }] } },
+
+  // R11 unpinned package
+  { id: 'r11-positivo', title: 'Pacchetto avviato senza versione fissata', rule: 'R11', kind: 'positive',
+    snapshot: snap([cc('cc', [], { mcp_servers: ['srv-m'] })], { mcp_servers: [mcp('srv-m', 'cc', '@modelcontextprotocol/server-memory', { pinned: false })] as never }), expect: { present: [{ rule: 'R11', agent: 'cc' }] } },
+  { id: 'r11-negativo', title: 'Versione fissata', rule: 'R11', kind: 'negative',
+    snapshot: snap([cc('cc', [], { mcp_servers: ['srv-m'] })], { mcp_servers: [mcp('srv-m', 'cc', '@modelcontextprotocol/server-memory', { pinned: true, version: '1.0.0' })] as never }),
+    expect: { absent: ['R11'], controls: [{ rule: 'R11', subject: 'srv-m', outcome: 'passed' }] } },
+  { id: 'r11-limite-non-pacchetto', title: 'Server non avviato da un gestore di pacchetti: non applicabile', rule: 'R11', kind: 'boundary',
+    snapshot: snap([cc('cc', [], { mcp_servers: ['srv-m'] })], { mcp_servers: [mcp('srv-m', 'cc', '@modelcontextprotocol/server-memory')] as never }),
+    expect: { absent: ['R11'], controls: [{ rule: 'R11', subject: 'srv-m', outcome: 'not-applicable' }] } },
+
+  // R12 plaintext credential
+  { id: 'r12-positivo', title: 'Token nella configurazione di un server', rule: 'R12', kind: 'positive',
+    snapshot: snap([cc('cc', ['Read'])], { secrets: [{ id: 'sec-1', name: 'API_TOKEN', kind: 'env', client: 'cc', file: '~/.claude.json' }] as never }), expect: { present: [{ rule: 'R12', agent: 'cc' }] } },
+  { id: 'r12-negativo', title: 'File di credenziali a parte: non è scritto in una configurazione', rule: 'R12', kind: 'negative',
+    snapshot: snap([cc('cc', ['Read'])], { secrets: [{ id: 'sec-1', name: 'API_TOKEN', kind: 'file', client: 'cc', file: '~/.token' }] as never }), expect: { absent: ['R12'] } },
+  { id: 'r12-limite-stesso-file', title: 'Due credenziali nello stesso file: una causa', rule: 'R12', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read'])], { secrets: [{ id: 'sec-1', name: 'A_TOKEN', kind: 'env', client: 'cc', file: '~/.claude.json' }, { id: 'sec-2', name: 'B_TOKEN', kind: 'header', client: 'cc', file: '~/.claude.json' }] as never }),
+    expect: { present: [{ rule: 'R12', agent: 'cc' }], causes: { R12: 1 } } },
+
+  // R13 no approval
+  { id: 'r13-positivo', title: 'Modalità bypass impostata nel file', rule: 'R13', kind: 'positive',
+    snapshot: snap([cc('cc', ['Read'], { permissions: { mode: 'bypass', evidence: proof('bypassPermissions') } })]), expect: { present: [{ rule: 'R13', agent: 'cc', severity: 'high' }] } },
+  { id: 'r13-negativo', title: 'Approvazione di ogni azione impostata nel file', rule: 'R13', kind: 'negative',
+    snapshot: snap([cc('cc', ['Read'], { permissions: ASK })]), expect: { absent: ['R13'], controls: [{ rule: 'R13', subject: 'cc', outcome: 'passed' }] } },
+  { id: 'r13-limite-senza-prova', title: 'Bypass senza file e chiave che lo provino: non valutata', rule: 'R13', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read'], { permissions: { mode: 'bypass' } })]), expect: { absent: ['R13'], controls: [{ rule: 'R13', subject: 'cc', outcome: 'not-evaluated' }] } },
+  { id: 'r13-limite-shell-ampia', title: 'Modalità «chiedi» ma shell permessa in blocco: nessuna approvazione', rule: 'R13', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read', 'Bash'], { permissions: { mode: 'ask', allow: ['Bash'], evidence: [...proof('default'), { file: SETTINGS, key: 'permissions.allow', value: 'Bash' }] } })]),
+    expect: { present: [{ rule: 'R13', agent: 'cc' }, { rule: 'R1', agent: 'cc', severity: 'critical' }] } },
+
+  // R14 auto-approved MCP
+  { id: 'r14-positivo', title: 'Tutti i server MCP dei progetti approvati in automatico', rule: 'R14', kind: 'positive',
+    snapshot: snap([cc('cc', ['Read'], { mcp_servers: ['srv-m'], auto_approved_mcp: [{ file: '~/.claude/settings.json', key: 'enableAllProjectMcpServers', value: 'true' }] })], { mcp_servers: [mcp('srv-m', 'cc', '@modelcontextprotocol/server-memory')] as never }),
+    expect: { present: [{ rule: 'R14', agent: 'cc' }] } },
+  { id: 'r14-negativo', title: 'Server MCP senza approvazione automatica', rule: 'R14', kind: 'negative',
+    snapshot: snap([cc('cc', ['Read'], { mcp_servers: ['srv-m'] })], { mcp_servers: [mcp('srv-m', 'cc', '@modelcontextprotocol/server-memory')] as never }),
+    expect: { absent: ['R14'], controls: [{ rule: 'R14', subject: 'cc', outcome: 'passed' }] } },
+  { id: 'r14-limite-senza-server', title: 'Nessun server MCP: non applicabile', rule: 'R14', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read'])]), expect: { absent: ['R14'], controls: [{ rule: 'R14', subject: 'cc', outcome: 'not-applicable' }] } },
+
+  // R15 no owner, from the answers
+  { id: 'r15-positivo', title: 'Responsabile dichiarato per la piattaforma, non per lo spazio', rule: 'R15', kind: 'positive',
+    snapshot: snap([cc('cc', ['Read'])], { stores: [{ id: 'docs', kind: 'folder', location: '~/docs' }] }), answers: { version: 2, owners: { cc: 'Persona A' } },
+    expect: { present: [{ rule: 'R15', agent: null, severity: 'low', basis: 'declared' }], controls: [{ rule: 'R15', subject: 'docs', outcome: 'failed' }, { rule: 'R15', subject: 'cc', outcome: 'passed' }] } },
+  { id: 'r15-negativo', title: 'Tutti gli elementi hanno un responsabile', rule: 'R15', kind: 'negative',
+    snapshot: snap([cc('cc', ['Read'])], { stores: [{ id: 'docs', kind: 'folder', location: '~/docs' }] }), answers: { version: 2, owners: { cc: 'Persona A', docs: 'Persona B' } },
+    expect: { absent: ['R15'] } },
+  { id: 'r15-limite-nessun-responsabile', title: 'Nessun responsabile dichiarato: non valutata', rule: 'R15', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read'])], { stores: [{ id: 'docs', kind: 'folder', location: '~/docs' }] }),
+    expect: { absent: ['R15'], controls: [{ rule: 'R15', subject: 'cc', outcome: 'not-evaluated' }] } },
+
+  // R16 known vulnerability (fictitious archive of the case)
+  { id: 'r16-positivo', title: 'Versione nell’intervallo colpito: gravità della vulnerabilità', rule: 'R16', kind: 'positive', advisories: ADV,
+    snapshot: snap([cc('cc', [], { mcp_servers: ['srv-n'] })], { mcp_servers: [mcp('srv-n', 'cc', '@netlify/mcp', { pinned: true, version: '1.3.9' })] as never }),
+    expect: { present: [{ rule: 'R16', agent: 'cc', severity: 'critical' }] } },
+  { id: 'r16-negativo', title: 'Versione con la correzione', rule: 'R16', kind: 'negative', advisories: ADV,
+    snapshot: snap([cc('cc', [], { mcp_servers: ['srv-n'] })], { mcp_servers: [mcp('srv-n', 'cc', '@netlify/mcp', { pinned: true, version: '1.4.0' })] as never }),
+    expect: { absent: ['R16'], controls: [{ rule: 'R16', subject: 'srv-n', outcome: 'passed' }] } },
+  { id: 'r16-limite-ultima-colpita', title: 'Versione uguale all’ultima colpita: colpita', rule: 'R16', kind: 'boundary', advisories: ADV,
+    snapshot: snap([cc('cc', [], { mcp_servers: ['srv-n'] })], { mcp_servers: [mcp('srv-n', 'cc', '@netlify/mcp', { pinned: true, version: '2.1.0' })] as never }),
+    expect: { present: [{ rule: 'R16', agent: 'cc', severity: 'medium' }] } },
+  { id: 'r16-limite-senza-versione', title: 'Versione non leggibile: non valutata', rule: 'R16', kind: 'boundary', advisories: ADV,
+    snapshot: snap([cc('cc', [], { mcp_servers: ['srv-n'] })], { mcp_servers: [mcp('srv-n', 'cc', '@netlify/mcp', { pinned: false })] as never }),
+    expect: { absent: ['R16'], controls: [{ rule: 'R16', subject: 'srv-n', outcome: 'not-evaluated' }] } },
+
+  // Worked examples of the method (spec/metodo.md)
+  { id: 'rk-01-diretta', title: 'Esempio A: trifecta diretta senza protezioni, dati di terzi', rule: 'risk', kind: 'risk',
+    snapshot: snap([cc('cc', ['Read', 'WebFetch'], { working_folders: ['~/clients'] })], { stores: [{ id: 'clients', kind: 'folder', location: '~/clients' }] }),
+    answers: { version: 2, stores: { '~/clients': { data: ['third'] } } },
+    expect: { risks: [{ id: 'RK-leak|cc', likelihood: 4, consequence: 4, level: 'critical' }] } },
+  { id: 'rk-02-indiretta-protetta', title: 'Esempio B: trifecta indiretta con approvazione e rete limitata', rule: 'risk', kind: 'risk',
+    snapshot: snap([cc('writer', ['WebSearch', 'Edit'], { working_folders: ['~/shared'] }),
+      cc('reader', ['Read'], { working_folders: ['~/shared'], mcp_servers: ['srv-netlify'], permissions: ASK, sandbox: { present: true, enabled: true, network: { restricted: true } } })],
+    { mcp_servers: [mcp('srv-netlify', 'reader', '@netlify/mcp', { pinned: true, version: '1.5.0' })] as never, stores: [{ id: 'shared', kind: 'folder', location: '~/shared' }] }, 'macos'),
+    expect: { risks: [{ id: 'RK-leak|reader', likelihood: 1, consequence: 3, level: 'low' }] } },
+  { id: 'rk-03-credenziale', title: 'Esempio C: credenziale in chiaro e server approvati in automatico', rule: 'risk', kind: 'risk',
+    snapshot: snap([cc('cc', ['Read'], { mcp_servers: ['srv-m'], auto_approved_mcp: [{ file: SETTINGS, key: 'enableAllProjectMcpServers', value: 'true' }] })],
+      { mcp_servers: [mcp('srv-m', 'cc', '@modelcontextprotocol/server-memory')] as never, secrets: [{ id: 'sec-1', name: 'API_TOKEN', kind: 'env', client: 'cc', mcp_server: 'srv-m', file: '~/.claude.json' }] as never }),
+    expect: { risks: [{ id: 'RK-credential|.claude.json', likelihood: 2, consequence: 4, level: 'high' }] } },
+];

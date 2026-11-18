@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r09-positivo",
+  "title": "Una cartella aperta a una routine nel cloud",
+  "rule": "R9",
+  "kind": "positive",
+  "expect": {
+    "present": [
+      {
+        "rule": "R9",
+        "agent": "cd",
+        "severity": "medium"
+      }
+    ]
+  }
+}

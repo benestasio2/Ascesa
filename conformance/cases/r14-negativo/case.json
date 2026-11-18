@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r14-negativo",
+  "title": "Server MCP senza approvazione automatica",
+  "rule": "R14",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R14"
+    ],
+    "controls": [
+      {
+        "rule": "R14",
+        "subject": "cc",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

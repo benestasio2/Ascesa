@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r05-positivo",
+  "title": "Server MCP sconosciuto",
+  "rule": "R5",
+  "kind": "positive",
+  "expect": {
+    "present": [
+      {
+        "rule": "R5",
+        "agent": "cc",
+        "severity": "review"
+      }
+    ]
+  }
+}

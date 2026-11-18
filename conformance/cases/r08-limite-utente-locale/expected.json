@@ -1,0 +1,151 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-expected/1.0.0",
+  "rules_version": "0.8.0",
+  "catalog_hash": "75986d70c6bd1a4c13536e7af70643b15a56e08d7262a075a9216dcbd1f5a459",
+  "findings": [],
+  "causes": {},
+  "controls": [
+    {
+      "rule": "R1",
+      "subject": "a",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R1",
+      "subject": "b",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R2",
+      "subject": "a",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R2",
+      "subject": "b",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R3",
+      "subject": "a",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R3",
+      "subject": "b",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R4",
+      "subject": "a",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R4",
+      "subject": "b",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R5",
+      "subject": "a",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R5",
+      "subject": "b",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R6",
+      "subject": "a",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R6",
+      "subject": "b",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R7",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R8",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R9",
+      "subject": "a",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R9",
+      "subject": "b",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R10",
+      "subject": "a",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R10",
+      "subject": "b",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R11",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R12",
+      "subject": "a",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R12",
+      "subject": "b",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R13",
+      "subject": "a",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R13",
+      "subject": "b",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R14",
+      "subject": "a",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R14",
+      "subject": "b",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R15",
+      "subject": "a",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R15",
+      "subject": "b",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R16",
+      "subject": "-",
+      "outcome": "not-applicable"
+    }
+  ],
+  "risks": [],
+  "level": null
+}

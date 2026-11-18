@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r13-positivo",
+  "title": "Modalità bypass impostata nel file",
+  "rule": "R13",
+  "kind": "positive",
+  "expect": {
+    "present": [
+      {
+        "rule": "R13",
+        "agent": "cc",
+        "severity": "high"
+      }
+    ]
+  }
+}

@@ -35,6 +35,15 @@ rules:
           note: "Su Windows nativo la sandbox di Claude Code non si applica: vieta gli strumenti web e scollega ciò che invia all’esterno, oppure usa Claude Code dentro WSL2."
           patch: { deny: [WebFetch, WebSearch] }
         - clients: [claude-code]
+          os: [windows]
+          file: settings.json
+          key: permissions.deny
+          docs: { checked: "2026-11-14", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
+          block: |
+            { "permissions": { "deny": ["Bash", "PowerShell"] } }
+          note: "Su Windows nativo nessuna impostazione limita la rete della shell: se a questo uso non serve, vietala; se serve, usa Claude Code dentro WSL2 con la sandbox attiva."
+          patch: { deny: [Bash, PowerShell] }
+        - clients: [claude-code]
           os: [macos, linux]
           docs: { checked: "2026-11-14", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
           file: settings.json
@@ -83,6 +92,15 @@ rules:
             { "permissions": { "deny": ["WebFetch", "WebSearch"] } }
           note: "Su Windows nativo la sandbox di Claude Code non si applica: vieta gli strumenti web e scollega ciò che invia all’esterno, oppure usa Claude Code dentro WSL2."
           patch: { deny: [WebFetch, WebSearch] }
+        - clients: [claude-code]
+          os: [windows]
+          file: settings.json
+          key: permissions.deny
+          docs: { checked: "2026-11-14", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
+          block: |
+            { "permissions": { "deny": ["Bash", "PowerShell"] } }
+          note: "Su Windows nativo nessuna impostazione limita la rete della shell: se a questo uso non serve, vietala; se serve, usa Claude Code dentro WSL2 con la sandbox attiva."
+          patch: { deny: [Bash, PowerShell] }
         - note: "Togli al componente che riceve i contenuti i connettori, i server e le funzioni che inviano dati all’esterno."
           patch: { remove_egress_items: true }
         - note: "Togli la scrittura in {spazio} a chi porta dentro contenuti non fidati, oppure togli l’invio all’esterno a chi lo legge."
@@ -136,8 +154,8 @@ rules:
                 "ask": ["Bash(rm *)", "Bash(git push *)", "Bash(git reset *)"]
               }
             }
-          note: "Con la modalità predefinita la piattaforma chiede conferma prima di modificare file o eseguire comandi."
-          patch: { mode: ask }
+          note: "Con la modalità predefinita la piattaforma chiede conferma prima di modificare file o eseguire comandi. Togli anche i permessi ampi sulla shell (Bash, PowerShell in allow): annullano la conferma."
+          patch: { mode: ask, remove_broad_allow: true }
         - clients: [claude-desktop]
           note: "Nelle impostazioni dell’app disattiva la ricerca web, il browser e i connettori che non servono a questo uso."
           patch: { remove_untrusted_items: true }

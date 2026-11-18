@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "needs": {
+    "cc": {
+      "claude-code-web": "no",
+      "claude-code-files": "yes"
+    }
+  }
+}

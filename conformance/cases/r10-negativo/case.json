@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r10-negativo",
+  "title": "Nessuna sandbox configurata: non applicabile",
+  "rule": "R10",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R10"
+    ],
+    "controls": [
+      {
+        "rule": "R10",
+        "subject": "cc",
+        "outcome": "not-applicable"
+      }
+    ]
+  }
+}

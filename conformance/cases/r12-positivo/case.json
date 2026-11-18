@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r12-positivo",
+  "title": "Token nella configurazione di un server",
+  "rule": "R12",
+  "kind": "positive",
+  "expect": {
+    "present": [
+      {
+        "rule": "R12",
+        "agent": "cc"
+      }
+    ]
+  }
+}

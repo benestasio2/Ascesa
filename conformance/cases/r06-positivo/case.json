@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r06-positivo",
+  "title": "Una routine nel cloud può scrivere nella cartella delle istruzioni",
+  "rule": "R6",
+  "kind": "positive",
+  "expect": {
+    "present": [
+      {
+        "rule": "R6",
+        "agent": "cc",
+        "severity": "high"
+      }
+    ]
+  }
+}

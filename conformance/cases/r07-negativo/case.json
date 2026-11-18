@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r07-negativo",
+  "title": "Credenziale di una piattaforma non contaminata",
+  "rule": "R7",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R7"
+    ],
+    "controls": [
+      {
+        "rule": "R7",
+        "subject": "sec-1",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

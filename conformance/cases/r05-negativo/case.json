@@ -1,0 +1,12 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r05-negativo",
+  "title": "Server MCP in catalogo",
+  "rule": "R5",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R5"
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r16-positivo",
+  "title": "Versione nell’intervallo colpito: gravità della vulnerabilità",
+  "rule": "R16",
+  "kind": "positive",
+  "expect": {
+    "present": [
+      {
+        "rule": "R16",
+        "agent": "cc",
+        "severity": "critical"
+      }
+    ]
+  }
+}

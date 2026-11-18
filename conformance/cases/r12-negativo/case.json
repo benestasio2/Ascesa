@@ -1,0 +1,12 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r12-negativo",
+  "title": "File di credenziali a parte: non è scritto in una configurazione",
+  "rule": "R12",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R12"
+    ]
+  }
+}

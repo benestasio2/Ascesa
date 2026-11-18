@@ -74,7 +74,8 @@ test('7.10: the release manifest lists every published data file and notices a c
 });
 
 test('7.2: every rule has its normative text, and spec/regole.md is the one generated from the rules', () => {
-  assert.equal(readFileSync(join(root, 'spec', 'regole.md'), 'utf8'), rulesDoc(), 'run npm run spec-doc');
+  // Line endings may be converted on checkout (Windows): compared without them.
+  assert.equal(readFileSync(join(root, 'spec', 'regole.md'), 'utf8').replace(/\r\n/g, '\n'), rulesDoc(), 'run npm run spec-doc');
 });
 
 test('mojibake regression: no text decoded twice (â€™, Ã¨) in sources, data and documents', () => {

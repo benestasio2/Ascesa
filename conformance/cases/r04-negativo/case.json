@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r04-negativo",
+  "title": "Tutto ciò che è configurato è dichiarato necessario",
+  "rule": "R4",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R4"
+    ],
+    "controls": [
+      {
+        "rule": "R4",
+        "subject": "cc",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

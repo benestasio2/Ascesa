@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r05-limite-integrato",
+  "title": "Strumento integrato non in catalogo: non classificato, non ignorato",
+  "rule": "R5",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R5",
+        "agent": "cc"
+      }
+    ]
+  }
+}

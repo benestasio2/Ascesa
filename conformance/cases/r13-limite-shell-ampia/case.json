@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r13-limite-shell-ampia",
+  "title": "Modalità «chiedi» ma shell permessa in blocco: nessuna approvazione",
+  "rule": "R13",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R13",
+        "agent": "cc"
+      },
+      {
+        "rule": "R1",
+        "agent": "cc",
+        "severity": "critical"
+      }
+    ]
+  }
+}

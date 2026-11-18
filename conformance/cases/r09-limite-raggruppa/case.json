@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r09-limite-raggruppa",
+  "title": "Due routine sulla stessa cartella: una sola esposizione",
+  "rule": "R9",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R9",
+        "agent": "cd"
+      }
+    ],
+    "causes": {
+      "R9": 1
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r04-positivo",
+  "title": "Il web è dichiarato non necessario ma è configurato",
+  "rule": "R4",
+  "kind": "positive",
+  "expect": {
+    "present": [
+      {
+        "rule": "R4",
+        "agent": "cc",
+        "basis": "declared"
+      }
+    ],
+    "controls": [
+      {
+        "rule": "R4",
+        "subject": "cc",
+        "outcome": "failed"
+      }
+    ]
+  }
+}

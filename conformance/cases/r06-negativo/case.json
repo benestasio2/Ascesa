@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r06-negativo",
+  "title": "Nessuno di contaminato scrive le istruzioni",
+  "rule": "R6",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R6"
+    ],
+    "controls": [
+      {
+        "rule": "R6",
+        "subject": "cc",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

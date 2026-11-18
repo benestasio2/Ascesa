@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r14-limite-senza-server",
+  "title": "Nessun server MCP: non applicabile",
+  "rule": "R14",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R14"
+    ],
+    "controls": [
+      {
+        "rule": "R14",
+        "subject": "cc",
+        "outcome": "not-applicable"
+      }
+    ]
+  }
+}

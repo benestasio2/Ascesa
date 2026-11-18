@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "rk-02-indiretta-protetta",
+  "title": "Esempio B: trifecta indiretta con approvazione e rete limitata",
+  "rule": "risk",
+  "kind": "risk",
+  "expect": {
+    "risks": [
+      {
+        "id": "RK-leak|reader",
+        "likelihood": 1,
+        "consequence": 3,
+        "level": "low"
+      }
+    ]
+  }
+}

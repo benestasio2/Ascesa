@@ -1,0 +1,136 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-expected/1.0.0",
+  "rules_version": "0.8.0",
+  "catalog_hash": "75986d70c6bd1a4c13536e7af70643b15a56e08d7262a075a9216dcbd1f5a459",
+  "findings": [
+    {
+      "rule": "R1",
+      "agent": "cc",
+      "severity": "critical",
+      "basis": "detected",
+      "confidence": "confirmed"
+    },
+    {
+      "rule": "R13",
+      "agent": "cc",
+      "severity": "high",
+      "basis": "detected",
+      "confidence": "confirmed"
+    },
+    {
+      "rule": "R3",
+      "agent": "cc",
+      "severity": "high",
+      "basis": "detected",
+      "confidence": "confirmed"
+    }
+  ],
+  "causes": {
+    "R1": 1,
+    "R13": 1,
+    "R3": 1
+  },
+  "controls": [
+    {
+      "rule": "R1",
+      "subject": "cc",
+      "outcome": "failed"
+    },
+    {
+      "rule": "R2",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R3",
+      "subject": "cc",
+      "outcome": "failed"
+    },
+    {
+      "rule": "R4",
+      "subject": "cc",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R5",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R6",
+      "subject": "cc",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R7",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R8",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R9",
+      "subject": "cc",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R10",
+      "subject": "cc",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R11",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R12",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R13",
+      "subject": "cc",
+      "outcome": "failed"
+    },
+    {
+      "rule": "R14",
+      "subject": "cc",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R15",
+      "subject": "cc",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R16",
+      "subject": "-",
+      "outcome": "not-applicable"
+    }
+  ],
+  "risks": [
+    {
+      "id": "RK-integrity|cc",
+      "kind": "integrity",
+      "likelihood": 4,
+      "consequence": 3,
+      "score": 12,
+      "level": "critical",
+      "above": true
+    },
+    {
+      "id": "RK-leak|cc",
+      "kind": "leak",
+      "likelihood": 4,
+      "consequence": 3,
+      "score": 12,
+      "level": "critical",
+      "above": true
+    }
+  ],
+  "level": "critical"
+}

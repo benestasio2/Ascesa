@@ -1,0 +1,12 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r07-limite-altra-piattaforma",
+  "title": "Una piattaforma contaminata accanto, ma la credenziale è dell’altra",
+  "rule": "R7",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R7"
+    ]
+  }
+}

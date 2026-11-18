@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r16-limite-ultima-colpita",
+  "title": "Versione uguale all’ultima colpita: colpita",
+  "rule": "R16",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R16",
+        "agent": "cc",
+        "severity": "medium"
+      }
+    ]
+  }
+}

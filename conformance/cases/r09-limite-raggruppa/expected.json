@@ -1,0 +1,111 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-expected/1.0.0",
+  "rules_version": "0.8.0",
+  "catalog_hash": "75986d70c6bd1a4c13536e7af70643b15a56e08d7262a075a9216dcbd1f5a459",
+  "findings": [
+    {
+      "rule": "R9",
+      "agent": "cd",
+      "severity": "medium",
+      "basis": "detected",
+      "confidence": "confirmed"
+    }
+  ],
+  "causes": {
+    "R9": 1
+  },
+  "controls": [
+    {
+      "rule": "R1",
+      "subject": "cd",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R2",
+      "subject": "cd",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R3",
+      "subject": "cd",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R4",
+      "subject": "cd",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R5",
+      "subject": "cd",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R6",
+      "subject": "cd",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R7",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R8",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R9",
+      "subject": "cd",
+      "outcome": "failed"
+    },
+    {
+      "rule": "R10",
+      "subject": "cd",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R11",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R12",
+      "subject": "cd",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R13",
+      "subject": "cd",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R14",
+      "subject": "cd",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R15",
+      "subject": "cd",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R16",
+      "subject": "-",
+      "outcome": "not-applicable"
+    }
+  ],
+  "risks": [
+    {
+      "id": "RK-cloud|notes",
+      "kind": "cloud",
+      "likelihood": 2,
+      "consequence": 2,
+      "score": 4,
+      "level": "medium",
+      "above": false
+    }
+  ],
+  "level": "medium"
+}

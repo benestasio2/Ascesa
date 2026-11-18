@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r14-positivo",
+  "title": "Tutti i server MCP dei progetti approvati in automatico",
+  "rule": "R14",
+  "kind": "positive",
+  "expect": {
+    "present": [
+      {
+        "rule": "R14",
+        "agent": "cc"
+      }
+    ]
+  }
+}

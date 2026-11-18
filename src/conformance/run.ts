@@ -1,0 +1,61 @@
+/* Runs one conformance case with the reference implementation and returns what conformance/cases/<id>/expected.json
+   holds: the findings without their ids (an implementation detail), the causes per rule, the outcome of every
+   technical check, the risks and the level. The rules are used without the archive of known vulnerabilities of the
+   package: a case that needs one brings its own (advisories.json), so the expected results do not move when the
+   archive is updated. Pure apart from reading catalog and rules. */
+import { analyse } from '../engine/analysis.ts';
+import { applyAnswers } from '../engine/answers.ts';
+import type { Answers } from '../engine/answers.ts';
+import { assess } from '../engine/engine.ts';
+import type { Expect } from './cases.ts';
+import type { Advisories, CatalogEntry, RuleSet, Snapshot } from '../engine/types.ts';
+
+export const EXPECTED_SCHEMA = 'https://ascesa.dev/schemas/conformance-expected/1.0.0';
+
+export interface Expected {
+  $schema: string; rules_version: string; catalog_hash: string;
+  findings: { rule: string; agent: string | null; severity: string; basis: string; confidence: string }[];
+  causes: Record<string, number>;
+  controls: { rule: string; subject: string; outcome: string }[];
+  risks: { id: string; kind: string; likelihood: number; consequence: number; score: number; level: string; above: boolean }[];
+  level: string | null;
+}
+
+export function runCase(snapshot: Snapshot, catalog: CatalogEntry[], rules: RuleSet, answers?: Answers, advisories?: Advisories): Expected {
+  const { advisories: _drop, ...base } = rules;
+  const set: RuleSet = advisories ? { ...base, advisories } : base;
+  const declared = applyAnswers(snapshot, answers);
+  const res = assess(declared, catalog, set);
+  const an = analyse(declared, catalog, set, res, answers);
+  const causes: Record<string, number> = {};
+  for (const c of res.causes) causes[c.rule] = (causes[c.rule] ?? 0) + 1;
+  return {
+    $schema: EXPECTED_SCHEMA, rules_version: res.meta.rules_version, catalog_hash: res.meta.catalog_hash,
+    findings: res.findings.map(f => ({ rule: f.rule, agent: f.agent, severity: f.severity, basis: f.basis, confidence: f.confidence })),
+    causes,
+    controls: res.controls.map(c => ({ rule: c.rule, subject: c.subject, outcome: c.outcome })),
+    risks: an.risks.map(r => ({ id: r.id, kind: r.kind, likelihood: r.likelihood.value, consequence: r.consequence.value, score: r.score, level: r.level, above: r.above })),
+    level: an.risk.level,
+  };
+}
+
+/* Differences between what a case requires (written by hand) and what an implementation produced. Empty: conforms. */
+export function intentProblems(expect: Expect, got: Expected): string[] {
+  const out: string[] = [];
+  for (const p of expect.present ?? []) {
+    const hit = got.findings.some(f => f.rule === p.rule && (p.agent === undefined || f.agent === p.agent) && (!p.severity || f.severity === p.severity) && (!p.basis || f.basis === p.basis));
+    if (!hit) out.push(`missing ${p.rule}${p.agent !== undefined ? ' on ' + p.agent : ''}${p.severity ? ' ' + p.severity : ''}${p.basis ? ' ' + p.basis : ''}`);
+  }
+  for (const r of expect.absent ?? []) if (got.findings.some(f => f.rule === r)) out.push(`unexpected ${r}`);
+  for (const c of expect.controls ?? []) {
+    const g = got.controls.find(x => x.rule === c.rule && x.subject === c.subject);
+    if (g?.outcome !== c.outcome) out.push(`control ${c.rule} on ${c.subject}: ${g?.outcome ?? 'missing'} instead of ${c.outcome}`);
+  }
+  for (const [r, n] of Object.entries(expect.causes ?? {})) if ((got.causes[r] ?? 0) !== n) out.push(`causes of ${r}: ${got.causes[r] ?? 0} instead of ${n}`);
+  for (const k of expect.risks ?? []) {
+    const g = got.risks.find(x => x.id === k.id);
+    if (!g) out.push(`missing risk ${k.id}`);
+    else if (g.likelihood !== k.likelihood || g.consequence !== k.consequence || g.level !== k.level) out.push(`risk ${k.id}: ${g.likelihood}x${g.consequence} ${g.level} instead of ${k.likelihood}x${k.consequence} ${k.level}`);
+  }
+  return out;
+}

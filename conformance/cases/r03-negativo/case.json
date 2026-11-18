@@ -1,0 +1,12 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r03-negativo",
+  "title": "Azioni irreversibili senza contenuti non fidati",
+  "rule": "R3",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R3"
+    ]
+  }
+}

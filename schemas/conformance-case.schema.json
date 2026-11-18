@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "title": "ASCESA conformance case",
+  "description": "case.json of a conformance case: the intent written by hand. An implementation conforms when its result keeps every requirement here and reproduces expected.json. License: CC BY-SA 4.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "id", "title", "rule", "kind", "expect"],
+  "properties": {
+    "$schema": { "const": "https://ascesa.dev/schemas/conformance-case/1.0.0" },
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "title": { "type": "string" },
+    "rule": { "description": "The rule the case is about, or risk for the worked examples of the method.", "type": "string", "pattern": "^(R[0-9]+|risk)$" },
+    "kind": { "enum": ["positive", "negative", "boundary", "risk"] },
+    "expect": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "present": { "description": "Findings that must exist. agent null: a finding without a component; absent: any component.", "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["rule"],
+          "properties": { "rule": { "type": "string" }, "agent": { "type": ["string", "null"] }, "severity": { "enum": ["critical", "high", "medium", "low", "review"] }, "basis": { "enum": ["detected", "declared"] } } } },
+        "absent": { "description": "Rules that must not produce any finding.", "type": "array", "items": { "type": "string" } },
+        "controls": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["rule", "subject", "outcome"],
+          "properties": { "rule": { "type": "string" }, "subject": { "type": "string" }, "outcome": { "enum": ["passed", "failed", "not-applicable", "not-evaluated"] } } } },
+        "causes": { "description": "Number of causes per rule.", "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
+        "risks": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "likelihood", "consequence", "level"],
+          "properties": { "id": { "type": "string" }, "likelihood": { "type": "integer", "minimum": 1, "maximum": 4 }, "consequence": { "type": "integer", "minimum": 1, "maximum": 4 }, "level": { "enum": ["low", "medium", "high", "critical"] } } } }
+      }
+    }
+  }
+}

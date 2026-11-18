@@ -1,0 +1,90 @@
+{
+  "schema_version": "0.1.0",
+  "collector": {
+    "name": "ascesa-conformance",
+    "version": "1.0.0"
+  },
+  "collected_at": "2026-11-01T09:00:00Z",
+  "host": {
+    "os": "macos"
+  },
+  "clients": [
+    {
+      "id": "writer",
+      "kind": "claude-code",
+      "config_files": [
+        "~/.claude/settings.json"
+      ],
+      "working_folders": [
+        "~/shared"
+      ],
+      "builtin_tools": [
+        "WebSearch",
+        "Edit"
+      ],
+      "permissions": {
+        "mode": "accept-edits"
+      },
+      "sandbox": {
+        "present": false,
+        "enabled": null
+      }
+    },
+    {
+      "id": "reader",
+      "kind": "claude-code",
+      "config_files": [
+        "~/.claude/settings.json"
+      ],
+      "working_folders": [
+        "~/shared"
+      ],
+      "builtin_tools": [
+        "Read"
+      ],
+      "permissions": {
+        "mode": "ask",
+        "evidence": [
+          {
+            "file": "~/.claude/settings.json",
+            "key": "permissions.defaultMode",
+            "value": "default"
+          }
+        ]
+      },
+      "sandbox": {
+        "present": true,
+        "enabled": true,
+        "network": {
+          "restricted": true
+        }
+      },
+      "mcp_servers": [
+        "srv-netlify"
+      ]
+    }
+  ],
+  "coverage": {
+    "searched": [],
+    "not_covered": []
+  },
+  "mcp_servers": [
+    {
+      "id": "srv-netlify",
+      "name": "srv-netlify",
+      "client": "reader",
+      "scope": "user",
+      "transport": "stdio",
+      "package": "@netlify/mcp",
+      "pinned": true,
+      "version": "1.5.0"
+    }
+  ],
+  "stores": [
+    {
+      "id": "shared",
+      "kind": "folder",
+      "location": "~/shared"
+    }
+  ]
+}

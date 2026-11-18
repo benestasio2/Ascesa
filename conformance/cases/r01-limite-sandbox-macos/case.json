@@ -1,0 +1,13 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r01-limite-sandbox-macos",
+  "title": "Stessa sandbox su macOS: la shell non invia e non legge il web",
+  "rule": "R1",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R1",
+      "R3"
+    ]
+  }
+}

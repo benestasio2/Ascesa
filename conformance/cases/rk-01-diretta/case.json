@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "rk-01-diretta",
+  "title": "Esempio A: trifecta diretta senza protezioni, dati di terzi",
+  "rule": "risk",
+  "kind": "risk",
+  "expect": {
+    "risks": [
+      {
+        "id": "RK-leak|cc",
+        "likelihood": 4,
+        "consequence": 4,
+        "level": "critical"
+      }
+    ]
+  }
+}

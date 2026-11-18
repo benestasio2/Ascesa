@@ -1,0 +1,56 @@
+{
+  "schema_version": "0.1.0",
+  "collector": {
+    "name": "ascesa-conformance",
+    "version": "1.0.0"
+  },
+  "collected_at": "2026-11-01T09:00:00Z",
+  "host": {
+    "os": "windows"
+  },
+  "clients": [
+    {
+      "id": "a",
+      "kind": "claude-code",
+      "config_files": [
+        "~/.claude/settings.json"
+      ],
+      "working_folders": [
+        "~/work"
+      ],
+      "builtin_tools": [
+        "Read"
+      ],
+      "permissions": {
+        "mode": "accept-edits"
+      },
+      "sandbox": {
+        "present": false,
+        "enabled": null
+      },
+      "identity": "id-1"
+    },
+    {
+      "id": "b",
+      "kind": "claude-desktop",
+      "config_files": [
+        "~/AppData/Roaming/Claude/claude_desktop_config.json"
+      ],
+      "identity": "id-2"
+    }
+  ],
+  "coverage": {
+    "searched": [],
+    "not_covered": []
+  },
+  "identities": [
+    {
+      "id": "id-1",
+      "kind": "web-account"
+    },
+    {
+      "id": "id-2",
+      "kind": "web-account"
+    }
+  ]
+}

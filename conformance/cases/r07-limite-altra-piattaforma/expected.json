@@ -1,0 +1,151 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-expected/1.0.0",
+  "rules_version": "0.8.0",
+  "catalog_hash": "75986d70c6bd1a4c13536e7af70643b15a56e08d7262a075a9216dcbd1f5a459",
+  "findings": [],
+  "causes": {},
+  "controls": [
+    {
+      "rule": "R1",
+      "subject": "quiet",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R1",
+      "subject": "web",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R2",
+      "subject": "quiet",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R2",
+      "subject": "web",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R3",
+      "subject": "quiet",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R3",
+      "subject": "web",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R4",
+      "subject": "quiet",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R4",
+      "subject": "web",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R5",
+      "subject": "quiet",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R5",
+      "subject": "web",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R6",
+      "subject": "quiet",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R6",
+      "subject": "web",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R7",
+      "subject": "sec-1",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R8",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R9",
+      "subject": "web",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R9",
+      "subject": "quiet",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R10",
+      "subject": "web",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R10",
+      "subject": "quiet",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R11",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R12",
+      "subject": "web",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R12",
+      "subject": "quiet",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R13",
+      "subject": "quiet",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R13",
+      "subject": "web",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R14",
+      "subject": "web",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R14",
+      "subject": "quiet",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R15",
+      "subject": "quiet",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R15",
+      "subject": "web",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R16",
+      "subject": "-",
+      "outcome": "not-applicable"
+    }
+  ],
+  "risks": [],
+  "level": null
+}

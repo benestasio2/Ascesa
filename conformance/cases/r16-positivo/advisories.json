@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "updated": "2026-11-01",
+  "source": "conformance",
+  "packages_checked": [
+    "@netlify/mcp"
+  ],
+  "advisories": [
+    {
+      "id": "GHSA-conf-0001",
+      "package": "@netlify/mcp",
+      "ecosystem": "npm",
+      "summary": "fictitious advisory",
+      "severity": "critical",
+      "published": "2026-01-01",
+      "ranges": [
+        {
+          "introduced": "1.0.0",
+          "fixed": "1.4.0"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-conf-0002",
+      "package": "@netlify/mcp",
+      "ecosystem": "npm",
+      "summary": "fictitious advisory, no fix",
+      "severity": "medium",
+      "published": "2026-02-01",
+      "ranges": [
+        {
+          "introduced": "2.0.0",
+          "last_affected": "2.1.0"
+        }
+      ]
+    }
+  ]
+}

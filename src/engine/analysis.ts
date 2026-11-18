@@ -295,7 +295,8 @@ export function applyRemedy(base: Snapshot, snap: Snapshot, catalog: CatalogEntr
     // The whole remedy: every applicable patch, on the platforms of the cause and on its space.
     const space = spaceOf(fs[0], res);
     const spaces = space ? uniq([space, ...res.graph.edges.filter(e => e.type === 'syncs' && (e.from === space || e.to === space)).flatMap(e => [e.from, e.to])]) : [];
-    const folders = (snap.stores ?? []).filter(s => spaces.includes(s.id)).map(s => s.location);
+    // A folder without a store of its own (R9 on a folder nobody else touches) is named by its path.
+    const folders = uniq([...(snap.stores ?? []).filter(s => spaces.includes(s.id)).map(s => s.location), ...spaces.filter(x => !(snap.stores ?? []).some(s => s.id === x))]);
     const ivs: string[] = [];
     let s2: Snapshot = JSON.parse(JSON.stringify(base));
     for (const fx of fixes) {

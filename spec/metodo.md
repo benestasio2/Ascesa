@@ -120,11 +120,11 @@ Gli stessi casi sono nella suite di conformità, con il risultato atteso.
 **A. Trifecta diretta senza protezioni** (`conformance/cases/rk-01-diretta`). Claude Code su Windows con shell, file e web; modalità non provata; nessuna sandbox; lo spazio di lavoro contiene dati di clienti (terzi).
 Probabilità: 3 (diretta) + 0,5 (approvazione non verificata) + 1 (rete non limitata) = 4,5 → **4**. Impatto: dati di terzi → **4**. Punteggio 16 → **critico**.
 
-**B. Trifecta indiretta con protezioni** (`rk-02-indiretta-protetta`). Un agente su macOS legge uno spazio scritto da un altro agente che legge il web; approvazione di ogni azione provata; sandbox attiva con rete limitata; dati non dichiarati.
-Probabilità: 2 (un passaggio) − 1 (approvazione) − 1 (rete limitata) = 0 → **1**. Impatto: **2**. Punteggio 2 → **basso**.
+**B. Trifecta indiretta con protezioni** (`rk-02-indiretta-protetta`). Su macOS una piattaforma legge una cartella in cui un’altra, che legge il web, scrive; può inviare all’esterno e compiere azioni irreversibili con un server MCP; approvazione di ogni azione provata; sandbox attiva con rete limitata; dati non dichiarati.
+Probabilità: 2 (un passaggio) − 1 (approvazione) − 1 (rete limitata) = 0 → **1**. Impatto: 2 (dati non dichiarati) + 1 (azioni irreversibili) = **3**. Punteggio 3 → **basso**.
 
 **C. Credenziale in chiaro con approvazione automatica dei server** (`rk-03-credenziale`). Un file di configurazione contiene un token; la stessa piattaforma approva automaticamente i server MCP.
-Probabilità: 1 (latente) + 1 (`auto-mcp`) = 2 → **2**. Impatto: credenziale → **4**. Punteggio 8 → **alto**.
+Probabilità: 1 (latente) + 1 (`auto-mcp`) = 2 → **2**. Impatto: credenziale → **4**. Punteggio 8 → **alto**. L’approvazione automatica, senza altri scenari sulla piattaforma, forma anche un rischio `weakness` a sé (2 × 2 = 4, medio).
 
 **D. Indice di conoscenza.** Sei voci che espongono, tutte con risposta: quattro conosciute, una «non so», una contraddetta. Più due voci neutre.
 Totale = 6; indice = arrotonda(100 × (4 − 1) / 6) = **50**.

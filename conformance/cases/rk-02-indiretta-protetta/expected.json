@@ -1,0 +1,193 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-expected/1.0.0",
+  "rules_version": "0.8.0",
+  "catalog_hash": "75986d70c6bd1a4c13536e7af70643b15a56e08d7262a075a9216dcbd1f5a459",
+  "findings": [
+    {
+      "rule": "R2",
+      "agent": "reader",
+      "severity": "high",
+      "basis": "detected",
+      "confidence": "confirmed"
+    },
+    {
+      "rule": "R3",
+      "agent": "reader",
+      "severity": "medium",
+      "basis": "detected",
+      "confidence": "confirmed"
+    }
+  ],
+  "causes": {
+    "R2": 1,
+    "R3": 1
+  },
+  "controls": [
+    {
+      "rule": "R1",
+      "subject": "reader",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R1",
+      "subject": "writer",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R2",
+      "subject": "reader",
+      "outcome": "failed"
+    },
+    {
+      "rule": "R2",
+      "subject": "writer",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R3",
+      "subject": "reader",
+      "outcome": "failed"
+    },
+    {
+      "rule": "R3",
+      "subject": "writer",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R4",
+      "subject": "reader",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R4",
+      "subject": "writer",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R5",
+      "subject": "reader",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R5",
+      "subject": "writer",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R6",
+      "subject": "reader",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R6",
+      "subject": "writer",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R7",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R8",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R9",
+      "subject": "writer",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R9",
+      "subject": "reader",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R10",
+      "subject": "writer",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R10",
+      "subject": "reader",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R11",
+      "subject": "srv-netlify",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R12",
+      "subject": "writer",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R12",
+      "subject": "reader",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R13",
+      "subject": "reader",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R13",
+      "subject": "writer",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R14",
+      "subject": "writer",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R14",
+      "subject": "reader",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R15",
+      "subject": "reader",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R15",
+      "subject": "shared",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R15",
+      "subject": "writer",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R16",
+      "subject": "srv-netlify",
+      "outcome": "not-evaluated"
+    }
+  ],
+  "risks": [
+    {
+      "id": "RK-integrity|reader",
+      "kind": "integrity",
+      "likelihood": 1,
+      "consequence": 3,
+      "score": 3,
+      "level": "low",
+      "above": false
+    },
+    {
+      "id": "RK-leak|reader",
+      "kind": "leak",
+      "likelihood": 1,
+      "consequence": 3,
+      "score": 3,
+      "level": "low",
+      "above": false
+    }
+  ],
+  "level": "low"
+}

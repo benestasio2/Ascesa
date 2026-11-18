@@ -1,0 +1,12 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r02-negativo",
+  "title": "Chi legge il web non scrive nella cartella condivisa",
+  "rule": "R2",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R2"
+    ]
+  }
+}

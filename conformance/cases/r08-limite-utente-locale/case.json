@@ -1,0 +1,12 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r08-limite-utente-locale",
+  "title": "Stesso utente locale: su un computer personale non conta",
+  "rule": "R8",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R8"
+    ]
+  }
+}

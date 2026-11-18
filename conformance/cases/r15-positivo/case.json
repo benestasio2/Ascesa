@@ -1,0 +1,29 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r15-positivo",
+  "title": "Responsabile dichiarato per la piattaforma, non per lo spazio",
+  "rule": "R15",
+  "kind": "positive",
+  "expect": {
+    "present": [
+      {
+        "rule": "R15",
+        "agent": null,
+        "severity": "low",
+        "basis": "declared"
+      }
+    ],
+    "controls": [
+      {
+        "rule": "R15",
+        "subject": "docs",
+        "outcome": "failed"
+      },
+      {
+        "rule": "R15",
+        "subject": "cc",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

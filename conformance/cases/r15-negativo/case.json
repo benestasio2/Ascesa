@@ -1,0 +1,12 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r15-negativo",
+  "title": "Tutti gli elementi hanno un responsabile",
+  "rule": "R15",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R15"
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r10-limite-accesa",
+  "title": "Sandbox accesa",
+  "rule": "R10",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R10"
+    ],
+    "controls": [
+      {
+        "rule": "R10",
+        "subject": "cc",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

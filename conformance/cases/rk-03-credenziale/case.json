@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "rk-03-credenziale",
+  "title": "Esempio C: credenziale in chiaro e server approvati in automatico",
+  "rule": "risk",
+  "kind": "risk",
+  "expect": {
+    "risks": [
+      {
+        "id": "RK-credential|.claude.json",
+        "likelihood": 2,
+        "consequence": 4,
+        "level": "high"
+      }
+    ]
+  }
+}

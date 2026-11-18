@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r02-positivo",
+  "title": "Il contenuto del web arriva attraverso la cartella condivisa",
+  "rule": "R2",
+  "kind": "positive",
+  "expect": {
+    "present": [
+      {
+        "rule": "R2",
+        "agent": "reader",
+        "severity": "critical"
+      }
+    ],
+    "absent": [
+      "R1"
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r11-negativo",
+  "title": "Versione fissata",
+  "rule": "R11",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R11"
+    ],
+    "controls": [
+      {
+        "rule": "R11",
+        "subject": "srv-m",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

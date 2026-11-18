@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r01-negativo",
+  "title": "WebSearch porta contenuti non fidati ma non invia: niente trifecta",
+  "rule": "R1",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R1",
+      "R2"
+    ],
+    "controls": [
+      {
+        "rule": "R1",
+        "subject": "cc",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

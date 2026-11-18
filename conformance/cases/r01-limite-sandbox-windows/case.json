@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r01-limite-sandbox-windows",
+  "title": "Sandbox con rete limitata su Windows nativo: non toglie l’invio della shell",
+  "rule": "R1",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R1",
+        "agent": "cc"
+      }
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r10-positivo",
+  "title": "Sandbox configurata ma spenta",
+  "rule": "R10",
+  "kind": "positive",
+  "expect": {
+    "present": [
+      {
+        "rule": "R10",
+        "agent": "cc",
+        "severity": "medium"
+      }
+    ]
+  }
+}

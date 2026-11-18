@@ -26,6 +26,9 @@ export class Coverage {
   }
   log(source: string, file: string, status: Status, detail?: string): Searched {
     const e: Searched = { source, location: tilde(this.env, file), status, ...(detail ? { detail } : {}) };
+    // The same file read twice (a project folder listed by two settings) is one place checked, not two.
+    const same = this.searched.find(x => x.source === e.source && x.location === e.location && x.status === e.status && x.detail === e.detail);
+    if (same) return same;
     this.searched.push(e);
     return e;
   }

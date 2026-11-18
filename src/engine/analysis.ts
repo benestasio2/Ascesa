@@ -425,7 +425,9 @@ export function levelOf(res: Result) {
 }
 
 /* stale: the saved answers were older than the threshold and were not applied (3.8). */
-export interface Context2 { prev?: Previous; history?: HistoryEntry[]; questions?: QuestionTable; stale?: boolean; controls?: ControlSet }
+/* base: the scan without the answers. The knowledge block and the questions come from it, so that answering never
+   changes the questions being answered, and a declaration never confirms itself as knowledge. */
+export interface Context2 { prev?: Previous; history?: HistoryEntry[]; questions?: QuestionTable; stale?: boolean; controls?: ControlSet; base?: { snap: Snapshot; res: Result } }
 export interface Analysis {
   calibration: CalQuestion[]; knowledge: Knowledge; interventions: Intervention[]; plan: Plan;
   impact: ReturnType<typeof impact>; diff?: Diff; history: HistoryEntry[];
@@ -443,9 +445,10 @@ export interface Analysis {
 /* snap is the snapshot with the answers applied, res its result. */
 export function analyse(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, res: Result, answers: Answers | undefined, ctx: Context2 = {}): Analysis {
   const at = (snap as { collected_at?: string }).collected_at;
-  const calibration_ = calibration(snap, res, catalog);
+  const qb = ctx.base ?? { snap, res };
+  const calibration_ = calibration(qb.snap, qb.res, catalog);
   const ivs = interventions(snap, res, catalog);
-  const inventory = inventoryOf(snap);
+  const inventory = inventoryOf(qb.snap);
   const level = levelOf(res), know = knowledge(calibration_, answers, ctx.prev, inventory);
   // The knowledge block comes from the inventory: one table question per kind of fact, present even with no findings.
   // Risks: threshold from the answers (default medium), data of the spaces and owners declared.
@@ -453,7 +456,7 @@ export function analyse(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet,
   const storeData = Object.fromEntries((snap.stores ?? []).filter(st => st.declared?.data?.length).map(st => [st.id, st.declared!.data!]));
   const register = risks(snap, res, { threshold, storeData, open: level.open.map(c => c.id) });
   const blocks: KnowledgeBlock[] = calibration_.map(q => ({ id: q.id, text: q.text, help: q.help, options: q.options,
-    trigger: q.id === 'connectors' ? q.options.map(o => o[0]).filter(v => snap.clients.some(c => (c.account_connectors ?? []).some(k => k.name.replace(/^claude\.ai /, '') === v))) : q.options.map(o => o[0]) }));
+    trigger: q.id === 'connectors' ? q.options.map(o => o[0]).filter(v => qb.snap.clients.some(c => (c.account_connectors ?? []).some(k => k.name.replace(/^claude\.ai /, '') === v))) : q.options.map(o => o[0]) }));
   // The trend always includes this scan, counted with the same rule as level and bar (1.7).
   const now: HistoryEntry = { at: at ?? '', severity: level.severity, tentative: level.tentative,
     causes: Object.fromEntries(SEV.map(sv => [sv, level.open.filter(c => c.severity === sv).length])), knowledge: know.score,
@@ -462,7 +465,7 @@ export function analyse(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet,
     calibration: calibration_, knowledge: know, interventions: ivs,
     plan: plan(snap, catalog, rules, res, ivs), impact: impact(snap, res), ...(ctx.prev ? { diff: diff(ctx.prev, res, register) } : {}),
     history: [...(ctx.history ?? []).filter(h => h.at !== now.at), now], level, remedies: remedyChecks(snap, catalog, rules, res), inventory,
-    ...(ctx.questions ? { questionnaire: questionnaire(snap, res, ctx.questions, answers, blocks, ctx.prev?.inventory, ctx.controls ? (off, profile) => controlQuestions(ctx.controls!, off, profile) : undefined) } : {}),
+    ...(ctx.questions ? { questionnaire: questionnaire(qb.snap, qb.res, ctx.questions, answers, blocks, ctx.prev?.inventory, ctx.controls ? (off, profile) => controlQuestions(ctx.controls!, off, profile) : undefined) } : {}),
     ...(ctx.controls ? { compliance: assessControls(snap, res, ctx.controls, answers, contextOf(answers, snap)) } : {}), ...(ctx.stale ? { stale: true } : {}),
     risks: register, risk: riskLevel(register), threshold, blindRisks: register.filter(r => know.items.some(i => (i.state === 'blind' || i.state === 'wrong') && (i.value === r.agent || i.value === r.client))).map(r => r.id),
   };

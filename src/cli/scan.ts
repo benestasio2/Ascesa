@@ -55,6 +55,8 @@ writeFileSync(report, html);
 
 const s = snap as { clients: { id: string }[]; coverage: { searched: { status: string }[] } };
 console.log(`Clients found: ${s.clients.map(c => c.id).join(', ') || 'none'}; places checked: ${s.coverage.searched.length}${answers ? '; questionnaire answers used' : ''}`);
+// The page cannot write in this folder: answers downloaded from the browser land in the downloads folder.
+if (!answers) console.log(`No answers.json in ${out}: if you filled in the questionnaire in the report, move the downloaded answers.json here and run the scan again.`);
 console.log(Object.entries(res.summary).map(([k, v]) => `${k}: ${v}`).join('  '));
 for (const f of res.findings) console.log(`${f.severity.padEnd(8)} ${f.title} (${f.agent ?? '-'})\n         ${f.path.join(' > ')}`);
 console.log(`\nReport: ${report}`);

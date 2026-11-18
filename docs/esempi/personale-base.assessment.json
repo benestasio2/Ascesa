@@ -2,11 +2,11 @@
   "$schema": "https://ascesa.dev/schemas/assessment/1.0.0",
   "schema_version": "1.0.0",
   "versions": {
-    "engine": "0.9.0",
+    "engine": "0.9.1",
     "rules": "0.8.0",
     "controls": "0.2.0",
     "questions": "0.2.0",
-    "report": "0.14.0",
+    "report": "0.14.1",
     "collector": "0.5.0"
   },
   "integrity": {
@@ -23,7 +23,7 @@
   "redacted": false,
   "result": {
     "meta": {
-      "engine_version": "0.9.0",
+      "engine_version": "0.9.1",
       "rules_version": "0.8.0",
       "snapshot_hash": "3c5bc02f5f28698e7445fea5448d865ac8568d95bf5c679e1dfe09aacfc7f43d",
       "catalog_hash": "75986d70c6bd1a4c13536e7af70643b15a56e08d7262a075a9216dcbd1f5a459",

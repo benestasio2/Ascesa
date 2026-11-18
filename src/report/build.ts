@@ -36,7 +36,8 @@ export function buildReport(original: Snapshot, originalAnswers?: Answers, redac
   const answers = stale ? undefined : answers0;
   const declared = applyAnswers(snap, answers);
   const res = assess(declared, catalog, rules);
-  const an = analyse(declared, catalog, rules, res, answers, { ...ctx, questions, controls, ...(stale ? { stale } : {}) });
+  const base = { snap, res: answers ? assess(snap, catalog, rules) : res };
+  const an = analyse(declared, catalog, rules, res, answers, { ...ctx, questions, controls, base, ...(stale ? { stale } : {}) });
   const asset = (f: string) => readFileSync(join(root, 'src', 'report', f), 'utf8');
   // The page keeps the original snapshot: answers are applied again in the browser when they change.
   const model = JSON.stringify({ snap, catalog, rules, controls, ...(answers ? { answers } : {}), ...(redact ? { redacted: true } : {}), ...ctx, questions, ...(stale ? { stale } : {}) });

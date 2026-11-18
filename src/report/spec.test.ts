@@ -130,3 +130,18 @@ test('document for an AI assistant: redacted, with the rules for the assistant, 
   assert.ok(md.length < 40000, 'short enough for a chat');
   assert.equal(md, aiDocument(snap, answers, { salt: 'test-salt', username: 'someone' }), 'deterministic');
 });
+
+test('regression: answering never changes the questions being answered (connector, space, cloud agent)', () => {
+  const snap = loadSnapshot(join(root, 'examples', 'personale.snapshot.json'));
+  const full = ex('personale.mirato.answers.json');
+  const ids = (a: unknown) => buildReport(snap, a as never).an.questionnaire!.questions.map(q => q.id);
+  // Same context (gates), with and without the other answers: the same questions.
+  assert.deepEqual(ids(full), ids({ version: 2, meta: full.meta, context: full.context }));
+  assert.ok(ids(full).some(q => q.startsWith('connector')), 'the connector question stays after answering it');
+});
+
+test('regression: answers without the knowledge block are not "questionario non compilato"', () => {
+  const html = buildReport(loadSnapshot(join(root, 'examples', 'personale.snapshot.json')), { version: 2, context: { use: 'personal' } }).html;
+  const s = html.slice(html.indexOf('id="tab-sintesi"'), html.indexOf('id="tab-stato"'));
+  assert.ok(s.includes('senza risposte') && !s.includes('questionario non compilato'));
+});

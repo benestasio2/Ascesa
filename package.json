@@ -13,6 +13,7 @@
     "spec-doc": "node --disable-warning=ExperimentalWarning src/tools/spec-doc.ts",
     "conformance": "node --disable-warning=ExperimentalWarning src/tools/conformance.ts",
     "examples": "node --disable-warning=ExperimentalWarning src/tools/examples.ts",
+    "page-check": "node --disable-warning=ExperimentalWarning src/tools/page-check.ts",
     "advisories:update": "node --disable-warning=ExperimentalWarning src/tools/advisories-update.ts",
     "validate": "node src/tools/validate.ts",
     "assess": "node src/cli/assess.ts",

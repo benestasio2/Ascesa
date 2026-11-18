@@ -74,10 +74,13 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
       const clientsOf = new Set(cs.flatMap(c => c.entities).map(e => res.agents.find(a => a.id === e)?.client).filter((x): x is string => !!x));
       const ks = new Set<string>(snap.clients.filter(c => clientsOf.has(c.id) || !clientsOf.size).map(c => c.kind));
       const store = fs.flatMap(f => f.path).find(x => res.graph.nodes.some(n => n.id === x && n.kind === 'store'));
+      // R9 and R8 list parallel elements (several grants on one folder, several platforms on one account), not a chain.
+      const pathOf = (f: typeof fs[0]) => f.rule === 'R9' ? `Accesso: ${f.path.slice(0, -1).map(nm).join(', ')} → ${nm(f.path[f.path.length - 1])}`
+        : f.rule === 'R8' ? `Account ${nm(f.path[0])} usato da: ${f.path.slice(1).map(nm).join(', ')}` : `Percorso: ${f.path.map(nm).join(' → ')}`;
       const fixes = (it(rid).fixes ?? []).filter(fx => (!fx.os || fx.os.includes(snap.host.os)) && (!fx.clients || fx.clients.some(k => ks.has(k))));
       p(`### ${i + 1}. ${it(rid).title} (${rid})`, '',
         ...cs.map(c => `- ${c.entities.map(nm).join(', ') || 'Ambiente'}: gravità ${SEV[c.severity]}, ${c.confidence === 'confirmed' ? 'confermata dalla configurazione' : 'incerta (poggia su elementi dedotti, tracce o dichiarazioni)'}${c.basis === 'declared' ? ', esiste per una risposta del questionario' : ''}; il rimedio ${REMEDY[an.remedies[c.id]] ?? REMEDY.manual}.`),
-        ...fs.slice(0, 4).map(f => `- Percorso: ${f.path.map(nm).join(' → ')}`),
+        ...fs.slice(0, 4).map(f => `- ${pathOf(f)}`),
         ...(fs.length > 4 ? [`- (altri ${fs.length - 4} percorsi)`] : []),
         `- Perché conta: ${it(rid).summary}`,
         `- Cosa fare: ${it(rid).remediation}`);

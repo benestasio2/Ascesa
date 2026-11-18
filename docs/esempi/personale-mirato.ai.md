@@ -19,7 +19,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-12 19:30 UTC, sistema macOS.
 - Profilo: uso personale; questionario: mirato.
 - Piattaforme: Assistente blog, Assistente note; agenti costruiti dentro: 0; spazi (cartelle, repository, database): 2.
-- Versioni: motore 0.9.0, regole 0.8.0, report 0.14.0.
+- Versioni: motore 0.9.1, regole 0.8.0, report 0.14.1.
 
 ## Rischio generale
 
@@ -182,7 +182,7 @@ Norme (indicatori, non pareri):
 
 ## Conoscenza
 
-Indice di conoscenza 52/100: 5 voci conosciute, 1 punti ciechi («non so»), 2 convinzioni errate.
+Indice di conoscenza 57/100: 5 voci conosciute, 1 punti ciechi («non so»), 1 convinzioni errate.
 
 ## Cosa non è stato visto
 

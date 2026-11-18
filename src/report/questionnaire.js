@@ -9,7 +9,9 @@
   const A = window.ASCESA;
   const $ = id => document.getElementById(id);
   let answers = model.answers || { version: 2 };
-  const ctx = () => ({ prev: model.prev, history: model.history, questions: model.questions, controls: model.controls });
+  // The scan without the answers: the questions come from it, so answering never changes the questions being answered.
+  const base = { snap: model.snap, res: A.assess(model.snap, model.catalog, model.rules) };
+  const ctx = () => ({ prev: model.prev, history: model.history, questions: model.questions, controls: model.controls, base });
   const analyse = (snap, res) => A.analyse(snap, model.catalog, model.rules, res, answers, ctx());
   const download = (obj, file) => {
     const a = document.createElement('a');
@@ -63,7 +65,10 @@
     if (window.ascesaGraph) window.ascesaGraph();
   }
   function bind() {
-    $('qsave').onclick = () => { answers.meta = Object.assign({}, answers.meta, { date: new Date().toISOString().slice(0, 10) }); download(answers, 'answers.json'); };
+    $('qsave').onclick = () => {
+      answers.meta = Object.assign({}, answers.meta, { date: new Date().toISOString().slice(0, 10) }); download(answers, 'answers.json');
+      const m = $('qsaved'); if (m) { m.hidden = false; m.textContent = 'Scaricato answers.json. Ora spostalo dalla cartella dei download in ascesa-report e rilancia la scansione: il report e i confronti successivi useranno queste risposte.'; }
+    };
     $('qclear').onclick = () => { answers = { version: 2 }; inputs().forEach(i => { i.checked = false; if (i.dataset.text) i.value = ''; }); recompute(); };
     $('qskip').onclick = toReport;
     $('qdone').onclick = toReport;

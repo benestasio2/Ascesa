@@ -2,11 +2,11 @@
   "$schema": "https://ascesa.dev/schemas/assessment/1.0.0",
   "schema_version": "1.0.0",
   "versions": {
-    "engine": "0.9.0",
+    "engine": "0.9.1",
     "rules": "0.8.0",
     "controls": "0.2.0",
     "questions": "0.2.0",
-    "report": "0.14.0",
+    "report": "0.14.1",
     "collector": "0.5.0"
   },
   "integrity": {
@@ -23,7 +23,7 @@
   "redacted": false,
   "result": {
     "meta": {
-      "engine_version": "0.9.0",
+      "engine_version": "0.9.1",
       "rules_version": "0.8.0",
       "snapshot_hash": "b04e72701cbee1c792948e426096f327ceab229cf8508c03488b2333b96289a5",
       "catalog_hash": "75986d70c6bd1a4c13536e7af70643b15a56e08d7262a075a9216dcbd1f5a459",
@@ -1204,7 +1204,7 @@
           "Atlassian": null,
           "Canva": null,
           "Claude Docs": null,
-          "Gmail": true,
+          "Gmail": null,
           "Google Calendar": null,
           "Google Drive": null,
           "Linear": null,
@@ -1216,7 +1216,7 @@
           "Atlassian": false,
           "Canva": false,
           "Claude Docs": false,
-          "Gmail": true,
+          "Gmail": false,
           "Google Calendar": false,
           "Google Drive": false,
           "Linear": false,
@@ -1239,25 +1239,25 @@
     ],
     "knowledge": {
       "answered": true,
-      "score": 52,
+      "score": 57,
       "known": 5,
-      "total": 9,
+      "total": 8,
       "counts": {
         "confirmed": 5,
         "blind": 1,
-        "contradicted": 2,
+        "contradicted": 1,
         "unverifiable": 0,
-        "neither": 0,
+        "neither": 1,
         "neutral": 0,
         "unanswered": 12
       },
       "states": {
         "known": 5,
         "blind": 1,
-        "wrong": 2,
+        "wrong": 1,
         "forgotten": 0,
         "unverifiable": 0,
-        "neutral": 0,
+        "neutral": 1,
         "unanswered": 12
       },
       "items": [
@@ -1427,12 +1427,12 @@
           "question": "Quali connettori sono collegati agli account usati dagli agenti?",
           "value": "Gmail",
           "label": "Gmail",
-          "quadrant": "contradicted",
-          "state": "wrong",
+          "quadrant": "neither",
+          "state": "neutral",
           "weight": 1,
-          "actual": true,
+          "actual": null,
           "belief": "no",
-          "exposure": true
+          "exposure": false
         },
         {
           "q": "connectors",
@@ -1680,7 +1680,7 @@
           "low": 0,
           "review": 0
         },
-        "knowledge": 52,
+        "knowledge": 57,
         "risk": "critical",
         "above": 6
       }
@@ -2340,6 +2340,44 @@
           ]
         },
         {
+          "id": "connector-linked:conn:Gmail",
+          "template": "connector-linked",
+          "level": "targeted",
+          "trigger": {
+            "kind": "uncertainty",
+            "ref": [
+              "conn:Gmail"
+            ]
+          },
+          "text": "Gmail: è ancora collegato?",
+          "why": "Perché sul computer c’è solo la traccia di un collegamento passato a Gmail.",
+          "effect": "Se non è più collegato, i rilievi che ne dipendono escono dal report.",
+          "input": "tri",
+          "options": [
+            [
+              "yes",
+              "Sì"
+            ],
+            [
+              "no",
+              "No"
+            ],
+            [
+              "unknown",
+              "Non so"
+            ]
+          ],
+          "key": [
+            "connectors",
+            "Gmail"
+          ],
+          "controls": [
+            "CC-01",
+            "CC-06"
+          ],
+          "priority": 52
+        },
+        {
           "id": "store-data:st-notes",
           "template": "store-data",
           "level": "targeted",
@@ -2562,7 +2600,7 @@
       "counts": {
         "gate": 4,
         "knowledge": 6,
-        "targeted": 8,
+        "targeted": 9,
         "extended": 0
       },
       "size": {
@@ -2571,12 +2609,12 @@
           "minutes": 6
         },
         "targeted": {
-          "questions": 18,
-          "minutes": 10
+          "questions": 19,
+          "minutes": 11
         },
         "extended": {
-          "questions": 18,
-          "minutes": 10
+          "questions": 19,
+          "minutes": 11
         }
       }
     },

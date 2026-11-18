@@ -122,3 +122,12 @@ test('collector + engine: the planted exposures are found', () => {
     assert.ok(!got.some(g => /^R[123]:ag-/.test(g)), 'sub-agents with the client tools do not repeat its findings');
   } finally { rmSync(home, { recursive: true, force: true }); }
 });
+
+test('regression: the same file read twice is one place checked (a project listed by two settings)', async () => {
+  const { Coverage } = await import('./util.ts');
+  const cov = new Coverage({ home: '/home/someone', os: 'linux' } as never);
+  cov.log('claude-code', '/home/someone/work/CLAUDE.md', 'found');
+  cov.log('claude-code', '/home/someone/work/CLAUDE.md', 'found');
+  cov.log('claude-code', '/home/someone/work/.mcp.json', 'absent');
+  assert.equal(cov.searched.length, 2);
+});

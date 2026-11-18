@@ -2,11 +2,11 @@
   "$schema": "https://ascesa.dev/schemas/assessment/1.0.0",
   "schema_version": "1.0.0",
   "versions": {
-    "engine": "0.9.0",
+    "engine": "0.9.1",
     "rules": "0.8.0",
     "controls": "0.2.0",
     "questions": "0.2.0",
-    "report": "0.14.0",
+    "report": "0.14.1",
     "collector": "0.0.1-example"
   },
   "integrity": {
@@ -23,7 +23,7 @@
   "redacted": false,
   "result": {
     "meta": {
-      "engine_version": "0.9.0",
+      "engine_version": "0.9.1",
       "rules_version": "0.8.0",
       "snapshot_hash": "ca857ef4c9d82f2a4b2fe003ad511790e50aa99b302cfcee43321b6719f51455",
       "catalog_hash": "75986d70c6bd1a4c13536e7af70643b15a56e08d7262a075a9216dcbd1f5a459",
@@ -4020,56 +4020,6 @@
           "priority": 41
         },
         {
-          "id": "store-data:st-crm",
-          "template": "store-data",
-          "level": "targeted",
-          "trigger": {
-            "kind": "asset",
-            "ref": [
-              "st-crm"
-            ]
-          },
-          "text": "CRM export: che dati contiene?",
-          "why": "Perché CRM export è uno spazio che gli agenti leggono o scrivono.",
-          "effect": "Pesa la conseguenza dei rischi che lo toccano e lega il GDPR ai singoli spazi.",
-          "input": "multi",
-          "options": [
-            [
-              "personal",
-              "Miei dati personali"
-            ],
-            [
-              "third",
-              "Dati personali di altre persone"
-            ],
-            [
-              "economic",
-              "Dati economici"
-            ],
-            [
-              "credentials",
-              "Credenziali"
-            ],
-            [
-              "none",
-              "Nessun dato sensibile"
-            ],
-            [
-              "unknown",
-              "Non so"
-            ]
-          ],
-          "key": [
-            "stores",
-            "~/Shared/crm",
-            "data"
-          ],
-          "controls": [
-            "CC-04"
-          ],
-          "priority": 21
-        },
-        {
           "id": "owners",
           "template": "owners",
           "level": "targeted",
@@ -4123,6 +4073,56 @@
               "Shop repository (spazio)"
             ]
           ]
+        },
+        {
+          "id": "store-data:st-crm",
+          "template": "store-data",
+          "level": "targeted",
+          "trigger": {
+            "kind": "asset",
+            "ref": [
+              "st-crm"
+            ]
+          },
+          "text": "CRM export: che dati contiene?",
+          "why": "Perché CRM export è uno spazio che gli agenti leggono o scrivono.",
+          "effect": "Pesa la conseguenza dei rischi che lo toccano e lega il GDPR ai singoli spazi.",
+          "input": "multi",
+          "options": [
+            [
+              "personal",
+              "Miei dati personali"
+            ],
+            [
+              "third",
+              "Dati personali di altre persone"
+            ],
+            [
+              "economic",
+              "Dati economici"
+            ],
+            [
+              "credentials",
+              "Credenziali"
+            ],
+            [
+              "none",
+              "Nessun dato sensibile"
+            ],
+            [
+              "unknown",
+              "Non so"
+            ]
+          ],
+          "key": [
+            "stores",
+            "~/Shared/crm",
+            "data"
+          ],
+          "controls": [
+            "CC-04"
+          ],
+          "priority": 1
         },
         {
           "id": "control:CC-01",

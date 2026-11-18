@@ -2,6 +2,18 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Fixes from the first real use (engine 0.9.1, report 0.14.1, collector 0.5.1)
+- The questions and the knowledge block come from the scan without the answers: answering a question (a connector,
+  the writers of a space, what a cloud agent writes) no longer makes it disappear or changes the other questions, and
+  a declaration can no longer confirm itself as knowledge. Only the context answers switch norms, and their questions,
+  on or off.
+- Summary: answers without the knowledge block say so, instead of "questionario non compilato". The page and the scan
+  say where answers.json goes (the browser saves it in the downloads folder).
+- The same file read twice counts as one place checked.
+- Document for an AI assistant: parallel grants and shared accounts are listed, not shown as a chain.
+- `npm run page-check -- <report.html>`: the questionnaire answered from start to end in headless Chrome, checking
+  script errors, answers kept and questions stable.
+
 ## Document for an AI assistant (report 0.14.0)
 - `per-assistente-ai.md` written by every scan (`<name>.ai.md` by `report`, and with each public example): the
   assessment in about 15 KB of Markdown instead of the 676 KB page, always redacted, with instructions for the assistant

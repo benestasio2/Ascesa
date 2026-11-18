@@ -127,7 +127,7 @@ ol.plan li span{display:block;font-size:.86rem;color:var(--ink-2)}
 .cov li{margin-bottom:6px}
 footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--rule);font-size:.85rem;color:var(--ink-2)}
 footer dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0}
-footer dd{margin:0;word-break:break-all}
+footer dd{margin:0;overflow-wrap:anywhere}
 details.taint{border-left-color:var(--u)}
 .ag summary{grid-template-columns:1fr auto;gap:8px 12px}
 .ag .nm{font-weight:600}

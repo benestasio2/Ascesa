@@ -1,0 +1,98 @@
+{
+  "$schema": "https://ascesa.dev/schemas/answers/2",
+  "version": 2,
+  "meta": {
+    "date": "2026-11-11",
+    "responder": "Responsabile sicurezza (esempio)",
+    "level": "extended",
+    "locked": true
+  },
+  "context": {
+    "use": "organisation",
+    "sector": "other",
+    "size": "small",
+    "personal_data": "yes",
+    "card_data": "no",
+    "ai_role": "deployer",
+    "high_risk_area": "no"
+  },
+  "calibration": {
+    "untrusted": {
+      "claude-desktop": "yes",
+      "cursor": "yes",
+      "claude-code": "no",
+      "vscode": "no",
+      "ag-shop-reviewer": "no"
+    },
+    "private": {
+      "claude-code": "yes",
+      "claude-desktop": "yes",
+      "cursor": "yes",
+      "ag-shop-reviewer": "yes"
+    },
+    "egress": {
+      "claude-code": "unknown",
+      "claude-desktop": "unknown",
+      "cursor": "unknown"
+    },
+    "irreversible": {
+      "claude-code": "yes",
+      "vscode": "yes"
+    },
+    "sandbox": {
+      "claude-code": "yes"
+    },
+    "connectors": {
+      "Gmail": "yes",
+      "Slack": "yes"
+    }
+  },
+  "stores": {
+    "~/code/shop": {
+      "visibility": "private",
+      "other_writers": [
+        "none"
+      ],
+      "data": [
+        "credentials"
+      ]
+    },
+    "~/Shared/crm": {
+      "data": [
+        "third",
+        "economic"
+      ]
+    },
+    "~/Shared/support/tickets.db": {
+      "data": [
+        "third"
+      ]
+    }
+  },
+  "needs": {
+    "claude-code": {
+      "claude-code-web": "no",
+      "claude-code-shell": "yes"
+    }
+  },
+  "owners": {
+    "claude-code": "Team sviluppo (esempio)",
+    "claude-desktop": "Assistenza clienti (esempio)"
+  },
+  "declared_controls": {
+    "CC-01": "partial",
+    "CC-06": "no",
+    "CC-13": "yes",
+    "CC-14": "partial",
+    "CC-15": "no",
+    "CC-16": "unknown",
+    "CC-17": "no",
+    "CC-18": "unknown",
+    "CC-19": "partial",
+    "CC-20": "no",
+    "CC-21": "partial",
+    "CC-22": "yes",
+    "CC-23": "no",
+    "CC-24": "partial"
+  }
+}

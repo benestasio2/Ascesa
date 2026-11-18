@@ -4,6 +4,7 @@ node_modules/
 ascesa-report/
 dist/
 tests/baseline/
+examples/report/
 # Signing keys and release files (7.10): the private key never enters the repository.
 *.key.pem
 MANIFEST.json

@@ -84,3 +84,27 @@ test('mojibake regression: no text decoded twice (â€™, Ã¨) in sources, da
   const bad = files.filter(f => !f.endsWith('spec.test.ts') && /â€|Ã[\u0080-¿]/.test(readFileSync(f, 'utf8')));
   assert.deepEqual(bad.map(f => f.slice(root.length)), []);
 });
+
+test('7.11: the public examples cover the three levels and the two profiles, and their export matches the schema', async () => {
+  const { EXAMPLES, buildExample } = await import('../tools/examples.ts');
+  const { Ajv2020 } = await import('ajv/dist/2020.js');
+  const ajv = new Ajv2020({ allErrors: true, strict: true });
+  for (const n of ['result', 'history']) ajv.addSchema(JSON.parse(readFileSync(join(root, 'schemas', `${n}.schema.json`), 'utf8')));
+  const ok = ajv.compile(JSON.parse(readFileSync(join(root, 'schemas', 'assessment.schema.json'), 'utf8')));
+  assert.deepEqual(new Set(EXAMPLES.map(e => e.level)), new Set(['base', 'targeted', 'extended']));
+  assert.deepEqual(new Set(EXAMPLES.map(e => e.profile)), new Set(['personal', 'organisation']));
+  for (const e of EXAMPLES) {
+    const { doc } = buildExample(e);
+    assert.ok(ok(JSON.parse(JSON.stringify(doc))), `${e.name}: ${JSON.stringify(ok.errors?.slice(0, 2))}`);
+    assert.equal(doc.analysis.questionnaire?.profile, e.profile, e.name);
+  }
+});
+
+test('7.13: the version table of the specification is the one of the code', async () => {
+  const spec = readFileSync(join(root, 'spec', 'README.md'), 'utf8');
+  const { ENGINE_VERSION } = await import('../engine/engine.ts');
+  const { REPORT_VERSION } = await import('./render.ts');
+  const { loadControls, loadQuestions, loadRules } = await import('../engine/load.ts');
+  for (const [what, v] of [['Motore', ENGINE_VERSION], ['Regole', loadRules().version], ['Report', REPORT_VERSION], ['Controlli comuni e norme', loadControls().version], ['Domande', loadQuestions().version]] as const)
+    assert.match(spec, new RegExp(`\| ${what} \|[^\n]*\| ${v.replace(/\./g, '\.')} \|`), what);
+});

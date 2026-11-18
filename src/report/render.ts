@@ -12,7 +12,7 @@ import { CAP, dateOf, detailIt, EFFORT_IT, GLOSSARY, GRANTEE_IT, inputKind, LEVE
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.12.0';
+export const REPORT_VERSION = '0.13.0';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -677,7 +677,9 @@ ${an ? `<div id="tab-rischi" role="tabpanel" data-title="Rischi">${rischi}</div>
 <div id="tab-metodo" role="tabpanel" data-title="Metodo">${metodoTab}</div>
 <footer><dl>
   <dt>Versioni</dt><dd>motore ${esc(res.meta.engine_version)} · regole ${esc(res.meta.rules_version)} · controlli ${esc(an?.compliance?.version ?? '—')} · report ${REPORT_VERSION} · collettore ${esc(snap.collector?.version ?? '')}</dd>
-  <dt>Impronte SHA-256</dt><dd>${assets.integrity ? `snapshot raccolto <code>${esc(assets.integrity.snapshot)}</code> · catalogo <code>${esc(assets.integrity.catalog)}</code> · regole <code>${esc(assets.integrity.rules)}</code> · archivio vulnerabilità <code>${esc(assets.integrity.advisories ?? '—')}</code> · controlli <code>${esc(assets.integrity.controls)}</code> · domande <code>${esc(assets.integrity.questions)}</code> · risposte <code>${esc(assets.integrity.answers ?? '—')}</code> · file letti con impronta: ${assets.integrity.files_read}, elencati nel Metodo` : `snapshot <code>${esc(res.meta.snapshot_hash)}</code> · catalogo <code>${esc(res.meta.catalog_hash)}</code> · regole <code>${esc(res.meta.rules_hash)}</code>`}</dd>
+  <dt>Impronte SHA-256</dt><dd>${(() => { const h = (label: string, v: string | null) => `${label} <code title="${esc(v ?? '')}">${v ? esc(v.slice(0, 16)) + '…' : '—'}</code>`; const g = assets.integrity;
+    return g ? [h('snapshot raccolto', g.snapshot), h('catalogo', g.catalog), h('regole', g.rules), h('archivio vulnerabilità', g.advisories), h('controlli', g.controls), h('domande', g.questions), h('risposte', g.answers)].join(' · ') + ` · file letti con impronta: ${g.files_read}, elencati nel Metodo. Impronte complete in assessment.json.`
+      : [h('snapshot', res.meta.snapshot_hash), h('catalogo', res.meta.catalog_hash), h('regole', res.meta.rules_hash)].join(' · '); })()}</dd>
   <dt>Nota</dt><dd>${DISCLAIMER} Stesso snapshot, stesso catalogo e stesse regole danno sempre questo risultato. Il report è un file locale: non contiene segreti e non invia dati. ${privacy}</dd>
 </dl></footer>
 </main>

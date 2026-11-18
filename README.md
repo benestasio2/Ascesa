@@ -12,12 +12,16 @@ A single HTML report, opened in your browser:
 
 | Tab | For whom | What |
 |---|---|---|
-| Sintesi | anyone | exposure level, the three "ingredients" of a data leak per agent, the three actions to take first |
-| Grafo | anyone | who reads what, who writes where, where outside content comes in and data can go out; **Play** follows one agent step by step |
-| Inventario | IT, GRC | what was found, by NIST CSF 2.0 Identify category, with how sure we are |
-| Compliance | legal, compliance | GDPR, AI Act, ISO/IEC 27001 and 42001, PCI DSS: whether they may apply and how far the configuration is aligned (indicators, not legal advice) |
-| Questionario | you | optional questions on what the computer cannot show; every answer recomputes the report |
-| Dettagli | whoever fixes things | findings with path, evidence and remedy; agents and their tools; coverage of every place checked |
+| Questionario | you | optional questions, built from what the scan found (base, targeted, extended level); every answer recomputes the report |
+| Sintesi | whoever decides | overall risk, what is at stake with the current configuration, six key numbers, the probability × impact matrix |
+| Stato attuale | anyone | platforms and agents, the graph of who reads and writes what (**Play** follows one agent), the inventory |
+| Rilievi | whoever fixes things | findings grouped by cause with path, evidence and remedy; recommendations by effect; every check run |
+| Rischi | risk, GRC | the register: scenarios with likelihood, impact and level, above or below your threshold; comparison with the previous scan |
+| Controlli e norme | compliance | 24 common controls (deviations found, declarations), ISO/IEC 42001 gap analysis, indicators for GDPR, AI Act, DORA, NIS2, PCI DSS, ISO/IEC 27001 (not legal advice) |
+| Conoscenza | you | what you knew against what the scan saw, and the trend |
+| Metodo | anyone | method, what was not seen, coverage, the files read with their SHA-256 |
+
+The report is in Italian; data keys, schemas and rule texts are in English.
 
 ## Run it
 
@@ -33,7 +37,8 @@ The report opens in your browser. Files are written to `./ascesa-report`:
 |---|---|
 | `report.html` | the report; a local file, it loads nothing from the network |
 | `snapshot.json` | what was read, in a documented format (`schemas/snapshot.schema.json`); open it to see exactly what ASCESA kept |
-| `result.json` | the full result of the engine (`schemas/result.schema.json`) |
+| `assessment.json` | everything the report shows, with versions and SHA-256 fingerprints of every input (`schemas/assessment.schema.json`) |
+| `result.json` | the result of the engine (`schemas/result.schema.json`) |
 | `findings.sarif` | the findings in SARIF 2.1.0, for other tools |
 | `summary.json` | only with `--summary`: an anonymous summary (scores, counts, dates, profile; no names or paths) that `npx ascesa aggregate` joins with others |
 | `answers.json` | your questionnaire answers, if you save them there: the next scan uses them |
@@ -68,10 +73,17 @@ ASCESA writes only in its output folder; the rest of the computer is only read. 
 - Agents running in the cloud (scheduled routines, skills of web chats) are seen only through what the local configuration says about them; the questionnaire can add the rest, marked as declared.
 - Folders synced with the same remote repository are assumed to be in sync.
 
+## Specification, conformance, signatures
+
+- `spec/`: the rules in normative form, the method (risk, level, knowledge index) with worked examples, the threat model and limits, the file formats, what is out of 1.0, version policy and how to cite.
+- `conformance/`: 56 synthetic cases with intent and expected result, to check this or another implementation (`npm run conformance`).
+- `npx ascesa sign keygen|manifest|sign|verify`: optional Ed25519 signatures of a report or of the release manifest.
+- `npm run examples`: the public examples (fictitious data) in the three questionnaire levels and the two profiles.
+
 ## Contributing
 
-The catalog is the part that benefits most from contributions: a server or connector that ASCESA reports as unclassified is a missing YAML file in `catalog/` (schema in `schemas/catalog-entry.schema.json`, check with `npm run validate`).
+The catalog is the part that benefits most from contributions: a server or connector that ASCESA reports as unclassified is a missing YAML file in `catalog/`. How to propose entries, rules and cases: `CONTRIBUTING.md`.
 
 ## License
 
-Code: Apache License 2.0 (`LICENSE`). Catalog and rules: CC BY-SA 4.0 (`LICENSE-CATALOG.md`).
+Code: Apache License 2.0 (`LICENSE`). Catalog, rules, controls, questions, schemas, specification and conformance cases: CC BY-SA 4.0 (`LICENSE-CATALOG.md`).

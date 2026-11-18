@@ -1,0 +1,39 @@
+{
+  "$schema": "https://ascesa.dev/schemas/answers/2",
+  "version": 2,
+  "meta": {
+    "date": "2026-11-12",
+    "responder": "Utente (esempio)",
+    "level": "base",
+    "locked": true
+  },
+  "context": {
+    "use": "personal",
+    "personal_data": "yes",
+    "card_data": "no",
+    "high_risk_area": "no"
+  },
+  "calibration": {
+    "untrusted": {
+      "claude-desktop": "yes",
+      "claude-code": "yes"
+    },
+    "private": {
+      "claude-desktop": "yes",
+      "claude-code": "yes"
+    },
+    "egress": {
+      "claude-desktop": "unknown",
+      "claude-code": "yes"
+    },
+    "irreversible": {
+      "claude-code": "no"
+    },
+    "sandbox": {
+      "claude-code": "unknown"
+    },
+    "connectors": {
+      "Gmail": "no"
+    }
+  }
+}

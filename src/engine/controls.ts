@@ -147,7 +147,7 @@ export function assessControls(snap: Snapshot, res: Result, set: ControlSet, ans
         ...(rv!.date ? { date: rv!.date } : {}), authorOfTool: !!rv!.author_of_tool, second: !!rv!.second?.outcome, ...(rv!.edition ? { edition: rv!.edition } : {}) } : { status: 'not-validated' },
       ...(n.id === 'iso42001' ? { gap: full ? 'full' as const : 'targeted' as const } : {}) };
   });
-  return { version: `controls ${set.controls.length} · ${set.norms.length} norme`, controls, norms };
+  return { version: set.version, controls, norms };
 }
 
 /* Questions of the extended level for the controls that rest on a declaration (5.3): only for norms not switched off,

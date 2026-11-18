@@ -1,6 +1,6 @@
 # License of the catalog and the rules
 
-The contents of `catalog/` (capabilities of tools and servers) and `rules/` (rules, plain-language texts, compliance indicators) are licensed under the **Creative Commons Attribution-ShareAlike 4.0 International** license (CC BY-SA 4.0): https://creativecommons.org/licenses/by-sa/4.0/legalcode
+The contents of `catalog/` (capabilities of tools and servers), `rules/` (rules with their normative text), `controls/` (common controls and norms), `questions/`, `advisories/`, `schemas/`, `spec/` (specification) and `conformance/` (conformance cases) are licensed under the **Creative Commons Attribution-ShareAlike 4.0 International** license (CC BY-SA 4.0): https://creativecommons.org/licenses/by-sa/4.0/legalcode
 
 You may share and adapt them, also commercially, giving credit to the ASCESA authors and distributing your changes under the same license.
 

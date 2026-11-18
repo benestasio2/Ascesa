@@ -12,6 +12,7 @@
     "refs-doc": "node --disable-warning=ExperimentalWarning src/tools/refs-doc.ts",
     "spec-doc": "node --disable-warning=ExperimentalWarning src/tools/spec-doc.ts",
     "conformance": "node --disable-warning=ExperimentalWarning src/tools/conformance.ts",
+    "examples": "node --disable-warning=ExperimentalWarning src/tools/examples.ts",
     "advisories:update": "node --disable-warning=ExperimentalWarning src/tools/advisories-update.ts",
     "validate": "node src/tools/validate.ts",
     "assess": "node src/cli/assess.ts",

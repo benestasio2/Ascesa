@@ -2,6 +2,30 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Tappa 7: specification, validation, publication (spec 1.0, engine 0.9.0, rules 0.8.0, report 0.13.0, schemas 1.0.0)
+- Specification in `spec/`: rules (generated from the new `spec` block of each rule: condition, evidence, exceptions,
+  rationale), method (risk, level, knowledge index with properties and worked examples), threat model and limits with
+  the assurance level, file formats, what stays out of 1.0, version policy and how to cite.
+- Schemas for every file: answers, complete export, previous scan, history, anonymous summary, conformance case and
+  expected result, pilot results. Every file written carries `$schema` and `schema_version`; `history.json` is now an
+  object (plain lists still read).
+- Complete export `assessment.json`: everything the report shows (result, risks, controls and norms, knowledge, plan,
+  comparison, history, questionnaire) with versions and SHA-256 fingerprints of snapshot, catalog, rules, archive of
+  known vulnerabilities, controls, questions and answers. The engine fingerprints are SHA-256 now (finding ids stay
+  FNV-1a). The report footer shows the fingerprints; the example lists the files read with theirs.
+- Optional Ed25519 signatures (`ascesa sign keygen|manifest|sign|verify`) of a report or of the release manifest.
+- Conformance suite in `conformance/` (56 synthetic cases: positive, negative and boundary for every rule, worked
+  examples of the method), with intent written by hand and expected results; `npm run conformance`.
+- Property tests: determinism (also with elements in another order), monotonicity, remedies, report numbers against
+  `assessment.json`, bounds, never passed by absence.
+- Pilot study kit in `docs/pilota/`: protocol, expected-result and review forms, knowledge index stability and
+  sensitivity, results format.
+- Public examples in the three levels and the two profiles (`npm run examples`); `CONTRIBUTING.md`, `CITATION.cff`.
+- Fixes: text decoded twice in two notes of the engine; the remedy of R9 did nothing on a folder without a store;
+  on native Windows the remedies of R1 and R2 did not close a trifecta through the shell (now: deny the shell, or
+  WSL2); the remedy of R3 did not remove a broad shell allow that cancels the approval; the version of the controls
+  was shown as "controls 24 · 7 norme".
+
 ## Tappa 6: structure of the report and trend (report 0.12.0)
 - Tabs: Questionario, Sintesi, Stato attuale (platforms and agents, graph, inventory), Rilievi (findings,
   recommendations by effect, scenarios, checks run, components), Rischi, Controlli e norme, Conoscenza (index, trend,

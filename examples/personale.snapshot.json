@@ -1,0 +1,54 @@
+{
+  "schema_version": "0.1.0",
+  "collector": { "name": "ascesa", "version": "0.5.0" },
+  "collected_at": "2026-11-12T19:30:00Z",
+  "host": { "os": "macos", "os_version": "15.1" },
+  "clients": [
+    {
+      "id": "claude-desktop", "kind": "claude-desktop", "label": "Assistente note", "identity": "id-local",
+      "config_files": ["~/Library/Application Support/Claude/claude_desktop_config.json"],
+      "permissions": { "mode": "unknown" }, "sandbox": { "present": false, "enabled": null },
+      "features": { "browser": false, "web_search": true, "scheduled_tasks": false, "remote_access": false },
+      "account_connectors": [{ "name": "Gmail", "evidence": "trace" }],
+      "mcp_servers": ["srv-notes"]
+    },
+    {
+      "id": "claude-code", "kind": "claude-code", "label": "Assistente blog", "identity": "id-local",
+      "config_files": ["~/.claude/settings.json", "~/.claude.json"],
+      "working_folders": ["~/projects/blog", "~/Documents/Notes"],
+      "builtin_tools": ["Bash", "Read", "Glob", "Grep", "Edit", "Write", "WebFetch", "WebSearch"],
+      "permissions": { "mode": "accept-edits", "allow": [], "deny": [], "ask": [], "evidence": [{ "file": "~/.claude/settings.json", "key": "permissions.defaultMode", "value": "acceptEdits" }] },
+      "sandbox": { "present": false, "enabled": null },
+      "mcp_servers": ["srv-github"],
+      "instructions": ["ins-blog"]
+    }
+  ],
+  "mcp_servers": [
+    { "id": "srv-notes", "name": "notes", "client": "claude-desktop", "scope": "user", "transport": "stdio", "command": "npx", "package": "@modelcontextprotocol/server-filesystem", "version": "2025.8.21", "pinned": true, "args_count": 3, "allowed_paths": ["~/Documents/Notes"] },
+    { "id": "srv-github", "name": "github", "client": "claude-code", "scope": "user", "transport": "stdio", "command": "npx", "package": "@modelcontextprotocol/server-github", "pinned": false, "args_count": 2, "env_names": ["GITHUB_PERSONAL_ACCESS_TOKEN"] }
+  ],
+  "instructions": [
+    { "id": "ins-blog", "client": "claude-code", "kind": "claude-md", "scope": "project", "path": "~/projects/blog/CLAUDE.md", "store": "st-blog", "mentions": ["~/Documents/Notes"] }
+  ],
+  "stores": [
+    { "id": "st-notes", "kind": "folder", "label": "Note", "location": "~/Documents/Notes" },
+    { "id": "st-blog", "kind": "git-repo", "label": "Blog", "location": "~/projects/blog", "remotes": ["github.com/example-user/blog"] }
+  ],
+  "secrets": [
+    { "id": "sec-github", "name": "GITHUB_PERSONAL_ACCESS_TOKEN", "kind": "env", "client": "claude-code", "mcp_server": "srv-github", "file": "~/.claude.json" }
+  ],
+  "identities": [{ "id": "id-local", "kind": "local-user", "label": "Local user" }],
+  "coverage": {
+    "searched": [
+      { "source": "claude-desktop", "location": "~/Library/Application Support/Claude/claude_desktop_config.json", "status": "found", "sha256": "4f1c2a0d9b7e8f6a5c3d2e1f0a9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b", "modified": "2026-11-02T18:10:00Z", "keys": [{ "key": "mcpServers.notes.command", "value": "npx" }] },
+      { "source": "claude-code", "location": "~/.claude/settings.json", "status": "found", "sha256": "9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b", "modified": "2026-11-05T09:00:00Z", "keys": [{ "key": "permissions.defaultMode", "value": "acceptEdits" }] },
+      { "source": "claude-code", "location": "~/.claude.json", "status": "found", "sha256": "1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c", "modified": "2026-11-05T09:02:00Z", "keys": [{ "key": "mcpServers.github.command", "value": "npx" }] },
+      { "source": "claude-code", "location": "~/projects/blog/CLAUDE.md", "status": "found", "sha256": "c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00", "modified": "2026-10-30T21:15:00Z" },
+      { "source": "cursor", "location": "~/.cursor/mcp.json", "status": "absent" }
+    ],
+    "not_covered": [
+      { "area": "Connectors of web accounts", "reason": "Not in local configuration: Gmail appears only as a trace of a past connection." },
+      { "area": "Runtime behaviour", "reason": "Needs red teaming; out of scope." }
+    ]
+  }
+}

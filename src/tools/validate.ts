@@ -122,7 +122,8 @@ for (const file of snapshots) {
 
 // The other files of the specification (7.1), on the examples: answers, previous scan, history, and the complete
 // export and the anonymous summary built from the mockup.
-for (const f of walk(join(root, 'examples'))) {
+// Generated example reports (npm run examples) are not inputs.
+for (const f of walk(join(root, 'examples')).filter(x => x.endsWith('.json') && !/[\\/]report[\\/]/.test(x))) {
   const where = relative(root, f), data = JSON.parse(readFileSync(f, 'utf8'));
   if (f.endsWith('.answers.json') && !answersOk(data)) fail(where, errs(answersOk.errors));
   if (f.endsWith('.prev.json') && !prevOk(data)) fail(where, errs(prevOk.errors));

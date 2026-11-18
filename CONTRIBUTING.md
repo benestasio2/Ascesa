@@ -30,4 +30,8 @@ Describe it with a **fictitious** environment that reproduces it (never your rea
 npm run check && npm run validate && npm test && npm run conformance
 ```
 
-Sign-off of contributions (DCO) is proposed but not decided yet.
+## Sign-off (DCO)
+
+Every commit must carry a `Signed-off-by: Name <email>` line (`git commit -s`): with it you certify the
+[Developer Certificate of Origin 1.1](https://developercertificate.org/), that is, that you have the right to submit
+the contribution under the license of the part you change. Pull requests without sign-off are not merged.

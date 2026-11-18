@@ -1,0 +1,5512 @@
+{
+  "$schema": "https://ascesa.dev/schemas/assessment/1.0.0",
+  "schema_version": "1.0.0",
+  "versions": {
+    "engine": "0.9.0",
+    "rules": "0.8.0",
+    "controls": "0.1.0",
+    "questions": "0.2.0",
+    "report": "0.13.0",
+    "collector": "0.5.0"
+  },
+  "integrity": {
+    "algorithm": "sha256",
+    "snapshot": "3c5bc02f5f28698e7445fea5448d865ac8568d95bf5c679e1dfe09aacfc7f43d",
+    "catalog": "75986d70c6bd1a4c13536e7af70643b15a56e08d7262a075a9216dcbd1f5a459",
+    "rules": "8b3c8ade2aaf47c2ed517bc2d5ae0fc737a94608b4eddcc74208185edf5d57e5",
+    "advisories": "8f4b4ab4d5c9c38ce8d6819590d60d04c859fed5eb8efcf5f717324703c88326",
+    "controls": "a43fb229ddd3052b2bdc81db78f70eabba78bbe5c6f556cc27d3aa5852335058",
+    "questions": "b38f0b4135b614edbb7151de74fe1a0eb584cb080ee408e358297bc215fdf39d",
+    "answers": "1990fcc9ca9a35df5283a7b2a98b9847cf8c5c3b35cd945131242839cafeeacd",
+    "files_read": 4
+  },
+  "redacted": false,
+  "result": {
+    "meta": {
+      "engine_version": "0.9.0",
+      "rules_version": "0.8.0",
+      "snapshot_hash": "3c5bc02f5f28698e7445fea5448d865ac8568d95bf5c679e1dfe09aacfc7f43d",
+      "catalog_hash": "75986d70c6bd1a4c13536e7af70643b15a56e08d7262a075a9216dcbd1f5a459",
+      "rules_hash": "8b3c8ade2aaf47c2ed517bc2d5ae0fc737a94608b4eddcc74208185edf5d57e5"
+    },
+    "agents": [
+      {
+        "id": "claude-code",
+        "client": "claude-code",
+        "parent": null,
+        "name": "Assistente blog",
+        "origin": null,
+        "caps": [
+          "U",
+          "P",
+          "E",
+          "W",
+          "A"
+        ],
+        "ingress": "direct",
+        "taint_path": [
+          "claude-code"
+        ],
+        "indirect_path": [
+          "claude-desktop",
+          "st-notes",
+          "claude-code"
+        ],
+        "reads": [
+          "st-blog",
+          "st-notes"
+        ],
+        "writes": [
+          "st-blog",
+          "st-notes"
+        ],
+        "instruction_stores": [
+          "st-blog",
+          "st-notes"
+        ],
+        "per_action_approval": false,
+        "approval": {
+          "status": "partial",
+          "evidence": [
+            {
+              "file": "~/.claude/settings.json",
+              "key": "permissions.defaultMode",
+              "value": "acceptEdits"
+            }
+          ]
+        },
+        "inherits": false,
+        "runs_on": [
+          "local"
+        ],
+        "items": [
+          {
+            "id": "claude-code:claude-code-files",
+            "name": "Claude Code file tools",
+            "entry": "claude-code-files",
+            "caps": [
+              "P",
+              "W"
+            ],
+            "source": "config"
+          },
+          {
+            "id": "claude-code:claude-code-shell",
+            "name": "Claude Code shell (Bash, PowerShell)",
+            "entry": "claude-code-shell",
+            "caps": [
+              "U",
+              "P",
+              "E",
+              "W",
+              "A"
+            ],
+            "source": "config"
+          },
+          {
+            "id": "claude-code:claude-code-web",
+            "name": "Claude Code web tools",
+            "entry": "claude-code-web",
+            "caps": [
+              "U",
+              "E"
+            ],
+            "source": "config"
+          },
+          {
+            "id": "claude-code:mcp-github",
+            "name": "github",
+            "entry": "mcp-github",
+            "caps": [
+              "U",
+              "P",
+              "E",
+              "W",
+              "A"
+            ],
+            "source": "config"
+          }
+        ]
+      },
+      {
+        "id": "claude-desktop",
+        "client": "claude-desktop",
+        "parent": null,
+        "name": "Assistente note",
+        "origin": null,
+        "caps": [
+          "U",
+          "P",
+          "E",
+          "W",
+          "A"
+        ],
+        "ingress": "direct",
+        "taint_path": [
+          "claude-desktop"
+        ],
+        "indirect_path": [
+          "claude-code",
+          "st-notes",
+          "claude-desktop"
+        ],
+        "reads": [
+          "st-notes"
+        ],
+        "writes": [
+          "st-notes"
+        ],
+        "instruction_stores": [],
+        "per_action_approval": false,
+        "approval": {
+          "status": "unverified",
+          "evidence": []
+        },
+        "inherits": false,
+        "runs_on": [
+          "local"
+        ],
+        "items": [
+          {
+            "id": "claude-desktop:feature-claude-desktop-web-search",
+            "name": "web_search",
+            "entry": "feature-claude-desktop-web-search",
+            "caps": [
+              "U"
+            ],
+            "source": "config"
+          },
+          {
+            "id": "claude-desktop:connector-gmail",
+            "name": "Gmail",
+            "entry": "connector-gmail",
+            "caps": [
+              "U",
+              "P",
+              "E",
+              "W",
+              "A"
+            ],
+            "source": "trace"
+          },
+          {
+            "id": "claude-desktop:mcp-filesystem",
+            "name": "notes",
+            "entry": "mcp-filesystem",
+            "caps": [
+              "P",
+              "W"
+            ],
+            "source": "config"
+          }
+        ]
+      }
+    ],
+    "possible_agents": [],
+    "graph": {
+      "nodes": [
+        {
+          "id": "claude-code",
+          "kind": "agent",
+          "label": "Assistente blog",
+          "tainted": true
+        },
+        {
+          "id": "claude-desktop",
+          "kind": "agent",
+          "label": "Assistente note",
+          "tainted": true
+        },
+        {
+          "id": "internet",
+          "kind": "egress",
+          "label": "Internet",
+          "tainted": false
+        },
+        {
+          "id": "st-blog",
+          "kind": "store",
+          "label": "Blog",
+          "tainted": true
+        },
+        {
+          "id": "st-notes",
+          "kind": "store",
+          "label": "Note",
+          "tainted": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "claude-code",
+          "to": "internet",
+          "type": "egress"
+        },
+        {
+          "from": "claude-code",
+          "to": "st-blog",
+          "type": "writes"
+        },
+        {
+          "from": "claude-code",
+          "to": "st-notes",
+          "type": "writes"
+        },
+        {
+          "from": "claude-desktop",
+          "to": "internet",
+          "type": "egress"
+        },
+        {
+          "from": "claude-desktop",
+          "to": "st-notes",
+          "type": "writes"
+        },
+        {
+          "from": "st-blog",
+          "to": "claude-code",
+          "type": "instructs"
+        },
+        {
+          "from": "st-blog",
+          "to": "claude-code",
+          "type": "reads"
+        },
+        {
+          "from": "st-notes",
+          "to": "claude-code",
+          "type": "instructs"
+        },
+        {
+          "from": "st-notes",
+          "to": "claude-code",
+          "type": "reads"
+        },
+        {
+          "from": "st-notes",
+          "to": "claude-desktop",
+          "type": "reads"
+        }
+      ]
+    },
+    "findings": [
+      {
+        "id": "R1-789fea3b",
+        "rule": "R1",
+        "title": "Direct lethal trifecta",
+        "severity": "critical",
+        "base_severity": "critical",
+        "agent": "claude-code",
+        "path": [
+          "claude-code",
+          "internet"
+        ],
+        "evidence": [
+          "claude-code:claude-code-files",
+          "claude-code:claude-code-shell",
+          "claude-code:claude-code-web",
+          "claude-code:mcp-github"
+        ],
+        "detail": "untrusted input: Claude Code shell (Bash, PowerShell), Claude Code web tools, github; private data: Claude Code file tools, Claude Code shell (Bash, PowerShell), github; egress: Claude Code shell (Bash, PowerShell), Claude Code web tools, github",
+        "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, approve each action.",
+        "refs": [
+          "OWASP ASI01",
+          "OWASP ASI02"
+        ],
+        "basis": "detected",
+        "confidence": "confirmed",
+        "uncertain": [],
+        "assumptions": [],
+        "cause": "claude-code",
+        "unverified": [
+          "claude-code-files",
+          "claude-code-shell",
+          "claude-code-web",
+          "mcp-github"
+        ]
+      },
+      {
+        "id": "R1-aab509c5",
+        "rule": "R1",
+        "title": "Direct lethal trifecta",
+        "severity": "critical",
+        "base_severity": "critical",
+        "agent": "claude-desktop",
+        "path": [
+          "claude-desktop",
+          "internet"
+        ],
+        "evidence": [
+          "claude-desktop:connector-gmail",
+          "claude-desktop:feature-claude-desktop-web-search",
+          "claude-desktop:mcp-filesystem"
+        ],
+        "detail": "untrusted input: web_search, Gmail; private data: Gmail, notes; egress: Gmail",
+        "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, approve each action.",
+        "refs": [
+          "OWASP ASI01",
+          "OWASP ASI02"
+        ],
+        "basis": "detected",
+        "confidence": "uncertain",
+        "uncertain": [
+          {
+            "item": "Gmail",
+            "agent": "claude-desktop",
+            "source": "trace"
+          }
+        ],
+        "assumptions": [],
+        "cause": "claude-desktop",
+        "unverified": [
+          "connector-gmail",
+          "feature-claude-desktop-web-search",
+          "mcp-filesystem"
+        ]
+      },
+      {
+        "id": "R2-5c8f7947",
+        "rule": "R2",
+        "title": "Indirect lethal trifecta",
+        "severity": "critical",
+        "base_severity": "critical",
+        "agent": "claude-code",
+        "path": [
+          "claude-desktop",
+          "st-notes",
+          "claude-code",
+          "internet"
+        ],
+        "evidence": [
+          "claude-code:claude-code-files",
+          "claude-code:claude-code-shell",
+          "claude-code:claude-code-web",
+          "claude-code:mcp-github",
+          "claude-desktop",
+          "st-notes"
+        ],
+        "detail": "untrusted content arrives via claude-desktop > st-notes > claude-code; private data: Claude Code file tools, Claude Code shell (Bash, PowerShell), github; egress: Claude Code shell (Bash, PowerShell), Claude Code web tools, github",
+        "remediation": "Break the path shown, for example make the shared store read-only for the agent that brings in untrusted content, or remove egress from this agent.",
+        "refs": [
+          "OWASP ASI01",
+          "OWASP ASI07"
+        ],
+        "basis": "detected",
+        "confidence": "confirmed",
+        "uncertain": [
+          {
+            "item": "Gmail",
+            "agent": "claude-desktop",
+            "source": "trace"
+          }
+        ],
+        "assumptions": [],
+        "cause": "claude-code",
+        "unverified": [
+          "claude-code-files",
+          "claude-code-shell",
+          "claude-code-web",
+          "mcp-github"
+        ]
+      },
+      {
+        "id": "R2-a74666c8",
+        "rule": "R2",
+        "title": "Indirect lethal trifecta",
+        "severity": "critical",
+        "base_severity": "critical",
+        "agent": "claude-desktop",
+        "path": [
+          "claude-code",
+          "st-notes",
+          "claude-desktop",
+          "internet"
+        ],
+        "evidence": [
+          "claude-code",
+          "claude-desktop:connector-gmail",
+          "claude-desktop:mcp-filesystem",
+          "st-notes"
+        ],
+        "detail": "untrusted content arrives via claude-code > st-notes > claude-desktop; private data: Gmail, notes; egress: Gmail",
+        "remediation": "Break the path shown, for example make the shared store read-only for the agent that brings in untrusted content, or remove egress from this agent.",
+        "refs": [
+          "OWASP ASI01",
+          "OWASP ASI07"
+        ],
+        "basis": "detected",
+        "confidence": "uncertain",
+        "uncertain": [
+          {
+            "item": "Gmail",
+            "agent": "claude-desktop",
+            "source": "trace"
+          }
+        ],
+        "assumptions": [],
+        "cause": "claude-desktop",
+        "unverified": [
+          "connector-gmail",
+          "mcp-filesystem"
+        ]
+      },
+      {
+        "id": "R3-7fb61487",
+        "rule": "R3",
+        "title": "Untrusted content can trigger irreversible actions",
+        "severity": "high",
+        "base_severity": "high",
+        "agent": "claude-code",
+        "path": [
+          "claude-code"
+        ],
+        "evidence": [
+          "claude-code:claude-code-shell",
+          "claude-code:mcp-github"
+        ],
+        "detail": "irreversible actions: Claude Code shell (Bash, PowerShell), github",
+        "remediation": "Require approval for destructive actions, or remove them from this agent.",
+        "refs": [
+          "OWASP ASI02"
+        ],
+        "basis": "detected",
+        "confidence": "confirmed",
+        "uncertain": [],
+        "assumptions": [],
+        "cause": "claude-code",
+        "unverified": [
+          "claude-code-shell",
+          "mcp-github"
+        ]
+      },
+      {
+        "id": "R3-c057d324",
+        "rule": "R3",
+        "title": "Untrusted content can trigger irreversible actions",
+        "severity": "high",
+        "base_severity": "high",
+        "agent": "claude-desktop",
+        "path": [
+          "claude-desktop"
+        ],
+        "evidence": [
+          "claude-desktop:connector-gmail"
+        ],
+        "detail": "irreversible actions: Gmail",
+        "remediation": "Require approval for destructive actions, or remove them from this agent.",
+        "refs": [
+          "OWASP ASI02"
+        ],
+        "basis": "detected",
+        "confidence": "uncertain",
+        "uncertain": [
+          {
+            "item": "Gmail",
+            "agent": "claude-desktop",
+            "source": "trace"
+          }
+        ],
+        "assumptions": [],
+        "cause": "claude-desktop",
+        "unverified": [
+          "connector-gmail"
+        ]
+      },
+      {
+        "id": "R6-698c312e",
+        "rule": "R6",
+        "title": "Instructions writable by a contaminated agent",
+        "severity": "high",
+        "base_severity": "high",
+        "agent": "claude-code",
+        "path": [
+          "claude-desktop",
+          "st-notes",
+          "claude-code"
+        ],
+        "evidence": [
+          "st-notes",
+          "claude-desktop"
+        ],
+        "detail": "instruction store st-notes writable by claude-desktop",
+        "remediation": "Keep instruction files where only you write them, or make that location read-only for the other agent.",
+        "refs": [
+          "OWASP ASI01",
+          "OWASP ASI06"
+        ],
+        "basis": "detected",
+        "confidence": "confirmed",
+        "uncertain": [
+          {
+            "item": "Gmail",
+            "agent": "claude-desktop",
+            "source": "trace"
+          }
+        ],
+        "assumptions": [],
+        "cause": "st-notes|claude-desktop"
+      },
+      {
+        "id": "R7-8cee7ce7",
+        "rule": "R7",
+        "title": "Secret reachable by a contaminated agent",
+        "severity": "high",
+        "base_severity": "high",
+        "agent": "claude-code",
+        "path": [
+          "claude-code",
+          "sec-github"
+        ],
+        "evidence": [
+          "sec-github"
+        ],
+        "detail": "GITHUB_PERSONAL_ACCESS_TOKEN (env)",
+        "remediation": "Give the secret only to an agent without untrusted input, narrow its permissions, or move it to a credential store.",
+        "refs": [
+          "OWASP ASI03"
+        ],
+        "basis": "detected",
+        "confidence": "confirmed",
+        "uncertain": [],
+        "assumptions": [],
+        "cause": "claude-code"
+      },
+      {
+        "id": "R11-58e8ddea",
+        "rule": "R11",
+        "title": "MCP package run without a fixed version",
+        "severity": "medium",
+        "base_severity": "medium",
+        "agent": "claude-code",
+        "path": [
+          "claude-code",
+          "srv-github"
+        ],
+        "evidence": [
+          "srv-github"
+        ],
+        "detail": "package @modelcontextprotocol/server-github run without a fixed version",
+        "remediation": "Fix the version in the start command (package@version) and update it when you decide to.",
+        "refs": [
+          "OWASP ASI04"
+        ],
+        "basis": "detected",
+        "confidence": "confirmed",
+        "uncertain": [],
+        "assumptions": [],
+        "cause": "claude-code"
+      },
+      {
+        "id": "R12-98c2f4a3",
+        "rule": "R12",
+        "title": "Credential written in a configuration file",
+        "severity": "medium",
+        "base_severity": "medium",
+        "agent": "claude-code",
+        "path": [
+          "claude-code",
+          "sec-github"
+        ],
+        "evidence": [
+          "sec-github",
+          "~/.claude.json"
+        ],
+        "detail": "GITHUB_PERSONAL_ACCESS_TOKEN (env) in ~/.claude.json",
+        "remediation": "Move the value to a credential manager or to a system environment variable and leave only the reference in the file.",
+        "refs": [
+          "OWASP ASI03",
+          "NIST PR.AA-01"
+        ],
+        "basis": "detected",
+        "confidence": "confirmed",
+        "uncertain": [],
+        "assumptions": [],
+        "cause": "claude-code|~/.claude.json"
+      }
+    ],
+    "causes": [
+      {
+        "id": "R1-0374ba",
+        "rule": "R1",
+        "key": "claude-code",
+        "severity": "critical",
+        "confidence": "confirmed",
+        "basis": "detected",
+        "entities": [
+          "claude-code"
+        ],
+        "findings": [
+          "R1-789fea3b"
+        ]
+      },
+      {
+        "id": "R1-695843",
+        "rule": "R1",
+        "key": "claude-desktop",
+        "severity": "critical",
+        "confidence": "uncertain",
+        "basis": "detected",
+        "entities": [
+          "claude-desktop"
+        ],
+        "findings": [
+          "R1-aab509c5"
+        ]
+      },
+      {
+        "id": "R2-20707e",
+        "rule": "R2",
+        "key": "claude-code",
+        "severity": "critical",
+        "confidence": "confirmed",
+        "basis": "detected",
+        "entities": [
+          "claude-code"
+        ],
+        "findings": [
+          "R2-5c8f7947"
+        ]
+      },
+      {
+        "id": "R2-b6f1d9",
+        "rule": "R2",
+        "key": "claude-desktop",
+        "severity": "critical",
+        "confidence": "uncertain",
+        "basis": "detected",
+        "entities": [
+          "claude-desktop"
+        ],
+        "findings": [
+          "R2-a74666c8"
+        ]
+      },
+      {
+        "id": "R3-18ee5f",
+        "rule": "R3",
+        "key": "claude-desktop",
+        "severity": "high",
+        "confidence": "uncertain",
+        "basis": "detected",
+        "entities": [
+          "claude-desktop"
+        ],
+        "findings": [
+          "R3-c057d324"
+        ]
+      },
+      {
+        "id": "R3-3f4a6f",
+        "rule": "R3",
+        "key": "claude-code",
+        "severity": "high",
+        "confidence": "confirmed",
+        "basis": "detected",
+        "entities": [
+          "claude-code"
+        ],
+        "findings": [
+          "R3-7fb61487"
+        ]
+      },
+      {
+        "id": "R6-911a64",
+        "rule": "R6",
+        "key": "st-notes|claude-desktop",
+        "severity": "high",
+        "confidence": "confirmed",
+        "basis": "detected",
+        "entities": [
+          "claude-code"
+        ],
+        "findings": [
+          "R6-698c312e"
+        ]
+      },
+      {
+        "id": "R7-84113c",
+        "rule": "R7",
+        "key": "claude-code",
+        "severity": "high",
+        "confidence": "confirmed",
+        "basis": "detected",
+        "entities": [
+          "claude-code"
+        ],
+        "findings": [
+          "R7-8cee7ce7"
+        ]
+      },
+      {
+        "id": "R11-ca7615",
+        "rule": "R11",
+        "key": "claude-code",
+        "severity": "medium",
+        "confidence": "confirmed",
+        "basis": "detected",
+        "entities": [
+          "claude-code"
+        ],
+        "findings": [
+          "R11-58e8ddea"
+        ]
+      },
+      {
+        "id": "R12-281bce",
+        "rule": "R12",
+        "key": "claude-code|~/.claude.json",
+        "severity": "medium",
+        "confidence": "confirmed",
+        "basis": "detected",
+        "entities": [
+          "claude-code"
+        ],
+        "findings": [
+          "R12-98c2f4a3"
+        ]
+      }
+    ],
+    "not_evaluated": [],
+    "controls": [
+      {
+        "rule": "R1",
+        "subject": "claude-code",
+        "outcome": "failed"
+      },
+      {
+        "rule": "R1",
+        "subject": "claude-desktop",
+        "outcome": "failed"
+      },
+      {
+        "rule": "R2",
+        "subject": "claude-code",
+        "outcome": "failed"
+      },
+      {
+        "rule": "R2",
+        "subject": "claude-desktop",
+        "outcome": "failed"
+      },
+      {
+        "rule": "R3",
+        "subject": "claude-code",
+        "outcome": "failed"
+      },
+      {
+        "rule": "R3",
+        "subject": "claude-desktop",
+        "outcome": "failed"
+      },
+      {
+        "rule": "R4",
+        "subject": "claude-code",
+        "outcome": "not-evaluated",
+        "note": "nessuna risposta sulle capacità necessarie"
+      },
+      {
+        "rule": "R4",
+        "subject": "claude-desktop",
+        "outcome": "not-evaluated",
+        "note": "nessuna risposta sulle capacità necessarie"
+      },
+      {
+        "rule": "R5",
+        "subject": "claude-code",
+        "outcome": "passed"
+      },
+      {
+        "rule": "R5",
+        "subject": "claude-desktop",
+        "outcome": "passed"
+      },
+      {
+        "rule": "R6",
+        "subject": "claude-code",
+        "outcome": "failed"
+      },
+      {
+        "rule": "R6",
+        "subject": "claude-desktop",
+        "outcome": "not-applicable",
+        "note": "nessun file di istruzioni trovato"
+      },
+      {
+        "rule": "R7",
+        "subject": "sec-github",
+        "outcome": "failed"
+      },
+      {
+        "rule": "R8",
+        "subject": "-",
+        "outcome": "not-applicable",
+        "note": "nessun account rilevato"
+      },
+      {
+        "rule": "R9",
+        "subject": "claude-desktop",
+        "outcome": "passed"
+      },
+      {
+        "rule": "R9",
+        "subject": "claude-code",
+        "outcome": "not-applicable",
+        "note": "la piattaforma non concede cartelle a sessioni o routine"
+      },
+      {
+        "rule": "R10",
+        "subject": "claude-desktop",
+        "outcome": "not-applicable",
+        "note": "nessuna sandbox configurata"
+      },
+      {
+        "rule": "R10",
+        "subject": "claude-code",
+        "outcome": "not-applicable",
+        "note": "nessuna sandbox configurata"
+      },
+      {
+        "rule": "R11",
+        "subject": "srv-github",
+        "outcome": "failed"
+      },
+      {
+        "rule": "R11",
+        "subject": "srv-notes",
+        "outcome": "passed"
+      },
+      {
+        "rule": "R12",
+        "subject": "claude-desktop",
+        "outcome": "passed"
+      },
+      {
+        "rule": "R12",
+        "subject": "claude-code",
+        "outcome": "failed"
+      },
+      {
+        "rule": "R13",
+        "subject": "claude-code",
+        "outcome": "passed"
+      },
+      {
+        "rule": "R13",
+        "subject": "claude-desktop",
+        "outcome": "not-evaluated",
+        "note": "nessun file imposta la modalità di approvazione"
+      },
+      {
+        "rule": "R14",
+        "subject": "claude-desktop",
+        "outcome": "passed"
+      },
+      {
+        "rule": "R14",
+        "subject": "claude-code",
+        "outcome": "passed"
+      },
+      {
+        "rule": "R15",
+        "subject": "claude-code",
+        "outcome": "not-evaluated",
+        "note": "nessun responsabile dichiarato nel questionario"
+      },
+      {
+        "rule": "R15",
+        "subject": "claude-desktop",
+        "outcome": "not-evaluated",
+        "note": "nessun responsabile dichiarato nel questionario"
+      },
+      {
+        "rule": "R15",
+        "subject": "st-blog",
+        "outcome": "not-evaluated",
+        "note": "nessun responsabile dichiarato nel questionario"
+      },
+      {
+        "rule": "R15",
+        "subject": "st-notes",
+        "outcome": "not-evaluated",
+        "note": "nessun responsabile dichiarato nel questionario"
+      },
+      {
+        "rule": "R16",
+        "subject": "srv-github",
+        "outcome": "not-evaluated",
+        "note": "versione non fissata o non leggibile: non confrontabile"
+      },
+      {
+        "rule": "R16",
+        "subject": "srv-notes",
+        "outcome": "passed"
+      }
+    ],
+    "notes": [],
+    "summary": {
+      "critical": 4,
+      "high": 4,
+      "medium": 2,
+      "low": 0,
+      "review": 0
+    }
+  },
+  "analysis": {
+    "calibration": [
+      {
+        "id": "untrusted",
+        "text": "Quali possono leggere direttamente contenuti scritti da altri?",
+        "help": "Pagine web, email, documenti o messaggi che altre persone possono scrivere.",
+        "options": [
+          [
+            "claude-code",
+            "Assistente blog"
+          ],
+          [
+            "claude-desktop",
+            "Assistente note"
+          ]
+        ],
+        "facts": {
+          "claude-code": true,
+          "claude-desktop": true
+        },
+        "exposure": {
+          "claude-code": true,
+          "claude-desktop": true
+        },
+        "weight": {
+          "claude-code": 4,
+          "claude-desktop": 4
+        }
+      },
+      {
+        "id": "private",
+        "text": "Quali possono leggere i tuoi file o altri dati privati?",
+        "help": "File del computer, posta, documenti.",
+        "options": [
+          [
+            "claude-code",
+            "Assistente blog"
+          ],
+          [
+            "claude-desktop",
+            "Assistente note"
+          ]
+        ],
+        "facts": {
+          "claude-code": true,
+          "claude-desktop": true
+        },
+        "exposure": {
+          "claude-code": true,
+          "claude-desktop": true
+        },
+        "weight": {
+          "claude-code": 4,
+          "claude-desktop": 4
+        }
+      },
+      {
+        "id": "egress",
+        "text": "Quali possono inviare dati all’esterno?",
+        "help": "Richieste web, invio di email, pubblicazione, scrittura su un servizio remoto.",
+        "options": [
+          [
+            "claude-code",
+            "Assistente blog"
+          ],
+          [
+            "claude-desktop",
+            "Assistente note"
+          ]
+        ],
+        "facts": {
+          "claude-code": true,
+          "claude-desktop": true
+        },
+        "exposure": {
+          "claude-code": true,
+          "claude-desktop": true
+        },
+        "weight": {
+          "claude-code": 4,
+          "claude-desktop": 4
+        }
+      },
+      {
+        "id": "irreversible",
+        "text": "Quali possono cancellare, sovrascrivere o pubblicare?",
+        "help": "Azioni che non si annullano.",
+        "options": [
+          [
+            "claude-code",
+            "Assistente blog"
+          ],
+          [
+            "claude-desktop",
+            "Assistente note"
+          ]
+        ],
+        "facts": {
+          "claude-code": true,
+          "claude-desktop": true
+        },
+        "exposure": {
+          "claude-code": true,
+          "claude-desktop": true
+        },
+        "weight": {
+          "claude-code": 4,
+          "claude-desktop": 4
+        }
+      },
+      {
+        "id": "grants",
+        "text": "Quali cartelle sono aperte a sessioni remote o routine cloud?",
+        "help": "Permessi concessi dalle impostazioni di una piattaforma.",
+        "options": [
+          [
+            "~/Documents/Notes",
+            "Note"
+          ],
+          [
+            "~/projects/blog",
+            "Blog"
+          ]
+        ],
+        "facts": {
+          "~/Documents/Notes": false,
+          "~/projects/blog": false
+        },
+        "exposure": {
+          "~/Documents/Notes": false,
+          "~/projects/blog": false
+        },
+        "weight": {
+          "~/Documents/Notes": 1,
+          "~/projects/blog": 1
+        }
+      },
+      {
+        "id": "connectors",
+        "text": "Quali connettori sono collegati agli account usati dagli agenti?",
+        "help": "Gmail, Drive, Slack e simili.",
+        "options": [
+          [
+            "Asana",
+            "Asana"
+          ],
+          [
+            "Atlassian",
+            "Atlassian"
+          ],
+          [
+            "Canva",
+            "Canva"
+          ],
+          [
+            "Claude Docs",
+            "Claude Docs"
+          ],
+          [
+            "Gmail",
+            "Gmail"
+          ],
+          [
+            "Google Calendar",
+            "Google Calendar"
+          ],
+          [
+            "Google Drive",
+            "Google Drive"
+          ],
+          [
+            "Linear",
+            "Linear"
+          ],
+          [
+            "Notion",
+            "Notion"
+          ],
+          [
+            "Slack",
+            "Slack"
+          ]
+        ],
+        "facts": {
+          "Asana": null,
+          "Atlassian": null,
+          "Canva": null,
+          "Claude Docs": null,
+          "Gmail": null,
+          "Google Calendar": null,
+          "Google Drive": null,
+          "Linear": null,
+          "Notion": null,
+          "Slack": null
+        },
+        "exposure": {
+          "Asana": false,
+          "Atlassian": false,
+          "Canva": false,
+          "Claude Docs": false,
+          "Gmail": false,
+          "Google Calendar": false,
+          "Google Drive": false,
+          "Linear": false,
+          "Notion": false,
+          "Slack": false
+        },
+        "weight": {
+          "Asana": 1,
+          "Atlassian": 1,
+          "Canva": 1,
+          "Claude Docs": 1,
+          "Gmail": 1,
+          "Google Calendar": 1,
+          "Google Drive": 1,
+          "Linear": 1,
+          "Notion": 1,
+          "Slack": 1
+        }
+      }
+    ],
+    "knowledge": {
+      "answered": true,
+      "score": 57,
+      "known": 5,
+      "total": 8,
+      "counts": {
+        "confirmed": 5,
+        "blind": 1,
+        "contradicted": 1,
+        "unverifiable": 0,
+        "neither": 1,
+        "neutral": 0,
+        "unanswered": 12
+      },
+      "states": {
+        "known": 5,
+        "blind": 1,
+        "wrong": 1,
+        "forgotten": 0,
+        "unverifiable": 0,
+        "neutral": 1,
+        "unanswered": 12
+      },
+      "items": [
+        {
+          "q": "untrusted",
+          "question": "Quali possono leggere direttamente contenuti scritti da altri?",
+          "value": "claude-code",
+          "label": "Assistente blog",
+          "quadrant": "confirmed",
+          "state": "known",
+          "weight": 4,
+          "actual": true,
+          "belief": "yes",
+          "exposure": true
+        },
+        {
+          "q": "untrusted",
+          "question": "Quali possono leggere direttamente contenuti scritti da altri?",
+          "value": "claude-desktop",
+          "label": "Assistente note",
+          "quadrant": "confirmed",
+          "state": "known",
+          "weight": 4,
+          "actual": true,
+          "belief": "yes",
+          "exposure": true
+        },
+        {
+          "q": "private",
+          "question": "Quali possono leggere i tuoi file o altri dati privati?",
+          "value": "claude-code",
+          "label": "Assistente blog",
+          "quadrant": "confirmed",
+          "state": "known",
+          "weight": 4,
+          "actual": true,
+          "belief": "yes",
+          "exposure": true
+        },
+        {
+          "q": "private",
+          "question": "Quali possono leggere i tuoi file o altri dati privati?",
+          "value": "claude-desktop",
+          "label": "Assistente note",
+          "quadrant": "confirmed",
+          "state": "known",
+          "weight": 4,
+          "actual": true,
+          "belief": "yes",
+          "exposure": true
+        },
+        {
+          "q": "egress",
+          "question": "Quali possono inviare dati all’esterno?",
+          "value": "claude-code",
+          "label": "Assistente blog",
+          "quadrant": "confirmed",
+          "state": "known",
+          "weight": 4,
+          "actual": true,
+          "belief": "yes",
+          "exposure": true
+        },
+        {
+          "q": "egress",
+          "question": "Quali possono inviare dati all’esterno?",
+          "value": "claude-desktop",
+          "label": "Assistente note",
+          "quadrant": "blind",
+          "state": "blind",
+          "weight": 4,
+          "actual": true,
+          "belief": "unknown",
+          "exposure": true
+        },
+        {
+          "q": "irreversible",
+          "question": "Quali possono cancellare, sovrascrivere o pubblicare?",
+          "value": "claude-code",
+          "label": "Assistente blog",
+          "quadrant": "contradicted",
+          "state": "wrong",
+          "weight": 4,
+          "actual": true,
+          "belief": "no",
+          "exposure": true
+        },
+        {
+          "q": "irreversible",
+          "question": "Quali possono cancellare, sovrascrivere o pubblicare?",
+          "value": "claude-desktop",
+          "label": "Assistente note",
+          "quadrant": "unanswered",
+          "state": "unanswered",
+          "weight": 4,
+          "actual": true,
+          "exposure": true
+        },
+        {
+          "q": "grants",
+          "question": "Quali cartelle sono aperte a sessioni remote o routine cloud?",
+          "value": "~/Documents/Notes",
+          "label": "Note",
+          "quadrant": "unanswered",
+          "state": "unanswered",
+          "weight": 1,
+          "actual": false,
+          "exposure": false
+        },
+        {
+          "q": "grants",
+          "question": "Quali cartelle sono aperte a sessioni remote o routine cloud?",
+          "value": "~/projects/blog",
+          "label": "Blog",
+          "quadrant": "unanswered",
+          "state": "unanswered",
+          "weight": 1,
+          "actual": false,
+          "exposure": false
+        },
+        {
+          "q": "connectors",
+          "question": "Quali connettori sono collegati agli account usati dagli agenti?",
+          "value": "Asana",
+          "label": "Asana",
+          "quadrant": "unanswered",
+          "state": "unanswered",
+          "weight": 1,
+          "actual": null,
+          "exposure": false
+        },
+        {
+          "q": "connectors",
+          "question": "Quali connettori sono collegati agli account usati dagli agenti?",
+          "value": "Atlassian",
+          "label": "Atlassian",
+          "quadrant": "unanswered",
+          "state": "unanswered",
+          "weight": 1,
+          "actual": null,
+          "exposure": false
+        },
+        {
+          "q": "connectors",
+          "question": "Quali connettori sono collegati agli account usati dagli agenti?",
+          "value": "Canva",
+          "label": "Canva",
+          "quadrant": "unanswered",
+          "state": "unanswered",
+          "weight": 1,
+          "actual": null,
+          "exposure": false
+        },
+        {
+          "q": "connectors",
+          "question": "Quali connettori sono collegati agli account usati dagli agenti?",
+          "value": "Claude Docs",
+          "label": "Claude Docs",
+          "quadrant": "unanswered",
+          "state": "unanswered",
+          "weight": 1,
+          "actual": null,
+          "exposure": false
+        },
+        {
+          "q": "connectors",
+          "question": "Quali connettori sono collegati agli account usati dagli agenti?",
+          "value": "Gmail",
+          "label": "Gmail",
+          "quadrant": "neither",
+          "state": "neutral",
+          "weight": 1,
+          "actual": null,
+          "belief": "no",
+          "exposure": false
+        },
+        {
+          "q": "connectors",
+          "question": "Quali connettori sono collegati agli account usati dagli agenti?",
+          "value": "Google Calendar",
+          "label": "Google Calendar",
+          "quadrant": "unanswered",
+          "state": "unanswered",
+          "weight": 1,
+          "actual": null,
+          "exposure": false
+        },
+        {
+          "q": "connectors",
+          "question": "Quali connettori sono collegati agli account usati dagli agenti?",
+          "value": "Google Drive",
+          "label": "Google Drive",
+          "quadrant": "unanswered",
+          "state": "unanswered",
+          "weight": 1,
+          "actual": null,
+          "exposure": false
+        },
+        {
+          "q": "connectors",
+          "question": "Quali connettori sono collegati agli account usati dagli agenti?",
+          "value": "Linear",
+          "label": "Linear",
+          "quadrant": "unanswered",
+          "state": "unanswered",
+          "weight": 1,
+          "actual": null,
+          "exposure": false
+        },
+        {
+          "q": "connectors",
+          "question": "Quali connettori sono collegati agli account usati dagli agenti?",
+          "value": "Notion",
+          "label": "Notion",
+          "quadrant": "unanswered",
+          "state": "unanswered",
+          "weight": 1,
+          "actual": null,
+          "exposure": false
+        },
+        {
+          "q": "connectors",
+          "question": "Quali connettori sono collegati agli account usati dagli agenti?",
+          "value": "Slack",
+          "label": "Slack",
+          "quadrant": "unanswered",
+          "state": "unanswered",
+          "weight": 1,
+          "actual": null,
+          "exposure": false
+        }
+      ],
+      "novelty": []
+    },
+    "interventions": [
+      {
+        "id": "item:claude-code|claude-code-shell",
+        "label": "Togli Claude Code shell (Bash, PowerShell) da Assistente blog",
+        "effort": "high"
+      },
+      {
+        "id": "item:claude-code|claude-code-web",
+        "label": "Togli Claude Code web tools da Assistente blog",
+        "effort": "medium"
+      },
+      {
+        "id": "item:claude-code|mcp-github",
+        "label": "Togli github da Assistente blog",
+        "effort": "low"
+      },
+      {
+        "id": "item:claude-desktop|connector-gmail",
+        "label": "Scollega Gmail da Assistente note",
+        "effort": "low",
+        "tentative": true
+      },
+      {
+        "id": "item:claude-desktop|feature-claude-desktop-web-search",
+        "label": "Togli web_search da Assistente note",
+        "effort": "low"
+      },
+      {
+        "id": "sandbox:claude-code",
+        "label": "Sandbox attiva con rete limitata su Assistente blog",
+        "effort": "medium"
+      }
+    ],
+    "plan": {
+      "steps": [
+        {
+          "ids": [
+            "item:claude-desktop|connector-gmail"
+          ],
+          "label": "Scollega Gmail da Assistente note",
+          "effort": "low",
+          "tentative": true,
+          "combined": false,
+          "closes": [
+            "R1-695843",
+            "R2-b6f1d9",
+            "R3-18ee5f"
+          ],
+          "closesAlone": [
+            "R1-695843",
+            "R2-b6f1d9",
+            "R3-18ee5f"
+          ],
+          "closesWith": [],
+          "findings": 3,
+          "reduction": 11
+        },
+        {
+          "ids": [
+            "item:claude-desktop|feature-claude-desktop-web-search"
+          ],
+          "label": "Togli web_search da Assistente note",
+          "effort": "low",
+          "tentative": false,
+          "combined": false,
+          "closes": [
+            "R2-20707e"
+          ],
+          "closesAlone": [],
+          "closesWith": [
+            "R2-20707e"
+          ],
+          "findings": 1,
+          "reduction": 4
+        },
+        {
+          "ids": [
+            "item:claude-code|mcp-github"
+          ],
+          "label": "Togli github da Assistente blog",
+          "effort": "low",
+          "tentative": false,
+          "combined": false,
+          "closes": [
+            "R11-ca7615"
+          ],
+          "closesAlone": [
+            "R11-ca7615"
+          ],
+          "closesWith": [],
+          "findings": 1,
+          "reduction": 2
+        },
+        {
+          "ids": [
+            "item:claude-code|claude-code-shell"
+          ],
+          "label": "Togli Claude Code shell (Bash, PowerShell) da Assistente blog",
+          "effort": "high",
+          "tentative": false,
+          "combined": false,
+          "closes": [
+            "R3-3f4a6f"
+          ],
+          "closesAlone": [],
+          "closesWith": [
+            "R3-3f4a6f"
+          ],
+          "findings": 1,
+          "reduction": 3
+        },
+        {
+          "ids": [
+            "item:claude-code|claude-code-web"
+          ],
+          "label": "Togli Claude Code web tools da Assistente blog",
+          "effort": "medium",
+          "tentative": false,
+          "combined": false,
+          "closes": [
+            "R1-0374ba",
+            "R6-911a64",
+            "R7-84113c"
+          ],
+          "closesAlone": [],
+          "closesWith": [
+            "R1-0374ba",
+            "R6-911a64",
+            "R7-84113c"
+          ],
+          "findings": 3,
+          "reduction": 10
+        }
+      ],
+      "levelCause": "R1-0374ba",
+      "levelCovered": true
+    },
+    "impact": {
+      "byFinding": {
+        "R1-789fea3b": "unknown",
+        "R1-aab509c5": "unknown",
+        "R2-5c8f7947": "unknown",
+        "R2-a74666c8": "unknown",
+        "R3-7fb61487": "unknown",
+        "R3-c057d324": "unknown",
+        "R6-698c312e": "unknown",
+        "R7-8cee7ce7": "unknown",
+        "R11-58e8ddea": "unknown",
+        "R12-98c2f4a3": "unknown"
+      },
+      "byCause": {
+        "R1-0374ba": "unknown",
+        "R1-695843": "unknown",
+        "R2-20707e": "unknown",
+        "R2-b6f1d9": "unknown",
+        "R3-18ee5f": "unknown",
+        "R3-3f4a6f": "unknown",
+        "R6-911a64": "unknown",
+        "R7-84113c": "unknown",
+        "R11-ca7615": "unknown",
+        "R12-281bce": "unknown"
+      },
+      "data": {}
+    },
+    "history": [
+      {
+        "at": "2026-11-12T19:30:00Z",
+        "severity": "critical",
+        "tentative": false,
+        "causes": {
+          "critical": 4,
+          "high": 4,
+          "medium": 2,
+          "low": 0,
+          "review": 0
+        },
+        "knowledge": 57,
+        "risk": "critical",
+        "above": 6
+      }
+    ],
+    "level": {
+      "severity": "critical",
+      "confirmed": "critical",
+      "tentative": false,
+      "open": [
+        {
+          "id": "R1-0374ba",
+          "rule": "R1",
+          "key": "claude-code",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "basis": "detected",
+          "entities": [
+            "claude-code"
+          ],
+          "findings": [
+            "R1-789fea3b"
+          ]
+        },
+        {
+          "id": "R1-695843",
+          "rule": "R1",
+          "key": "claude-desktop",
+          "severity": "critical",
+          "confidence": "uncertain",
+          "basis": "detected",
+          "entities": [
+            "claude-desktop"
+          ],
+          "findings": [
+            "R1-aab509c5"
+          ]
+        },
+        {
+          "id": "R2-20707e",
+          "rule": "R2",
+          "key": "claude-code",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "basis": "detected",
+          "entities": [
+            "claude-code"
+          ],
+          "findings": [
+            "R2-5c8f7947"
+          ]
+        },
+        {
+          "id": "R2-b6f1d9",
+          "rule": "R2",
+          "key": "claude-desktop",
+          "severity": "critical",
+          "confidence": "uncertain",
+          "basis": "detected",
+          "entities": [
+            "claude-desktop"
+          ],
+          "findings": [
+            "R2-a74666c8"
+          ]
+        },
+        {
+          "id": "R3-18ee5f",
+          "rule": "R3",
+          "key": "claude-desktop",
+          "severity": "high",
+          "confidence": "uncertain",
+          "basis": "detected",
+          "entities": [
+            "claude-desktop"
+          ],
+          "findings": [
+            "R3-c057d324"
+          ]
+        },
+        {
+          "id": "R3-3f4a6f",
+          "rule": "R3",
+          "key": "claude-code",
+          "severity": "high",
+          "confidence": "confirmed",
+          "basis": "detected",
+          "entities": [
+            "claude-code"
+          ],
+          "findings": [
+            "R3-7fb61487"
+          ]
+        },
+        {
+          "id": "R6-911a64",
+          "rule": "R6",
+          "key": "st-notes|claude-desktop",
+          "severity": "high",
+          "confidence": "confirmed",
+          "basis": "detected",
+          "entities": [
+            "claude-code"
+          ],
+          "findings": [
+            "R6-698c312e"
+          ]
+        },
+        {
+          "id": "R7-84113c",
+          "rule": "R7",
+          "key": "claude-code",
+          "severity": "high",
+          "confidence": "confirmed",
+          "basis": "detected",
+          "entities": [
+            "claude-code"
+          ],
+          "findings": [
+            "R7-8cee7ce7"
+          ]
+        },
+        {
+          "id": "R11-ca7615",
+          "rule": "R11",
+          "key": "claude-code",
+          "severity": "medium",
+          "confidence": "confirmed",
+          "basis": "detected",
+          "entities": [
+            "claude-code"
+          ],
+          "findings": [
+            "R11-58e8ddea"
+          ]
+        },
+        {
+          "id": "R12-281bce",
+          "rule": "R12",
+          "key": "claude-code|~/.claude.json",
+          "severity": "medium",
+          "confidence": "confirmed",
+          "basis": "detected",
+          "entities": [
+            "claude-code"
+          ],
+          "findings": [
+            "R12-98c2f4a3"
+          ]
+        }
+      ]
+    },
+    "remedies": {
+      "R1-0374ba": "closes",
+      "R1-695843": "closes",
+      "R2-20707e": "closes",
+      "R2-b6f1d9": "closes",
+      "R3-18ee5f": "closes",
+      "R3-3f4a6f": "partial",
+      "R6-911a64": "none",
+      "R7-84113c": "closes",
+      "R11-ca7615": "closes",
+      "R12-281bce": "closes"
+    },
+    "inventory": {
+      "claude-desktop": "Assistente note",
+      "conn:Gmail": "Gmail",
+      "claude-code": "Assistente blog",
+      "st-notes": "Note",
+      "st-blog": "Blog",
+      "srv-notes": "server MCP notes",
+      "srv-github": "server MCP github"
+    },
+    "questionnaire": {
+      "profile": "personal",
+      "norms_off": [
+        "aiact",
+        "dora",
+        "gdpr",
+        "iso42001",
+        "nis2",
+        "pci"
+      ],
+      "questions": [
+        {
+          "id": "gate:use",
+          "template": "use",
+          "level": "gate",
+          "trigger": {
+            "kind": "gate",
+            "ref": []
+          },
+          "text": "Per cosa usi questi agenti?",
+          "why": "Decide il profilo: personale o organizzazione. Nel profilo personale non ci sono domande su ISO/IEC 42001, DORA e NIS2.",
+          "input": "single",
+          "options": [
+            [
+              "personal",
+              "Solo per me, fuori dal lavoro"
+            ],
+            [
+              "organisation",
+              "Per lavoro o per un’organizzazione"
+            ]
+          ],
+          "key": [
+            "context",
+            "use"
+          ],
+          "controls": [],
+          "priority": 0
+        },
+        {
+          "id": "gate:personal_data",
+          "template": "personal_data",
+          "level": "gate",
+          "trigger": {
+            "kind": "gate",
+            "ref": []
+          },
+          "text": "Gli agenti trattano dati personali di altre persone?",
+          "why": "Decide se il GDPR entra nel report. Clienti, colleghi, familiari: nomi, email, documenti che li riguardano.",
+          "input": "tri",
+          "options": [
+            [
+              "yes",
+              "Sì"
+            ],
+            [
+              "no",
+              "No"
+            ],
+            [
+              "unknown",
+              "Non so"
+            ]
+          ],
+          "key": [
+            "context",
+            "personal_data"
+          ],
+          "controls": [],
+          "priority": 0
+        },
+        {
+          "id": "gate:card_data",
+          "template": "card_data",
+          "level": "gate",
+          "trigger": {
+            "kind": "gate",
+            "ref": []
+          },
+          "text": "Gli agenti possono raggiungere dati di carte di pagamento?",
+          "why": "Decide se PCI DSS entra nel report. Numeri di carta, anche in file o email.",
+          "input": "tri",
+          "options": [
+            [
+              "yes",
+              "Sì"
+            ],
+            [
+              "no",
+              "No"
+            ],
+            [
+              "unknown",
+              "Non so"
+            ]
+          ],
+          "key": [
+            "context",
+            "card_data"
+          ],
+          "controls": [],
+          "priority": 0
+        },
+        {
+          "id": "gate:risk_threshold",
+          "template": "risk_threshold",
+          "level": "gate",
+          "trigger": {
+            "kind": "gate",
+            "ref": []
+          },
+          "text": "Fino a che livello accetti un rischio senza trattarlo?",
+          "why": "È la soglia di accettazione: i rischi sopra la soglia devono essere trattati. Se non rispondi vale “medio”.",
+          "input": "single",
+          "options": [
+            [
+              "low",
+              "Basso: tratto tutto ciò che è medio o più"
+            ],
+            [
+              "medium",
+              "Medio (predefinito)"
+            ],
+            [
+              "high",
+              "Alto: tratto solo i rischi critici"
+            ]
+          ],
+          "key": [
+            "risk_threshold"
+          ],
+          "controls": [],
+          "priority": 0
+        },
+        {
+          "id": "knowledge:untrusted",
+          "template": "untrusted",
+          "level": "knowledge",
+          "trigger": {
+            "kind": "inventory",
+            "ref": [
+              "claude-code",
+              "claude-desktop"
+            ]
+          },
+          "text": "Quali possono leggere direttamente contenuti scritti da altri?",
+          "why": "Pagine web, email, documenti o messaggi che altre persone possono scrivere.",
+          "input": "matrix-tri",
+          "rows": [
+            [
+              "claude-code",
+              "Assistente blog"
+            ],
+            [
+              "claude-desktop",
+              "Assistente note"
+            ]
+          ],
+          "key": [
+            "calibration",
+            "untrusted"
+          ],
+          "controls": [
+            "CC-01"
+          ],
+          "priority": 0
+        },
+        {
+          "id": "knowledge:private",
+          "template": "private",
+          "level": "knowledge",
+          "trigger": {
+            "kind": "inventory",
+            "ref": [
+              "claude-code",
+              "claude-desktop"
+            ]
+          },
+          "text": "Quali possono leggere i tuoi file o altri dati privati?",
+          "why": "File del computer, posta, documenti.",
+          "input": "matrix-tri",
+          "rows": [
+            [
+              "claude-code",
+              "Assistente blog"
+            ],
+            [
+              "claude-desktop",
+              "Assistente note"
+            ]
+          ],
+          "key": [
+            "calibration",
+            "private"
+          ],
+          "controls": [
+            "CC-01"
+          ],
+          "priority": 0
+        },
+        {
+          "id": "knowledge:egress",
+          "template": "egress",
+          "level": "knowledge",
+          "trigger": {
+            "kind": "inventory",
+            "ref": [
+              "claude-code",
+              "claude-desktop"
+            ]
+          },
+          "text": "Quali possono inviare dati all’esterno?",
+          "why": "Richieste web, invio di email, pubblicazione, scrittura su un servizio remoto.",
+          "input": "matrix-tri",
+          "rows": [
+            [
+              "claude-code",
+              "Assistente blog"
+            ],
+            [
+              "claude-desktop",
+              "Assistente note"
+            ]
+          ],
+          "key": [
+            "calibration",
+            "egress"
+          ],
+          "controls": [
+            "CC-01"
+          ],
+          "priority": 0
+        },
+        {
+          "id": "knowledge:irreversible",
+          "template": "irreversible",
+          "level": "knowledge",
+          "trigger": {
+            "kind": "inventory",
+            "ref": [
+              "claude-code",
+              "claude-desktop"
+            ]
+          },
+          "text": "Quali possono cancellare, sovrascrivere o pubblicare?",
+          "why": "Azioni che non si annullano.",
+          "input": "matrix-tri",
+          "rows": [
+            [
+              "claude-code",
+              "Assistente blog"
+            ],
+            [
+              "claude-desktop",
+              "Assistente note"
+            ]
+          ],
+          "key": [
+            "calibration",
+            "irreversible"
+          ],
+          "controls": [
+            "CC-01"
+          ],
+          "priority": 0
+        },
+        {
+          "id": "knowledge:grants",
+          "template": "grants",
+          "level": "knowledge",
+          "trigger": {
+            "kind": "inventory",
+            "ref": [
+              "~/Documents/Notes",
+              "~/projects/blog"
+            ]
+          },
+          "text": "Quali cartelle sono aperte a sessioni remote o routine cloud?",
+          "why": "Permessi concessi dalle impostazioni di una piattaforma.",
+          "input": "matrix-tri",
+          "rows": [
+            [
+              "~/Documents/Notes",
+              "Note"
+            ],
+            [
+              "~/projects/blog",
+              "Blog"
+            ]
+          ],
+          "key": [
+            "calibration",
+            "grants"
+          ],
+          "controls": [
+            "CC-01"
+          ],
+          "priority": 0
+        },
+        {
+          "id": "knowledge:connectors",
+          "template": "connectors",
+          "level": "knowledge",
+          "trigger": {
+            "kind": "inventory",
+            "ref": [
+              "Gmail"
+            ]
+          },
+          "text": "Quali connettori sono collegati agli account usati dagli agenti?",
+          "why": "Gmail, Drive, Slack e simili.",
+          "input": "matrix-tri",
+          "rows": [
+            [
+              "Asana",
+              "Asana"
+            ],
+            [
+              "Atlassian",
+              "Atlassian"
+            ],
+            [
+              "Canva",
+              "Canva"
+            ],
+            [
+              "Claude Docs",
+              "Claude Docs"
+            ],
+            [
+              "Gmail",
+              "Gmail"
+            ],
+            [
+              "Google Calendar",
+              "Google Calendar"
+            ],
+            [
+              "Google Drive",
+              "Google Drive"
+            ],
+            [
+              "Linear",
+              "Linear"
+            ],
+            [
+              "Notion",
+              "Notion"
+            ],
+            [
+              "Slack",
+              "Slack"
+            ]
+          ],
+          "key": [
+            "calibration",
+            "connectors"
+          ],
+          "controls": [
+            "CC-01"
+          ],
+          "priority": 0
+        },
+        {
+          "id": "store-writers:st-notes",
+          "template": "store-writers",
+          "level": "targeted",
+          "trigger": {
+            "kind": "finding",
+            "ref": [
+              "st-notes"
+            ]
+          },
+          "text": "Note: chi altro ci scrive, oltre agli agenti di questo computer?",
+          "why": "Perché da Note uno o più agenti prendono istruzioni: chi ci scrive può cambiare cosa fanno.",
+          "effect": "Altri scrittori diventano fonti di contenuti non fidati; “nessun altro” compare accanto all’evidenza, senza sostituirla.",
+          "input": "multi",
+          "options": [
+            [
+              "none",
+              "Nessun altro"
+            ],
+            [
+              "people",
+              "Altre persone"
+            ],
+            [
+              "cloud",
+              "Routine o automazioni nel cloud"
+            ],
+            [
+              "unknown",
+              "Non so"
+            ]
+          ],
+          "key": [
+            "stores",
+            "~/Documents/Notes",
+            "other_writers"
+          ],
+          "controls": [
+            "CC-05"
+          ],
+          "priority": 53
+        },
+        {
+          "id": "capability-needed:claude-code",
+          "template": "capability-needed",
+          "level": "targeted",
+          "trigger": {
+            "kind": "finding",
+            "ref": [
+              "claude-code"
+            ]
+          },
+          "text": "Assistente blog: quali di queste capacità ti servono davvero?",
+          "why": "Perché Assistente blog può inviare dati all’esterno o compiere azioni irreversibili: un permesso che non serve allarga ciò che un contenuto manipolato può fare.",
+          "effect": "Ogni “no” diventa un rilievo di permesso non necessario, con il rimedio per toglierlo; ogni “sì” è registrato come necessità dichiarata.",
+          "input": "matrix-tri",
+          "key": [
+            "needs",
+            "claude-code"
+          ],
+          "controls": [
+            "CC-03"
+          ],
+          "priority": 53,
+          "rows": [
+            [
+              "claude-code-shell",
+              "Claude Code shell (Bash, PowerShell)"
+            ],
+            [
+              "claude-code-web",
+              "Claude Code web tools"
+            ],
+            [
+              "mcp-github",
+              "github"
+            ]
+          ]
+        },
+        {
+          "id": "capability-needed:claude-desktop",
+          "template": "capability-needed",
+          "level": "targeted",
+          "trigger": {
+            "kind": "finding",
+            "ref": [
+              "claude-desktop"
+            ]
+          },
+          "text": "Assistente note: quali di queste capacità ti servono davvero?",
+          "why": "Perché Assistente note può inviare dati all’esterno o compiere azioni irreversibili: un permesso che non serve allarga ciò che un contenuto manipolato può fare.",
+          "effect": "Ogni “no” diventa un rilievo di permesso non necessario, con il rimedio per toglierlo; ogni “sì” è registrato come necessità dichiarata.",
+          "input": "matrix-tri",
+          "key": [
+            "needs",
+            "claude-desktop"
+          ],
+          "controls": [
+            "CC-03"
+          ],
+          "priority": 53,
+          "rows": [
+            [
+              "connector-gmail",
+              "Gmail"
+            ]
+          ]
+        },
+        {
+          "id": "connector-linked:conn:Gmail",
+          "template": "connector-linked",
+          "level": "targeted",
+          "trigger": {
+            "kind": "uncertainty",
+            "ref": [
+              "conn:Gmail"
+            ]
+          },
+          "text": "Gmail: è ancora collegato?",
+          "why": "Perché sul computer c’è solo la traccia di un collegamento passato a Gmail.",
+          "effect": "Se non è più collegato, i rilievi che ne dipendono escono dal report.",
+          "input": "tri",
+          "options": [
+            [
+              "yes",
+              "Sì"
+            ],
+            [
+              "no",
+              "No"
+            ],
+            [
+              "unknown",
+              "Non so"
+            ]
+          ],
+          "key": [
+            "connectors",
+            "Gmail"
+          ],
+          "controls": [
+            "CC-01",
+            "CC-06"
+          ],
+          "priority": 52
+        },
+        {
+          "id": "store-data:st-notes",
+          "template": "store-data",
+          "level": "targeted",
+          "trigger": {
+            "kind": "asset",
+            "ref": [
+              "st-notes"
+            ]
+          },
+          "text": "Note: che dati contiene?",
+          "why": "Perché Note è uno spazio che gli agenti leggono o scrivono.",
+          "effect": "Pesa la conseguenza dei rischi che lo toccano e lega il GDPR ai singoli spazi.",
+          "input": "multi",
+          "options": [
+            [
+              "personal",
+              "Miei dati personali"
+            ],
+            [
+              "third",
+              "Dati personali di altre persone"
+            ],
+            [
+              "economic",
+              "Dati economici"
+            ],
+            [
+              "credentials",
+              "Credenziali"
+            ],
+            [
+              "none",
+              "Nessun dato sensibile"
+            ],
+            [
+              "unknown",
+              "Non so"
+            ]
+          ],
+          "key": [
+            "stores",
+            "~/Documents/Notes",
+            "data"
+          ],
+          "controls": [
+            "CC-04"
+          ],
+          "priority": 51
+        },
+        {
+          "id": "owners",
+          "template": "owners",
+          "level": "targeted",
+          "trigger": {
+            "kind": "asset",
+            "ref": []
+          },
+          "text": "Chi è il responsabile di ciascun elemento?",
+          "why": "Perché abbiamo trovato 4 tra piattaforme, agenti e spazi: per ognuno serve qualcuno che ne risponda.",
+          "effect": "Un elemento senza responsabile diventa un rilievo; le risposte sono registrate con il nome e la data di chi risponde.",
+          "input": "matrix-text",
+          "key": [
+            "owners"
+          ],
+          "controls": [
+            "CC-01",
+            "CC-02"
+          ],
+          "priority": 2,
+          "rows": [
+            [
+              "claude-code",
+              "Assistente blog (piattaforma)"
+            ],
+            [
+              "claude-desktop",
+              "Assistente note (piattaforma)"
+            ],
+            [
+              "st-notes",
+              "Note (spazio)"
+            ],
+            [
+              "st-blog",
+              "Blog (spazio)"
+            ]
+          ]
+        },
+        {
+          "id": "store-writers:st-blog",
+          "template": "store-writers",
+          "level": "targeted",
+          "trigger": {
+            "kind": "asset",
+            "ref": [
+              "st-blog"
+            ]
+          },
+          "text": "Blog: chi altro ci scrive, oltre agli agenti di questo computer?",
+          "why": "Perché da Blog uno o più agenti prendono istruzioni: chi ci scrive può cambiare cosa fanno.",
+          "effect": "Altri scrittori diventano fonti di contenuti non fidati; “nessun altro” compare accanto all’evidenza, senza sostituirla.",
+          "input": "multi",
+          "options": [
+            [
+              "none",
+              "Nessun altro"
+            ],
+            [
+              "people",
+              "Altre persone"
+            ],
+            [
+              "cloud",
+              "Routine o automazioni nel cloud"
+            ],
+            [
+              "unknown",
+              "Non so"
+            ]
+          ],
+          "key": [
+            "stores",
+            "~/projects/blog",
+            "other_writers"
+          ],
+          "controls": [
+            "CC-05"
+          ],
+          "priority": 1
+        },
+        {
+          "id": "store-data:st-blog",
+          "template": "store-data",
+          "level": "targeted",
+          "trigger": {
+            "kind": "asset",
+            "ref": [
+              "st-blog"
+            ]
+          },
+          "text": "Blog: che dati contiene?",
+          "why": "Perché Blog è uno spazio che gli agenti leggono o scrivono.",
+          "effect": "Pesa la conseguenza dei rischi che lo toccano e lega il GDPR ai singoli spazi.",
+          "input": "multi",
+          "options": [
+            [
+              "personal",
+              "Miei dati personali"
+            ],
+            [
+              "third",
+              "Dati personali di altre persone"
+            ],
+            [
+              "economic",
+              "Dati economici"
+            ],
+            [
+              "credentials",
+              "Credenziali"
+            ],
+            [
+              "none",
+              "Nessun dato sensibile"
+            ],
+            [
+              "unknown",
+              "Non so"
+            ]
+          ],
+          "key": [
+            "stores",
+            "~/projects/blog",
+            "data"
+          ],
+          "controls": [
+            "CC-04"
+          ],
+          "priority": 1
+        },
+        {
+          "id": "store-visibility:st-blog",
+          "template": "store-visibility",
+          "level": "targeted",
+          "trigger": {
+            "kind": "asset",
+            "ref": [
+              "st-blog"
+            ]
+          },
+          "text": "Blog: il repository remoto è pubblico o privato?",
+          "why": "Perché Blog è sincronizzato con un repository remoto.",
+          "effect": "Lo prendiamo come dichiarato: va verificato nelle impostazioni del servizio.",
+          "input": "single",
+          "options": [
+            [
+              "public",
+              "Pubblico"
+            ],
+            [
+              "private",
+              "Privato"
+            ],
+            [
+              "unknown",
+              "Non so"
+            ]
+          ],
+          "key": [
+            "stores",
+            "~/projects/blog",
+            "visibility"
+          ],
+          "controls": [
+            "CC-04"
+          ],
+          "priority": 1
+        }
+      ],
+      "counts": {
+        "gate": 4,
+        "knowledge": 6,
+        "targeted": 9,
+        "extended": 0
+      },
+      "size": {
+        "base": {
+          "questions": 10,
+          "minutes": 6
+        },
+        "targeted": {
+          "questions": 19,
+          "minutes": 11
+        },
+        "extended": {
+          "questions": 19,
+          "minutes": 11
+        }
+      }
+    },
+    "compliance": {
+      "version": "0.1.0",
+      "controls": [
+        {
+          "id": "CC-01",
+          "area": "Inventario",
+          "title": "Inventario dei sistemi AI, degli agenti e dei componenti",
+          "state": "not-evaluated",
+          "deviation": false,
+          "basis": "none",
+          "causes": [],
+          "subjects": {
+            "passed": 2,
+            "failed": 0,
+            "notEvaluated": 0,
+            "notApplicable": 0
+          },
+          "contradiction": false,
+          "declarationOnly": false,
+          "refs": [
+            {
+              "norm": "iso27001",
+              "ref": "A.5.9",
+              "why": "Gli agenti e i loro componenti sono asset da inventariare."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.4.2",
+              "why": "Le risorse dei sistemi AI vanno documentate."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.4.4",
+              "why": "Gli strumenti usati dai sistemi AI sono risorse da documentare."
+            },
+            {
+              "norm": "nis2",
+              "ref": "Art. 21(2)(i)",
+              "why": "La gestione degli asset è tra le misure minime."
+            },
+            {
+              "norm": "dora",
+              "ref": "Art. 8",
+              "why": "Gli asset ICT vanno identificati e classificati."
+            },
+            {
+              "norm": "pci",
+              "ref": "Req. 12.5.1",
+              "why": "I componenti nel perimetro vanno inventariati."
+            }
+          ]
+        },
+        {
+          "id": "CC-02",
+          "area": "Ruoli",
+          "title": "Responsabili per piattaforme, agenti e spazi",
+          "state": "not-evaluated",
+          "deviation": false,
+          "basis": "none",
+          "causes": [],
+          "subjects": {
+            "passed": 0,
+            "failed": 0,
+            "notEvaluated": 4,
+            "notApplicable": 0
+          },
+          "contradiction": false,
+          "declarationOnly": false,
+          "refs": [
+            {
+              "norm": "iso27001",
+              "ref": "A.5.2",
+              "why": "Ogni asset ha un responsabile."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.3.2",
+              "why": "Ruoli e responsabilità per l’AI vanno definiti."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "5.3",
+              "why": "Ruoli e autorità del sistema di gestione."
+            },
+            {
+              "norm": "nis2",
+              "ref": "Art. 20",
+              "why": "Gli organi di gestione rispondono delle misure."
+            },
+            {
+              "norm": "dora",
+              "ref": "Art. 5",
+              "why": "Responsabilità definite per i rischi ICT."
+            }
+          ]
+        },
+        {
+          "id": "CC-03",
+          "area": "Accessi",
+          "title": "Minimo privilegio degli agenti",
+          "state": "not-evaluated",
+          "deviation": false,
+          "basis": "none",
+          "causes": [],
+          "subjects": {
+            "passed": 1,
+            "failed": 0,
+            "notEvaluated": 3,
+            "notApplicable": 0
+          },
+          "contradiction": false,
+          "declarationOnly": false,
+          "refs": [
+            {
+              "norm": "gdpr",
+              "ref": "Art. 5(1)(c)",
+              "why": "Un agente con più accesso del necessario tratta più dati del necessario."
+            },
+            {
+              "norm": "gdpr",
+              "ref": "Art. 25",
+              "why": "La protezione per impostazione predefinita chiede il minimo accesso."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "A.5.15",
+              "why": "Accessi limitati a quanto serve."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "A.8.2",
+              "why": "Permessi ampi sulla shell e azioni senza approvazione sono privilegi."
+            },
+            {
+              "norm": "pci",
+              "ref": "Req. 7.2",
+              "why": "Accesso assegnato secondo il bisogno."
+            },
+            {
+              "norm": "nis2",
+              "ref": "Art. 21(2)(i)",
+              "why": "Il controllo degli accessi è tra le misure minime."
+            },
+            {
+              "norm": "dora",
+              "ref": "Art. 9",
+              "why": "Politiche di accesso secondo il minimo privilegio."
+            }
+          ]
+        },
+        {
+          "id": "CC-04",
+          "area": "Dati",
+          "title": "Classificazione dei dati negli spazi usati dagli agenti",
+          "state": "not-evaluated",
+          "deviation": false,
+          "basis": "none",
+          "causes": [],
+          "subjects": {
+            "passed": 0,
+            "failed": 0,
+            "notEvaluated": 0,
+            "notApplicable": 0
+          },
+          "contradiction": false,
+          "declarationOnly": false,
+          "refs": [
+            {
+              "norm": "iso27001",
+              "ref": "A.5.12",
+              "why": "Le informazioni vanno classificate."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.4.3",
+              "why": "I dati usati dai sistemi AI sono risorse da documentare."
+            },
+            {
+              "norm": "gdpr",
+              "ref": "Art. 30",
+              "why": "Sapere quali dati personali stanno dove è la base del registro."
+            },
+            {
+              "norm": "dora",
+              "ref": "Art. 8",
+              "why": "Gli asset informativi vanno classificati."
+            }
+          ]
+        },
+        {
+          "id": "CC-05",
+          "area": "Integrità",
+          "title": "Protezione delle istruzioni degli agenti da modifiche non controllate",
+          "state": "absent",
+          "deviation": true,
+          "basis": "configuration",
+          "causes": [
+            "R6-911a64"
+          ],
+          "subjects": {
+            "passed": 0,
+            "failed": 1,
+            "notEvaluated": 0,
+            "notApplicable": 1
+          },
+          "contradiction": false,
+          "declarationOnly": false,
+          "refs": [
+            {
+              "norm": "iso27001",
+              "ref": "A.8.32",
+              "why": "Le istruzioni cambiano il comportamento dell’agente: sono cambiamenti da controllare."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "A.8.9",
+              "why": "Le istruzioni fanno parte della configurazione."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.6.2.6",
+              "why": "Istruzioni alterate fanno funzionare il sistema diversamente da come previsto."
+            },
+            {
+              "norm": "nis2",
+              "ref": "Art. 21(2)(e)",
+              "why": "Sicurezza nella manutenzione dei sistemi."
+            }
+          ]
+        },
+        {
+          "id": "CC-06",
+          "area": "Fornitori",
+          "title": "Componenti di terzi controllati e aggiornati",
+          "state": "partial",
+          "deviation": true,
+          "basis": "configuration",
+          "causes": [
+            "R11-ca7615"
+          ],
+          "subjects": {
+            "passed": 4,
+            "failed": 1,
+            "notEvaluated": 1,
+            "notApplicable": 0
+          },
+          "proof": "packages-pinned",
+          "proofHolds": false,
+          "contradiction": false,
+          "declarationOnly": false,
+          "refs": [
+            {
+              "norm": "iso27001",
+              "ref": "A.5.19-A.5.22",
+              "why": "Server e connettori sono forniture da governare."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "A.8.8",
+              "why": "Versioni con vulnerabilità note sono vulnerabilità tecniche."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.10.3",
+              "why": "I fornitori di componenti AI vanno valutati."
+            },
+            {
+              "norm": "nis2",
+              "ref": "Art. 21(2)(d)",
+              "why": "Sicurezza della catena di approvvigionamento."
+            },
+            {
+              "norm": "nis2",
+              "ref": "Art. 21(2)(e)",
+              "why": "Gestione delle vulnerabilità."
+            },
+            {
+              "norm": "dora",
+              "ref": "Art. 28",
+              "why": "Rischio ICT derivante da terzi."
+            },
+            {
+              "norm": "pci",
+              "ref": "Req. 6.3.3",
+              "why": "Componenti protetti da vulnerabilità note."
+            },
+            {
+              "norm": "gdpr",
+              "ref": "Art. 28",
+              "why": "I fornitori che trattano dati sono responsabili del trattamento."
+            }
+          ]
+        },
+        {
+          "id": "CC-07",
+          "area": "Fuga di dati",
+          "title": "Prevenzione dell’uscita non autorizzata di dati",
+          "state": "absent",
+          "deviation": true,
+          "basis": "configuration",
+          "causes": [
+            "R1-0374ba",
+            "R1-695843",
+            "R2-20707e",
+            "R2-b6f1d9"
+          ],
+          "subjects": {
+            "passed": 0,
+            "failed": 4,
+            "notEvaluated": 0,
+            "notApplicable": 0
+          },
+          "proof": "network-restricted",
+          "proofHolds": false,
+          "contradiction": false,
+          "declarationOnly": false,
+          "refs": [
+            {
+              "norm": "gdpr",
+              "ref": "Art. 32",
+              "why": "Un percorso di uscita dei dati è una misura di sicurezza che manca."
+            },
+            {
+              "norm": "gdpr",
+              "ref": "Art. 5(1)(f)",
+              "why": "Riservatezza dei dati."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "A.8.12",
+              "why": "La trifecta è un percorso di fuga dei dati."
+            },
+            {
+              "norm": "pci",
+              "ref": "Req. 1.3.2",
+              "why": "Traffico in uscita non limitato."
+            },
+            {
+              "norm": "dora",
+              "ref": "Art. 9",
+              "why": "Protezione dei dati e prevenzione."
+            }
+          ]
+        },
+        {
+          "id": "CC-08",
+          "area": "Supervisione",
+          "title": "Supervisione umana delle azioni degli agenti",
+          "state": "partial",
+          "deviation": true,
+          "basis": "configuration",
+          "causes": [
+            "R3-18ee5f",
+            "R3-3f4a6f"
+          ],
+          "subjects": {
+            "passed": 1,
+            "failed": 2,
+            "notEvaluated": 1,
+            "notApplicable": 0
+          },
+          "proof": "approval-each-action",
+          "proofHolds": false,
+          "contradiction": false,
+          "declarationOnly": false,
+          "refs": [
+            {
+              "norm": "aiact",
+              "ref": "Art. 26(2)",
+              "why": "Azioni senza approvazione non sono sotto sorveglianza umana."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.9.2",
+              "why": "L’uso responsabile richiede che le azioni critiche siano approvate."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.6.2.6",
+              "why": "Il funzionamento va sorvegliato."
+            }
+          ]
+        },
+        {
+          "id": "CC-09",
+          "area": "Credenziali",
+          "title": "Protezione delle credenziali usate dagli agenti",
+          "state": "partial",
+          "deviation": true,
+          "basis": "configuration",
+          "causes": [
+            "R7-84113c",
+            "R12-281bce"
+          ],
+          "subjects": {
+            "passed": 1,
+            "failed": 2,
+            "notEvaluated": 0,
+            "notApplicable": 0
+          },
+          "contradiction": false,
+          "declarationOnly": false,
+          "refs": [
+            {
+              "norm": "iso27001",
+              "ref": "A.5.17",
+              "why": "Le credenziali in chiaro o raggiungibili non sono protette."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "A.8.5",
+              "why": "L’autenticazione degli strumenti dipende da quelle credenziali."
+            },
+            {
+              "norm": "pci",
+              "ref": "Req. 8.6",
+              "why": "Credenziali di account applicativi protette."
+            },
+            {
+              "norm": "nis2",
+              "ref": "Art. 21(2)(j)",
+              "why": "Autenticazione sicura."
+            },
+            {
+              "norm": "dora",
+              "ref": "Art. 9",
+              "why": "Protezione delle credenziali."
+            },
+            {
+              "norm": "gdpr",
+              "ref": "Art. 32",
+              "why": "Credenziali esposte permettono accessi non autorizzati ai dati."
+            }
+          ]
+        },
+        {
+          "id": "CC-10",
+          "area": "Tracciabilità",
+          "title": "Identità distinte per piattaforme e agenti",
+          "state": "not-applicable",
+          "deviation": false,
+          "basis": "none",
+          "causes": [],
+          "subjects": {
+            "passed": 0,
+            "failed": 0,
+            "notEvaluated": 0,
+            "notApplicable": 1
+          },
+          "contradiction": false,
+          "declarationOnly": false,
+          "refs": [
+            {
+              "norm": "iso27001",
+              "ref": "A.5.16",
+              "why": "Un’identità condivisa non è riconducibile a una sola entità."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.6.2.8",
+              "why": "Gli eventi non si attribuiscono al sistema che li ha generati."
+            },
+            {
+              "norm": "aiact",
+              "ref": "Art. 26(6)",
+              "why": "Log non attribuibili."
+            },
+            {
+              "norm": "pci",
+              "ref": "Req. 8.2.1",
+              "why": "Identificativi univoci."
+            }
+          ]
+        },
+        {
+          "id": "CC-11",
+          "area": "Accessi",
+          "title": "Accessi dal cloud e da remoto alle cartelle del computer",
+          "state": "not-evaluated",
+          "deviation": false,
+          "basis": "none",
+          "causes": [],
+          "subjects": {
+            "passed": 1,
+            "failed": 0,
+            "notEvaluated": 0,
+            "notApplicable": 1
+          },
+          "contradiction": false,
+          "declarationOnly": false,
+          "refs": [
+            {
+              "norm": "iso27001",
+              "ref": "A.6.7",
+              "why": "Sessioni remote e routine lavorano da fuori sul computer."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "A.5.18",
+              "why": "Diritti di accesso da rivedere."
+            },
+            {
+              "norm": "nis2",
+              "ref": "Art. 21(2)(i)",
+              "why": "Controllo degli accessi."
+            },
+            {
+              "norm": "gdpr",
+              "ref": "Art. 5(1)(c)",
+              "why": "Accessi più ampi del necessario ai dati."
+            }
+          ]
+        },
+        {
+          "id": "CC-12",
+          "area": "Configurazione",
+          "title": "Configurazione sicura delle piattaforme",
+          "state": "not-evaluated",
+          "deviation": false,
+          "basis": "none",
+          "causes": [],
+          "subjects": {
+            "passed": 2,
+            "failed": 0,
+            "notEvaluated": 0,
+            "notApplicable": 2
+          },
+          "contradiction": false,
+          "declarationOnly": false,
+          "refs": [
+            {
+              "norm": "iso27001",
+              "ref": "A.8.9",
+              "why": "Sandbox spenta e approvazioni automatiche sono configurazioni non controllate."
+            },
+            {
+              "norm": "pci",
+              "ref": "Req. 2.2",
+              "why": "Componenti configurati in modo sicuro."
+            },
+            {
+              "norm": "nis2",
+              "ref": "Art. 21(2)(e)",
+              "why": "Sicurezza nella manutenzione."
+            },
+            {
+              "norm": "dora",
+              "ref": "Art. 9",
+              "why": "Protezione dei sistemi."
+            }
+          ]
+        },
+        {
+          "id": "CC-13",
+          "area": "Governo dell’AI",
+          "title": "Politica sull’uso dell’AI",
+          "state": "not-evaluated",
+          "deviation": false,
+          "basis": "none",
+          "causes": [],
+          "subjects": {
+            "passed": 0,
+            "failed": 0,
+            "notEvaluated": 0,
+            "notApplicable": 0
+          },
+          "contradiction": false,
+          "declarationOnly": true,
+          "refs": [
+            {
+              "norm": "iso42001",
+              "ref": "A.2.2",
+              "why": "Politica sull’AI."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.2.3",
+              "why": "Coerenza con le altre politiche."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.2.4",
+              "why": "Riesame della politica."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "5.2",
+              "why": "Politica del sistema di gestione."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "A.5.1",
+              "why": "Politiche di sicurezza che coprano l’uso dell’AI."
+            }
+          ]
+        },
+        {
+          "id": "CC-14",
+          "area": "Incidenti",
+          "title": "Gestione e segnalazione degli incidenti che coinvolgono agenti",
+          "state": "not-evaluated",
+          "deviation": false,
+          "basis": "none",
+          "causes": [],
+          "subjects": {
+            "passed": 0,
+            "failed": 0,
+            "notEvaluated": 0,
+            "notApplicable": 0
+          },
+          "contradiction": false,
+          "declarationOnly": true,
+          "refs": [
+            {
+              "norm": "iso27001",
+              "ref": "A.5.24-A.5.26",
+              "why": "Gestione degli incidenti."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.3.3",
+              "why": "Segnalazione di criticità."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.8.4",
+              "why": "Comunicazione degli incidenti."
+            },
+            {
+              "norm": "nis2",
+              "ref": "Art. 23",
+              "why": "Obblighi di segnalazione."
+            },
+            {
+              "norm": "nis2",
+              "ref": "Art. 21(2)(b)",
+              "why": "Gestione degli incidenti."
+            },
+            {
+              "norm": "dora",
+              "ref": "Art. 17-19",
+              "why": "Gestione e segnalazione degli incidenti ICT."
+            },
+            {
+              "norm": "gdpr",
+              "ref": "Art. 33-34",
+              "why": "Notifica delle violazioni di dati personali."
+            },
+            {
+              "norm": "aiact",
+              "ref": "Art. 26(5)",
+              "why": "Segnalazione di incidenti gravi."
+            }
+          ]
+        },
+        {
+          "id": "CC-15",
+          "area": "Rischio",
+          "title": "Valutazione periodica del rischio AI",
+          "state": "not-evaluated",
+          "deviation": false,
+          "basis": "none",
+          "causes": [],
+          "subjects": {
+            "passed": 0,
+            "failed": 0,
+            "notEvaluated": 0,
+            "notApplicable": 0
+          },
+          "contradiction": false,
+          "declarationOnly": true,
+          "refs": [
+            {
+              "norm": "iso42001",
+              "ref": "6.1.1",
+              "why": "Rischi e opportunità."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "6.1.2",
+              "why": "Valutazione del rischio AI."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "8.2",
+              "why": "Esecuzione della valutazione."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "Clausole 4-10",
+              "why": "Valutazione del rischio del sistema di gestione."
+            },
+            {
+              "norm": "nis2",
+              "ref": "Art. 21(1)",
+              "why": "Misure basate sul rischio."
+            },
+            {
+              "norm": "dora",
+              "ref": "Art. 6",
+              "why": "Quadro di gestione dei rischi ICT."
+            }
+          ]
+        },
+        {
+          "id": "CC-16",
+          "area": "Impatti",
+          "title": "Valutazione d’impatto dei sistemi AI",
+          "state": "not-evaluated",
+          "deviation": false,
+          "basis": "none",
+          "causes": [],
+          "subjects": {
+            "passed": 0,
+            "failed": 0,
+            "notEvaluated": 0,
+            "notApplicable": 0
+          },
+          "contradiction": false,
+          "declarationOnly": true,
+          "refs": [
+            {
+              "norm": "iso42001",
+              "ref": "A.5.2",
+              "why": "Processo di valutazione d’impatto."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.5.3",
+              "why": "Documentazione delle valutazioni."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.5.4",
+              "why": "Impatto su persone."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.5.5",
+              "why": "Impatti sulla società."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "6.1.4",
+              "why": "Valutazione d’impatto nel sistema di gestione."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "8.4",
+              "why": "Esecuzione della valutazione d’impatto."
+            },
+            {
+              "norm": "gdpr",
+              "ref": "Art. 35",
+              "why": "Valutazione d’impatto sulla protezione dei dati."
+            },
+            {
+              "norm": "aiact",
+              "ref": "Art. 27",
+              "why": "Valutazione d’impatto sui diritti fondamentali."
+            }
+          ]
+        },
+        {
+          "id": "CC-17",
+          "area": "Ciclo di vita",
+          "title": "Ciclo di vita dei sistemi AI: requisiti, verifica, rilascio, documentazione",
+          "state": "not-evaluated",
+          "deviation": false,
+          "basis": "none",
+          "causes": [],
+          "subjects": {
+            "passed": 0,
+            "failed": 0,
+            "notEvaluated": 0,
+            "notApplicable": 0
+          },
+          "contradiction": false,
+          "declarationOnly": true,
+          "refs": [
+            {
+              "norm": "iso42001",
+              "ref": "A.6.1.2",
+              "why": "Obiettivi per lo sviluppo responsabile."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.6.1.3",
+              "why": "Processi di progettazione e sviluppo."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.6.2.2",
+              "why": "Requisiti e specifiche."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.6.2.3",
+              "why": "Documentazione di progettazione."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.6.2.4",
+              "why": "Verifica e validazione."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.6.2.5",
+              "why": "Messa in esercizio."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.6.2.7",
+              "why": "Documentazione tecnica."
+            }
+          ]
+        },
+        {
+          "id": "CC-18",
+          "area": "Dati per l’AI",
+          "title": "Dati usati dai sistemi AI: acquisizione, qualità, provenienza, preparazione",
+          "state": "not-evaluated",
+          "deviation": false,
+          "basis": "none",
+          "causes": [],
+          "subjects": {
+            "passed": 0,
+            "failed": 0,
+            "notEvaluated": 0,
+            "notApplicable": 0
+          },
+          "contradiction": false,
+          "declarationOnly": true,
+          "refs": [
+            {
+              "norm": "iso42001",
+              "ref": "A.7.2",
+              "why": "Dati per sviluppo e miglioramento."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.7.3",
+              "why": "Acquisizione dei dati."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.7.4",
+              "why": "Qualità dei dati."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.7.5",
+              "why": "Provenienza dei dati."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.7.6",
+              "why": "Preparazione dei dati."
+            },
+            {
+              "norm": "gdpr",
+              "ref": "Art. 5(1)(d)",
+              "why": "Esattezza dei dati personali."
+            }
+          ]
+        },
+        {
+          "id": "CC-19",
+          "area": "Risorse e competenze",
+          "title": "Risorse e competenze per l’uso dei sistemi AI",
+          "state": "not-evaluated",
+          "deviation": false,
+          "basis": "none",
+          "causes": [],
+          "subjects": {
+            "passed": 0,
+            "failed": 0,
+            "notEvaluated": 0,
+            "notApplicable": 0
+          },
+          "contradiction": false,
+          "declarationOnly": true,
+          "refs": [
+            {
+              "norm": "iso42001",
+              "ref": "A.4.5",
+              "why": "Risorse di sistema e di calcolo."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.4.6",
+              "why": "Risorse umane."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "7.1",
+              "why": "Risorse."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "7.2",
+              "why": "Competenza."
+            },
+            {
+              "norm": "aiact",
+              "ref": "Art. 4",
+              "why": "Alfabetizzazione in materia di AI."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "A.6.3",
+              "why": "Consapevolezza e formazione."
+            }
+          ]
+        },
+        {
+          "id": "CC-20",
+          "area": "Informazioni",
+          "title": "Informazioni per utenti e parti interessate",
+          "state": "not-evaluated",
+          "deviation": false,
+          "basis": "none",
+          "causes": [],
+          "subjects": {
+            "passed": 0,
+            "failed": 0,
+            "notEvaluated": 0,
+            "notApplicable": 0
+          },
+          "contradiction": false,
+          "declarationOnly": true,
+          "refs": [
+            {
+              "norm": "iso42001",
+              "ref": "A.8.2",
+              "why": "Informazioni per gli utenti."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.8.3",
+              "why": "Comunicazioni verso l’esterno."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.8.5",
+              "why": "Informazioni per le parti interessate."
+            },
+            {
+              "norm": "aiact",
+              "ref": "Art. 50",
+              "why": "Trasparenza verso le persone."
+            },
+            {
+              "norm": "gdpr",
+              "ref": "Art. 13-14",
+              "why": "Informazioni alle persone interessate."
+            }
+          ]
+        },
+        {
+          "id": "CC-21",
+          "area": "Uso",
+          "title": "Uso previsto e obiettivi di uso responsabile",
+          "state": "not-evaluated",
+          "deviation": false,
+          "basis": "none",
+          "causes": [],
+          "subjects": {
+            "passed": 0,
+            "failed": 0,
+            "notEvaluated": 0,
+            "notApplicable": 0
+          },
+          "contradiction": false,
+          "declarationOnly": true,
+          "refs": [
+            {
+              "norm": "iso42001",
+              "ref": "A.9.3",
+              "why": "Obiettivi per l’uso responsabile."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.9.4",
+              "why": "Uso previsto."
+            },
+            {
+              "norm": "aiact",
+              "ref": "Art. 26(1)",
+              "why": "Uso secondo le istruzioni."
+            }
+          ]
+        },
+        {
+          "id": "CC-22",
+          "area": "Terze parti",
+          "title": "Responsabilità con terze parti e clienti",
+          "state": "not-evaluated",
+          "deviation": false,
+          "basis": "none",
+          "causes": [],
+          "subjects": {
+            "passed": 0,
+            "failed": 0,
+            "notEvaluated": 0,
+            "notApplicable": 0
+          },
+          "contradiction": false,
+          "declarationOnly": true,
+          "refs": [
+            {
+              "norm": "iso42001",
+              "ref": "A.10.2",
+              "why": "Ripartizione delle responsabilità."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.10.4",
+              "why": "Clienti."
+            }
+          ]
+        },
+        {
+          "id": "CC-23",
+          "area": "Sistema di gestione",
+          "title": "Sistema di gestione: contesto, perimetro, obiettivi, audit, riesame, miglioramento",
+          "state": "not-evaluated",
+          "deviation": false,
+          "basis": "none",
+          "causes": [],
+          "subjects": {
+            "passed": 0,
+            "failed": 0,
+            "notEvaluated": 0,
+            "notApplicable": 0
+          },
+          "contradiction": false,
+          "declarationOnly": true,
+          "refs": [
+            {
+              "norm": "iso42001",
+              "ref": "4.1",
+              "why": "Contesto."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "4.2",
+              "why": "Parti interessate."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "4.3",
+              "why": "Campo di applicazione."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "4.4",
+              "why": "Sistema di gestione."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "5.1",
+              "why": "Leadership."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "6.1.3",
+              "why": "Trattamento del rischio."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "6.2",
+              "why": "Obiettivi."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "6.3",
+              "why": "Cambiamenti."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "7.3",
+              "why": "Consapevolezza."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "7.4",
+              "why": "Comunicazione."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "7.5",
+              "why": "Informazioni documentate."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "8.1",
+              "why": "Controllo operativo."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "8.3",
+              "why": "Esecuzione del trattamento."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "9.1",
+              "why": "Monitoraggio."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "9.2",
+              "why": "Audit interno."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "9.3",
+              "why": "Riesame della direzione."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "10.1",
+              "why": "Miglioramento continuo."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "10.2",
+              "why": "Azioni correttive."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "Clausole 4-10",
+              "why": "Sistema di gestione."
+            }
+          ]
+        },
+        {
+          "id": "CC-24",
+          "area": "Tracciabilità",
+          "title": "Registrazione e monitoraggio delle attività degli agenti",
+          "state": "not-evaluated",
+          "deviation": false,
+          "basis": "none",
+          "causes": [],
+          "subjects": {
+            "passed": 0,
+            "failed": 0,
+            "notEvaluated": 0,
+            "notApplicable": 0
+          },
+          "contradiction": false,
+          "declarationOnly": true,
+          "refs": [
+            {
+              "norm": "iso27001",
+              "ref": "A.8.15",
+              "why": "Registrazione degli eventi."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "A.8.16",
+              "why": "Monitoraggio."
+            },
+            {
+              "norm": "iso42001",
+              "ref": "A.6.2.8",
+              "why": "Registrazione degli eventi del sistema AI."
+            },
+            {
+              "norm": "aiact",
+              "ref": "Art. 26(6)",
+              "why": "Conservazione dei log."
+            },
+            {
+              "norm": "pci",
+              "ref": "Req. 10.2",
+              "why": "Log di audit."
+            },
+            {
+              "norm": "dora",
+              "ref": "Art. 10",
+              "why": "Individuazione delle anomalie."
+            },
+            {
+              "norm": "nis2",
+              "ref": "Art. 21(2)(b)",
+              "why": "Rilevare gli incidenti richiede registrazioni."
+            }
+          ]
+        }
+      ],
+      "norms": [
+        {
+          "id": "gdpr",
+          "name": "GDPR",
+          "kind": "legge",
+          "edition": "Regolamento (UE) 2016/679",
+          "verified": null,
+          "applies": "no",
+          "reason": "Uso solo personale: esenzione domestica. Si applica appena gli agenti trattano dati di altre persone per lavoro.",
+          "refs": [
+            {
+              "ref": "Art. 5(1)(c)",
+              "title": "Minimizzazione dei dati",
+              "controls": [
+                "CC-03",
+                "CC-11"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "Art. 5(1)(d)",
+              "title": "Esattezza dei dati",
+              "controls": [
+                "CC-18"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "Art. 5(1)(f)",
+              "title": "Integrità e riservatezza",
+              "controls": [
+                "CC-07"
+              ],
+              "state": "absent",
+              "deviation": true,
+              "inScope": false
+            },
+            {
+              "ref": "Art. 13-14",
+              "title": "Informazioni alle persone interessate",
+              "controls": [
+                "CC-20"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "Art. 25",
+              "title": "Protezione dei dati fin dalla progettazione e per impostazione predefinita",
+              "controls": [
+                "CC-03"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "Art. 28",
+              "title": "Responsabile del trattamento (fornitori)",
+              "controls": [
+                "CC-06"
+              ],
+              "state": "partial",
+              "deviation": true,
+              "inScope": false
+            },
+            {
+              "ref": "Art. 30",
+              "title": "Registro delle attività di trattamento",
+              "controls": [
+                "CC-04"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "Art. 32",
+              "title": "Sicurezza del trattamento",
+              "controls": [
+                "CC-07",
+                "CC-09"
+              ],
+              "state": "absent",
+              "deviation": true,
+              "inScope": false
+            },
+            {
+              "ref": "Art. 33-34",
+              "title": "Notifica e comunicazione delle violazioni",
+              "controls": [
+                "CC-14"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "Art. 35",
+              "title": "Valutazione d’impatto sulla protezione dei dati",
+              "controls": [
+                "CC-16"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            }
+          ],
+          "counts": {
+            "controls": 0,
+            "evaluated": 0,
+            "deviations": 0
+          },
+          "review": {
+            "status": "not-validated"
+          }
+        },
+        {
+          "id": "aiact",
+          "name": "AI Act",
+          "kind": "legge",
+          "edition": "Regolamento (UE) 2024/1689",
+          "verified": null,
+          "applies": "no",
+          "reason": "Uso personale e non professionale: gli obblighi dell’utilizzatore non si applicano.",
+          "refs": [
+            {
+              "ref": "Art. 4",
+              "title": "Alfabetizzazione in materia di AI",
+              "scope": "organisation",
+              "controls": [
+                "CC-19"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "Art. 26(1)",
+              "title": "Uso secondo le istruzioni (utilizzatore di un sistema ad alto rischio)",
+              "scope": "high-risk",
+              "controls": [
+                "CC-21"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "Art. 26(2)",
+              "title": "Sorveglianza umana affidata a persone competenti (alto rischio)",
+              "scope": "high-risk",
+              "controls": [
+                "CC-08"
+              ],
+              "state": "partial",
+              "deviation": true,
+              "inScope": false
+            },
+            {
+              "ref": "Art. 26(5)",
+              "title": "Monitoraggio e segnalazione di incidenti gravi (alto rischio)",
+              "scope": "high-risk",
+              "controls": [
+                "CC-14"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "Art. 26(6)",
+              "title": "Conservazione dei log generati automaticamente (alto rischio)",
+              "scope": "high-risk",
+              "controls": [
+                "CC-10",
+                "CC-24"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "Art. 27",
+              "title": "Valutazione d’impatto sui diritti fondamentali (alcuni utilizzatori)",
+              "scope": "high-risk",
+              "controls": [
+                "CC-16"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "Art. 50",
+              "title": "Trasparenza verso le persone",
+              "scope": "organisation",
+              "controls": [
+                "CC-20"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            }
+          ],
+          "counts": {
+            "controls": 0,
+            "evaluated": 0,
+            "deviations": 0
+          },
+          "review": {
+            "status": "not-validated"
+          }
+        },
+        {
+          "id": "dora",
+          "name": "DORA",
+          "kind": "legge",
+          "edition": "Regolamento (UE) 2022/2554",
+          "verified": null,
+          "applies": "no",
+          "reason": "Riguarda solo le entità finanziarie.",
+          "refs": [
+            {
+              "ref": "Art. 5",
+              "title": "Governance e organizzazione",
+              "controls": [
+                "CC-02"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "Art. 6",
+              "title": "Quadro per la gestione dei rischi ICT",
+              "controls": [
+                "CC-15"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "Art. 8",
+              "title": "Identificazione delle funzioni e degli asset ICT",
+              "controls": [
+                "CC-01",
+                "CC-04"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "Art. 9",
+              "title": "Protezione e prevenzione",
+              "controls": [
+                "CC-03",
+                "CC-07",
+                "CC-09",
+                "CC-12"
+              ],
+              "state": "absent",
+              "deviation": true,
+              "inScope": false
+            },
+            {
+              "ref": "Art. 10",
+              "title": "Individuazione delle anomalie",
+              "controls": [
+                "CC-24"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "Art. 17-19",
+              "title": "Gestione, classificazione e segnalazione degli incidenti ICT",
+              "controls": [
+                "CC-14"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "Art. 28",
+              "title": "Rischio ICT derivante da terzi",
+              "controls": [
+                "CC-06"
+              ],
+              "state": "partial",
+              "deviation": true,
+              "inScope": false
+            }
+          ],
+          "counts": {
+            "controls": 0,
+            "evaluated": 0,
+            "deviations": 0
+          },
+          "review": {
+            "status": "not-validated"
+          }
+        },
+        {
+          "id": "nis2",
+          "name": "NIS2",
+          "kind": "legge",
+          "edition": "Direttiva (UE) 2022/2555 (in Italia: d.lgs. 138/2024)",
+          "verified": null,
+          "applies": "no",
+          "reason": "Settore o dimensione fuori dal perimetro.",
+          "refs": [
+            {
+              "ref": "Art. 20",
+              "title": "Governance: responsabilità degli organi di gestione",
+              "controls": [
+                "CC-02"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "Art. 21(1)",
+              "title": "Misure di gestione dei rischi proporzionate",
+              "controls": [
+                "CC-15"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "Art. 21(2)(b)",
+              "title": "Gestione degli incidenti",
+              "controls": [
+                "CC-14",
+                "CC-24"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "Art. 21(2)(d)",
+              "title": "Sicurezza della catena di approvvigionamento",
+              "controls": [
+                "CC-06"
+              ],
+              "state": "partial",
+              "deviation": true,
+              "inScope": false
+            },
+            {
+              "ref": "Art. 21(2)(e)",
+              "title": "Sicurezza di acquisizione, sviluppo e manutenzione, gestione delle vulnerabilità",
+              "controls": [
+                "CC-05",
+                "CC-06",
+                "CC-12"
+              ],
+              "state": "absent",
+              "deviation": true,
+              "inScope": false
+            },
+            {
+              "ref": "Art. 21(2)(i)",
+              "title": "Controllo degli accessi e gestione degli asset",
+              "controls": [
+                "CC-01",
+                "CC-03",
+                "CC-11"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "Art. 21(2)(j)",
+              "title": "Autenticazione e comunicazioni protette",
+              "controls": [
+                "CC-09"
+              ],
+              "state": "partial",
+              "deviation": true,
+              "inScope": false
+            },
+            {
+              "ref": "Art. 23",
+              "title": "Obblighi di segnalazione",
+              "controls": [
+                "CC-14"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            }
+          ],
+          "counts": {
+            "controls": 0,
+            "evaluated": 0,
+            "deviations": 0
+          },
+          "review": {
+            "status": "not-validated"
+          }
+        },
+        {
+          "id": "pci",
+          "name": "PCI DSS",
+          "kind": "contratto",
+          "edition": "PCI DSS v4.0.1",
+          "verified": null,
+          "applies": "no",
+          "reason": "Dichiarato: nessun dato di carte di pagamento raggiungibile.",
+          "refs": [
+            {
+              "ref": "Req. 1.3.2",
+              "title": "Traffico in uscita dall’ambiente dei dati di carta limitato",
+              "controls": [
+                "CC-07"
+              ],
+              "state": "absent",
+              "deviation": true,
+              "inScope": false
+            },
+            {
+              "ref": "Req. 2.2",
+              "title": "Componenti di sistema configurati in modo sicuro",
+              "controls": [
+                "CC-12"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "Req. 6.3.3",
+              "title": "Componenti protetti da vulnerabilità note",
+              "controls": [
+                "CC-06"
+              ],
+              "state": "partial",
+              "deviation": true,
+              "inScope": false
+            },
+            {
+              "ref": "Req. 7.2",
+              "title": "Accesso assegnato secondo il bisogno",
+              "controls": [
+                "CC-03"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "Req. 8.2.1",
+              "title": "Identificativi univoci per utenti e sistemi",
+              "controls": [
+                "CC-10"
+              ],
+              "state": "not-applicable",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "Req. 8.6",
+              "title": "Account applicativi e di sistema gestiti, credenziali protette",
+              "controls": [
+                "CC-09"
+              ],
+              "state": "partial",
+              "deviation": true,
+              "inScope": false
+            },
+            {
+              "ref": "Req. 10.2",
+              "title": "Log di audit delle attività",
+              "controls": [
+                "CC-24"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "Req. 12.5.1",
+              "title": "Inventario dei componenti nel perimetro",
+              "controls": [
+                "CC-01"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            }
+          ],
+          "counts": {
+            "controls": 0,
+            "evaluated": 0,
+            "deviations": 0
+          },
+          "review": {
+            "status": "not-validated"
+          }
+        },
+        {
+          "id": "iso27001",
+          "name": "ISO/IEC 27001",
+          "kind": "norma volontaria",
+          "edition": "ISO/IEC 27001:2022 (presunta)",
+          "verified": null,
+          "applies": "voluntary",
+          "reason": "Norma volontaria: vincolante solo se sei certificato o vuoi certificarti.",
+          "refs": [
+            {
+              "ref": "Clausole 4-10",
+              "title": "Sistema di gestione per la sicurezza delle informazioni",
+              "controls": [
+                "CC-15",
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.1",
+              "title": "Politiche per la sicurezza delle informazioni",
+              "controls": [
+                "CC-13"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.2",
+              "title": "Ruoli e responsabilità",
+              "controls": [
+                "CC-02"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.9",
+              "title": "Inventario delle informazioni e degli asset",
+              "controls": [
+                "CC-01"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.12",
+              "title": "Classificazione delle informazioni",
+              "controls": [
+                "CC-04"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.15",
+              "title": "Controllo degli accessi",
+              "controls": [
+                "CC-03"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.16",
+              "title": "Gestione delle identità",
+              "controls": [
+                "CC-10"
+              ],
+              "state": "not-applicable",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.17",
+              "title": "Informazioni di autenticazione",
+              "controls": [
+                "CC-09"
+              ],
+              "state": "partial",
+              "deviation": true,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.18",
+              "title": "Diritti di accesso",
+              "controls": [
+                "CC-11"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.19-A.5.22",
+              "title": "Sicurezza nei rapporti con i fornitori",
+              "controls": [
+                "CC-06"
+              ],
+              "state": "partial",
+              "deviation": true,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.24-A.5.26",
+              "title": "Gestione degli incidenti",
+              "controls": [
+                "CC-14"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.6.3",
+              "title": "Consapevolezza, istruzione e formazione",
+              "controls": [
+                "CC-19"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.6.7",
+              "title": "Lavoro da remoto",
+              "controls": [
+                "CC-11"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.2",
+              "title": "Diritti di accesso privilegiati",
+              "controls": [
+                "CC-03"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.5",
+              "title": "Autenticazione sicura",
+              "controls": [
+                "CC-09"
+              ],
+              "state": "partial",
+              "deviation": true,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.8",
+              "title": "Gestione delle vulnerabilità tecniche",
+              "controls": [
+                "CC-06"
+              ],
+              "state": "partial",
+              "deviation": true,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.9",
+              "title": "Gestione della configurazione",
+              "controls": [
+                "CC-05",
+                "CC-12"
+              ],
+              "state": "absent",
+              "deviation": true,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.12",
+              "title": "Prevenzione della fuga di dati",
+              "controls": [
+                "CC-07"
+              ],
+              "state": "absent",
+              "deviation": true,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.15",
+              "title": "Registrazione degli eventi",
+              "controls": [
+                "CC-24"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.16",
+              "title": "Monitoraggio delle attività",
+              "controls": [
+                "CC-24"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.32",
+              "title": "Gestione dei cambiamenti",
+              "controls": [
+                "CC-05"
+              ],
+              "state": "absent",
+              "deviation": true,
+              "inScope": true
+            }
+          ],
+          "counts": {
+            "controls": 17,
+            "evaluated": 4,
+            "deviations": 4
+          },
+          "review": {
+            "status": "not-validated"
+          }
+        },
+        {
+          "id": "iso42001",
+          "name": "ISO/IEC 42001",
+          "kind": "norma volontaria",
+          "edition": "ISO/IEC 42001:2023 (presunta)",
+          "verified": null,
+          "applies": "no",
+          "reason": "Norma per organizzazioni: fuori dal profilo personale.",
+          "refs": [
+            {
+              "ref": "4.1",
+              "title": "Comprendere l’organizzazione e il suo contesto",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "4.2",
+              "title": "Esigenze e aspettative delle parti interessate",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "4.3",
+              "title": "Campo di applicazione del sistema di gestione dell’AI",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "4.4",
+              "title": "Sistema di gestione dell’AI",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "5.1",
+              "title": "Leadership e impegno",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "5.2",
+              "title": "Politica sull’AI",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-13"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "5.3",
+              "title": "Ruoli, responsabilità e autorità",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-02"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "6.1.1",
+              "title": "Azioni per affrontare rischi e opportunità: generalità",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-15"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "6.1.2",
+              "title": "Valutazione del rischio AI",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-15"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "6.1.3",
+              "title": "Trattamento del rischio AI",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "6.1.4",
+              "title": "Valutazione d’impatto dei sistemi AI",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-16"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "6.2",
+              "title": "Obiettivi per l’AI e pianificazione per raggiungerli",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "6.3",
+              "title": "Pianificazione dei cambiamenti",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "7.1",
+              "title": "Risorse",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-19"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "7.2",
+              "title": "Competenza",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-19"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "7.3",
+              "title": "Consapevolezza",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "7.4",
+              "title": "Comunicazione",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "7.5",
+              "title": "Informazioni documentate",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "8.1",
+              "title": "Pianificazione e controllo operativi",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "8.2",
+              "title": "Valutazione del rischio AI (esecuzione)",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-15"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "8.3",
+              "title": "Trattamento del rischio AI (esecuzione)",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "8.4",
+              "title": "Valutazione d’impatto dei sistemi AI (esecuzione)",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-16"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "9.1",
+              "title": "Monitoraggio, misurazione, analisi e valutazione",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "9.2",
+              "title": "Audit interno",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "9.3",
+              "title": "Riesame della direzione",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "10.1",
+              "title": "Miglioramento continuo",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "10.2",
+              "title": "Non conformità e azioni correttive",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.2.2",
+              "title": "Politica sull’AI",
+              "area": "A.2 Politiche sull’AI",
+              "controls": [
+                "CC-13"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.2.3",
+              "title": "Coerenza con le altre politiche dell’organizzazione",
+              "area": "A.2 Politiche sull’AI",
+              "controls": [
+                "CC-13"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.2.4",
+              "title": "Riesame della politica sull’AI",
+              "area": "A.2 Politiche sull’AI",
+              "controls": [
+                "CC-13"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.3.2",
+              "title": "Ruoli e responsabilità per l’AI",
+              "area": "A.3 Organizzazione interna",
+              "controls": [
+                "CC-02"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.3.3",
+              "title": "Segnalazione di criticità",
+              "area": "A.3 Organizzazione interna",
+              "controls": [
+                "CC-14"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.4.2",
+              "title": "Documentazione delle risorse",
+              "area": "A.4 Risorse per i sistemi AI",
+              "controls": [
+                "CC-01"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.4.3",
+              "title": "Risorse di dati",
+              "area": "A.4 Risorse per i sistemi AI",
+              "controls": [
+                "CC-04"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.4.4",
+              "title": "Risorse di strumenti",
+              "area": "A.4 Risorse per i sistemi AI",
+              "controls": [
+                "CC-01"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.4.5",
+              "title": "Risorse di sistema e di calcolo",
+              "area": "A.4 Risorse per i sistemi AI",
+              "controls": [
+                "CC-19"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.4.6",
+              "title": "Risorse umane",
+              "area": "A.4 Risorse per i sistemi AI",
+              "controls": [
+                "CC-19"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.5.2",
+              "title": "Processo di valutazione d’impatto dei sistemi AI",
+              "area": "A.5 Valutazione degli impatti",
+              "controls": [
+                "CC-16"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.5.3",
+              "title": "Documentazione delle valutazioni d’impatto",
+              "area": "A.5 Valutazione degli impatti",
+              "controls": [
+                "CC-16"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.5.4",
+              "title": "Impatto su persone o gruppi di persone",
+              "area": "A.5 Valutazione degli impatti",
+              "controls": [
+                "CC-16"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.5.5",
+              "title": "Impatti sulla società",
+              "area": "A.5 Valutazione degli impatti",
+              "controls": [
+                "CC-16"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.6.1.2",
+              "title": "Obiettivi per lo sviluppo responsabile",
+              "area": "A.6 Ciclo di vita",
+              "controls": [
+                "CC-17"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.6.1.3",
+              "title": "Processi per progettazione e sviluppo responsabili",
+              "area": "A.6 Ciclo di vita",
+              "controls": [
+                "CC-17"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.6.2.2",
+              "title": "Requisiti e specifiche del sistema AI",
+              "area": "A.6 Ciclo di vita",
+              "controls": [
+                "CC-17"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.6.2.3",
+              "title": "Documentazione di progettazione e sviluppo",
+              "area": "A.6 Ciclo di vita",
+              "controls": [
+                "CC-17"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.6.2.4",
+              "title": "Verifica e validazione",
+              "area": "A.6 Ciclo di vita",
+              "controls": [
+                "CC-17"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.6.2.5",
+              "title": "Messa in esercizio",
+              "area": "A.6 Ciclo di vita",
+              "controls": [
+                "CC-17"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.6.2.6",
+              "title": "Funzionamento e monitoraggio",
+              "area": "A.6 Ciclo di vita",
+              "controls": [
+                "CC-05",
+                "CC-08"
+              ],
+              "state": "absent",
+              "deviation": true,
+              "inScope": false
+            },
+            {
+              "ref": "A.6.2.7",
+              "title": "Documentazione tecnica",
+              "area": "A.6 Ciclo di vita",
+              "controls": [
+                "CC-17"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.6.2.8",
+              "title": "Registrazione degli eventi",
+              "area": "A.6 Ciclo di vita",
+              "controls": [
+                "CC-10",
+                "CC-24"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.7.2",
+              "title": "Dati per sviluppo e miglioramento",
+              "area": "A.7 Dati per i sistemi AI",
+              "controls": [
+                "CC-18"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.7.3",
+              "title": "Acquisizione dei dati",
+              "area": "A.7 Dati per i sistemi AI",
+              "controls": [
+                "CC-18"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.7.4",
+              "title": "Qualità dei dati",
+              "area": "A.7 Dati per i sistemi AI",
+              "controls": [
+                "CC-18"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.7.5",
+              "title": "Provenienza dei dati",
+              "area": "A.7 Dati per i sistemi AI",
+              "controls": [
+                "CC-18"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.7.6",
+              "title": "Preparazione dei dati",
+              "area": "A.7 Dati per i sistemi AI",
+              "controls": [
+                "CC-18"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.8.2",
+              "title": "Documentazione e informazioni per gli utenti",
+              "area": "A.8 Informazioni per le parti interessate",
+              "controls": [
+                "CC-20"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.8.3",
+              "title": "Comunicazioni verso l’esterno",
+              "area": "A.8 Informazioni per le parti interessate",
+              "controls": [
+                "CC-20"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.8.4",
+              "title": "Comunicazione degli incidenti",
+              "area": "A.8 Informazioni per le parti interessate",
+              "controls": [
+                "CC-14"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.8.5",
+              "title": "Informazioni per le parti interessate",
+              "area": "A.8 Informazioni per le parti interessate",
+              "controls": [
+                "CC-20"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.9.2",
+              "title": "Processi per l’uso responsabile",
+              "area": "A.9 Uso dei sistemi AI",
+              "controls": [
+                "CC-08"
+              ],
+              "state": "partial",
+              "deviation": true,
+              "inScope": false
+            },
+            {
+              "ref": "A.9.3",
+              "title": "Obiettivi per l’uso responsabile",
+              "area": "A.9 Uso dei sistemi AI",
+              "controls": [
+                "CC-21"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.9.4",
+              "title": "Uso previsto del sistema AI",
+              "area": "A.9 Uso dei sistemi AI",
+              "controls": [
+                "CC-21"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.10.2",
+              "title": "Ripartizione delle responsabilità",
+              "area": "A.10 Terze parti e clienti",
+              "controls": [
+                "CC-22"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            },
+            {
+              "ref": "A.10.3",
+              "title": "Fornitori",
+              "area": "A.10 Terze parti e clienti",
+              "controls": [
+                "CC-06"
+              ],
+              "state": "partial",
+              "deviation": true,
+              "inScope": false
+            },
+            {
+              "ref": "A.10.4",
+              "title": "Clienti",
+              "area": "A.10 Terze parti e clienti",
+              "controls": [
+                "CC-22"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": false
+            }
+          ],
+          "counts": {
+            "controls": 0,
+            "evaluated": 0,
+            "deviations": 0
+          },
+          "review": {
+            "status": "not-validated"
+          },
+          "gap": "targeted"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "id": "RK-integrity|claude-code",
+        "kind": "integrity",
+        "agent": "claude-code",
+        "client": "claude-code",
+        "subject": "claude-code",
+        "causes": [
+          "R3-3f4a6f",
+          "R11-ca7615"
+        ],
+        "assets": [
+          "st-blog",
+          "st-notes"
+        ],
+        "likelihood": {
+          "points": 4.5,
+          "value": 4,
+          "factors": [
+            {
+              "code": "exposure-direct",
+              "points": 3
+            },
+            {
+              "code": "approval-unverified",
+              "points": 0.5
+            },
+            {
+              "code": "supply",
+              "points": 1
+            }
+          ]
+        },
+        "consequence": {
+          "value": 3,
+          "data": [],
+          "irreversible": true
+        },
+        "score": 12,
+        "level": "critical",
+        "above": true,
+        "tentative": false
+      },
+      {
+        "id": "RK-leak|claude-code",
+        "kind": "leak",
+        "agent": "claude-code",
+        "client": "claude-code",
+        "subject": "claude-code",
+        "causes": [
+          "R1-0374ba",
+          "R2-20707e",
+          "R7-84113c",
+          "R11-ca7615"
+        ],
+        "assets": [
+          "st-blog",
+          "st-notes"
+        ],
+        "likelihood": {
+          "points": 5.5,
+          "value": 4,
+          "factors": [
+            {
+              "code": "exposure-direct",
+              "points": 3
+            },
+            {
+              "code": "approval-unverified",
+              "points": 0.5
+            },
+            {
+              "code": "no-network-sandbox",
+              "points": 1
+            },
+            {
+              "code": "supply",
+              "points": 1
+            }
+          ]
+        },
+        "consequence": {
+          "value": 3,
+          "data": [],
+          "irreversible": true
+        },
+        "score": 12,
+        "level": "critical",
+        "above": true,
+        "tentative": false
+      },
+      {
+        "id": "RK-leak|claude-desktop",
+        "kind": "leak",
+        "agent": "claude-desktop",
+        "client": "claude-desktop",
+        "subject": "claude-desktop",
+        "causes": [
+          "R1-695843",
+          "R2-b6f1d9"
+        ],
+        "assets": [
+          "st-notes"
+        ],
+        "likelihood": {
+          "points": 4.5,
+          "value": 4,
+          "factors": [
+            {
+              "code": "exposure-direct",
+              "points": 3
+            },
+            {
+              "code": "approval-unverified",
+              "points": 0.5
+            },
+            {
+              "code": "no-network-sandbox",
+              "points": 1
+            }
+          ]
+        },
+        "consequence": {
+          "value": 3,
+          "data": [],
+          "irreversible": true
+        },
+        "score": 12,
+        "level": "critical",
+        "above": true,
+        "tentative": true
+      },
+      {
+        "id": "RK-instructions|claude-code",
+        "kind": "instructions",
+        "agent": "claude-code",
+        "client": "claude-code",
+        "subject": "claude-code",
+        "causes": [
+          "R6-911a64",
+          "R11-ca7615"
+        ],
+        "assets": [
+          "st-blog",
+          "st-notes"
+        ],
+        "likelihood": {
+          "points": 3.5,
+          "value": 3,
+          "factors": [
+            {
+              "code": "exposure-indirect-1",
+              "points": 2
+            },
+            {
+              "code": "approval-unverified",
+              "points": 0.5
+            },
+            {
+              "code": "supply",
+              "points": 1
+            }
+          ],
+          "cap": 3
+        },
+        "consequence": {
+          "value": 3,
+          "data": [],
+          "irreversible": true
+        },
+        "score": 9,
+        "level": "high",
+        "above": true,
+        "tentative": false
+      },
+      {
+        "id": "RK-integrity|claude-desktop",
+        "kind": "integrity",
+        "agent": "claude-desktop",
+        "client": "claude-desktop",
+        "subject": "claude-desktop",
+        "causes": [
+          "R3-18ee5f"
+        ],
+        "assets": [
+          "st-notes"
+        ],
+        "likelihood": {
+          "points": 3.5,
+          "value": 3,
+          "factors": [
+            {
+              "code": "exposure-direct",
+              "points": 3
+            },
+            {
+              "code": "approval-unverified",
+              "points": 0.5
+            }
+          ]
+        },
+        "consequence": {
+          "value": 3,
+          "data": [],
+          "irreversible": true
+        },
+        "score": 9,
+        "level": "high",
+        "above": true,
+        "tentative": true
+      },
+      {
+        "id": "RK-credential|.claude.json",
+        "kind": "credential",
+        "agent": "claude-code",
+        "client": "claude-code",
+        "subject": "~/.claude.json",
+        "causes": [
+          "R12-281bce"
+        ],
+        "assets": [
+          "st-blog",
+          "st-notes"
+        ],
+        "likelihood": {
+          "points": 2,
+          "value": 2,
+          "factors": [
+            {
+              "code": "exposure-latent",
+              "points": 1
+            },
+            {
+              "code": "supply",
+              "points": 1
+            }
+          ]
+        },
+        "consequence": {
+          "value": 4,
+          "data": [],
+          "irreversible": false
+        },
+        "score": 8,
+        "level": "high",
+        "above": true,
+        "tentative": false
+      }
+    ],
+    "risk": {
+      "level": "critical",
+      "tentative": false,
+      "confirmed": "critical",
+      "above": 6,
+      "cause": {
+        "id": "RK-integrity|claude-code",
+        "kind": "integrity",
+        "agent": "claude-code",
+        "client": "claude-code",
+        "subject": "claude-code",
+        "causes": [
+          "R3-3f4a6f",
+          "R11-ca7615"
+        ],
+        "assets": [
+          "st-blog",
+          "st-notes"
+        ],
+        "likelihood": {
+          "points": 4.5,
+          "value": 4,
+          "factors": [
+            {
+              "code": "exposure-direct",
+              "points": 3
+            },
+            {
+              "code": "approval-unverified",
+              "points": 0.5
+            },
+            {
+              "code": "supply",
+              "points": 1
+            }
+          ]
+        },
+        "consequence": {
+          "value": 3,
+          "data": [],
+          "irreversible": true
+        },
+        "score": 12,
+        "level": "critical",
+        "above": true,
+        "tentative": false
+      }
+    },
+    "threshold": "medium",
+    "blindRisks": [
+      "RK-integrity|claude-code",
+      "RK-leak|claude-code",
+      "RK-leak|claude-desktop",
+      "RK-instructions|claude-code",
+      "RK-integrity|claude-desktop",
+      "RK-credential|.claude.json"
+    ]
+  }
+}

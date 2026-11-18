@@ -40,7 +40,7 @@ Le versioni 0.x possono ancora cambiare a ogni minore; la 1.0 di ciascun compone
 
 ## Come citare
 
-> ASCESA: an evidence-based exposure self-assessment for AI agents. Specifica 1.0, motore 0.9.0, regole 0.8.0. https://github.com/benestasio2/ascesa
+> Polizzi, A. ASCESA: an evidence-based exposure self-assessment for AI agents. Specifica 1.0, motore 0.9.0, regole 0.8.0. https://github.com/benestasio2/ascesa
 
 Per un risultato, citare anche le impronte SHA-256 di `assessment.json` (`integrity`): identificano esattamente snapshot, catalogo, regole e risposte usati. Dati per i gestori di bibliografie in `CITATION.cff`.
 

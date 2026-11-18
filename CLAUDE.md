@@ -131,7 +131,7 @@ Fermarsi dopo gli schemi e chiedere una revisione prima di scrivere il codice de
 
 ## Decisioni aperte
 
-- Gestione dei contributi esterni (proposta: DCO).
+- ~~Gestione dei contributi esterni~~: DCO, firma `Signed-off-by` su ogni commit (deciso il 18/11/2026).
 - Lingua di codice e documentazione pubblica (proposta: inglese).
 - Elenco definitivo dei client supportati nella prima versione.
 - Griglia di maturita osservata per dominio.

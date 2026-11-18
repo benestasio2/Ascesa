@@ -78,7 +78,7 @@ ASCESA writes only in its output folder; the rest of the computer is only read. 
 - `spec/`: the rules in normative form, the method (risk, level, knowledge index) with worked examples, the threat model and limits, the file formats, what is out of 1.0, version policy and how to cite.
 - `conformance/`: 56 synthetic cases with intent and expected result, to check this or another implementation (`npm run conformance`).
 - `npx ascesa sign keygen|manifest|sign|verify`: optional Ed25519 signatures of a report or of the release manifest.
-- `npm run examples`: the public examples (fictitious data) in the three questionnaire levels and the two profiles.
+- `docs/esempi/`: the public example reports (fictitious data) in the three questionnaire levels and the two profiles; regenerate them with `npm run examples -- --out docs/esempi`.
 
 ## Contributing
 

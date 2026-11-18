@@ -3,7 +3,8 @@ message: "If you use ASCESA or its specification, please cite it as below, with 
 title: "ASCESA: an evidence-based exposure self-assessment for AI agents"
 type: software
 authors:
-  - name: "ASCESA authors"
+  - given-names: Andrea
+    family-names: Polizzi
 repository-code: "https://github.com/benestasio2/ascesa"
 license: Apache-2.0
 version: "spec 1.0, engine 0.9.0, rules 0.8.0"

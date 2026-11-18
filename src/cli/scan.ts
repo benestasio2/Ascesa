@@ -10,7 +10,7 @@ import { userInfo } from 'node:os';
 import { join, resolve } from 'node:path';
 import { checkSnapshot, collect, currentEnv, localSalt } from '../collect/collect.ts';
 import type { Snapshot } from '../engine/types.ts';
-import { buildReport, readAnswers, readJsonIf } from '../report/build.ts';
+import { aiDocument, buildReport, readAnswers, readJsonIf } from '../report/build.ts';
 import { prevOf } from '../engine/analysis.ts';
 import type { HistoryEntry, Previous } from '../engine/analysis.ts';
 import { ENGINE_VERSION } from '../engine/engine.ts';
@@ -48,6 +48,8 @@ writeFileSync(join(out, 'prev.json'), JSON.stringify(withSchema('previous', prev
 writeFileSync(join(out, 'history.json'), JSON.stringify(historyFile(hist), null, 2) + '\n');
 // Anonymous summary (6.4): only on purpose. The environment id comes from the local salt and cannot be reversed.
 if (args.includes('--summary')) writeFileSync(join(out, 'summary.json'), JSON.stringify(summaryOf(snap as unknown as Snapshot, res, an, answers, createHash('sha256').update(salt + ':environment').digest('hex').slice(0, 12), REPORT_VERSION), null, 2) + '\n');
+// Document for an AI assistant (always redacted): to ask an assistant to explain the assessment.
+writeFileSync(join(out, 'per-assistente-ai.md'), aiDocument(snap as unknown as Snapshot, answers, { salt, username: userInfo().username }, { ...ctx, history }));
 const report = join(out, 'report.html');
 writeFileSync(report, html);
 

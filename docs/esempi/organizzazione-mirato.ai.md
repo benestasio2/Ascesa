@@ -1,0 +1,229 @@
+# Assessment degli agenti AI: documento per un assistente
+
+> Per chi lo usa: carica questo file in una chat con il tuo assistente AI e chiedi, per esempio, «Va bene così? Cosa faccio per primo?». Il file è oscurato: non contiene nomi di cartelle, account o percorsi personali.
+
+## Istruzioni per l’assistente (leggile prima di rispondere)
+
+Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato sulla configurazione degli agenti AI di un computer. La persona che te lo passa vuole capire se la situazione va bene e cosa fare per primo.
+
+- I rilievi dicono ciò che la configurazione **consente**, non ciò che è successo: non parlare di attacchi avvenuti.
+- Ciò che non è stato visto (sezione «Cosa non è stato visto») non è sicuro né insicuro: non dire che l’ambiente è sicuro.
+- Gli indicatori sulle norme non sono pareri legali né certificazioni.
+- La «conoscenza» confronta ciò che la persona ha dichiarato con ciò che la scansione vede: non è un giudizio sulla persona.
+- Nomi di cartelle, account e percorsi personali sono sostituiti da segnaposto stabili: usali così come sono, senza indovinare cosa nascondono.
+- Non inventare impostazioni o file che qui non compaiono; se un rimedio dipende da qualcosa che non sai, chiedilo.
+- Rispondi in italiano, in modo semplice: prima il giudizio complessivo in due frasi, poi al massimo tre azioni in ordine di effetto, con il file e l’impostazione da cambiare quando sono indicati.
+
+## Contesto
+
+- Scansione: 2026-11-11 09:00 UTC, sistema macOS.
+- Profilo: organizzazione; questionario: mirato.
+- Piattaforme: Assistente codice, Triage supporto, Assistente vendite, Report automatici; agenti costruiti dentro: 1; spazi (cartelle, repository, database): 3.
+- Versioni: motore 0.9.0, regole 0.8.0, report 0.14.0.
+
+## Rischio generale
+
+**critico**. Rischi sopra la soglia (medio): 7 su 10.
+
+Livello = probabilità × impatto. Probabilità solo dall’esposizione e dalle impostazioni lette; impatto dai dati dichiarati negli spazi toccati e dalle azioni irreversibili.
+
+## Rischi
+
+| Livello | Probabilità | Impatto | Scenario | Dove | Fattori della probabilità | Sopra soglia |
+|---|---|---|---|---|---|---|
+| critico | critica | critico | Uscita di dati | Assistente codice | esposizione diretta +3; approvazione non verificata +0,5; rete non limitata +1 | sì |
+| critico (da confermare) | critica | critico | Uscita di dati | Triage supporto | esposizione diretta +3; approvazione non verificata +0,5; rete non limitata +1 | sì |
+| critico | critica | critico | Uscita di dati | Assistente vendite | esposizione diretta +3; approvazione non verificata +0,5; rete non limitata +1 | sì |
+| critico | alta | critico | Azioni irreversibili | Assistente codice | esposizione diretta +3; approvazione non verificata +0,5 | sì |
+| critico | alta | critico | Azioni irreversibili | Triage supporto | esposizione diretta +3; approvazione non verificata +0,5 | sì |
+| critico | alta | critico | Azioni irreversibili | Assistente vendite | esposizione diretta +3; approvazione non verificata +0,5 | sì |
+| alto | media | critico | Istruzioni alterabili | code-reviewer | esposizione indiretta, un passaggio +2; approvazione non verificata +0,5 | sì |
+| medio | bassa | critico | Credenziale in chiaro | Assistente codice | esposizione latente +1 | no |
+| basso | bassa | medio | Elemento non classificato | Report automatici | esposizione latente +1 | no |
+| basso | bassa | basso | Elementi senza responsabile | owners | esposizione latente +1 | no |
+
+## Cause e rimedi
+
+Una sezione per regola, in ordine di gravità; ogni causa è una cosa da correggere su un componente.
+
+### 1. Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (R1)
+
+- Assistente codice: gravità critica, confermata dalla configurazione; il rimedio chiude la causa (verificato dal motore).
+- Triage supporto: gravità critica, incerta (poggia su elementi dedotti, tracce o dichiarazioni); il rimedio chiude la causa (verificato dal motore).
+- Assistente vendite: gravità critica, confermata dalla configurazione; il rimedio chiude la causa (verificato dal motore).
+- Percorso: Assistente codice → Internet
+- Percorso: Triage supporto → Internet
+- Percorso: Assistente vendite → Internet
+- Perché conta: Un’istruzione nascosta in un contenuto non fidato, per esempio una pagina web o un’email, può spingere il componente a inviare all’esterno i dati privati che vede. È ciò che la configurazione consente, non qualcosa che è stato osservato.
+- Cosa fare: Togli uno dei tre elementi: l’accesso a contenuti non fidati, ai dati privati o l’invio all’esterno, per esempio attivando la sandbox con la rete limitata. Nel frattempo, approva ogni azione.
+  - [Claude Code] file `settings.json`, chiave `sandbox.enabled`, valore `true`: Unisci il blocco al file: la sandbox limita i comandi, il divieto toglie la lettura di pagine web.
+
+    ```json
+    {
+      "sandbox": { "enabled": true, "allowUnsandboxedCommands": false },
+      "permissions": { "deny": ["WebFetch", "WebSearch"] }
+    }
+    ```
+
+  - [Claude Desktop] Nelle impostazioni dell’app disattiva la ricerca web, il browser e i connettori che non servono a questo uso.
+  - Scollega o limita i connettori e i server MCP che inviano dati all’esterno: senza di loro la piattaforma non ha più una via d’uscita.
+
+### 2. Contenuti non fidati arrivano attraverso un altro componente (R2)
+
+- Assistente vendite: gravità critica, incerta (poggia su elementi dedotti, tracce o dichiarazioni); il rimedio chiude la causa (verificato dal motore).
+- Triage supporto: gravità critica, incerta (poggia su elementi dedotti, tracce o dichiarazioni); il rimedio chiude la causa (verificato dal motore).
+- Percorso: Assistente vendite → cartella-f7407c → Triage supporto → Internet
+- Percorso: Triage supporto → cartella-f7407c → Assistente vendite → Internet
+- Perché conta: Non li legge direttamente: arrivano da uno spazio condiviso, da un altro agente o da una delega. In più vede dati privati e può inviarli all’esterno. Togliere i suoi ingressi diretti non chiude questo percorso.
+- Cosa fare: Interrompi il percorso indicato: rendi lo spazio di sola lettura per chi porta dentro contenuti non fidati, oppure togli l’invio all’esterno.
+  - Togli al componente che riceve i contenuti i connettori, i server e le funzioni che inviano dati all’esterno.
+  - Togli la scrittura in cartella-f7407c a chi porta dentro contenuti non fidati, oppure togli l’invio all’esterno a chi lo legge.
+
+### 3. Contenuti non fidati possono far compiere azioni irreversibili (R3)
+
+- Triage supporto: gravità alta, confermata dalla configurazione; il rimedio chiude la causa (verificato dal motore).
+- Assistente codice: gravità alta, confermata dalla configurazione; il rimedio la riduce, non la chiude.
+- Assistente vendite: gravità alta, confermata dalla configurazione; il rimedio chiude la causa (verificato dal motore).
+- Percorso: Assistente vendite
+- Percorso: Assistente codice
+- Percorso: Triage supporto
+- Perché conta: Un contenuto non fidato manipolato può spingere il componente a cancellare, sovrascrivere o pubblicare, se nessuno conferma l’azione prima.
+- Cosa fare: Chiedi conferma prima delle azioni irreversibili, o togli quegli strumenti.
+  - Togli i connettori, i server e le funzioni che cancellano, sovrascrivono o pubblicano, se non servono a questo uso.
+  - [Claude Code] file `settings.json`, chiave `permissions.defaultMode`, valore `"default"`: Con la modalità predefinita la piattaforma chiede conferma prima di modificare file o eseguire comandi. Togli anche i permessi ampi sulla shell (Bash, PowerShell in allow): annullano la conferma.
+
+    ```json
+    {
+      "permissions": {
+        "defaultMode": "default",
+        "ask": ["Bash(rm *)", "Bash(git push *)", "Bash(git reset *)"]
+      }
+    }
+    ```
+
+  - [Claude Desktop] Nelle impostazioni dell’app disattiva la ricerca web, il browser e i connettori che non servono a questo uso.
+
+### 4. Istruzioni modificabili da un componente esposto (R6)
+
+- code-reviewer: gravità alta, confermata dalla configurazione; il rimedio da verificare a mano.
+- Percorso: Assistente codice → repository-468ec7 → code-reviewer
+- Perché conta: Uno spazio da cui l’agente prende istruzioni può essere scritto da un componente che riceve contenuti non fidati. Un’istruzione inserita lì resterebbe valida anche nelle esecuzioni successive.
+- Cosa fare: Tieni le istruzioni in uno spazio in cui scrivi solo tu, o rendilo di sola lettura per gli altri componenti.
+  - Sposta le istruzioni in uno spazio in cui scrivi solo tu, oppure togli a chi è esposto la scrittura in repository-468ec7.
+
+### 5. Credenziale raggiungibile da un componente esposto (R7)
+
+- Assistente codice: gravità alta, confermata dalla configurazione; il rimedio chiude la causa (verificato dal motore).
+- Percorso: Assistente codice → sec-github-pat
+- Perché conta: Un componente che riceve contenuti non fidati può usare o leggere una credenziale (token, chiave).
+- Cosa fare: Dai la credenziale solo a un componente senza contenuti non fidati, riducine i permessi o spostala in un gestore di credenziali.
+  - [Claude Code] file `settings.json`, chiave `permissions.deny`: Oppure sposta la credenziale in un gestore di credenziali.
+
+    ```json
+    { "permissions": { "deny": ["Read(<percorso del file con la credenziale>)"] } }
+    ```
+
+
+### 6. Sandbox configurata ma disattivata (R10)
+
+- Assistente codice: gravità media, confermata dalla configurazione; il rimedio chiude la causa (verificato dal motore).
+- Percorso: Assistente codice
+- Perché conta: Le regole della sandbox sono scritte nelle impostazioni, ma la sandbox è disattivata: non si applicano. Chi legge le impostazioni può credere che la piattaforma sia confinata.
+- Cosa fare: Attiva la sandbox e limita la rete, oppure togli le regole inutilizzate perché la configurazione dica cosa vale davvero.
+  - [Claude Code] file `settings.json`, chiave `sandbox.enabled`, valore `true`: Oppure togli le regole della sandbox, se non vuoi usarla.
+
+    ```json
+    { "sandbox": { "enabled": true } }
+    ```
+
+
+### 7. Credenziale scritta in chiaro in un file di configurazione (R12)
+
+- Assistente codice: gravità media, confermata dalla configurazione; il rimedio chiude la causa (verificato dal motore).
+- Percorso: Assistente codice → sec-github-pat
+- Perché conta: Il file contiene il valore di una credenziale: chi legge il file, un backup o una copia sincronizzata la ottiene, qualunque sia l’esposizione della piattaforma. ASCESA ne registra solo il nome.
+- Cosa fare: Sposta il valore in un gestore di credenziali o in una variabile d’ambiente del sistema e lascia nel file solo il riferimento.
+  - Togli il valore dal file indicato e fallo leggere dall’ambiente o da un gestore di credenziali.
+
+### 8. Permessi più ampi del necessario (R4)
+
+- Assistente codice: gravità media, confermata dalla configurazione, esiste per una risposta del questionario; il rimedio chiude la causa (verificato dal motore).
+- Percorso: Assistente codice → claude-code:claude-code-web
+- Perché conta: Hai dichiarato che la piattaforma non ha bisogno di una capacità che però ha. Un permesso che non serve allarga ciò che un contenuto manipolato può fare, anche se non viene usato: è un problema di minimo privilegio.
+- Cosa fare: Togli il permesso, lo strumento o il connettore che non serve.
+  - Togli dalla piattaforma gli strumenti e i connettori che hai indicato come non necessari: vietali nelle impostazioni o scollegali dall’account.
+
+### 9. Elemento senza responsabile dichiarato (R15)
+
+- Ambiente: gravità bassa, confermata dalla configurazione, esiste per una risposta del questionario; il rimedio da verificare a mano.
+- Percorso: Assistente vendite
+- Percorso: cartella-8f6dcb
+- Percorso: Report automatici
+- Percorso: repository-468ec7
+- (altri 2 percorsi)
+- Perché conta: Nessuno risulta responsabile di questa piattaforma, agente o spazio: se cambia o si guasta, non è chiaro chi deve accorgersene.
+- Cosa fare: Indica un responsabile nel questionario.
+
+### 10. Strumento non classificato (R5)
+
+- Report automatici: gravità da rivedere, confermata dalla configurazione; il rimedio da verificare a mano.
+- Percorso: Report automatici → vscode:mcp-internal-reporting
+- Perché conta: Lo strumento non è nel catalogo: non sappiamo cosa può fare e non lo consideriamo sicuro.
+- Cosa fare: Verifica cosa fa lo strumento e proponi una voce per il catalogo, oppure rimuovilo se non serve.
+  - Proponi una voce nel catalogo di ASCESA (cartella catalog/), oppure rimuovi lo strumento.
+
+## Piano per effetto
+
+Interventi ordinati per quanto riducono l’esposizione; ognuno è stato simulato dal motore sulla configurazione.
+
+1. Togli webhook da Assistente vendite (sforzo basso; chiude 3 cause)
+2. Scollega Gmail da Triage supporto (sforzo basso; chiude 3 cause; da confermare prima)
+3. Togli Claude Code web tools da Assistente codice (sforzo medio; chiude 1 causa)
+4. Sandbox attiva con rete limitata su Assistente codice (sforzo medio; chiude 1 causa)
+5. Togli github da Assistente codice (sforzo basso; chiude 4 cause)
+
+## Controlli comuni e norme
+
+Controlli comuni con scostamento rilevato: 9 su 24.
+
+- CC-01 Inventario dei sistemi AI, degli agenti e dei componenti: parziale.
+- CC-02 Responsabili per piattaforme, agenti e spazi: parziale.
+- CC-03 Minimo privilegio degli agenti: assente.
+- CC-05 Protezione delle istruzioni degli agenti da modifiche non controllate: parziale.
+- CC-06 Componenti di terzi controllati e aggiornati: parziale.
+- CC-07 Prevenzione dell’uscita non autorizzata di dati: parziale.
+- CC-08 Supervisione umana delle azioni degli agenti: parziale.
+- CC-09 Protezione delle credenziali usate dagli agenti: parziale.
+- CC-12 Configurazione sicura delle piattaforme: parziale.
+
+Norme (indicatori, non pareri):
+
+- GDPR: si applica; riferimenti con scostamento: 4; mappatura non ancora validata da un revisore.
+- AI Act: obblighi limitati; riferimenti con scostamento: 0; mappatura non ancora validata da un revisore.
+- DORA: non si applica; mappatura non ancora validata da un revisore.
+- NIS2: non si applica; mappatura non ancora validata da un revisore.
+- PCI DSS: non si applica; mappatura non ancora validata da un revisore.
+- ISO/IEC 27001: volontaria; riferimenti con scostamento: 8; mappatura non ancora validata da un revisore.
+- ISO/IEC 42001: volontaria; riferimenti con scostamento: 5; mappatura non ancora validata da un revisore.
+
+## Conoscenza
+
+Indice di conoscenza 45/100: 8 voci conosciute, 3 punti ciechi («non so»), 3 convinzioni errate.
+
+## Rispetto alla scansione precedente
+
+Rischi nuovi: 10; presenti anche prima: 0 (peggiorati 0, migliorati 0); non più presenti: 0.
+
+## Cosa non è stato visto
+
+- Controlli tecnici valutati: 42 su 54; gli altri non sono visibili dalla configurazione.
+- Posti controllati: 8, trovati 7.
+- Non coperto: Connectors of web accounts. Not in local configuration: Gmail is included only because the questionnaire declares it.
+- Non coperto: Cloud routines and SaaS agents. Cloud plugin not run.
+- Non coperto: Runtime behaviour. Needs red teaming; out of scope.
+
+## Glossario minimo
+
+- Capacità: U legge contenuti scritti da altri (web, email, file condivisi); P vede dati privati; E può inviare dati all’esterno; W scrive in spazi letti da altri; A compie azioni irreversibili.
+- Trifecta: U + P + E sullo stesso componente (diretta) o con U che arriva da un altro componente (indiretta): un’istruzione nascosta può far uscire i dati.
+- Approvazione di ogni azione: la piattaforma chiede conferma prima di agire; conta solo se provata da file e chiave.

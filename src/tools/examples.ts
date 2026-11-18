@@ -4,7 +4,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadSnapshot, root } from '../engine/load.ts';
-import { buildReport } from '../report/build.ts';
+import { aiDocument, buildReport } from '../report/build.ts';
 
 export const EXAMPLES = [
   { name: 'personale-base', snapshot: 'personale.snapshot.json', answers: 'personale.base.answers.json', profile: 'personal', level: 'base' },
@@ -25,13 +25,14 @@ if (process.argv[1]?.endsWith('examples.ts')) {
     const { html, doc } = buildExample(e);
     writeFileSync(join(out, `${e.name}.html`), html);
     writeFileSync(join(out, `${e.name}.assessment.json`), JSON.stringify(doc, null, 2) + '\n');
+    writeFileSync(join(out, `${e.name}.ai.md`), aiDocument(loadSnapshot(join(root, 'examples', e.snapshot)), ex(e.answers), { salt: 'ascesa-example' }, { ...('prev' in e ? { prev: ex(e.prev) } : {}), ...('history' in e ? { history: ex(e.history) } : {}) }));
     console.log(`${e.name}.html  (${doc.analysis.risk.level ?? 'nessun rischio'}, ${doc.analysis.risks.length} rischi)`);
   }
   const LV: Record<string, string> = { base: 'base', targeted: 'mirato', extended: 'esteso' };
   writeFileSync(join(out, 'index.html'), `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ASCESA: esempi</title>
 <style>body{font-family:system-ui,sans-serif;max-width:720px;margin:32px auto;padding:0 16px;color:#1b1f24;background:#fff}li{margin:8px 0}</style></head><body>
 <h1>ASCESA: report di esempio</h1><p>Ambienti fittizi, nessun dato reale. Ogni report è un file autonomo: si apre nel browser e non carica nulla dalla rete.</p><ul>
-${EXAMPLES.map(e => `<li><a href="${e.name}.html">${e.profile === 'personal' ? 'Uso personale' : 'Organizzazione'}, questionario ${LV[e.level]}</a> · <a href="${e.name}.assessment.json">assessment.json</a></li>`).join('\n')}
+${EXAMPLES.map(e => `<li><a href="${e.name}.html">${e.profile === 'personal' ? 'Uso personale' : 'Organizzazione'}, questionario ${LV[e.level]}</a> · <a href="${e.name}.assessment.json">assessment.json</a> · <a href="${e.name}.ai.md">per un assistente AI</a></li>`).join('\n')}
 </ul><p><a href="https://github.com/benestasio2/ascesa">Codice, specifica e suite di conformità</a></p></body></html>
 `);
 }

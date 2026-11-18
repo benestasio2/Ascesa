@@ -2,6 +2,12 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Document for an AI assistant (report 0.14.0)
+- `per-assistente-ai.md` written by every scan (`<name>.ai.md` by `report`, and with each public example): the
+  assessment in about 15 KB of Markdown instead of the 676 KB page, always redacted, with instructions for the assistant
+  (what the findings mean, what it must not conclude), overall risk, risks, causes grouped by rule with the remedies
+  for the platforms involved, plan, controls and norms, knowledge, comparison, what was not seen.
+
 ## References of the norms checked on public sources (controls 0.2.0)
 - Numbering and titles of the references checked on 2026-11-18 (field `check` in `controls/norms.yaml`): GDPR, AI Act,
   DORA and NIS2 on secondary sources that reproduce the final text (EUR-Lex cannot be read automatically), all

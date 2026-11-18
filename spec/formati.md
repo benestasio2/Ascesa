@@ -8,6 +8,7 @@ Ogni file scritto da ASCESA porta `$schema` (l’indirizzo dello schema con la v
 | `answers.json` | `answers.schema.json` | Risposte al questionario. Affiancano le evidenze, non le sostituiscono. |
 | `result.json` | `result.schema.json` | Uscita del motore: componenti, grafo, rilievi, cause, controlli tecnici, versioni e impronte. |
 | `assessment.json` | `assessment.schema.json` | **Esportazione completa**: tutto ciò che il report mostra (risultato del motore, rischi, controlli comuni e norme, conoscenza, piano, confronto, andamento, questionario), con versioni e impronte di ogni ingresso. |
+| `per-assistente-ai.md` | — | Documento per un assistente AI: sintesi in Markdown, sempre oscurata, con le istruzioni per l’assistente (cosa può e non può concludere), rischi, cause con rimedi, piano, controlli, conoscenza, cosa non è stato visto. |
 | `prev.json` | `previous.schema.json` | Ciò che serve alla scansione successiva per il confronto. |
 | `history.json` | `history.schema.json` | Una riga per scansione, per l’andamento. |
 | `summary.json` | `summary.schema.json` | Sintesi anonima (solo con `--summary`): punteggi, conteggi, data, profilo. |

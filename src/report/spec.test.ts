@@ -117,3 +117,16 @@ test('references of the norms: verified on the official text only where it was r
   assert.ok(/ISO\/IEC 42001[\s\S]*?riferimenti verificati il 2026-11-18/.test(tab), 'ISO/IEC 42001 verified');
   assert.ok(/GDPR[\s\S]*?su fonte secondaria/.test(tab), 'GDPR on a secondary source');
 });
+
+test('document for an AI assistant: redacted, with the rules for the assistant, the overall risk and every cause', async () => {
+  const { aiDocument } = await import('./build.ts');
+  const snap = loadSnapshot(join(root, 'examples', 'mockup.snapshot.json')), answers = ex('mockup.answers.json');
+  const md = aiDocument(snap, answers, { salt: 'test-salt', username: 'someone' });
+  const { res, an } = buildReport(snap, answers);
+  assert.ok(md.includes('## Istruzioni per l’assistente') && md.includes('non dire che l’ambiente è sicuro'));
+  assert.ok(md.includes(`Rischi sopra la soglia (medio): ${an.risks.filter(r => r.above).length} su ${an.risks.length}`));
+  for (const r of new Set(res.causes.map(c => c.rule))) assert.ok(md.includes(`(${r})`), r);
+  for (const s of snap.stores ?? []) assert.ok(!md.includes(s.location), `leaks ${s.location}`);
+  assert.ok(md.length < 40000, 'short enough for a chat');
+  assert.equal(md, aiDocument(snap, answers, { salt: 'test-salt', username: 'someone' }), 'deterministic');
+});

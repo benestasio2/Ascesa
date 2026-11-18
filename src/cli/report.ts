@@ -13,7 +13,7 @@ import { userInfo } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { localSalt } from '../collect/collect.ts';
 import { loadSnapshot } from '../engine/load.ts';
-import { buildReport, readAnswers, readJsonIf } from '../report/build.ts';
+import { aiDocument, buildReport, readAnswers, readJsonIf } from '../report/build.ts';
 import { historyEntries, withSchema } from '../report/export.ts';
 
 const args = process.argv.slice(2);
@@ -28,6 +28,9 @@ const redact = args.includes('--redact') ? { salt: localSalt(dirname(resolve(out
 const built = buildReport(loadSnapshot(file), answersFile ? readAnswers(answersFile) : undefined, redact,
   { prev, history: historyEntries<HistoryEntry>(readJsonIf<unknown>(opt('--history'))) });
 writeFileSync(out, built.html);
+const salt = localSalt(dirname(resolve(out)));
+// Document for an AI assistant, always redacted.
+writeFileSync(out.replace(/\.html?$/i, '') + '.ai.md', aiDocument(loadSnapshot(file), answersFile ? readAnswers(answersFile) : undefined, { salt, username: userInfo().username }, { prev, history: historyEntries<HistoryEntry>(readJsonIf<unknown>(opt('--history'))) }));
 const base = out.replace(/\.html?$/i, '');
 writeFileSync(base + '.result.json', JSON.stringify(withSchema('result', built.res), null, 2) + '\n');
 writeFileSync(base + '.assessment.json', JSON.stringify(built.doc, null, 2) + '\n');

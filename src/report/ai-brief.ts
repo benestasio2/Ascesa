@@ -1,0 +1,130 @@
+/* Document for an AI assistant: the assessment as a short Markdown file, written to be given to an assistant
+   (Claude, for example) that has to explain it and help decide what to do. Built from the redacted assessment: the
+   file is meant to leave the computer. It says first what the assistant may and may not conclude, then the facts:
+   overall risk, risks, causes with their remedies, plan, controls, knowledge, comparison, what was not seen.
+   Pure and deterministic. */
+import type { Analysis } from '../engine/analysis.ts';
+import type { Result } from '../engine/engine.ts';
+import type { RuleSet, Snapshot } from '../engine/types.ts';
+
+const LV: Record<string, string> = { critical: 'critico', high: 'alto', medium: 'medio', low: 'basso' };
+const PL: Record<number, string> = { 1: 'bassa', 2: 'media', 3: 'alta', 4: 'critica' };
+const IL: Record<number, string> = { 1: 'basso', 2: 'medio', 3: 'alto', 4: 'critico' };
+const SEV: Record<string, string> = { critical: 'critica', high: 'alta', medium: 'media', low: 'bassa', review: 'da rivedere' };
+const KIND: Record<string, string> = { leak: 'Uscita di dati', integrity: 'Azioni irreversibili', instructions: 'Istruzioni alterabili', cloud: 'Cartella aperta al cloud',
+  credential: 'Credenziale in chiaro', supply: 'Componenti di terzi', accountability: 'Azioni non attribuibili', unknown: 'Elemento non classificato', governance: 'Elementi senza responsabile', weakness: 'Impostazioni deboli' };
+const REMEDY: Record<string, string> = { closes: 'chiude la causa (verificato dal motore)', partial: 'la riduce, non la chiude', none: 'da solo non basta', manual: 'da verificare a mano' };
+const STATE: Record<string, string> = { evidence: 'attuato con evidenza', declared: 'attuato per dichiarazione', partial: 'parziale', absent: 'assente', 'not-applicable': 'non applicabile', 'not-evaluated': 'non valutato' };
+const APPLIES: Record<string, string> = { yes: 'si applica', no: 'non si applica', limited: 'obblighi limitati', voluntary: 'volontaria', unknown: 'da determinare' };
+const PROFILE: Record<string, string> = { personal: 'uso personale', organisation: 'organizzazione' };
+const OS: Record<string, string> = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
+const LEVEL: Record<string, string> = { base: 'base', targeted: 'mirato', extended: 'esteso' };
+const FACTOR: Record<string, string> = { 'exposure-direct': 'esposizione diretta', 'exposure-indirect-1': 'esposizione indiretta, un passaggio', 'exposure-indirect-2': 'esposizione indiretta, più passaggi',
+  'exposure-cloud': 'accesso dal cloud', 'exposure-latent': 'esposizione latente', 'approval-no': 'nessuna approvazione', 'approval-unverified': 'approvazione non verificata', 'approval-yes': 'approvazione di ogni azione',
+  'no-network-sandbox': 'rete non limitata', 'network-restricted': 'rete limitata', 'auto-mcp': 'server MCP approvati in automatico', supply: 'pacchetti non fissati o vulnerabili' };
+const PRODUCT: Record<string, string> = { 'claude-code': 'Claude Code', 'claude-desktop': 'Claude Desktop', vscode: 'VS Code', cursor: 'Cursor', windsurf: 'Windsurf', cline: 'Cline' };
+const NL = String.fromCharCode(10), BT = String.fromCharCode(96);
+const code = (s: string) => BT + s + BT;
+const cell = (s: unknown) => String(s ?? '').replace(/\|/g, '/').replace(/\s+/g, ' ').trim();
+
+export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSet, meta: { reportVersion: string; redacted: boolean; profile?: string; level?: string }): string {
+  const name = new Map<string, string>([...res.graph.nodes.map(n => [n.id, n.label] as [string, string]), ...res.agents.map(a => [a.id, a.name] as [string, string])]);
+  const nm = (id: string | null) => (id ? name.get(id) ?? id : '—');
+  const rule = (id: string) => rules.rules.find(r => r.id === id)!;
+  const it = (id: string) => rule(id).it ?? { title: rule(id).title, summary: rule(id).summary, remediation: rule(id).remediation };
+  const at = (snap as { collected_at?: string }).collected_at ?? '';
+  const L: string[] = [];
+  const p = (...xs: string[]) => L.push(...xs);
+
+  p('# Assessment degli agenti AI: documento per un assistente', '',
+    '> Per chi lo usa: carica questo file in una chat con il tuo assistente AI e chiedi, per esempio, «Va bene così? Cosa faccio per primo?».' + (meta.redacted ? ' Il file è oscurato: non contiene nomi di cartelle, account o percorsi personali.' : ''), '');
+  p('## Istruzioni per l’assistente (leggile prima di rispondere)', '',
+    'Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato sulla configurazione degli agenti AI di un computer. La persona che te lo passa vuole capire se la situazione va bene e cosa fare per primo.', '',
+    '- I rilievi dicono ciò che la configurazione **consente**, non ciò che è successo: non parlare di attacchi avvenuti.',
+    '- Ciò che non è stato visto (sezione «Cosa non è stato visto») non è sicuro né insicuro: non dire che l’ambiente è sicuro.',
+    '- Gli indicatori sulle norme non sono pareri legali né certificazioni.',
+    '- La «conoscenza» confronta ciò che la persona ha dichiarato con ciò che la scansione vede: non è un giudizio sulla persona.',
+    `- ${meta.redacted ? 'Nomi di cartelle, account e percorsi personali sono sostituiti da segnaposto stabili: usali così come sono, senza indovinare cosa nascondono.' : 'Il documento non è oscurato: contiene nomi di cartelle e percorsi reali.'}`,
+    '- Non inventare impostazioni o file che qui non compaiono; se un rimedio dipende da qualcosa che non sai, chiedilo.',
+    '- Rispondi in italiano, in modo semplice: prima il giudizio complessivo in due frasi, poi al massimo tre azioni in ordine di effetto, con il file e l’impostazione da cambiare quando sono indicati.', '');
+
+  p('## Contesto', '',
+    `- Scansione: ${at.slice(0, 16).replace('T', ' ')} UTC, sistema ${OS[snap.host.os] ?? snap.host.os}.`,
+    `- Profilo: ${PROFILE[meta.profile ?? ''] ?? 'non dichiarato'}; questionario: ${LEVEL[meta.level ?? ''] ?? 'non compilato'}.`,
+    `- Piattaforme: ${res.agents.filter(a => !a.parent).map(a => a.name).join(', ') || 'nessuna'}; agenti costruiti dentro: ${res.agents.filter(a => a.parent).length}; spazi (cartelle, repository, database): ${(snap.stores ?? []).length}.`,
+    `- Versioni: motore ${res.meta.engine_version}, regole ${res.meta.rules_version}, report ${meta.reportVersion}.`, '');
+
+  const above = an.risks.filter(r => r.above);
+  p('## Rischio generale', '',
+    `**${an.risk.level ? LV[an.risk.level] : 'nessun rischio rilevato'}**${an.risk.tentative ? ' (da confermare: il rischio peggiore poggia su elementi incerti)' : ''}. Rischi sopra la soglia (${LV[an.threshold]}): ${above.length} su ${an.risks.length}.`, '',
+    'Livello = probabilità × impatto. Probabilità solo dall’esposizione e dalle impostazioni lette; impatto dai dati dichiarati negli spazi toccati e dalle azioni irreversibili.', '');
+
+  if (an.risks.length) {
+    p('## Rischi', '', '| Livello | Probabilità | Impatto | Scenario | Dove | Fattori della probabilità | Sopra soglia |', '|---|---|---|---|---|---|---|');
+    for (const r of an.risks) p(`| ${LV[r.level]}${r.tentative ? ' (da confermare)' : ''} | ${PL[r.likelihood.value]} | ${IL[r.consequence.value]} | ${KIND[r.kind] ?? r.kind} | ${cell(nm(r.agent ?? r.subject))} | ${cell(r.likelihood.factors.map(f => `${FACTOR[f.code] ?? f.code} ${f.points > 0 ? '+' : ''}${String(f.points).replace('.', ',')}`).join('; '))} | ${r.above ? 'sì' : 'no'} |`);
+    p('');
+  }
+
+  if (res.causes.length) {
+    p('## Cause e rimedi', '', 'Una sezione per regola, in ordine di gravità; ogni causa è una cosa da correggere su un componente.', '');
+    [...new Set(res.causes.map(c => c.rule))].forEach((rid, i) => {
+      const cs = res.causes.filter(c => c.rule === rid);
+      const fs = res.findings.filter(f => cs.some(c => c.findings.includes(f.id)));
+      // Remedies only for the platforms of these causes, with the space they go through.
+      const clientsOf = new Set(cs.flatMap(c => c.entities).map(e => res.agents.find(a => a.id === e)?.client).filter((x): x is string => !!x));
+      const ks = new Set<string>(snap.clients.filter(c => clientsOf.has(c.id) || !clientsOf.size).map(c => c.kind));
+      const store = fs.flatMap(f => f.path).find(x => res.graph.nodes.some(n => n.id === x && n.kind === 'store'));
+      const fixes = (it(rid).fixes ?? []).filter(fx => (!fx.os || fx.os.includes(snap.host.os)) && (!fx.clients || fx.clients.some(k => ks.has(k))));
+      p(`### ${i + 1}. ${it(rid).title} (${rid})`, '',
+        ...cs.map(c => `- ${c.entities.map(nm).join(', ') || 'Ambiente'}: gravità ${SEV[c.severity]}, ${c.confidence === 'confirmed' ? 'confermata dalla configurazione' : 'incerta (poggia su elementi dedotti, tracce o dichiarazioni)'}${c.basis === 'declared' ? ', esiste per una risposta del questionario' : ''}; il rimedio ${REMEDY[an.remedies[c.id]] ?? REMEDY.manual}.`),
+        ...fs.slice(0, 4).map(f => `- Percorso: ${f.path.map(nm).join(' → ')}`),
+        ...(fs.length > 4 ? [`- (altri ${fs.length - 4} percorsi)`] : []),
+        `- Perché conta: ${it(rid).summary}`,
+        `- Cosa fare: ${it(rid).remediation}`);
+      for (const fx of fixes) {
+        const where = [fx.file ? `file ${code(fx.file)}` : '', fx.key ? `chiave ${code(fx.key)}` : '', fx.value ? `valore ${code(fx.value)}` : ''].filter(Boolean).join(', ');
+        const who = fx.clients ? `[${fx.clients.map(k => PRODUCT[k] ?? k).join(', ')}] ` : '';
+        p(`  - ${who}${where}${where ? ': ' : ''}${fx.note.split('{spazio}').join(store ? nm(store) : 'lo spazio indicato')}`);
+        if (fx.block) p('', '    ' + BT.repeat(3) + 'json', ...fx.block.trimEnd().split(NL).map(x => '    ' + x), '    ' + BT.repeat(3), '');
+      }
+      p('');
+    });
+  }
+
+  if (an.plan.steps.length) {
+    p('## Piano per effetto', '', 'Interventi ordinati per quanto riducono l’esposizione; ognuno è stato simulato dal motore sulla configurazione.', '');
+    an.plan.steps.slice(0, 8).forEach((s, i) => p(`${i + 1}. ${s.label} (sforzo ${s.effort === 'low' ? 'basso' : s.effort === 'medium' ? 'medio' : 'alto'}; chiude ${s.closes.length} ${s.closes.length === 1 ? 'causa' : 'cause'}${s.tentative ? '; da confermare prima' : ''})`));
+    p('');
+  }
+
+  if (an.compliance) {
+    const dev = an.compliance.controls.filter(c => c.deviation || c.contradiction);
+    p('## Controlli comuni e norme', '', `Controlli comuni con scostamento rilevato: ${dev.length} su ${an.compliance.controls.length}.`, '');
+    for (const c of dev) p(`- ${c.id} ${c.title}: ${STATE[c.state]}${c.contradiction ? '; la dichiarazione è contraddetta da un rilievo' : ''}.`);
+    p('', 'Norme (indicatori, non pareri):', '');
+    for (const n of an.compliance.norms) p(`- ${n.name}: ${APPLIES[n.applies]}${n.applies === 'no' ? '' : `; riferimenti con scostamento: ${n.counts.deviations}`}; mappatura ${n.review.status === 'not-validated' ? 'non ancora validata da un revisore' : 'rivista'}.`);
+    p('');
+  }
+
+  const K = an.knowledge;
+  p('## Conoscenza', '', K.answered ? `Indice di conoscenza ${K.score ?? '—'}/100: ${K.states.known} voci conosciute, ${K.states.blind} punti ciechi («non so»), ${K.states.wrong} convinzioni errate.` : 'Il blocco di conoscenza del questionario non è stato compilato.', '');
+
+  if (an.diff) {
+    const v = Object.values(an.diff.byRisk);
+    p('## Rispetto alla scansione precedente', '', `Rischi nuovi: ${v.filter(x => x === 'new').length}; presenti anche prima: ${v.filter(x => x !== 'new').length} (peggiorati ${v.filter(x => x === 'worse').length}, migliorati ${v.filter(x => x === 'better').length}); non più presenti: ${an.diff.risksGone.length}.`, '');
+  }
+
+  const cov = snap.coverage as { searched?: { status: string }[]; not_covered?: { area: string; reason: string }[] };
+  const ctl = res.controls;
+  p('## Cosa non è stato visto', '',
+    `- Controlli tecnici valutati: ${ctl.filter(c => c.outcome === 'passed' || c.outcome === 'failed').length} su ${ctl.filter(c => c.outcome !== 'not-applicable').length}; gli altri non sono visibili dalla configurazione.`,
+    `- Posti controllati: ${(cov.searched ?? []).length}, trovati ${(cov.searched ?? []).filter(s => s.status === 'found').length}.`,
+    ...(cov.not_covered ?? []).map(n => `- Non coperto: ${n.area}. ${n.reason}`),
+    ...res.not_evaluated.map(n => `- Regola non valutata: ${n.rule} ${n.title}.`), '');
+
+  p('## Glossario minimo', '',
+    '- Capacità: U legge contenuti scritti da altri (web, email, file condivisi); P vede dati privati; E può inviare dati all’esterno; W scrive in spazi letti da altri; A compie azioni irreversibili.',
+    '- Trifecta: U + P + E sullo stesso componente (diretta) o con U che arriva da un altro componente (indiretta): un’istruzione nascosta può far uscire i dati.',
+    '- Approvazione di ogni azione: la piattaforma chiede conferma prima di agire; conta solo se provata da file e chiave.', '');
+  return L.join(NL);
+}

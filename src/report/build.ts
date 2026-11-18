@@ -13,8 +13,16 @@ import { browserModules } from './bundle.ts';
 import { redactAnswers, redactSnapshot } from './redact.ts';
 import { REPORT_VERSION, render } from './render.ts';
 import { assessmentOf } from './export.ts';
+import { aiBrief } from './ai-brief.ts';
 
-export const readAnswers = (file: string): Answers | undefined => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) as Answers : undefined);
+/* The document for an AI assistant: always from the redacted assessment, since it is meant to leave the computer. */
+export function aiDocument(original: Snapshot, answers: Answers | undefined, redact: { salt: string; username?: string }, ctx: Context2 = {}): string {
+  const { res, an } = buildReport(original, answers, redact, ctx);
+  const snap = redactSnapshot(original, redact.salt, redact.username);
+  return aiBrief(snap, res, an, loadRules(), { reportVersion: REPORT_VERSION, redacted: true, profile: answers?.context?.use, level: answers?.meta?.level });
+}
+
+export const readAnswers =(file: string): Answers | undefined => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) as Answers : undefined);
 export const readJsonIf = <T>(file: string | undefined): T | undefined => (file && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) as T : undefined);
 
 /* redact: personal identifiers replaced by stable placeholders (--redact), in the page and in the model it embeds.

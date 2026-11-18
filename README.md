@@ -37,6 +37,7 @@ The report opens in your browser. Files are written to `./ascesa-report`:
 |---|---|
 | `report.html` | the report; a local file, it loads nothing from the network |
 | `snapshot.json` | what was read, in a documented format (`schemas/snapshot.schema.json`); open it to see exactly what ASCESA kept |
+| `per-assistente-ai.md` | a short Markdown version of the assessment, always redacted, written to be given to an AI assistant ("is this fine? what do I do first?"): it tells the assistant what it may and may not conclude |
 | `assessment.json` | everything the report shows, with versions and SHA-256 fingerprints of every input (`schemas/assessment.schema.json`) |
 | `result.json` | the result of the engine (`schemas/result.schema.json`) |
 | `findings.sarif` | the findings in SARIF 2.1.0, for other tools |

@@ -9,6 +9,8 @@ Versions by component. Same snapshot, catalog and rules give the same result.
   on or off.
 - Summary: answers without the knowledge block say so, instead of "questionario non compilato". The page and the scan
   say where answers.json goes (the browser saves it in the downloads folder).
+- The scan picks up answers.json from the downloads folder (the newest one, when newer than the one in the output
+  folder) and copies it into the output folder; `--answers <file>` names it explicitly. No more moving it by hand.
 - The same file read twice counts as one place checked.
 - Document for an AI assistant: parallel grants and shared accounts are listed, not shown as a chain.
 - `npm run page-check -- <report.html>`: the questionnaire answered from start to end in headless Chrome, checking

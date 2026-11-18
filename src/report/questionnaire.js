@@ -67,7 +67,7 @@
   function bind() {
     $('qsave').onclick = () => {
       answers.meta = Object.assign({}, answers.meta, { date: new Date().toISOString().slice(0, 10) }); download(answers, 'answers.json');
-      const m = $('qsaved'); if (m) { m.hidden = false; m.textContent = 'Scaricato answers.json. Ora spostalo dalla cartella dei download in ascesa-report e rilancia la scansione: il report e i confronti successivi useranno queste risposte.'; }
+      const m = $('qsaved'); if (m) { m.hidden = false; m.textContent = 'Scaricato answers.json. Ora rilancia la scansione (npm run scan): lo prende dalla cartella dei download e il report e i confronti successivi useranno queste risposte.'; }
     };
     $('qclear').onclick = () => { answers = { version: 2 }; inputs().forEach(i => { i.checked = false; if (i.dataset.text) i.value = ''; }); recompute(); };
     $('qskip').onclick = toReport;

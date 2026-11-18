@@ -42,7 +42,7 @@ The report opens in your browser. Files are written to `./ascesa-report`:
 | `result.json` | the result of the engine (`schemas/result.schema.json`) |
 | `findings.sarif` | the findings in SARIF 2.1.0, for other tools |
 | `summary.json` | only with `--summary`: an anonymous summary (scores, counts, dates, profile; no names or paths) that `npx ascesa aggregate` joins with others |
-| `answers.json` | your questionnaire answers, if you save them there: the next scan uses them |
+| `answers.json` | your questionnaire answers: download them from the report and run the scan again, it takes the newest `answers.json` from your downloads folder and copies it here (or pass `--answers <file>`) |
 | `prev.json`, `history.json` | causes, risks and knowledge of the last scan, and one line per scan: the next report shows what is present again, new or gone, and the trend |
 
 Options: `--out <folder>`, `--no-open`, `--redact` (the report hides user name, folder and repository names, session ids and personal paths behind stable placeholders). `npx ascesa report <snapshot.json> [<out.html>]` builds a report from a saved snapshot, with `--answers`, `--prev`, `--history` and `--redact`. `npx ascesa --help` for the rest.

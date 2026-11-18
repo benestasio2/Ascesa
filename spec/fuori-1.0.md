@@ -14,5 +14,5 @@ Ciò che non c’è nella 1.0, con il motivo. Un punto esce da questo elenco sol
 | Pareri sulle norme, conformità certificata | Indicatori, non pareri: il testo delle norme non si riproduce e le schede di revisione da auditor o legali non sono ancora compilate. |
 | Uso effettivo contro capacità (un arco «usato» quando le istruzioni lo prevedono) | Leggere le istruzioni per dedurre l’uso è euristico; la 1.0 considera utilizzabile tutto ciò che è configurato e lo dichiara. |
 | Validazione statistica di pesi del rischio e indice di conoscenza | Richiede lo studio pilota (`docs/pilota/`); i pesi sono scelte dichiarate. |
-| Report in inglese | Da decidere: vedi la consegna della Tappa 7. Schemi, chiavi dei dati e testi delle regole sono già in inglese. |
+| Report in inglese | Rimandato dopo la 1.0 (decisione del 2026-11-18). Schemi, chiavi dei dati, testi base delle regole e README sono già in inglese; una bozza del motore di traduzione è conservata a parte. |
 | macOS e Linux verificati su macchine reali | I percorsi ci sono, ma i test sono su Windows e su dati fittizi. |

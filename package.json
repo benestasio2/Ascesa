@@ -10,6 +10,7 @@
   "scripts": {
     "check": "tsc --noEmit",
     "refs-doc": "node --disable-warning=ExperimentalWarning src/tools/refs-doc.ts",
+    "spec-doc": "node --disable-warning=ExperimentalWarning src/tools/spec-doc.ts",
     "advisories:update": "node --disable-warning=ExperimentalWarning src/tools/advisories-update.ts",
     "validate": "node src/tools/validate.ts",
     "assess": "node src/cli/assess.ts",
@@ -17,6 +18,7 @@
     "scan": "node --disable-warning=ExperimentalWarning src/cli/scan.ts",
     "report": "node --disable-warning=ExperimentalWarning src/cli/report.ts",
     "aggregate": "node --disable-warning=ExperimentalWarning src/cli/aggregate.ts",
+    "sign": "node --disable-warning=ExperimentalWarning src/cli/sign.ts",
     "catalog-doc": "node src/tools/catalog-doc.ts",
     "build": "tsc -p tsconfig.build.json",
     "prepare": "npm run build"

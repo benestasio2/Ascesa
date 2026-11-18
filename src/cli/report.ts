@@ -1,7 +1,7 @@
 /* Usage: npm run report -- <snapshot.json> [<out.html>] [--answers <file>] [--prev <prev.json|result.json>] [--history <file>] [--redact]
    Builds the report from a saved snapshot (for example the fictitious examples). --redact hides personal identifiers
    behind stable placeholders, with the salt of the output folder (<folder>/.salt, created if missing).
-   Next to the page: <name>.result.json and <name>.sarif. */
+   Next to the page: <name>.result.json, <name>.assessment.json (everything the report shows) and <name>.sarif. */
 import { writeFileSync } from 'node:fs';
 import { prevOf } from '../engine/analysis.ts';
 import type { HistoryEntry, Previous } from '../engine/analysis.ts';
@@ -14,6 +14,7 @@ import { dirname, resolve } from 'node:path';
 import { localSalt } from '../collect/collect.ts';
 import { loadSnapshot } from '../engine/load.ts';
 import { buildReport, readAnswers, readJsonIf } from '../report/build.ts';
+import { historyEntries, withSchema } from '../report/export.ts';
 
 const args = process.argv.slice(2);
 const opt = (k: string) => (args.includes(k) ? args[args.indexOf(k) + 1] : undefined);
@@ -25,9 +26,10 @@ const p = readJsonIf<Previous & { meta?: unknown }>(opt('--prev'));
 const prev = p?.meta ? prevOf(p as unknown as Result) : p;
 const redact = args.includes('--redact') ? { salt: localSalt(dirname(resolve(out))), username: userInfo().username } : undefined;
 const built = buildReport(loadSnapshot(file), answersFile ? readAnswers(answersFile) : undefined, redact,
-  { prev, history: readJsonIf<HistoryEntry[]>(opt('--history')) });
+  { prev, history: historyEntries<HistoryEntry>(readJsonIf<unknown>(opt('--history'))) });
 writeFileSync(out, built.html);
 const base = out.replace(/\.html?$/i, '');
-writeFileSync(base + '.result.json', JSON.stringify(built.res, null, 2) + '\n');
+writeFileSync(base + '.result.json', JSON.stringify(withSchema('result', built.res), null, 2) + '\n');
+writeFileSync(base + '.assessment.json', JSON.stringify(built.doc, null, 2) + '\n');
 writeFileSync(base + '.sarif', JSON.stringify(sarif(built.res, loadRules(), ENGINE_VERSION), null, 2) + '\n');
 console.log(out);

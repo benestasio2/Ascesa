@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ascesa.dev/schemas/history/1.0.0",
+  "title": "ASCESA history",
+  "description": "history.json: one line per scan of the same environment, for the trend. Plain lists written before 1.0.0 are still read. License: CC BY-SA 4.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schema_version", "entries"],
+  "properties": {
+    "$schema": { "const": "https://ascesa.dev/schemas/history/1.0.0" },
+    "schema_version": { "const": "1.0.0" },
+    "entries": { "type": "array", "items": { "$ref": "#/$defs/entry" } }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object", "additionalProperties": false, "required": ["at", "causes", "knowledge"],
+      "properties": {
+        "at": { "description": "When the snapshot was collected.", "type": "string" },
+        "severity": { "description": "Worst open cause.", "enum": ["critical", "high", "medium", "low", "review", null] },
+        "tentative": { "type": "boolean" },
+        "level": { "description": "Label of files written before 0.5, kept readable.", "type": "string" },
+        "causes": { "description": "Open causes by severity.", "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
+        "knowledge": { "description": "Knowledge index 0-100, null when not answered.", "type": ["integer", "null"] },
+        "risk": { "description": "Level of the report from the risks.", "enum": ["low", "medium", "high", "critical", null] },
+        "above": { "description": "Risks above the threshold.", "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

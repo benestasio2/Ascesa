@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ascesa.dev/schemas/summary/1",
+  "title": "ASCESA anonymous summary",
+  "description": "summary.json (--summary): only scores, counts, dates and profile. No name, path, identifier of an element, label or text written by the user. env is an anonymous id derived from a local salt, so that sessions of the same environment can be followed without telling which environment it is. Written only on purpose; ASCESA sends nothing. License: CC BY-SA 4.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "env", "date", "profile", "questionnaire", "counts", "risk", "findings", "controls", "knowledge", "versions"],
+  "properties": {
+    "$schema": { "const": "https://ascesa.dev/schemas/summary/1" },
+    "schema_version": { "const": 1 },
+    "env": { "type": "string", "pattern": "^[0-9a-f]{12}$" },
+    "date": { "description": "Day of the scan only.", "type": "string", "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$" },
+    "profile": { "enum": ["personal", "organisation", "unknown"] },
+    "questionnaire": { "enum": ["none", "base", "targeted", "extended"] },
+    "counts": { "type": "object", "additionalProperties": false, "required": ["platforms", "agents", "spaces"],
+      "properties": { "platforms": { "type": "integer", "minimum": 0 }, "agents": { "type": "integer", "minimum": 0 }, "spaces": { "type": "integer", "minimum": 0 } } },
+    "risk": { "type": "object", "additionalProperties": false, "required": ["level", "above", "by_level"],
+      "properties": { "level": { "enum": ["low", "medium", "high", "critical", null] }, "above": { "type": "integer", "minimum": 0 },
+        "by_level": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } } } },
+    "findings": { "description": "Findings by severity.", "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
+    "controls": { "type": "object", "additionalProperties": false, "required": ["technical_evaluated", "technical_applicable", "common_deviations"],
+      "properties": { "technical_evaluated": { "type": "integer", "minimum": 0 }, "technical_applicable": { "type": "integer", "minimum": 0 }, "common_deviations": { "type": "integer", "minimum": 0 } } },
+    "knowledge": { "type": ["integer", "null"] },
+    "versions": { "type": "object", "additionalProperties": false, "required": ["engine", "rules", "report"],
+      "properties": { "engine": { "type": "string" }, "rules": { "type": "string" }, "report": { "type": "string" } } }
+  }
+}

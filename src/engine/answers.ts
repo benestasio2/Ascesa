@@ -11,6 +11,7 @@ const KNOWN: Source[] = ['web', 'email', 'files', 'other'];
 /* Version 2 (Tappa 3): an explicit answer for every item of the knowledge block, owners, needs, date and responder.
    Version 1 files are still read (lists in calibration: listed = yes, others = no). */
 export interface Answers {
+  $schema?: string;
   version: 1 | 2;
   /* Who answered and when (3.6, 3.8); level chosen; locked: the knowledge block was closed before the targeted questions. */
   meta?: { date?: string; responder?: string; level?: 'base' | 'targeted' | 'extended'; locked?: boolean };

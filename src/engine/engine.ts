@@ -4,8 +4,9 @@
    contamination travels only along explicit edges (shared stores, instruction files, delegation, grants).
    Everything configured counts as usable: the snapshot cannot tell what a task actually uses. */
 import type { Cap, CatalogEntry, Check, Client, Predicate, Rule, RuleSet, Severity, Snapshot, Store } from './types.ts';
+import { sha256 } from './sha256.ts';
 
-export const ENGINE_VERSION = '0.8.0';
+export const ENGINE_VERSION = '0.9.0';
 const CAPS: Cap[] = ['U', 'P', 'E', 'W', 'A'];
 const SEVERITY: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
 const IMPLEMENTED: Check[] = ['direct-trifecta', 'indirect-trifecta', 'integrity', 'latent-capability', 'unclassified', 'contaminable-instructions', 'reachable-secret', 'shared-identity', 'folder-grant', 'disabled-sandbox',
@@ -18,6 +19,10 @@ export function canonical(v: unknown): string {
   if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canonical((v as Record<string, unknown>)[k])).join(',') + '}';
   return JSON.stringify(v === undefined ? null : v);
 }
+/* Fingerprints of catalog and rules (7.10): SHA-256 of the canonical JSON, kept per object since the plan re-runs the
+   engine many times on the same catalog and rules. */
+const hashes = new WeakMap<object, string>();
+const hashOf = (o: object, make: () => unknown) => { let h = hashes.get(o); if (!h) { h = sha256(canonical(make())); hashes.set(o, h); } return h; };
 // FNV-1a 64: stable ids and repeatability hashes without crypto APIs. Not a security hash.
 export function fnv(s: string): string {
   let h = 0xcbf29ce484222325n;
@@ -119,7 +124,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     const deduced = !builtins;
     if (!builtins) {
       builtins = catalog.filter(e => e.kind === 'builtin-tool' && e.match.client_kinds?.includes(c.kind)).flatMap(e => e.match.names ?? []);
-      if (builtins.length) notes.push(`${c.label ?? c.kind}: gli strumenti integrati non sono elencati nella configurazione; usato lâ€™elenco del catalogo (puÃ² essere incompleto per le versioni piÃ¹ recenti).`);
+      if (builtins.length) notes.push(`${c.label ?? c.kind}: gli strumenti integrati non sono elencati nella configurazione; usato l’elenco del catalogo (può essere incompleto per le versioni più recenti).`);
     }
     const groups = new Map<string, string[]>();
     for (const t of builtins.filter(t => !deny.includes(t) && !deny.includes(`${t}(*)`))) {
@@ -402,20 +407,20 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   const subjects: Record<Check, () => Sub[]> = {
     'direct-trifecta': () => comp(own), 'indirect-trifecta': () => comp(own), 'integrity': () => comp(own),
     'latent-capability': () => plat.map(a => { const c = clients.get(a.client)!; return c.declared_needs && Object.keys(c.declared_needs).length
-      ? { subject: a.id, state: 'ok' as const, note: 'valutato sulle capacitÃ  dichiarate necessarie' } : { subject: a.id, state: 'ne' as const, note: 'nessuna risposta sulle capacitÃ  necessarie' }; }),
+      ? { subject: a.id, state: 'ok' as const, note: 'valutato sulle capacità dichiarate necessarie' } : { subject: a.id, state: 'ne' as const, note: 'nessuna risposta sulle capacità necessarie' }; }),
     'unclassified': () => plat.map(a => ({ subject: a.id, state: a.items.length ? 'ok' as const : 'na' as const })),
     'contaminable-instructions': () => agents.map(a => ({ subject: a.id, state: a.instruction_stores.length ? 'ok' as const : 'na' as const, ...(a.instruction_stores.length ? {} : { note: 'nessun file di istruzioni trovato' }) })),
     'reachable-secret': () => ((snap.secrets ?? []).length ? (snap.secrets ?? []).map(x => ({ subject: x.id, state: 'ok' as const })) : none('nessuna credenziale trovata nei file letti')),
     'shared-identity': () => { const ids = (snap.identities ?? []).filter(i => i.kind !== 'local-user'); return ids.length ? ids.map(i => ({ subject: i.id, state: 'ok' as const })) : none('nessun account rilevato'); },
     'folder-grant': () => snap.clients.map(c => ({ subject: c.id, state: c.kind === 'claude-desktop' ? 'ok' as const : 'na' as const, ...(c.kind === 'claude-desktop' ? {} : { note: 'la piattaforma non concede cartelle a sessioni o routine' }) })),
     'disabled-sandbox': () => snap.clients.map(c => ({ subject: c.id, state: c.sandbox?.present ? 'ok' as const : 'na' as const, ...(c.sandbox?.present ? {} : { note: 'nessuna sandbox configurata' }) })),
-    'unpinned-package': () => (servers.length ? servers.map(m => ({ subject: m.id, state: m.pinned === undefined ? 'na' as const : 'ok' as const, ...(m.pinned === undefined ? { note: 'non Ã¨ un pacchetto avviato da un gestore' } : {}) })) : none('nessun server MCP configurato')),
+    'unpinned-package': () => (servers.length ? servers.map(m => ({ subject: m.id, state: m.pinned === undefined ? 'na' as const : 'ok' as const, ...(m.pinned === undefined ? { note: 'non è un pacchetto avviato da un gestore' } : {}) })) : none('nessun server MCP configurato')),
     'plaintext-credential': () => snap.clients.map(c => ({ subject: c.id, state: 'ok' as const })),
-    'no-approval': () => plat.map(a => ({ subject: a.id, state: a.approval.status === 'unverified' ? 'ne' as const : 'ok' as const, ...(a.approval.status === 'unverified' ? { note: 'nessun file imposta la modalitÃ  di approvazione' } : {}) })),
+    'no-approval': () => plat.map(a => ({ subject: a.id, state: a.approval.status === 'unverified' ? 'ne' as const : 'ok' as const, ...(a.approval.status === 'unverified' ? { note: 'nessun file imposta la modalità di approvazione' } : {}) })),
     'auto-approved-mcp': () => snap.clients.map(c => ({ subject: c.id, state: (c.mcp_servers ?? []).length || c.auto_approved_mcp ? 'ok' as const : 'na' as const, ...((c.mcp_servers ?? []).length || c.auto_approved_mcp ? {} : { note: 'nessun server MCP' }) })),
     'no-owner': () => owned.map(o => ({ subject: o.id, state: ownersDeclared ? 'ok' as const : 'ne' as const, ...(ownersDeclared ? {} : { note: 'nessun responsabile dichiarato nel questionario' }) })),
     'known-vulnerability': () => (servers.filter(m => m.package).length ? servers.filter(m => m.package).map(m => ({ subject: m.id, state: !rules.advisories ? 'ne' as const : m.version ? 'ok' as const : 'ne' as const,
-      ...(!rules.advisories ? { note: 'archivio delle vulnerabilitÃ  non disponibile' } : m.version ? {} : { note: 'versione non fissata o non leggibile: non confrontabile' }) })) : none('nessun pacchetto MCP')),
+      ...(!rules.advisories ? { note: 'archivio delle vulnerabilità non disponibile' } : m.version ? {} : { note: 'versione non fissata o non leggibile: non confrontabile' }) })) : none('nessun pacchetto MCP')),
   };
   const failedOn = (rule: Rule, h: Hit) => (rule.check === 'latent-capability' ? h.agent! : rule.check === 'reachable-secret' || rule.check === 'unpinned-package' || rule.check === 'known-vulnerability' ? h.evidence[0]
     : rule.check === 'shared-identity' || rule.check === 'no-owner' ? h.path[0] : h.agent ?? h.path[0]);
@@ -489,7 +494,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   ].sort((a, b) => cmp(a.id, b.id));
 
   return {
-    meta: { engine_version: ENGINE_VERSION, rules_version: rules.version, snapshot_hash: fnv(canonical(snap)), catalog_hash: fnv(canonical([...catalog].sort((a, b) => cmp(a.id, b.id)))), rules_hash: fnv(canonical(rules)) },
+    meta: { engine_version: ENGINE_VERSION, rules_version: rules.version, snapshot_hash: opts.inner ? '' : sha256(canonical(snap)), catalog_hash: hashOf(catalog, () => [...catalog].sort((a, b) => cmp(a.id, b.id))), rules_hash: hashOf(rules, () => rules) },
     agents, possible_agents, graph: { nodes: graphNodes, edges: sorted }, findings, causes, not_evaluated, controls, notes,
     summary: Object.fromEntries(SEVERITY.map(s => [s, findings.filter(f => f.severity === s).length])) as Record<Severity, number>,
   };

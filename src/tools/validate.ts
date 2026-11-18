@@ -22,6 +22,11 @@ const snapshotOk = ajv.compile(readJson('schemas/snapshot.schema.json') as objec
 const entryOk = ajv.compile(readJson('schemas/catalog-entry.schema.json') as object);
 const rulesOk = ajv.compile(readJson('schemas/rules.schema.json') as object);
 const resultOk = ajv.compile(readJson('schemas/result.schema.json') as object);
+const historyOk = ajv.compile(readJson('schemas/history.schema.json') as object);
+const prevOk = ajv.compile(readJson('schemas/previous.schema.json') as object);
+const answersOk = ajv.compile(readJson('schemas/answers.schema.json') as object);
+const summaryOk = ajv.compile(readJson('schemas/summary.schema.json') as object);
+const assessmentOk = ajv.compile(readJson('schemas/assessment.schema.json') as object);
 
 const problems: string[] = [];
 const fail = (where: string, msg: string) => problems.push(`${where}: ${msg}`);
@@ -111,6 +116,24 @@ for (const file of snapshots) {
     const c = list('clients').find(x => x.id === m.client);
     if (c && !((c.mcp_servers as string[] | undefined) ?? []).includes(m.id as string)) fail(where, `mcp_server ${m.id} not listed by client ${m.client}`);
   });
+}
+
+// The other files of the specification (7.1), on the examples: answers, previous scan, history, and the complete
+// export and the anonymous summary built from the mockup.
+for (const f of walk(join(root, 'examples'))) {
+  const where = relative(root, f), data = JSON.parse(readFileSync(f, 'utf8'));
+  if (f.endsWith('.answers.json') && !answersOk(data)) fail(where, errs(answersOk.errors));
+  if (f.endsWith('.prev.json') && !prevOk(data)) fail(where, errs(prevOk.errors));
+  if (f.endsWith('.history.json') && !historyOk(Array.isArray(data) ? { $schema: 'https://ascesa.dev/schemas/history/1.0.0', schema_version: '1.0.0', entries: data } : data)) fail(where, errs(historyOk.errors));
+}
+{
+  const { buildReport } = await import('../report/build.ts');
+  const { summaryOf } = await import('../engine/summary.ts');
+  const ex = (n: string) => JSON.parse(readFileSync(join(root, 'examples', n), 'utf8'));
+  const snap = ex('mockup.snapshot.json'), answers = ex('mockup.answers.json');
+  const built = buildReport(snap, answers, undefined, { prev: ex('mockup.prev.json'), history: ex('mockup.history.json') });
+  if (!assessmentOk(JSON.parse(JSON.stringify(built.doc)))) fail('assessment of the mockup', errs(assessmentOk.errors));
+  if (!summaryOk(summaryOf(snap, built.res, built.an, answers, 'abc123def456', 'test'))) fail('summary of the mockup', errs(summaryOk.errors));
 }
 
 console.log(`catalog entries: ${entries.length}, snapshots: ${snapshots.length}`);

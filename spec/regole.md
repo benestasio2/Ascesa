@@ -1,0 +1,215 @@
+# Regole 0.8.0
+
+Testo normativo delle regole. Pagina generata da `rules/rules.yaml` con `npm run spec-doc`: non modificarla a mano. Licenza CC BY-SA 4.0.
+
+Una regola produce un rilievo quando la condizione vale sulla configurazione letta. Ogni regola produce anche una riga di controllo per ogni soggetto a cui si applica, con esito superato, fallito, non applicabile o non valutato: ciò che non si vede dal computer è non valutato, mai superato. I rilievi con la stessa cosa da correggere formano una causa.
+
+Fonti: OWASP ASI = OWASP Top 10 for Agentic Applications; NIST = NIST Cybersecurity Framework 2.0. Si citano solo gli identificativi.
+
+## R1 · Legge contenuti non fidati, vede dati privati e può inviarli all’esterno
+
+Controllo: `direct-trifecta` · titolo in inglese: Direct lethal trifecta
+
+- **Condizione.** Un componente con strumenti propri (piattaforma, o agente che ne limita gli strumenti) ha insieme, dagli elementi che usa, le capacità U (contenuti non fidati), P (dati privati) ed E (invio all’esterno).
+- **Evidenze richieste.** Gli elementi che danno U, P ed E, ciascuno con la fonte: configurazione, catalogo (strumenti integrati non elencati), traccia o dichiarazione.
+- **Gravità.** Critica.
+- **Riduzioni.** Approvazione di ogni azione, provata da file e chiave: diventa alta. Vale per tutte le regole: uno spazio dichiarato «scrivo solo io», senza scrittori esposti trovati nella configurazione, abbassa di un livello i rilievi che lo attraversano.
+- **Eccezioni.** Un agente che eredita tutti gli strumenti della piattaforma non è valutato a parte: il rilievo è sulla piattaforma. Gli strumenti negati in permissions.deny non contano. Su Windows nativo la sandbox di Claude Code non toglie E.
+- **Motivazione.** Un’istruzione nascosta in un contenuto non fidato può far inviare all’esterno i dati privati che il componente vede (trifecta letale). Basta la configurazione: non serve che sia accaduto.
+- **Fonti.** OWASP ASI01, OWASP ASI02
+- **Rimedio.** Togli uno dei tre elementi: l’accesso a contenuti non fidati, ai dati privati o l’invio all’esterno, per esempio attivando la sandbox con la rete limitata. Nel frattempo, approva ogni azione.
+
+## R2 · Contenuti non fidati arrivano attraverso un altro componente
+
+Controllo: `indirect-trifecta` · titolo in inglese: Indirect lethal trifecta
+
+- **Condizione.** Un componente con capacità P ed E è raggiunto da contenuti non fidati lungo un percorso esplicito (spazio condiviso scritto da una sorgente, delega, cartella sincronizzata, concessione a sessioni remote o routine), calcolato escludendo il componente stesso come sorgente.
+- **Evidenze richieste.** Il percorso dalla sorgente al componente e gli elementi che danno P ed E.
+- **Gravità.** Critica.
+- **Riduzioni.** Approvazione di ogni azione, provata da file e chiave: diventa alta. Vale per tutte le regole: uno spazio dichiarato «scrivo solo io», senza scrittori esposti trovati nella configurazione, abbassa di un livello i rilievi che lo attraversano.
+- **Eccezioni.** Come R1 per gli agenti che ereditano. Sorgenti: componenti con U, beneficiari di concessioni, spazi di tipo casella di posta o web.
+- **Motivazione.** Togliere gli ingressi diretti non basta se lo stesso contenuto arriva attraverso un altro componente.
+- **Fonti.** OWASP ASI01, OWASP ASI07
+- **Rimedio.** Interrompi il percorso indicato: rendi lo spazio di sola lettura per chi porta dentro contenuti non fidati, oppure togli l’invio all’esterno.
+
+## R3 · Contenuti non fidati possono far compiere azioni irreversibili
+
+Controllo: `integrity` · titolo in inglese: Untrusted content can trigger irreversible actions
+
+- **Condizione.** Un componente esposto a contenuti non fidati (ingresso diretto o indiretto) ha la capacità A (azioni irreversibili).
+- **Evidenze richieste.** Il percorso di esposizione e gli elementi che danno A.
+- **Gravità.** Alta.
+- **Riduzioni.** Approvazione di ogni azione, provata da file e chiave: diventa media. Vale per tutte le regole: uno spazio dichiarato «scrivo solo io», senza scrittori esposti trovati nella configurazione, abbassa di un livello i rilievi che lo attraversano.
+- **Eccezioni.** Modificare un file non è A; lo sono cancellare, spostare nel cestino, query distruttive, merge, invii definitivi.
+- **Motivazione.** Un’istruzione nascosta può far compiere un’azione che non si annulla.
+- **Fonti.** OWASP ASI02
+- **Rimedio.** Chiedi conferma prima delle azioni irreversibili, o togli quegli strumenti.
+
+## R4 · Permessi più ampi del necessario
+
+Controllo: `latent-capability` · titolo in inglese: Capability not needed
+
+- **Condizione.** Una piattaforma ha configurato un elemento del catalogo che chi risponde al questionario ha dichiarato non necessario.
+- **Evidenze richieste.** L’elemento configurato e la risposta sulle capacità necessarie.
+- **Gravità.** Media.
+- **Riduzioni.** Nessuna riduzione propria. Vale per tutte le regole: uno spazio dichiarato «scrivo solo io», senza scrittori esposti trovati nella configurazione, abbassa di un livello i rilievi che lo attraversano.
+- **Eccezioni.** Senza risposte sulle capacità necessarie la regola è non valutata, mai superata. Il rilievo ha base dichiarata.
+- **Motivazione.** Minimo privilegio: un permesso che non serve è un problema anche se non viene usato.
+- **Fonti.** OWASP ASI03
+- **Rimedio.** Togli il permesso, lo strumento o il connettore che non serve.
+
+## R5 · Strumento non classificato
+
+Controllo: `unclassified` · titolo in inglese: Unclassified tool
+
+- **Condizione.** Uno strumento, server MCP, connettore o funzione configurato non ha una voce nel catalogo.
+- **Evidenze richieste.** Il nome dell’elemento e la piattaforma.
+- **Gravità.** Da rivedere.
+- **Riduzioni.** Nessuna riduzione propria. Vale per tutte le regole: uno spazio dichiarato «scrivo solo io», senza scrittori esposti trovati nella configurazione, abbassa di un livello i rilievi che lo attraversano.
+- **Eccezioni.** Nessuna: l’elemento non viene classificato per ipotesi (fail-closed).
+- **Motivazione.** Ciò che non si conosce non si può dichiarare sicuro.
+- **Fonti.** OWASP ASI04
+- **Rimedio.** Verifica cosa fa lo strumento e proponi una voce per il catalogo, oppure rimuovilo se non serve.
+
+## R6 · Istruzioni modificabili da un componente esposto
+
+Controllo: `contaminable-instructions` · titolo in inglese: Instructions writable by a contaminated agent
+
+- **Condizione.** Uno spazio da cui un componente prende istruzioni (file di istruzioni, skill, cartelle che vi sono indicate, script dei hook) è scrivibile da un componente contaminato o da un beneficiario di concessione, anche attraverso una cartella sincronizzata con lo stesso repository remoto.
+- **Evidenze richieste.** Lo spazio, chi lo scrive e il percorso di contaminazione di chi scrive.
+- **Gravità.** Alta.
+- **Riduzioni.** Nessuna riduzione propria. Vale per tutte le regole: uno spazio dichiarato «scrivo solo io», senza scrittori esposti trovati nella configurazione, abbassa di un livello i rilievi che lo attraversano.
+- **Eccezioni.** Non conta il componente che scrive le proprie istruzioni, né la piattaforma che scrive il file di un suo agente che gira solo in locale ed eredita i suoi strumenti.
+- **Motivazione.** Un contenuto non fidato scritto nelle istruzioni resta e vale per tutte le esecuzioni future (persistenza).
+- **Fonti.** OWASP ASI01, OWASP ASI06
+- **Rimedio.** Tieni le istruzioni in uno spazio in cui scrivi solo tu, o rendilo di sola lettura per gli altri componenti.
+
+## R7 · Credenziale raggiungibile da un componente esposto
+
+Controllo: `reachable-secret` · titolo in inglese: Secret reachable by a contaminated agent
+
+- **Condizione.** Una credenziale trovata nella configurazione appartiene a una piattaforma raggiunta da contenuti non fidati.
+- **Evidenze richieste.** Il nome della credenziale (mai il valore), il file e il percorso di contaminazione.
+- **Gravità.** Alta.
+- **Riduzioni.** Nessuna riduzione propria. Vale per tutte le regole: uno spazio dichiarato «scrivo solo io», senza scrittori esposti trovati nella configurazione, abbassa di un livello i rilievi che lo attraversano.
+- **Eccezioni.** Si conservano solo nomi e posizioni dei segreti.
+- **Motivazione.** Un componente contaminato può leggere la credenziale e usarla o inviarla.
+- **Fonti.** OWASP ASI03
+- **Rimedio.** Dai la credenziale solo a un componente senza contenuti non fidati, riducine i permessi o spostala in un gestore di credenziali.
+
+## R8 · Più componenti usano lo stesso account
+
+Controllo: `shared-identity` · titolo in inglese: Shared identity
+
+- **Condizione.** Un account (identità non locale) è usato da più di una piattaforma.
+- **Evidenze richieste.** L’identità, come impronta con sale, e le piattaforme che la usano.
+- **Gravità.** Media.
+- **Riduzioni.** Nessuna riduzione propria. Vale per tutte le regole: uno spazio dichiarato «scrivo solo io», senza scrittori esposti trovati nella configurazione, abbassa di un livello i rilievi che lo attraversano.
+- **Eccezioni.** L’utente locale del computer non conta: su un computer personale tutte le piattaforme girano con lo stesso utente.
+- **Motivazione.** Le azioni non sono attribuibili alla piattaforma che le ha compiute.
+- **Fonti.** OWASP ASI03, NIST PR.AA-01
+- **Rimedio.** Dai a ogni componente il suo account o token.
+
+## R9 · Cartella del computer accessibile a sessioni o routine cloud
+
+Controllo: `folder-grant` · titolo in inglese: Local folder open to cloud sessions or routines
+
+- **Condizione.** Una cartella locale è concessa a sessioni remote o routine nel cloud. Un rilievo per piattaforma, tipo di beneficiario e cartella.
+- **Evidenze richieste.** Le concessioni, il beneficiario e la cartella.
+- **Gravità.** Media.
+- **Riduzioni.** Nessuna riduzione propria. Vale per tutte le regole: uno spazio dichiarato «scrivo solo io», senza scrittori esposti trovati nella configurazione, abbassa di un livello i rilievi che lo attraversano.
+- **Eccezioni.** Applicabile solo alle piattaforme che concedono cartelle (oggi Claude Desktop). Gli scrittori dichiarati nel questionario non sono concessioni.
+- **Motivazione.** Ciò che lavora nel cloud non è visibile dal computer: il suo ingresso è trattato come non fidato.
+- **Fonti.** OWASP ASI03, NIST PR.AA-05
+- **Rimedio.** Revoca nelle impostazioni dell’app i permessi che non servono più; tieni solo quelli delle routine attive, sulla cartella più piccola possibile.
+
+## R10 · Sandbox configurata ma disattivata
+
+Controllo: `disabled-sandbox` · titolo in inglese: Sandbox configured but disabled
+
+- **Condizione.** La sandbox è presente nella configurazione ma disattivata (enabled = false).
+- **Evidenze richieste.** La piattaforma e le regole della sandbox lette.
+- **Gravità.** Media.
+- **Riduzioni.** Nessuna riduzione propria. Vale per tutte le regole: uno spazio dichiarato «scrivo solo io», senza scrittori esposti trovati nella configurazione, abbassa di un livello i rilievi che lo attraversano.
+- **Eccezioni.** Una sandbox assente non è questo rilievo: è un’impostazione mancante che pesa sulla probabilità dei rischi.
+- **Motivazione.** Una protezione configurata ma spenta dà un falso senso di sicurezza.
+- **Fonti.** OWASP ASI05
+- **Rimedio.** Attiva la sandbox e limita la rete, oppure togli le regole inutilizzate perché la configurazione dica cosa vale davvero.
+
+## R11 · Pacchetto MCP avviato senza versione fissata
+
+Controllo: `unpinned-package` · titolo in inglese: MCP package run without a fixed version
+
+- **Condizione.** Un server MCP è avviato da un gestore di pacchetti senza versione fissata (pinned = false).
+- **Evidenze richieste.** Il server e il pacchetto.
+- **Gravità.** Media.
+- **Riduzioni.** Nessuna riduzione propria. Vale per tutte le regole: uno spazio dichiarato «scrivo solo io», senza scrittori esposti trovati nella configurazione, abbassa di un livello i rilievi che lo attraversano.
+- **Eccezioni.** Server che non sono avviati da un gestore di pacchetti: non applicabile.
+- **Motivazione.** A ogni avvio può arrivare una versione diversa da quella valutata (catena di fornitura).
+- **Fonti.** OWASP ASI04
+- **Rimedio.** Fissa la versione nel comando di avvio e aggiornala quando lo decidi tu.
+
+## R12 · Credenziale scritta in chiaro in un file di configurazione
+
+Controllo: `plaintext-credential` · titolo in inglese: Credential written in a configuration file
+
+- **Condizione.** Una credenziale è scritta in chiaro in un file di configurazione: variabile d’ambiente di un server, intestazione o variabile nelle impostazioni.
+- **Evidenze richieste.** Il nome della credenziale e il file, mai il valore.
+- **Gravità.** Media.
+- **Riduzioni.** Nessuna riduzione propria. Vale per tutte le regole: uno spazio dichiarato «scrivo solo io», senza scrittori esposti trovati nella configurazione, abbassa di un livello i rilievi che lo attraversano.
+- **Eccezioni.** Un rilievo per file e piattaforma, anche con più credenziali.
+- **Motivazione.** Chiunque o qualunque cosa legga il file legge la credenziale.
+- **Fonti.** OWASP ASI03, NIST PR.AA-01
+- **Rimedio.** Sposta il valore in un gestore di credenziali o in una variabile d’ambiente del sistema e lascia nel file solo il riferimento.
+
+## R13 · Azioni eseguite senza approvazione
+
+Controllo: `no-approval` · titolo in inglese: Actions run without approval
+
+- **Condizione.** Una piattaforma agisce senza approvazione, provato da file e chiave: modalità bypass o auto, oppure un permesso ampio sulla shell (Bash, PowerShell, con o senza (*)).
+- **Evidenze richieste.** File, chiave e valore che impostano la modalità o il permesso.
+- **Gravità.** Alta.
+- **Riduzioni.** Nessuna riduzione propria. Vale per tutte le regole: uno spazio dichiarato «scrivo solo io», senza scrittori esposti trovati nella configurazione, abbassa di un livello i rilievi che lo attraversano.
+- **Eccezioni.** Senza file e chiave che lo provino lo stato resta non verificato e la regola è non valutata.
+- **Motivazione.** Nessuno vede le azioni prima che accadano.
+- **Fonti.** OWASP ASI02
+- **Rimedio.** Riporta la modalità a quella che chiede conferma e togli i permessi larghi sulla shell.
+
+## R14 · Strumenti MCP approvati automaticamente
+
+Controllo: `auto-approved-mcp` · titolo in inglese: MCP tools approved automatically
+
+- **Condizione.** Un’impostazione approva automaticamente i server MCP o i loro strumenti (per esempio enableAllProjectMcpServers).
+- **Evidenze richieste.** File, chiave e valore.
+- **Gravità.** Media.
+- **Riduzioni.** Nessuna riduzione propria. Vale per tutte le regole: uno spazio dichiarato «scrivo solo io», senza scrittori esposti trovati nella configurazione, abbassa di un livello i rilievi che lo attraversano.
+- **Eccezioni.** Piattaforme senza server MCP: non applicabile.
+- **Motivazione.** Un server aggiunto da un progetto entra senza che nessuno lo approvi.
+- **Fonti.** OWASP ASI04
+- **Rimedio.** Approva i server uno per uno e togli le approvazioni generali.
+
+## R15 · Elemento senza responsabile dichiarato
+
+Controllo: `no-owner` · titolo in inglese: Element without a declared owner
+
+- **Condizione.** Una piattaforma, un agente o uno spazio non ha un responsabile dichiarato, quando almeno un responsabile è stato dichiarato.
+- **Evidenze richieste.** L’elemento senza responsabile.
+- **Gravità.** Bassa.
+- **Riduzioni.** Nessuna riduzione propria. Vale per tutte le regole: uno spazio dichiarato «scrivo solo io», senza scrittori esposti trovati nella configurazione, abbassa di un livello i rilievi che lo attraversano.
+- **Eccezioni.** Senza alcun responsabile dichiarato la regola è non valutata: segnalerebbe tutto.
+- **Motivazione.** Un elemento di cui nessuno risponde viene dimenticato.
+- **Fonti.** NIST ID.AM-08
+- **Rimedio.** Indica un responsabile nel questionario.
+
+## R16 · Versione con una vulnerabilità nota
+
+Controllo: `known-vulnerability` · titolo in inglese: Version with a known vulnerability
+
+- **Condizione.** La versione di un pacchetto MCP rientra nell’intervallo colpito da una vulnerabilità nota dell’archivio incluso.
+- **Evidenze richieste.** Pacchetto, versione e identificativo della vulnerabilità con i suoi alias.
+- **Gravità.** Alta.
+- **Riduzioni.** Nessuna riduzione propria. Vale per tutte le regole: uno spazio dichiarato «scrivo solo io», senza scrittori esposti trovati nella configurazione, abbassa di un livello i rilievi che lo attraversano.
+- **Eccezioni.** Senza versione leggibile o senza archivio la regola è non valutata. La gravità è quella della vulnerabilità. L’archivio si aggiorna solo con un comando esplicito.
+- **Motivazione.** Una vulnerabilità pubblicata è sfruttabile da chiunque la conosca.
+- **Fonti.** OWASP ASI04
+- **Rimedio.** Aggiorna alla versione corretta indicata nell’avviso.

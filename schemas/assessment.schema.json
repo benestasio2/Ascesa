@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ascesa.dev/schemas/assessment/1.0.0",
+  "title": "ASCESA assessment",
+  "description": "Complete export of one assessment (assessment.json): everything the report shows. The result of the engine, the analysis (risks, common controls and norms, knowledge, plan, comparison with the previous scan, history, questionnaire), the versions and the SHA-256 fingerprints of every input. Deterministic: same inputs, same file. License: CC BY-SA 4.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schema_version", "versions", "integrity", "redacted", "result", "analysis"],
+  "properties": {
+    "$schema": { "const": "https://ascesa.dev/schemas/assessment/1.0.0" },
+    "schema_version": { "const": "1.0.0" },
+    "versions": {
+      "type": "object", "additionalProperties": false, "required": ["engine", "rules", "controls", "questions", "report", "collector"],
+      "properties": {
+        "engine": { "type": "string" }, "rules": { "type": "string" }, "controls": { "type": ["string", "null"] },
+        "questions": { "type": "string" }, "report": { "type": "string" }, "collector": { "type": ["string", "null"] }
+      }
+    },
+    "integrity": {
+      "description": "SHA-256 of the canonical JSON (keys sorted, no spaces) of each input. snapshot: as collected, before answers and redaction. files_read: files read with their own fingerprint, listed in snapshot.coverage.searched.",
+      "type": "object", "additionalProperties": false,
+      "required": ["algorithm", "snapshot", "catalog", "rules", "advisories", "controls", "questions", "answers", "files_read"],
+      "properties": {
+        "algorithm": { "const": "sha256" },
+        "snapshot": { "$ref": "#/$defs/sha" }, "catalog": { "$ref": "#/$defs/sha" }, "rules": { "$ref": "#/$defs/sha" },
+        "advisories": { "anyOf": [{ "$ref": "#/$defs/sha" }, { "type": "null" }] }, "controls": { "$ref": "#/$defs/sha" }, "questions": { "$ref": "#/$defs/sha" },
+        "answers": { "anyOf": [{ "$ref": "#/$defs/sha" }, { "type": "null" }] },
+        "files_read": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "redacted": { "description": "Personal identifiers replaced by stable placeholders (--redact).", "type": "boolean" },
+    "result": { "$ref": "https://ascesa.dev/schemas/result/1.0.0" },
+    "analysis": {
+      "type": "object", "additionalProperties": false,
+      "required": ["calibration", "knowledge", "interventions", "plan", "impact", "history", "level", "remedies", "inventory", "risks", "risk", "threshold", "blindRisks"],
+      "properties": {
+        "calibration": { "description": "Questions of the knowledge block, built from the inventory.", "type": "array", "items": { "type": "object" } },
+        "knowledge": { "$ref": "#/$defs/knowledge" },
+        "interventions": { "type": "array", "items": { "type": "object", "required": ["id", "label", "effort"], "properties": { "id": { "type": "string" }, "label": { "type": "string" }, "effort": { "$ref": "#/$defs/effort" }, "tentative": { "type": "boolean" } }, "additionalProperties": false } },
+        "plan": { "$ref": "#/$defs/plan" },
+        "impact": {
+          "type": "object", "additionalProperties": false, "required": ["byFinding", "byCause", "data"],
+          "properties": {
+            "byFinding": { "type": "object", "additionalProperties": { "$ref": "#/$defs/impact" } },
+            "byCause": { "type": "object", "additionalProperties": { "$ref": "#/$defs/impact" } },
+            "data": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } }
+          }
+        },
+        "diff": { "$ref": "#/$defs/diff" },
+        "history": { "type": "array", "items": { "$ref": "https://ascesa.dev/schemas/history/1.0.0#/$defs/entry" } },
+        "level": {
+          "description": "Worst open cause, by severity of the findings.",
+          "type": "object", "required": ["severity", "confirmed", "tentative", "open"],
+          "properties": { "severity": { "type": ["string", "null"] }, "confirmed": { "type": ["string", "null"] }, "tentative": { "type": "boolean" }, "open": { "type": "array" } }
+        },
+        "remedies": { "description": "By cause: does the remedy of the catalog close it when applied to the snapshot.", "type": "object", "additionalProperties": { "enum": ["closes", "partial", "none", "manual"] } },
+        "questionnaire": { "description": "The questions of this scan, each with the trigger found in the environment.", "type": "object" },
+        "inventory": { "description": "Elements of the environment by id, with their label.", "type": "object", "additionalProperties": { "type": "string" } },
+        "stale": { "description": "Saved answers older than the threshold, not applied.", "type": "boolean" },
+        "compliance": { "$ref": "#/$defs/compliance" },
+        "risks": { "type": "array", "items": { "$ref": "#/$defs/risk" } },
+        "risk": {
+          "description": "Level of the report: the worst risk; tentative when it rests only on uncertain causes.",
+          "type": "object", "additionalProperties": false, "required": ["level", "tentative", "confirmed", "above", "cause"],
+          "properties": { "level": { "anyOf": [{ "$ref": "#/$defs/level" }, { "type": "null" }] }, "tentative": { "type": "boolean" },
+            "confirmed": { "anyOf": [{ "$ref": "#/$defs/level" }, { "type": "null" }] }, "above": { "type": "integer", "minimum": 0 },
+            "cause": { "anyOf": [{ "$ref": "#/$defs/risk" }, { "type": "null" }] } }
+        },
+        "threshold": { "$ref": "#/$defs/level" },
+        "blindRisks": { "description": "Risks on a component the respondent has a blind spot or a wrong belief about.", "type": "array", "items": { "type": "string" } }
+      }
+    }
+  },
+  "$defs": {
+    "sha": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "level": { "enum": ["low", "medium", "high", "critical"] },
+    "effort": { "enum": ["low", "medium", "high"] },
+    "impact": { "enum": ["high", "low", "unknown"] },
+    "change": { "enum": ["new", "persistent", "worse", "better"] },
+    "risk": {
+      "description": "A possible scenario (source, event, consequence) with its causes; not an incident. Likelihood only from exposure and settings; consequence from the data of the spaces touched and irreversible actions. score = likelihood x consequence. Method: spec/metodo.md.",
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "kind", "agent", "client", "subject", "causes", "assets", "likelihood", "consequence", "score", "level", "above", "tentative"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^RK-" },
+        "kind": { "enum": ["leak", "integrity", "instructions", "cloud", "credential", "supply", "accountability", "unknown", "governance", "weakness"] },
+        "agent": { "type": ["string", "null"] }, "client": { "type": ["string", "null"] }, "subject": { "type": "string" },
+        "causes": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "assets": { "type": "array", "items": { "type": "string" } },
+        "likelihood": {
+          "type": "object", "additionalProperties": false, "required": ["points", "value", "factors"],
+          "properties": {
+            "points": { "type": "number" }, "value": { "type": "integer", "minimum": 1, "maximum": 4 }, "cap": { "type": "integer", "minimum": 1, "maximum": 4 },
+            "factors": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["code", "points"],
+              "properties": { "code": { "enum": ["exposure-direct", "exposure-indirect-1", "exposure-indirect-2", "exposure-cloud", "exposure-latent", "approval-no", "approval-unverified", "approval-yes", "no-network-sandbox", "network-restricted", "auto-mcp", "supply"] }, "points": { "type": "number" } } } }
+          }
+        },
+        "consequence": {
+          "type": "object", "additionalProperties": false, "required": ["value", "data", "irreversible"],
+          "properties": { "value": { "type": "integer", "minimum": 1, "maximum": 4 }, "data": { "type": "array", "items": { "type": "string" } }, "irreversible": { "type": "boolean" } }
+        },
+        "score": { "type": "integer", "minimum": 1, "maximum": 16 },
+        "level": { "$ref": "#/$defs/level" },
+        "above": { "description": "Above the threshold chosen by the user.", "type": "boolean" },
+        "tentative": { "description": "Rests only on causes that depend on uncertain elements.", "type": "boolean" }
+      }
+    },
+    "knowledge": {
+      "description": "What the respondent knows of the environment against what the scan found. score = round(100 x points / total), unanswered items excluded, a wrong belief subtracts. Method: spec/metodo.md.",
+      "type": "object", "additionalProperties": false, "required": ["answered", "score", "known", "total", "counts", "states", "items", "novelty"],
+      "properties": {
+        "answered": { "type": "boolean" }, "score": { "type": ["integer", "null"] }, "known": { "type": "integer", "minimum": 0 }, "total": { "type": "integer", "minimum": 0 },
+        "counts": { "type": "object", "additionalProperties": { "type": "integer" } },
+        "states": { "type": "object", "additionalProperties": { "type": "integer" } },
+        "items": { "type": "array", "items": { "type": "object", "required": ["q", "value", "state", "actual"],
+          "properties": { "q": { "type": "string" }, "value": { "type": "string" }, "state": { "enum": ["known", "blind", "wrong", "forgotten", "unverifiable", "neutral", "unanswered"] }, "actual": { "type": ["boolean", "null"] } } } },
+        "novelty": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "label", "state"],
+          "properties": { "id": { "type": "string" }, "label": { "type": "string" }, "state": { "enum": ["known", "new-unknown"] } } } }
+      }
+    },
+    "plan": {
+      "type": "object", "additionalProperties": false, "required": ["steps", "levelCause", "levelCovered"],
+      "properties": {
+        "steps": { "type": "array", "items": { "type": "object", "additionalProperties": false,
+          "required": ["ids", "label", "effort", "tentative", "combined", "closes", "closesAlone", "closesWith", "findings", "reduction"],
+          "properties": { "ids": { "type": "array", "items": { "type": "string" } }, "label": { "type": "string" }, "effort": { "$ref": "#/$defs/effort" },
+            "tentative": { "type": "boolean" }, "combined": { "type": "boolean" }, "closes": { "type": "array", "items": { "type": "string" } },
+            "closesAlone": { "type": "array", "items": { "type": "string" } }, "closesWith": { "type": "array", "items": { "type": "string" } },
+            "findings": { "type": "integer" }, "reduction": { "type": "number" } } } },
+        "levelCause": { "type": ["string", "null"] }, "levelCovered": { "type": "boolean" }
+      }
+    },
+    "diff": {
+      "description": "Comparison with the previous scan: present before or new, and whether the values are the same, lower or higher.",
+      "type": "object", "additionalProperties": false, "required": ["byCause", "resolved", "outcomes", "byRisk", "risksGone"],
+      "properties": {
+        "byCause": { "type": "object", "additionalProperties": { "$ref": "#/$defs/change" } },
+        "resolved": { "type": "array" },
+        "outcomes": { "type": "array", "items": { "type": "object", "required": ["cause", "outcome"], "properties": { "cause": { "type": "object" }, "outcome": { "enum": ["closed", "partial", "open"] } } } },
+        "byRisk": { "type": "object", "additionalProperties": { "$ref": "#/$defs/change" } },
+        "risksGone": { "type": "array" }
+      }
+    },
+    "controlState": { "enum": ["evidence", "declared", "partial", "absent", "not-applicable", "not-evaluated"] },
+    "compliance": {
+      "description": "Common controls (each mapped once on the norms) and the view per norm. Indicators, not legal opinions.",
+      "type": "object", "additionalProperties": false, "required": ["version", "controls", "norms"],
+      "properties": {
+        "version": { "type": "string" },
+        "controls": { "type": "array", "items": { "type": "object", "additionalProperties": false,
+          "required": ["id", "area", "title", "state", "deviation", "basis", "causes", "subjects", "contradiction", "declarationOnly", "refs"],
+          "properties": {
+            "id": { "type": "string", "pattern": "^CC-[0-9]+$" }, "area": { "type": "string" }, "title": { "type": "string" },
+            "state": { "$ref": "#/$defs/controlState" },
+            "deviation": { "description": "A finding on one of its rules: scostamento rilevato.", "type": "boolean" },
+            "basis": { "enum": ["configuration", "declaration", "none"] },
+            "causes": { "type": "array", "items": { "type": "string" } },
+            "subjects": { "type": "object", "additionalProperties": false, "required": ["passed", "failed", "notEvaluated", "notApplicable"],
+              "properties": { "passed": { "type": "integer" }, "failed": { "type": "integer" }, "notEvaluated": { "type": "integer" }, "notApplicable": { "type": "integer" } } },
+            "proof": { "enum": ["approval-each-action", "network-restricted", "packages-pinned"] }, "proofHolds": { "type": "boolean" },
+            "declared": { "type": "string" }, "contradiction": { "type": "boolean" }, "declarationOnly": { "type": "boolean" },
+            "refs": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["norm", "ref", "why"],
+              "properties": { "norm": { "type": "string" }, "ref": { "type": "string" }, "why": { "type": "string" } } } }
+          } } },
+        "norms": { "type": "array", "items": { "type": "object", "required": ["id", "name", "applies", "reason", "refs", "counts", "review"],
+          "properties": {
+            "id": { "type": "string" }, "name": { "type": "string" }, "applies": { "enum": ["yes", "no", "limited", "voluntary", "unknown"] }, "reason": { "type": "string" },
+            "refs": { "type": "array", "items": { "type": "object", "required": ["ref", "title", "controls", "state", "deviation", "inScope"],
+              "properties": { "ref": { "type": "string" }, "title": { "type": "string" }, "controls": { "type": "array", "items": { "type": "string" } },
+                "state": { "anyOf": [{ "$ref": "#/$defs/controlState" }, { "const": "uncovered" }] }, "deviation": { "type": "boolean" }, "inScope": { "type": "boolean" } } } },
+            "counts": { "type": "object", "required": ["controls", "evaluated", "deviations"], "properties": { "controls": { "type": "integer" }, "evaluated": { "type": "integer" }, "deviations": { "type": "integer" } } },
+            "review": { "type": "object", "required": ["status"], "properties": { "status": { "enum": ["not-validated", "auditor", "lawyer"] } } },
+            "gap": { "enum": ["targeted", "full"] }
+          } } }
+      }
+    }
+  }
+}

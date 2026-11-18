@@ -1,0 +1,85 @@
+/* Tappa 7: specification, complete export, fingerprints and signatures. Fictitious data only. */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash, generateKeyPairSync } from 'node:crypto';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { sha256 } from '../engine/sha256.ts';
+import { loadSnapshot, root } from '../engine/load.ts';
+import { buildReport } from './build.ts';
+import { historyEntries } from './export.ts';
+import { checkManifest, manifest, signFile, verifyFile } from './signature.ts';
+import { rulesDoc } from '../tools/spec-doc.ts';
+
+const ex = (n: string) => JSON.parse(readFileSync(join(root, 'examples', n), 'utf8'));
+
+test('7.10: the SHA-256 of the engine matches the one of Node, on lengths around the block border and non-ASCII text', () => {
+  for (const s of ['', 'abc', 'x'.repeat(55), 'x'.repeat(56), 'x'.repeat(64), 'à’'.repeat(300)])
+    assert.equal(sha256(s), createHash('sha256').update(s).digest('hex'), `length ${s.length}`);
+});
+
+test('7.5 and 7.10: assessment.json carries the whole analysis, versions and the fingerprints of every input', () => {
+  const { doc, an, res } = buildReport(loadSnapshot(join(root, 'examples', 'mockup.snapshot.json')), ex('mockup.answers.json'));
+  assert.equal(doc.schema_version, '1.0.0');
+  assert.deepEqual(doc.analysis.risks, an.risks);
+  assert.equal(doc.result, res);
+  for (const k of ['snapshot', 'catalog', 'rules', 'controls', 'questions', 'answers'] as const) assert.match(doc.integrity[k]!, /^[0-9a-f]{64}$/, k);
+  assert.ok(doc.integrity.files_read > 0, 'the example lists files read with their fingerprint');
+  assert.equal(res.meta.catalog_hash, doc.integrity.catalog);
+});
+
+test('7.10: the report shows the fingerprints and the files read', () => {
+  const { html, doc } = buildReport(loadSnapshot(join(root, 'examples', 'mockup.snapshot.json')), ex('mockup.answers.json'));
+  assert.ok(html.includes(doc.integrity.snapshot) && html.includes(doc.integrity.controls));
+  assert.ok(html.includes('Per ogni file letto: impronta SHA-256'));
+});
+
+test('7.1: history.json as an object with its schema; plain lists of earlier versions still read', () => {
+  assert.equal(historyEntries([{ at: 'x' }])!.length, 1);
+  assert.equal(historyEntries({ $schema: 'h', entries: [{ at: 'x' }, { at: 'y' }] })!.length, 2);
+  assert.equal(historyEntries({ nothing: true }), undefined);
+});
+
+test('7.10: Ed25519 signature: valid, bound to the key given, broken by any change of the file', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ascesa-sig-'));
+  try {
+    const a = generateKeyPairSync('ed25519'), b = generateKeyPairSync('ed25519');
+    const pem = (k: typeof a) => ({ priv: k.privateKey.export({ type: 'pkcs8', format: 'pem' }) as string, pub: k.publicKey.export({ type: 'spki', format: 'pem' }) as string });
+    const f = join(dir, 'report.html');
+    writeFileSync(f, '<p>report</p>');
+    const sig = signFile(f, pem(a).priv);
+    assert.deepEqual(verifyFile(f, sig, pem(a).pub).trusted, true);
+    assert.equal(verifyFile(f, sig).ok, true, 'intact without a known key');
+    assert.equal(verifyFile(f, sig).trusted, false);
+    assert.equal(verifyFile(f, sig, pem(b).pub).ok, false, 'another key');
+    writeFileSync(f, '<p>report.</p>');
+    assert.equal(verifyFile(f, sig, pem(a).pub).ok, false, 'changed file');
+    assert.equal(verifyFile(f, { ...sig, sha256: createHash('sha256').update('<p>report.</p>').digest('hex') }, pem(a).pub).ok, false, 'fingerprint swapped');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('7.10: the release manifest lists every published data file and notices a change', () => {
+  const m = manifest();
+  for (const p of ['rules/rules.yaml', 'controls/controls.yaml', 'questions/triggers.yaml', 'advisories/advisories.yaml', 'schemas/assessment.schema.json'])
+    assert.ok(m.files.some(f => f.path === p), p);
+  const dir = mkdtempSync(join(tmpdir(), 'ascesa-man-'));
+  try {
+    writeFileSync(join(dir, 'a.txt'), 'a');
+    writeFileSync(join(dir, 'MANIFEST.json'), JSON.stringify({ files: [{ path: 'a.txt', sha256: sha256('a') }, { path: 'b.txt', sha256: sha256('b') }] }));
+    assert.deepEqual(checkManifest(join(dir, 'MANIFEST.json')), ['b.txt: missing']);
+    writeFileSync(join(dir, 'a.txt'), 'A');
+    assert.deepEqual(checkManifest(join(dir, 'MANIFEST.json')), ['a.txt: changed', 'b.txt: missing']);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('7.2: every rule has its normative text, and spec/regole.md is the one generated from the rules', () => {
+  assert.equal(readFileSync(join(root, 'spec', 'regole.md'), 'utf8'), rulesDoc(), 'run npm run spec-doc');
+});
+
+test('mojibake regression: no text decoded twice (â€™, Ã¨) in sources, data and documents', () => {
+  const walk = (d: string): string[] => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
+  const files = ['src', 'rules', 'controls', 'questions', 'catalog', 'spec', 'docs', 'schemas'].flatMap(d => walk(join(root, d))).filter(f => /\.(ts|js|ya?ml|md|json|css)$/.test(f));
+  const bad = files.filter(f => !f.endsWith('spec.test.ts') && /â€|Ã[\u0080-¿]/.test(readFileSync(f, 'utf8')));
+  assert.deepEqual(bad.map(f => f.slice(root.length)), []);
+});

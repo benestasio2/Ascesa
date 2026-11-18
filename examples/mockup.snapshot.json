@@ -283,27 +283,47 @@
       {
         "source": "claude-desktop",
         "location": "~/AppData/Roaming/Claude/claude_desktop_config.json",
-        "status": "found"
+        "status": "found",
+        "sha256": "8f99abf9846e58a20ec08ab884e1ad868a4eb65062f6f1b3eb1bb15dd27e441d",
+        "modified": "2026-11-10T08:10:00Z"
       },
       {
         "source": "cursor",
         "location": "~/.cursor/mcp.json",
-        "status": "found"
+        "status": "found",
+        "sha256": "9793eb007b8afcabee413e16029020f1d679d76a4b711b6d8703446ad311f34c",
+        "modified": "2026-11-11T08:11:00Z"
       },
       {
         "source": "claude-code",
         "location": "~/.claude/settings.json",
-        "status": "found"
+        "status": "found",
+        "sha256": "1d57655e07a23ed819fddf75935ecef3168fbfd68251fe54c55747093a3b5e0c",
+        "modified": "2026-11-12T08:12:00Z",
+        "keys": [
+          {
+            "key": "sandbox.enabled",
+            "value": "false"
+          },
+          {
+            "key": "permissions.deny",
+            "value": "Read(~/.ssh/**)"
+          }
+        ]
       },
       {
         "source": "claude-code",
         "location": "~/.claude.json",
-        "status": "found"
+        "status": "found",
+        "sha256": "961212bee6fbf4b416dcd101a4a099c1c8ca1690687fc8cebd47f883a7dcc1b4",
+        "modified": "2026-11-13T08:13:00Z"
       },
       {
         "source": "claude-code",
         "location": "~/code/shop/CLAUDE.md",
-        "status": "found"
+        "status": "found",
+        "sha256": "b4a442ba952b4cae17d84965fafe6b080d931d01da9348d7ec7618996e0dbdd5",
+        "modified": "2026-11-14T08:14:00Z"
       },
       {
         "source": "claude-code",
@@ -313,7 +333,9 @@
       {
         "source": "vscode",
         "location": "~/AppData/Roaming/Code/User/mcp.json",
-        "status": "found"
+        "status": "found",
+        "sha256": "0f3270d8e1a2bb949bc616a38d88c8f8f8fae0efb40bebeb26151253be19aa6f",
+        "modified": "2026-11-11T08:16:00Z"
       },
       {
         "source": "windsurf",

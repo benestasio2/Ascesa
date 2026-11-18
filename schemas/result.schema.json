@@ -1,19 +1,23 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ascesa.dev/schemas/result/0.6.0",
+  "$id": "https://ascesa.dev/schemas/result/1.0.0",
   "title": "ASCESA result",
   "description": "Output of the engine (result.json): components with their capabilities, the data-flow graph, findings grouped by cause. Deterministic: same snapshot, catalog and rules give the same result. License: CC BY-SA 4.0.",
   "type": "object",
   "additionalProperties": false,
   "required": ["meta", "agents", "possible_agents", "graph", "findings", "causes", "not_evaluated", "controls", "notes", "summary"],
   "properties": {
+    "$schema": { "description": "In result.json written next to the report.", "const": "https://ascesa.dev/schemas/result/1.0.0" },
+    "schema_version": { "const": "1.0.0" },
     "meta": {
       "description": "Versions and fingerprints of what produced the result.",
       "type": "object", "additionalProperties": false,
       "required": ["engine_version", "rules_version", "snapshot_hash", "catalog_hash", "rules_hash"],
       "properties": {
         "engine_version": { "type": "string" }, "rules_version": { "type": "string" },
-        "snapshot_hash": { "type": "string" }, "catalog_hash": { "type": "string" }, "rules_hash": { "type": "string" }
+        "snapshot_hash": { "description": "SHA-256 of the canonical JSON of the snapshot as assessed (answers applied); empty in the engine's internal re-runs.", "type": "string", "pattern": "^([0-9a-f]{64})?$" },
+        "catalog_hash": { "description": "SHA-256 of the canonical JSON of the catalog entries sorted by id.", "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "rules_hash": { "description": "SHA-256 of the canonical JSON of the rules, archive of known vulnerabilities included.", "type": "string", "pattern": "^[0-9a-f]{64}$" }
       }
     },
     "agents": {

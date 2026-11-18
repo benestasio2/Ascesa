@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ascesa.dev/schemas/rules/0.1.0",
+  "$id": "https://ascesa.dev/schemas/rules/0.2.0",
   "title": "ASCESA rules",
   "description": "Rules applied by the engine. Each rule names a check from a closed list implemented in code; texts are ours, frameworks only by identifier. License: CC BY-SA 4.0.",
   "type": "object",
@@ -12,7 +12,7 @@
       "type": "array",
       "items": {
         "type": "object", "additionalProperties": false,
-        "required": ["id", "check", "title", "severity", "summary", "remediation"],
+        "required": ["id", "check", "title", "severity", "summary", "remediation", "spec"],
         "properties": {
           "id": { "type": "string", "pattern": "^R[0-9]+$" },
           "check": { "enum": ["direct-trifecta", "indirect-trifecta", "integrity", "latent-capability", "unclassified", "contaminable-instructions", "reachable-secret", "shared-identity", "folder-grant", "disabled-sandbox", "unpinned-package", "plaintext-credential", "no-approval", "auto-approved-mcp", "no-owner", "known-vulnerability"] },
@@ -23,6 +23,11 @@
           "summary": { "type": "string" },
           "remediation": { "type": "string" },
           "refs": { "type": "array", "items": { "type": "string" } },
+          "spec": {
+            "description": "Normative text of the rule (spec/regole.md): condition, evidence required, exceptions, rationale. Severity, reductions and sources are the fields of the rule.",
+            "type": "object", "additionalProperties": false, "required": ["condition", "evidence", "exceptions", "rationale"],
+            "properties": { "condition": { "type": "string" }, "evidence": { "type": "string" }, "exceptions": { "type": "string" }, "rationale": { "type": "string" } }
+          },
           "it": {
             "description": "Italian texts for the report, in plain language for readers outside the field.",
             "type": "object", "additionalProperties": false, "required": ["title", "summary", "remediation"],

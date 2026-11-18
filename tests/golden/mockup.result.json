@@ -1,10 +1,10 @@
 {
   "meta": {
-    "engine_version": "0.8.0",
-    "rules_version": "0.7.0",
-    "snapshot_hash": "55be28eaaf1cd296",
-    "catalog_hash": "0abd675ee2fd399f",
-    "rules_hash": "0fcd2c93fa293aae"
+    "engine_version": "0.9.0",
+    "rules_version": "0.8.0",
+    "snapshot_hash": "81c640a92e037c5ab88ab283e51dc3a33fce1244039fefe7e30d042f732909cd",
+    "catalog_hash": "75986d70c6bd1a4c13536e7af70643b15a56e08d7262a075a9216dcbd1f5a459",
+    "rules_hash": "7c9b23bdf2a511f0957743a2e00fce8a046ee37bae072d3720ad9ed6415a109f"
   },
   "agents": [
     {
@@ -1120,25 +1120,25 @@
       "rule": "R4",
       "subject": "claude-code",
       "outcome": "not-evaluated",
-      "note": "nessuna risposta sulle capacitÃ  necessarie"
+      "note": "nessuna risposta sulle capacità necessarie"
     },
     {
       "rule": "R4",
       "subject": "claude-desktop",
       "outcome": "not-evaluated",
-      "note": "nessuna risposta sulle capacitÃ  necessarie"
+      "note": "nessuna risposta sulle capacità necessarie"
     },
     {
       "rule": "R4",
       "subject": "cursor",
       "outcome": "not-evaluated",
-      "note": "nessuna risposta sulle capacitÃ  necessarie"
+      "note": "nessuna risposta sulle capacità necessarie"
     },
     {
       "rule": "R4",
       "subject": "vscode",
       "outcome": "not-evaluated",
-      "note": "nessuna risposta sulle capacitÃ  necessarie"
+      "note": "nessuna risposta sulle capacità necessarie"
     },
     {
       "rule": "R5",
@@ -1248,37 +1248,37 @@
       "rule": "R11",
       "subject": "srv-crm",
       "outcome": "not-applicable",
-      "note": "non Ã¨ un pacchetto avviato da un gestore"
+      "note": "non è un pacchetto avviato da un gestore"
     },
     {
       "rule": "R11",
       "subject": "srv-github",
       "outcome": "not-applicable",
-      "note": "non Ã¨ un pacchetto avviato da un gestore"
+      "note": "non è un pacchetto avviato da un gestore"
     },
     {
       "rule": "R11",
       "subject": "srv-reporting",
       "outcome": "not-applicable",
-      "note": "non Ã¨ un pacchetto avviato da un gestore"
+      "note": "non è un pacchetto avviato da un gestore"
     },
     {
       "rule": "R11",
       "subject": "srv-tickets-cursor",
       "outcome": "not-applicable",
-      "note": "non Ã¨ un pacchetto avviato da un gestore"
+      "note": "non è un pacchetto avviato da un gestore"
     },
     {
       "rule": "R11",
       "subject": "srv-tickets-desktop",
       "outcome": "not-applicable",
-      "note": "non Ã¨ un pacchetto avviato da un gestore"
+      "note": "non è un pacchetto avviato da un gestore"
     },
     {
       "rule": "R11",
       "subject": "srv-webhook",
       "outcome": "not-applicable",
-      "note": "non Ã¨ un pacchetto avviato da un gestore"
+      "note": "non è un pacchetto avviato da un gestore"
     },
     {
       "rule": "R12",
@@ -1304,25 +1304,25 @@
       "rule": "R13",
       "subject": "claude-code",
       "outcome": "not-evaluated",
-      "note": "nessun file imposta la modalitÃ  di approvazione"
+      "note": "nessun file imposta la modalità di approvazione"
     },
     {
       "rule": "R13",
       "subject": "claude-desktop",
       "outcome": "not-evaluated",
-      "note": "nessun file imposta la modalitÃ  di approvazione"
+      "note": "nessun file imposta la modalità di approvazione"
     },
     {
       "rule": "R13",
       "subject": "cursor",
       "outcome": "not-evaluated",
-      "note": "nessun file imposta la modalitÃ  di approvazione"
+      "note": "nessun file imposta la modalità di approvazione"
     },
     {
       "rule": "R13",
       "subject": "vscode",
       "outcome": "not-evaluated",
-      "note": "nessun file imposta la modalitÃ  di approvazione"
+      "note": "nessun file imposta la modalità di approvazione"
     },
     {
       "rule": "R14",

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ascesa.dev/schemas/previous/1.0.0",
+  "title": "ASCESA previous scan",
+  "description": "prev.json: what the next scan needs of this one to compare (causes, risks, knowledge items, inventory). Comparison only: present before or new, same, lower or higher values, no longer present. License: CC BY-SA 4.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["causes"],
+  "properties": {
+    "$schema": { "const": "https://ascesa.dev/schemas/previous/1.0.0" },
+    "schema_version": { "const": "1.0.0" },
+    "at": { "type": "string" },
+    "causes": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "rule", "key", "severity", "findings"],
+      "properties": { "id": { "type": "string" }, "rule": { "type": "string" }, "key": { "type": "string" }, "severity": { "enum": ["critical", "high", "medium", "low", "review"] },
+        "findings": { "type": "array", "items": { "type": "string" } }, "entities": { "type": "array", "items": { "type": "string" } } } } },
+    "knowledge": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["q", "value", "actual"],
+      "properties": { "q": { "type": "string" }, "value": { "type": "string" }, "belief": { "enum": ["yes", "no", "unknown"] }, "actual": { "type": ["boolean", "null"] } } } },
+    "inventory": { "type": "array", "items": { "type": "string" } },
+    "risks": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "kind", "agent", "subject", "score", "level", "likelihood", "consequence"],
+      "properties": { "id": { "type": "string" }, "kind": { "type": "string" }, "agent": { "type": ["string", "null"] }, "subject": { "type": "string" },
+        "score": { "type": "integer" }, "level": { "enum": ["low", "medium", "high", "critical"] }, "likelihood": { "type": "integer" }, "consequence": { "type": "integer" } } } }
+  }
+}

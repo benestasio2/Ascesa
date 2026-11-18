@@ -11,7 +11,8 @@ import { staleAnswers } from '../engine/questions.ts';
 import type { Snapshot } from '../engine/types.ts';
 import { browserModules } from './bundle.ts';
 import { redactAnswers, redactSnapshot } from './redact.ts';
-import { render } from './render.ts';
+import { REPORT_VERSION, render } from './render.ts';
+import { assessmentOf } from './export.ts';
 
 export const readAnswers = (file: string): Answers | undefined => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) as Answers : undefined);
 export const readJsonIf = <T>(file: string | undefined): T | undefined => (file && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) as T : undefined);
@@ -31,6 +32,8 @@ export function buildReport(original: Snapshot, originalAnswers?: Answers, redac
   const asset = (f: string) => readFileSync(join(root, 'src', 'report', f), 'utf8');
   // The page keeps the original snapshot: answers are applied again in the browser when they change.
   const model = JSON.stringify({ snap, catalog, rules, controls, ...(answers ? { answers } : {}), ...(redact ? { redacted: true } : {}), ...ctx, questions, ...(stale ? { stale } : {}) });
-  const html = render(declared as never, res, rules, { css: asset('style.css'), js: asset('graph.js') + '\n' + asset('questionnaire.js'), bundle: browserModules(), model, redacted: !!redact }, answers, an);
-  return { html, res, an };
+  // Complete export and fingerprints (7.5, 7.10): of the snapshot as collected, before answers and redaction.
+  const doc = assessmentOf(original, res, an, rules, controls, questions, originalAnswers, REPORT_VERSION, !!redact);
+  const html = render(declared as never, res, rules, { css: asset('style.css'), js: asset('graph.js') + '\n' + asset('questionnaire.js'), bundle: browserModules(), model, redacted: !!redact, integrity: doc.integrity }, answers, an);
+  return { html, res, an, doc };
 }

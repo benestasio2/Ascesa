@@ -40,7 +40,7 @@ type Agent = Result['agents'][0];
 
 /* assets.model and assets.bundle are embedded only in the file written to disk; the page calls render again without them. */
 export function render(snap: Snap, res: Result, rules: RuleSet,
-  assets: { css: string; js: string; bundle?: string; model?: string; redacted?: boolean }, answers?: Answers, an?: Analysis): string {
+  assets: { css: string; js: string; bundle?: string; model?: string; redacted?: boolean; integrity?: { snapshot: string; catalog: string; rules: string; advisories: string | null; controls: string; questions: string; answers: string | null; files_read: number } }, answers?: Answers, an?: Analysis): string {
   const rule = (id: string) => rules.rules.find(r => r.id === id)!;
   const t = (id: string) => ({ fix: rule(id).title, ...(rule(id).it ?? { title: rule(id).title, summary: rule(id).summary, remediation: rule(id).remediation }) });
   const clients = new Map(snap.clients.map(c => [c.id, c as typeof c & { config_files?: string[]; sandbox?: { filesystem?: Record<string, string[]> } }]));
@@ -677,7 +677,7 @@ ${an ? `<div id="tab-rischi" role="tabpanel" data-title="Rischi">${rischi}</div>
 <div id="tab-metodo" role="tabpanel" data-title="Metodo">${metodoTab}</div>
 <footer><dl>
   <dt>Versioni</dt><dd>motore ${esc(res.meta.engine_version)} · regole ${esc(res.meta.rules_version)} · controlli ${esc(an?.compliance?.version ?? '—')} · report ${REPORT_VERSION} · collettore ${esc(snap.collector?.version ?? '')}</dd>
-  <dt>Impronte</dt><dd>snapshot ${esc(res.meta.snapshot_hash)} · catalogo ${esc(res.meta.catalog_hash)} · regole ${esc(res.meta.rules_hash)}</dd>
+  <dt>Impronte SHA-256</dt><dd>${assets.integrity ? `snapshot raccolto <code>${esc(assets.integrity.snapshot)}</code> · catalogo <code>${esc(assets.integrity.catalog)}</code> · regole <code>${esc(assets.integrity.rules)}</code> · archivio vulnerabilità <code>${esc(assets.integrity.advisories ?? '—')}</code> · controlli <code>${esc(assets.integrity.controls)}</code> · domande <code>${esc(assets.integrity.questions)}</code> · risposte <code>${esc(assets.integrity.answers ?? '—')}</code> · file letti con impronta: ${assets.integrity.files_read}, elencati nel Metodo` : `snapshot <code>${esc(res.meta.snapshot_hash)}</code> · catalogo <code>${esc(res.meta.catalog_hash)}</code> · regole <code>${esc(res.meta.rules_hash)}</code>`}</dd>
   <dt>Nota</dt><dd>${DISCLAIMER} Stesso snapshot, stesso catalogo e stesse regole danno sempre questo risultato. Il report è un file locale: non contiene segreti e non invia dati. ${privacy}</dd>
 </dl></footer>
 </main>

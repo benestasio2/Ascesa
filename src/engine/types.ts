@@ -64,6 +64,8 @@ export interface Rule {
   id: string; check: Check; title: string; severity: Severity;
   reduced_by?: 'per-action-approval'; reduced_severity?: Severity;
   summary: string; remediation: string; refs?: string[];
+  /* Normative text (7.2): condition, evidence required, exceptions, rationale. */
+  spec?: { condition: string; evidence: string; exceptions: string; rationale: string };
   it?: { title: string; summary: string; remediation: string; fix?: string; effort?: 'low' | 'medium' | 'high'; check?: string;
     fixes?: { clients?: string[]; os?: string[]; docs?: { checked: string; source: string }; file?: string; key?: string; value?: string; block?: string; note: string; patch?: Patch }[] };
 }

@@ -108,3 +108,11 @@ test('7.13: the version table of the specification is the one of the code', asyn
   for (const [what, v] of [['Motore', ENGINE_VERSION], ['Regole', loadRules().version], ['Report', REPORT_VERSION], ['Controlli comuni e norme', loadControls().version], ['Domande', loadQuestions().version]] as const)
     assert.match(spec, new RegExp(`\| ${what} \|[^\n]*\| ${v.replace(/\./g, '\.')} \|`), what);
 });
+
+test('references of the norms: the automatic check on public sources is shown, and never as verified on the official text', () => {
+  const { html } = buildReport(loadSnapshot(join(root, 'examples', 'mockup.snapshot.json')), ex('mockup.esteso.answers.json'));
+  const tab = html.slice(html.indexOf('id="tab-norme"'), html.indexOf('id="tab-conoscenza"'));
+  assert.ok(tab.includes('riferimenti non ancora verificati sul testo ufficiale della norma; numerazione e titoli controllati il 2026-11-18 su fonte secondaria'));
+  assert.ok(tab.includes('escluse le clausole 4-10'), 'ISO/IEC 42001 clauses not checked');
+  assert.ok(!/riferimenti verificati il/.test(tab));
+});

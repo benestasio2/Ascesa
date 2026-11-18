@@ -2,6 +2,15 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## References of the norms checked on public sources (controls 0.2.0)
+- Numbering and titles of the references checked on 2026-11-18 (field `check` in `controls/norms.yaml`): GDPR, AI Act,
+  DORA and NIS2 on secondary sources that reproduce the final text (EUR-Lex cannot be read automatically), all
+  consistent; NIS2 transposition (d.lgs. 138/2024) on the Gazzetta Ufficiale; ISO/IEC 27001:2022 (with Amd 1:2024)
+  and ISO/IEC 42001 Annex A on secondary lists, consistent; ISO/IEC 42001 clauses 4-10 and PCI DSS not checked (no
+  public source readable). The report and `docs/riferimenti-da-verificare.md` say so; nothing counts as verified on
+  the official text, and the mappings stay "not validated" until a review sheet is filled.
+- Author in CITATION.cff; DCO sign-off required; example reports published in `docs/esempi`.
+
 ## Tappa 7: specification, validation, publication (spec 1.0, engine 0.9.0, rules 0.8.0, report 0.13.0, schemas 1.0.0)
 - Specification in `spec/`: rules (generated from the new `spec` block of each rule: condition, evidence, exceptions,
   rationale), method (risk, level, knowledge index with properties and worked examples), threat model and limits with

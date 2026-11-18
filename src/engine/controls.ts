@@ -9,7 +9,9 @@ import type { Snapshot } from './types.ts';
 
 export type Proof = 'approval-each-action' | 'network-restricted' | 'packages-pinned';
 export interface NormRef { ref: string; title: string; area?: string; scope?: 'organisation' | 'high-risk' }
-export interface Norm { id: string; name: string; kind: string; edition: string; verified: string | null; profile?: 'organisation'; refs: NormRef[] }
+/* check: automatic check of numbering and titles on public sources; it never replaces verified (on the text of the edition). */
+export interface NormCheck { date: string; kind: 'official' | 'secondary' | 'none'; source: string; unchecked?: 'all' | 'clauses'; note?: string }
+export interface Norm { id: string; name: string; kind: string; edition: string; verified: string | null; check?: NormCheck; profile?: 'organisation'; refs: NormRef[] }
 export interface CommonControl { id: string; area: string; title: string; rules: string[]; proof?: Proof; declared_from?: 'owners' | 'store-data'; question?: string;
   maps: { norm: string; ref: string; why: string }[] }
 export interface Review { norm: string; edition: string | null; reviewer: string | null; qualification: string | null; scheme: string | null; kind: 'auditor' | 'lawyer' | null;
@@ -34,7 +36,7 @@ export interface ControlView {
 }
 export type Applies = 'yes' | 'no' | 'limited' | 'voluntary' | 'unknown';
 export interface NormView {
-  id: string; name: string; kind: string; edition: string; verified: string | null; applies: Applies; reason: string;
+  id: string; name: string; kind: string; edition: string; verified: string | null; check?: NormCheck; applies: Applies; reason: string;
   refs: (NormRef & { controls: string[]; state: CState | 'uncovered'; deviation: boolean; inScope: boolean })[];
   counts: { controls: number; evaluated: number; deviations: number };
   review: { status: 'not-validated' | 'auditor' | 'lawyer'; reviewer?: string; qualification?: string; date?: string; authorOfTool?: boolean; second?: boolean; edition?: string };
@@ -141,7 +143,7 @@ export function assessControls(snap: Snapshot, res: Result, set: ControlSet, ans
     const mine = controls.filter(c => c.refs.some(m => m.norm === n.id && refs.find(r => r.ref === m.ref)?.inScope));
     const rv = set.reviews.find(x => x.norm === n.id);
     const ok = rv?.outcome === 'approved' || rv?.outcome === 'approved-with-notes';
-    return { id: n.id, name: n.name, kind: n.kind, edition: n.edition, verified: n.verified, applies: ap, reason, refs,
+    return { id: n.id, name: n.name, kind: n.kind, edition: n.edition, verified: n.verified, ...(n.check ? { check: n.check } : {}), applies: ap, reason, refs,
       counts: { controls: mine.length, evaluated: mine.filter(c => (['evidence', 'declared', 'partial', 'absent'] as CState[]).includes(c.state)).length, deviations: mine.filter(c => c.deviation).length },
       review: ok ? { status: rv!.kind === 'lawyer' ? 'lawyer' : 'auditor', ...(rv!.reviewer ? { reviewer: rv!.reviewer } : {}), ...(rv!.qualification ? { qualification: rv!.qualification } : {}),
         ...(rv!.date ? { date: rv!.date } : {}), authorOfTool: !!rv!.author_of_tool, second: !!rv!.second?.outcome, ...(rv!.edition ? { edition: rv!.edition } : {}) } : { status: 'not-validated' },

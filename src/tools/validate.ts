@@ -27,6 +27,8 @@ const prevOk = ajv.compile(readJson('schemas/previous.schema.json') as object);
 const answersOk = ajv.compile(readJson('schemas/answers.schema.json') as object);
 const summaryOk = ajv.compile(readJson('schemas/summary.schema.json') as object);
 const assessmentOk = ajv.compile(readJson('schemas/assessment.schema.json') as object);
+// Pilot study (7.8): the schema compiles; results are written only at the end of the study.
+ajv.compile(readJson('schemas/pilot-results.schema.json') as object);
 
 const problems: string[] = [];
 const fail = (where: string, msg: string) => problems.push(`${where}: ${msg}`);

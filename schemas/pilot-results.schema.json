@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ascesa.dev/schemas/pilot-results/1.0.0",
+  "title": "ASCESA pilot study results",
+  "description": "Aggregated results of the pilot study (docs/pilota/formato-risultati.md). Participant codes only: no names, paths, identifiers or free text that could identify someone. The author's own environment (known to the tool) is marked and kept out of the estimates. License: CC BY-SA 4.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "protocol_version", "ascesa_version", "period", "sample", "participants", "by_rule", "estimates", "defects"],
+  "properties": {
+    "$schema": { "const": "https://ascesa.dev/schemas/pilot-results/1.0.0" },
+    "protocol_version": { "type": "string" },
+    "ascesa_version": { "type": "string" },
+    "period": { "type": "object", "additionalProperties": false, "required": ["from", "to"], "properties": { "from": { "type": "string", "format": "date" }, "to": { "type": "string", "format": "date" } } },
+    "sample": {
+      "type": "object", "additionalProperties": false, "required": ["invited", "session1", "session2", "profiles", "limits"],
+      "properties": {
+        "invited": { "type": "integer", "minimum": 0 }, "session1": { "type": "integer", "minimum": 0 }, "session2": { "type": "integer", "minimum": 0 },
+        "profiles": { "type": "object", "additionalProperties": false, "properties": { "personal": { "type": "integer" }, "organisation": { "type": "integer" } } },
+        "limits": { "description": "Declared limits of the sample, in plain words.", "type": "string", "minLength": 1 }
+      }
+    },
+    "participants": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["code", "known_to_tool", "findings", "false_negatives", "out_of_scope", "coverage"],
+      "properties": {
+        "code": { "type": "string", "pattern": "^P[0-9]+$" },
+        "known_to_tool": { "description": "True only for the author's environment (P0).", "type": "boolean" },
+        "profile": { "enum": ["personal", "organisation"] },
+        "findings": { "type": "object", "additionalProperties": false, "required": ["total", "correct", "wrong", "doubtful"],
+          "properties": { "total": { "type": "integer", "minimum": 0 }, "correct": { "type": "integer", "minimum": 0 }, "wrong": { "type": "integer", "minimum": 0 }, "doubtful": { "type": "integer", "minimum": 0 } } },
+        "false_negatives": { "type": "integer", "minimum": 0 }, "out_of_scope": { "type": "integer", "minimum": 0 },
+        "coverage": { "type": "object", "additionalProperties": false, "required": ["evaluated", "applicable"], "properties": { "evaluated": { "type": "integer" }, "applicable": { "type": "integer" } } },
+        "comprehension": { "type": "object", "additionalProperties": false, "properties": { "summary_matches_level": { "type": "boolean" }, "level_judgement": { "enum": ["right", "too-high", "too-low", "unknown"] } } },
+        "minutes": { "type": "object", "additionalProperties": false, "properties": { "questionnaire": { "type": "number" }, "summary": { "type": "number" }, "report": { "type": "number" } } },
+        "knowledge": { "type": "object", "additionalProperties": false, "properties": { "session1": { "type": ["integer", "null"] }, "session2": { "type": ["integer", "null"] }, "item_agreement": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }, "environment_unchanged": { "type": "boolean" } } }
+      } } },
+    "by_rule": { "description": "Participants other than P0 only.", "type": "object", "additionalProperties": { "type": "object", "additionalProperties": false, "required": ["correct", "wrong", "doubtful", "false_negatives"],
+      "properties": { "correct": { "type": "integer" }, "wrong": { "type": "integer" }, "doubtful": { "type": "integer" }, "false_negatives": { "type": "integer" } } } },
+    "estimates": { "description": "Participants other than P0 only; every rate with its n.", "type": "object", "additionalProperties": { "type": "object", "additionalProperties": false, "required": ["n", "median", "min", "max"],
+      "properties": { "n": { "type": "integer", "minimum": 0 }, "median": { "type": ["number", "null"] }, "min": { "type": ["number", "null"] }, "max": { "type": ["number", "null"] } } } },
+    "defects": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["kind", "rule", "case", "status"],
+      "properties": { "kind": { "enum": ["false-positive", "false-negative"] }, "rule": { "type": "string" }, "cause": { "enum": ["catalog", "collector", "rule", "engine", "other"] },
+        "case": { "description": "Conformance case that reproduces it with fictitious data.", "type": ["string", "null"] }, "status": { "enum": ["open", "fixed", "wont-fix"] } } } }
+  }
+}

@@ -15,7 +15,7 @@
     "catalog": "75986d70c6bd1a4c13536e7af70643b15a56e08d7262a075a9216dcbd1f5a459",
     "rules": "8b3c8ade2aaf47c2ed517bc2d5ae0fc737a94608b4eddcc74208185edf5d57e5",
     "advisories": "8f4b4ab4d5c9c38ce8d6819590d60d04c859fed5eb8efcf5f717324703c88326",
-    "controls": "934a008bf21d9cabfebaca5497f2477ee411eb97fe17b681bfa13790f2b605da",
+    "controls": "b11fbd2e273d27d9240d3a4d6b4c270d8045215f2473f77844e4e34f51d27905",
     "questions": "b38f0b4135b614edbb7151de74fe1a0eb584cb080ee408e358297bc215fdf39d",
     "answers": "1e55fd6fe7cd6c93cf29f063030e911723136a294f40d8233b02c344423b18fd",
     "files_read": 4
@@ -4215,12 +4215,12 @@
           "name": "PCI DSS",
           "kind": "contratto",
           "edition": "PCI DSS v4.0.1",
-          "verified": null,
+          "verified": "2026-11-18",
           "check": {
             "date": "2026-11-18",
-            "kind": "none",
-            "source": "PDF ufficiale non scaricabile in automatico (accesso con registrazione)",
-            "unchecked": "all"
+            "kind": "official",
+            "source": "copia del documento PCI DSS v4.0.1 (giugno 2024) fornita dall’utente",
+            "note": "Tutti gli 8 requisiti trovati; titolo di 8.2.1 corretto (riguarda gli utenti)."
           },
           "applies": "no",
           "reason": "Dichiarato: nessun dato di carte di pagamento raggiungibile.",
@@ -4267,7 +4267,7 @@
             },
             {
               "ref": "Req. 8.2.1",
-              "title": "Identificativi univoci per utenti e sistemi",
+              "title": "Identificativo univoco per ogni utente",
               "controls": [
                 "CC-10"
               ],
@@ -4319,13 +4319,13 @@
           "id": "iso27001",
           "name": "ISO/IEC 27001",
           "kind": "norma volontaria",
-          "edition": "ISO/IEC 27001:2022, con Amd 1:2024",
-          "verified": null,
+          "edition": "ISO/IEC 27001:2022 (terza edizione, 2022-10); l’Amd 1:2024 non tocca i riferimenti usati",
+          "verified": "2026-11-18",
           "check": {
             "date": "2026-11-18",
-            "kind": "secondary",
-            "source": "isms.online (elenco dei controlli dell’Annex A), Wikipedia (edizione 2022 e Amd 1:2024); anteprima ISO non leggibile in automatico",
-            "note": "Titoli dell’Annex A coerenti; titoli dei sottopunti delle clausole 4-10 non controllati."
+            "kind": "official",
+            "source": "copia autorizzata ISO/IEC 27001:2022 fornita dall’utente",
+            "note": "Tutti i riferimenti trovati con titoli coerenti."
           },
           "applies": "voluntary",
           "reason": "Norma volontaria: vincolante solo se sei certificato o vuoi certificarti.",
@@ -4556,14 +4556,13 @@
           "id": "iso42001",
           "name": "ISO/IEC 42001",
           "kind": "norma volontaria",
-          "edition": "ISO/IEC 42001:2023 (presunta)",
-          "verified": null,
+          "edition": "ISO/IEC 42001:2023 (prima edizione, 2023-12)",
+          "verified": "2026-11-18",
           "check": {
             "date": "2026-11-18",
-            "kind": "secondary",
-            "source": "isms.online (elenco dei controlli dell’Annex A); anteprima ISO non leggibile in automatico",
-            "unchecked": "clauses",
-            "note": "Annex A: titoli coerenti, nessun controllo mancante nell’elenco consultato. Titoli delle clausole 4-10, anno ed edizione non trovati su fonti pubbliche."
+            "kind": "official",
+            "source": "copia autorizzata ISO/IEC 42001:2023 fornita dall’utente",
+            "note": "Clausole 4-10 e Annex A completi: tutti i riferimenti trovati con titoli coerenti, nessun controllo mancante."
           },
           "applies": "no",
           "reason": "Norma per organizzazioni: fuori dal profilo personale.",

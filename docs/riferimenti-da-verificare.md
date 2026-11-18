@@ -9,7 +9,7 @@ Generato da `npm run refs-doc` (controlli 0.2.0).
 
 ## GDPR
 
-Edizione: Regolamento (UE) 2016/679. Verificato sul testo ufficiale: no. Controllo automatico del 2026-11-18 su fonte secondaria: gdpr-info.eu (testo finale riprodotto); EUR-Lex non leggibile in automatico.
+Edizione: Regolamento (UE) 2016/679. Verificato sul testo ufficiale: no. Controllo del 2026-11-18 su fonte secondaria: gdpr-info.eu (testo finale riprodotto); EUR-Lex non leggibile in automatico.
 
 | Riferimento | Titolo riformulato | Controlli | Fonte pubblica | Verificato |
 |---|---|---|---|---|
@@ -26,7 +26,7 @@ Edizione: Regolamento (UE) 2016/679. Verificato sul testo ufficiale: no. Control
 
 ## AI Act
 
-Edizione: Regolamento (UE) 2024/1689. Verificato sul testo ufficiale: no. Controllo automatico del 2026-11-18 su fonte secondaria: artificialintelligenceact.eu (AI Act Explorer); EUR-Lex non leggibile in automatico. Il testo consultato segnala modifiche successive su artt. 4, 27 e 50: numerazione e titoli dei riferimenti usati invariati..
+Edizione: Regolamento (UE) 2024/1689. Verificato sul testo ufficiale: no. Controllo del 2026-11-18 su fonte secondaria: artificialintelligenceact.eu (AI Act Explorer); EUR-Lex non leggibile in automatico. Il testo consultato segnala modifiche successive su artt. 4, 27 e 50: numerazione e titoli dei riferimenti usati invariati..
 
 | Riferimento | Titolo riformulato | Controlli | Fonte pubblica | Verificato |
 |---|---|---|---|---|
@@ -40,7 +40,7 @@ Edizione: Regolamento (UE) 2024/1689. Verificato sul testo ufficiale: no. Contro
 
 ## DORA
 
-Edizione: Regolamento (UE) 2022/2554. Verificato sul testo ufficiale: no. Controllo automatico del 2026-11-18 su fonte secondaria: digital-operational-resilience-act.com (testo finale riprodotto); EUR-Lex non leggibile in automatico.
+Edizione: Regolamento (UE) 2022/2554. Verificato sul testo ufficiale: no. Controllo del 2026-11-18 su fonte secondaria: digital-operational-resilience-act.com (testo finale riprodotto); EUR-Lex non leggibile in automatico.
 
 | Riferimento | Titolo riformulato | Controlli | Fonte pubblica | Verificato |
 |---|---|---|---|---|
@@ -54,7 +54,7 @@ Edizione: Regolamento (UE) 2022/2554. Verificato sul testo ufficiale: no. Contro
 
 ## NIS2
 
-Edizione: Direttiva (UE) 2022/2555 (in Italia: d.lgs. 138/2024). Verificato sul testo ufficiale: no. Controllo automatico del 2026-11-18 su fonte secondaria: nis-2-directive.com (testo finale riprodotto); EUR-Lex non leggibile in automatico. Recepimento: d.lgs. 4 settembre 2024, n. 138, verificato su gazzettaufficiale.it.
+Edizione: Direttiva (UE) 2022/2555 (in Italia: d.lgs. 138/2024). Verificato sul testo ufficiale: no. Controllo del 2026-11-18 su fonte secondaria: nis-2-directive.com (testo finale riprodotto); EUR-Lex non leggibile in automatico. Recepimento: d.lgs. 4 settembre 2024, n. 138, verificato su gazzettaufficiale.it.
 
 | Riferimento | Titolo riformulato | Controlli | Fonte pubblica | Verificato |
 |---|---|---|---|---|
@@ -69,115 +69,115 @@ Edizione: Direttiva (UE) 2022/2555 (in Italia: d.lgs. 138/2024). Verificato sul 
 
 ## PCI DSS
 
-Edizione: PCI DSS v4.0.1. Verificato sul testo ufficiale: no. Controllo automatico del 2026-11-18 non riuscito: PDF ufficiale non scaricabile in automatico (accesso con registrazione).
+Edizione: PCI DSS v4.0.1. Verificato sul testo ufficiale: 2026-11-18. Controllo del 2026-11-18 su fonte ufficiale: copia del documento PCI DSS v4.0.1 (giugno 2024) fornita dall’utente. Tutti gli 8 requisiti trovati; titolo di 8.2.1 corretto (riguarda gli utenti)..
 
 | Riferimento | Titolo riformulato | Controlli | Fonte pubblica | Verificato |
 |---|---|---|---|---|
-| Req. 1.3.2 | Traffico in uscita dall’ambiente dei dati di carta limitato | CC-07 | — | ☐ |
-| Req. 2.2 | Componenti di sistema configurati in modo sicuro | CC-12 | — | ☐ |
-| Req. 6.3.3 | Componenti protetti da vulnerabilità note | CC-06 | — | ☐ |
-| Req. 7.2 | Accesso assegnato secondo il bisogno | CC-03 | — | ☐ |
-| Req. 8.2.1 | Identificativi univoci per utenti e sistemi | CC-10 | — | ☐ |
-| Req. 8.6 | Account applicativi e di sistema gestiti, credenziali protette | CC-09 | — | ☐ |
-| Req. 10.2 | Log di audit delle attività | CC-24 | — | ☐ |
-| Req. 12.5.1 | Inventario dei componenti nel perimetro | CC-01 | — | ☐ |
+| Req. 1.3.2 | Traffico in uscita dall’ambiente dei dati di carta limitato | CC-07 | ✓ ufficiale | ✓ |
+| Req. 2.2 | Componenti di sistema configurati in modo sicuro | CC-12 | ✓ ufficiale | ✓ |
+| Req. 6.3.3 | Componenti protetti da vulnerabilità note | CC-06 | ✓ ufficiale | ✓ |
+| Req. 7.2 | Accesso assegnato secondo il bisogno | CC-03 | ✓ ufficiale | ✓ |
+| Req. 8.2.1 | Identificativo univoco per ogni utente | CC-10 | ✓ ufficiale | ✓ |
+| Req. 8.6 | Account applicativi e di sistema gestiti, credenziali protette | CC-09 | ✓ ufficiale | ✓ |
+| Req. 10.2 | Log di audit delle attività | CC-24 | ✓ ufficiale | ✓ |
+| Req. 12.5.1 | Inventario dei componenti nel perimetro | CC-01 | ✓ ufficiale | ✓ |
 
 ## ISO/IEC 27001
 
-Edizione: ISO/IEC 27001:2022, con Amd 1:2024. Verificato sul testo ufficiale: no. Controllo automatico del 2026-11-18 su fonte secondaria: isms.online (elenco dei controlli dell’Annex A), Wikipedia (edizione 2022 e Amd 1:2024); anteprima ISO non leggibile in automatico. Titoli dell’Annex A coerenti; titoli dei sottopunti delle clausole 4-10 non controllati..
+Edizione: ISO/IEC 27001:2022 (terza edizione, 2022-10); l’Amd 1:2024 non tocca i riferimenti usati. Verificato sul testo ufficiale: 2026-11-18. Controllo del 2026-11-18 su fonte ufficiale: copia autorizzata ISO/IEC 27001:2022 fornita dall’utente. Tutti i riferimenti trovati con titoli coerenti..
 
 | Riferimento | Titolo riformulato | Controlli | Fonte pubblica | Verificato |
 |---|---|---|---|---|
-| Clausole 4-10 | Sistema di gestione per la sicurezza delle informazioni | CC-15, CC-23 | ✓ secondaria | ☐ |
-| A.5.1 | Politiche per la sicurezza delle informazioni | CC-13 | ✓ secondaria | ☐ |
-| A.5.2 | Ruoli e responsabilità | CC-02 | ✓ secondaria | ☐ |
-| A.5.9 | Inventario delle informazioni e degli asset | CC-01 | ✓ secondaria | ☐ |
-| A.5.12 | Classificazione delle informazioni | CC-04 | ✓ secondaria | ☐ |
-| A.5.15 | Controllo degli accessi | CC-03 | ✓ secondaria | ☐ |
-| A.5.16 | Gestione delle identità | CC-10 | ✓ secondaria | ☐ |
-| A.5.17 | Informazioni di autenticazione | CC-09 | ✓ secondaria | ☐ |
-| A.5.18 | Diritti di accesso | CC-11 | ✓ secondaria | ☐ |
-| A.5.19-A.5.22 | Sicurezza nei rapporti con i fornitori | CC-06 | ✓ secondaria | ☐ |
-| A.5.24-A.5.26 | Gestione degli incidenti | CC-14 | ✓ secondaria | ☐ |
-| A.6.3 | Consapevolezza, istruzione e formazione | CC-19 | ✓ secondaria | ☐ |
-| A.6.7 | Lavoro da remoto | CC-11 | ✓ secondaria | ☐ |
-| A.8.2 | Diritti di accesso privilegiati | CC-03 | ✓ secondaria | ☐ |
-| A.8.5 | Autenticazione sicura | CC-09 | ✓ secondaria | ☐ |
-| A.8.8 | Gestione delle vulnerabilità tecniche | CC-06 | ✓ secondaria | ☐ |
-| A.8.9 | Gestione della configurazione | CC-05, CC-12 | ✓ secondaria | ☐ |
-| A.8.12 | Prevenzione della fuga di dati | CC-07 | ✓ secondaria | ☐ |
-| A.8.15 | Registrazione degli eventi | CC-24 | ✓ secondaria | ☐ |
-| A.8.16 | Monitoraggio delle attività | CC-24 | ✓ secondaria | ☐ |
-| A.8.32 | Gestione dei cambiamenti | CC-05 | ✓ secondaria | ☐ |
+| Clausole 4-10 | Sistema di gestione per la sicurezza delle informazioni | CC-15, CC-23 | ✓ ufficiale | ✓ |
+| A.5.1 | Politiche per la sicurezza delle informazioni | CC-13 | ✓ ufficiale | ✓ |
+| A.5.2 | Ruoli e responsabilità | CC-02 | ✓ ufficiale | ✓ |
+| A.5.9 | Inventario delle informazioni e degli asset | CC-01 | ✓ ufficiale | ✓ |
+| A.5.12 | Classificazione delle informazioni | CC-04 | ✓ ufficiale | ✓ |
+| A.5.15 | Controllo degli accessi | CC-03 | ✓ ufficiale | ✓ |
+| A.5.16 | Gestione delle identità | CC-10 | ✓ ufficiale | ✓ |
+| A.5.17 | Informazioni di autenticazione | CC-09 | ✓ ufficiale | ✓ |
+| A.5.18 | Diritti di accesso | CC-11 | ✓ ufficiale | ✓ |
+| A.5.19-A.5.22 | Sicurezza nei rapporti con i fornitori | CC-06 | ✓ ufficiale | ✓ |
+| A.5.24-A.5.26 | Gestione degli incidenti | CC-14 | ✓ ufficiale | ✓ |
+| A.6.3 | Consapevolezza, istruzione e formazione | CC-19 | ✓ ufficiale | ✓ |
+| A.6.7 | Lavoro da remoto | CC-11 | ✓ ufficiale | ✓ |
+| A.8.2 | Diritti di accesso privilegiati | CC-03 | ✓ ufficiale | ✓ |
+| A.8.5 | Autenticazione sicura | CC-09 | ✓ ufficiale | ✓ |
+| A.8.8 | Gestione delle vulnerabilità tecniche | CC-06 | ✓ ufficiale | ✓ |
+| A.8.9 | Gestione della configurazione | CC-05, CC-12 | ✓ ufficiale | ✓ |
+| A.8.12 | Prevenzione della fuga di dati | CC-07 | ✓ ufficiale | ✓ |
+| A.8.15 | Registrazione degli eventi | CC-24 | ✓ ufficiale | ✓ |
+| A.8.16 | Monitoraggio delle attività | CC-24 | ✓ ufficiale | ✓ |
+| A.8.32 | Gestione dei cambiamenti | CC-05 | ✓ ufficiale | ✓ |
 
 ## ISO/IEC 42001
 
-Edizione: ISO/IEC 42001:2023 (presunta). Verificato sul testo ufficiale: no. Controllo automatico del 2026-11-18 su fonte secondaria: isms.online (elenco dei controlli dell’Annex A); anteprima ISO non leggibile in automatico. Annex A: titoli coerenti, nessun controllo mancante nell’elenco consultato. Titoli delle clausole 4-10, anno ed edizione non trovati su fonti pubbliche..
+Edizione: ISO/IEC 42001:2023 (prima edizione, 2023-12). Verificato sul testo ufficiale: 2026-11-18. Controllo del 2026-11-18 su fonte ufficiale: copia autorizzata ISO/IEC 42001:2023 fornita dall’utente. Clausole 4-10 e Annex A completi: tutti i riferimenti trovati con titoli coerenti, nessun controllo mancante..
 
 | Riferimento | Titolo riformulato | Controlli | Fonte pubblica | Verificato |
 |---|---|---|---|---|
-| 4.1 | Comprendere l’organizzazione e il suo contesto (Clausole 4-10) | CC-23 | — | ☐ |
-| 4.2 | Esigenze e aspettative delle parti interessate (Clausole 4-10) | CC-23 | — | ☐ |
-| 4.3 | Campo di applicazione del sistema di gestione dell’AI (Clausole 4-10) | CC-23 | — | ☐ |
-| 4.4 | Sistema di gestione dell’AI (Clausole 4-10) | CC-23 | — | ☐ |
-| 5.1 | Leadership e impegno (Clausole 4-10) | CC-23 | — | ☐ |
-| 5.2 | Politica sull’AI (Clausole 4-10) | CC-13 | — | ☐ |
-| 5.3 | Ruoli, responsabilità e autorità (Clausole 4-10) | CC-02 | — | ☐ |
-| 6.1.1 | Azioni per affrontare rischi e opportunità: generalità (Clausole 4-10) | CC-15 | — | ☐ |
-| 6.1.2 | Valutazione del rischio AI (Clausole 4-10) | CC-15 | — | ☐ |
-| 6.1.3 | Trattamento del rischio AI (Clausole 4-10) | CC-23 | — | ☐ |
-| 6.1.4 | Valutazione d’impatto dei sistemi AI (Clausole 4-10) | CC-16 | — | ☐ |
-| 6.2 | Obiettivi per l’AI e pianificazione per raggiungerli (Clausole 4-10) | CC-23 | — | ☐ |
-| 6.3 | Pianificazione dei cambiamenti (Clausole 4-10) | CC-23 | — | ☐ |
-| 7.1 | Risorse (Clausole 4-10) | CC-19 | — | ☐ |
-| 7.2 | Competenza (Clausole 4-10) | CC-19 | — | ☐ |
-| 7.3 | Consapevolezza (Clausole 4-10) | CC-23 | — | ☐ |
-| 7.4 | Comunicazione (Clausole 4-10) | CC-23 | — | ☐ |
-| 7.5 | Informazioni documentate (Clausole 4-10) | CC-23 | — | ☐ |
-| 8.1 | Pianificazione e controllo operativi (Clausole 4-10) | CC-23 | — | ☐ |
-| 8.2 | Valutazione del rischio AI (esecuzione) (Clausole 4-10) | CC-15 | — | ☐ |
-| 8.3 | Trattamento del rischio AI (esecuzione) (Clausole 4-10) | CC-23 | — | ☐ |
-| 8.4 | Valutazione d’impatto dei sistemi AI (esecuzione) (Clausole 4-10) | CC-16 | — | ☐ |
-| 9.1 | Monitoraggio, misurazione, analisi e valutazione (Clausole 4-10) | CC-23 | — | ☐ |
-| 9.2 | Audit interno (Clausole 4-10) | CC-23 | — | ☐ |
-| 9.3 | Riesame della direzione (Clausole 4-10) | CC-23 | — | ☐ |
-| 10.1 | Miglioramento continuo (Clausole 4-10) | CC-23 | — | ☐ |
-| 10.2 | Non conformità e azioni correttive (Clausole 4-10) | CC-23 | — | ☐ |
-| A.2.2 | Politica sull’AI (A.2 Politiche sull’AI) | CC-13 | ✓ secondaria | ☐ |
-| A.2.3 | Coerenza con le altre politiche dell’organizzazione (A.2 Politiche sull’AI) | CC-13 | ✓ secondaria | ☐ |
-| A.2.4 | Riesame della politica sull’AI (A.2 Politiche sull’AI) | CC-13 | ✓ secondaria | ☐ |
-| A.3.2 | Ruoli e responsabilità per l’AI (A.3 Organizzazione interna) | CC-02 | ✓ secondaria | ☐ |
-| A.3.3 | Segnalazione di criticità (A.3 Organizzazione interna) | CC-14 | ✓ secondaria | ☐ |
-| A.4.2 | Documentazione delle risorse (A.4 Risorse per i sistemi AI) | CC-01 | ✓ secondaria | ☐ |
-| A.4.3 | Risorse di dati (A.4 Risorse per i sistemi AI) | CC-04 | ✓ secondaria | ☐ |
-| A.4.4 | Risorse di strumenti (A.4 Risorse per i sistemi AI) | CC-01 | ✓ secondaria | ☐ |
-| A.4.5 | Risorse di sistema e di calcolo (A.4 Risorse per i sistemi AI) | CC-19 | ✓ secondaria | ☐ |
-| A.4.6 | Risorse umane (A.4 Risorse per i sistemi AI) | CC-19 | ✓ secondaria | ☐ |
-| A.5.2 | Processo di valutazione d’impatto dei sistemi AI (A.5 Valutazione degli impatti) | CC-16 | ✓ secondaria | ☐ |
-| A.5.3 | Documentazione delle valutazioni d’impatto (A.5 Valutazione degli impatti) | CC-16 | ✓ secondaria | ☐ |
-| A.5.4 | Impatto su persone o gruppi di persone (A.5 Valutazione degli impatti) | CC-16 | ✓ secondaria | ☐ |
-| A.5.5 | Impatti sulla società (A.5 Valutazione degli impatti) | CC-16 | ✓ secondaria | ☐ |
-| A.6.1.2 | Obiettivi per lo sviluppo responsabile (A.6 Ciclo di vita) | CC-17 | ✓ secondaria | ☐ |
-| A.6.1.3 | Processi per progettazione e sviluppo responsabili (A.6 Ciclo di vita) | CC-17 | ✓ secondaria | ☐ |
-| A.6.2.2 | Requisiti e specifiche del sistema AI (A.6 Ciclo di vita) | CC-17 | ✓ secondaria | ☐ |
-| A.6.2.3 | Documentazione di progettazione e sviluppo (A.6 Ciclo di vita) | CC-17 | ✓ secondaria | ☐ |
-| A.6.2.4 | Verifica e validazione (A.6 Ciclo di vita) | CC-17 | ✓ secondaria | ☐ |
-| A.6.2.5 | Messa in esercizio (A.6 Ciclo di vita) | CC-17 | ✓ secondaria | ☐ |
-| A.6.2.6 | Funzionamento e monitoraggio (A.6 Ciclo di vita) | CC-05, CC-08 | ✓ secondaria | ☐ |
-| A.6.2.7 | Documentazione tecnica (A.6 Ciclo di vita) | CC-17 | ✓ secondaria | ☐ |
-| A.6.2.8 | Registrazione degli eventi (A.6 Ciclo di vita) | CC-10, CC-24 | ✓ secondaria | ☐ |
-| A.7.2 | Dati per sviluppo e miglioramento (A.7 Dati per i sistemi AI) | CC-18 | ✓ secondaria | ☐ |
-| A.7.3 | Acquisizione dei dati (A.7 Dati per i sistemi AI) | CC-18 | ✓ secondaria | ☐ |
-| A.7.4 | Qualità dei dati (A.7 Dati per i sistemi AI) | CC-18 | ✓ secondaria | ☐ |
-| A.7.5 | Provenienza dei dati (A.7 Dati per i sistemi AI) | CC-18 | ✓ secondaria | ☐ |
-| A.7.6 | Preparazione dei dati (A.7 Dati per i sistemi AI) | CC-18 | ✓ secondaria | ☐ |
-| A.8.2 | Documentazione e informazioni per gli utenti (A.8 Informazioni per le parti interessate) | CC-20 | ✓ secondaria | ☐ |
-| A.8.3 | Comunicazioni verso l’esterno (A.8 Informazioni per le parti interessate) | CC-20 | ✓ secondaria | ☐ |
-| A.8.4 | Comunicazione degli incidenti (A.8 Informazioni per le parti interessate) | CC-14 | ✓ secondaria | ☐ |
-| A.8.5 | Informazioni per le parti interessate (A.8 Informazioni per le parti interessate) | CC-20 | ✓ secondaria | ☐ |
-| A.9.2 | Processi per l’uso responsabile (A.9 Uso dei sistemi AI) | CC-08 | ✓ secondaria | ☐ |
-| A.9.3 | Obiettivi per l’uso responsabile (A.9 Uso dei sistemi AI) | CC-21 | ✓ secondaria | ☐ |
-| A.9.4 | Uso previsto del sistema AI (A.9 Uso dei sistemi AI) | CC-21 | ✓ secondaria | ☐ |
-| A.10.2 | Ripartizione delle responsabilità (A.10 Terze parti e clienti) | CC-22 | ✓ secondaria | ☐ |
-| A.10.3 | Fornitori (A.10 Terze parti e clienti) | CC-06 | ✓ secondaria | ☐ |
-| A.10.4 | Clienti (A.10 Terze parti e clienti) | CC-22 | ✓ secondaria | ☐ |
+| 4.1 | Comprendere l’organizzazione e il suo contesto (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 4.2 | Esigenze e aspettative delle parti interessate (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 4.3 | Campo di applicazione del sistema di gestione dell’AI (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 4.4 | Sistema di gestione dell’AI (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 5.1 | Leadership e impegno (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 5.2 | Politica sull’AI (Clausole 4-10) | CC-13 | ✓ ufficiale | ✓ |
+| 5.3 | Ruoli, responsabilità e autorità (Clausole 4-10) | CC-02 | ✓ ufficiale | ✓ |
+| 6.1.1 | Azioni per affrontare rischi e opportunità: generalità (Clausole 4-10) | CC-15 | ✓ ufficiale | ✓ |
+| 6.1.2 | Valutazione del rischio AI (Clausole 4-10) | CC-15 | ✓ ufficiale | ✓ |
+| 6.1.3 | Trattamento del rischio AI (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 6.1.4 | Valutazione d’impatto dei sistemi AI (Clausole 4-10) | CC-16 | ✓ ufficiale | ✓ |
+| 6.2 | Obiettivi per l’AI e pianificazione per raggiungerli (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 6.3 | Pianificazione dei cambiamenti (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 7.1 | Risorse (Clausole 4-10) | CC-19 | ✓ ufficiale | ✓ |
+| 7.2 | Competenza (Clausole 4-10) | CC-19 | ✓ ufficiale | ✓ |
+| 7.3 | Consapevolezza (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 7.4 | Comunicazione (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 7.5 | Informazioni documentate (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 8.1 | Pianificazione e controllo operativi (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 8.2 | Valutazione del rischio AI (esecuzione) (Clausole 4-10) | CC-15 | ✓ ufficiale | ✓ |
+| 8.3 | Trattamento del rischio AI (esecuzione) (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 8.4 | Valutazione d’impatto dei sistemi AI (esecuzione) (Clausole 4-10) | CC-16 | ✓ ufficiale | ✓ |
+| 9.1 | Monitoraggio, misurazione, analisi e valutazione (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 9.2 | Audit interno (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 9.3 | Riesame della direzione (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 10.1 | Miglioramento continuo (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 10.2 | Non conformità e azioni correttive (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| A.2.2 | Politica sull’AI (A.2 Politiche sull’AI) | CC-13 | ✓ ufficiale | ✓ |
+| A.2.3 | Coerenza con le altre politiche dell’organizzazione (A.2 Politiche sull’AI) | CC-13 | ✓ ufficiale | ✓ |
+| A.2.4 | Riesame della politica sull’AI (A.2 Politiche sull’AI) | CC-13 | ✓ ufficiale | ✓ |
+| A.3.2 | Ruoli e responsabilità per l’AI (A.3 Organizzazione interna) | CC-02 | ✓ ufficiale | ✓ |
+| A.3.3 | Segnalazione di criticità (A.3 Organizzazione interna) | CC-14 | ✓ ufficiale | ✓ |
+| A.4.2 | Documentazione delle risorse (A.4 Risorse per i sistemi AI) | CC-01 | ✓ ufficiale | ✓ |
+| A.4.3 | Risorse di dati (A.4 Risorse per i sistemi AI) | CC-04 | ✓ ufficiale | ✓ |
+| A.4.4 | Risorse di strumenti (A.4 Risorse per i sistemi AI) | CC-01 | ✓ ufficiale | ✓ |
+| A.4.5 | Risorse di sistema e di calcolo (A.4 Risorse per i sistemi AI) | CC-19 | ✓ ufficiale | ✓ |
+| A.4.6 | Risorse umane (A.4 Risorse per i sistemi AI) | CC-19 | ✓ ufficiale | ✓ |
+| A.5.2 | Processo di valutazione d’impatto dei sistemi AI (A.5 Valutazione degli impatti) | CC-16 | ✓ ufficiale | ✓ |
+| A.5.3 | Documentazione delle valutazioni d’impatto (A.5 Valutazione degli impatti) | CC-16 | ✓ ufficiale | ✓ |
+| A.5.4 | Impatto su persone o gruppi di persone (A.5 Valutazione degli impatti) | CC-16 | ✓ ufficiale | ✓ |
+| A.5.5 | Impatti sulla società (A.5 Valutazione degli impatti) | CC-16 | ✓ ufficiale | ✓ |
+| A.6.1.2 | Obiettivi per lo sviluppo responsabile (A.6 Ciclo di vita) | CC-17 | ✓ ufficiale | ✓ |
+| A.6.1.3 | Processi per progettazione e sviluppo responsabili (A.6 Ciclo di vita) | CC-17 | ✓ ufficiale | ✓ |
+| A.6.2.2 | Requisiti e specifiche del sistema AI (A.6 Ciclo di vita) | CC-17 | ✓ ufficiale | ✓ |
+| A.6.2.3 | Documentazione di progettazione e sviluppo (A.6 Ciclo di vita) | CC-17 | ✓ ufficiale | ✓ |
+| A.6.2.4 | Verifica e validazione (A.6 Ciclo di vita) | CC-17 | ✓ ufficiale | ✓ |
+| A.6.2.5 | Messa in esercizio (A.6 Ciclo di vita) | CC-17 | ✓ ufficiale | ✓ |
+| A.6.2.6 | Funzionamento e monitoraggio (A.6 Ciclo di vita) | CC-05, CC-08 | ✓ ufficiale | ✓ |
+| A.6.2.7 | Documentazione tecnica (A.6 Ciclo di vita) | CC-17 | ✓ ufficiale | ✓ |
+| A.6.2.8 | Registrazione degli eventi (A.6 Ciclo di vita) | CC-10, CC-24 | ✓ ufficiale | ✓ |
+| A.7.2 | Dati per sviluppo e miglioramento (A.7 Dati per i sistemi AI) | CC-18 | ✓ ufficiale | ✓ |
+| A.7.3 | Acquisizione dei dati (A.7 Dati per i sistemi AI) | CC-18 | ✓ ufficiale | ✓ |
+| A.7.4 | Qualità dei dati (A.7 Dati per i sistemi AI) | CC-18 | ✓ ufficiale | ✓ |
+| A.7.5 | Provenienza dei dati (A.7 Dati per i sistemi AI) | CC-18 | ✓ ufficiale | ✓ |
+| A.7.6 | Preparazione dei dati (A.7 Dati per i sistemi AI) | CC-18 | ✓ ufficiale | ✓ |
+| A.8.2 | Documentazione e informazioni per gli utenti (A.8 Informazioni per le parti interessate) | CC-20 | ✓ ufficiale | ✓ |
+| A.8.3 | Comunicazioni verso l’esterno (A.8 Informazioni per le parti interessate) | CC-20 | ✓ ufficiale | ✓ |
+| A.8.4 | Comunicazione degli incidenti (A.8 Informazioni per le parti interessate) | CC-14 | ✓ ufficiale | ✓ |
+| A.8.5 | Informazioni per le parti interessate (A.8 Informazioni per le parti interessate) | CC-20 | ✓ ufficiale | ✓ |
+| A.9.2 | Processi per l’uso responsabile (A.9 Uso dei sistemi AI) | CC-08 | ✓ ufficiale | ✓ |
+| A.9.3 | Obiettivi per l’uso responsabile (A.9 Uso dei sistemi AI) | CC-21 | ✓ ufficiale | ✓ |
+| A.9.4 | Uso previsto del sistema AI (A.9 Uso dei sistemi AI) | CC-21 | ✓ ufficiale | ✓ |
+| A.10.2 | Ripartizione delle responsabilità (A.10 Terze parti e clienti) | CC-22 | ✓ ufficiale | ✓ |
+| A.10.3 | Fornitori (A.10 Terze parti e clienti) | CC-06 | ✓ ufficiale | ✓ |
+| A.10.4 | Clienti (A.10 Terze parti e clienti) | CC-22 | ✓ ufficiale | ✓ |

@@ -72,23 +72,23 @@ norms:
     name: PCI DSS
     kind: contratto
     edition: "PCI DSS v4.0.1"
-    verified: null
-    check: { date: "2026-11-18", kind: none, source: "PDF ufficiale non scaricabile in automatico (accesso con registrazione)", unchecked: all }
+    verified: "2026-11-18"
+    check: { date: "2026-11-18", kind: official, source: "copia del documento PCI DSS v4.0.1 (giugno 2024) fornita dall’utente", note: "Tutti gli 8 requisiti trovati; titolo di 8.2.1 corretto (riguarda gli utenti)." }
     refs:
       - { ref: "Req. 1.3.2", title: "Traffico in uscita dall’ambiente dei dati di carta limitato" }
       - { ref: "Req. 2.2", title: "Componenti di sistema configurati in modo sicuro" }
       - { ref: "Req. 6.3.3", title: "Componenti protetti da vulnerabilità note" }
       - { ref: "Req. 7.2", title: "Accesso assegnato secondo il bisogno" }
-      - { ref: "Req. 8.2.1", title: "Identificativi univoci per utenti e sistemi" }
+      - { ref: "Req. 8.2.1", title: "Identificativo univoco per ogni utente" }
       - { ref: "Req. 8.6", title: "Account applicativi e di sistema gestiti, credenziali protette" }
       - { ref: "Req. 10.2", title: "Log di audit delle attività" }
       - { ref: "Req. 12.5.1", title: "Inventario dei componenti nel perimetro" }
   - id: iso27001
     name: ISO/IEC 27001
     kind: norma volontaria
-    edition: "ISO/IEC 27001:2022, con Amd 1:2024"
-    verified: null
-    check: { date: "2026-11-18", kind: secondary, source: "isms.online (elenco dei controlli dell’Annex A), Wikipedia (edizione 2022 e Amd 1:2024); anteprima ISO non leggibile in automatico", note: "Titoli dell’Annex A coerenti; titoli dei sottopunti delle clausole 4-10 non controllati." }
+    edition: "ISO/IEC 27001:2022 (terza edizione, 2022-10); l’Amd 1:2024 non tocca i riferimenti usati"
+    verified: "2026-11-18"
+    check: { date: "2026-11-18", kind: official, source: "copia autorizzata ISO/IEC 27001:2022 fornita dall’utente", note: "Tutti i riferimenti trovati con titoli coerenti." }
     refs:
       - { ref: "Clausole 4-10", title: "Sistema di gestione per la sicurezza delle informazioni" }
       - { ref: "A.5.1", title: "Politiche per la sicurezza delle informazioni" }
@@ -114,9 +114,9 @@ norms:
   - id: iso42001
     name: ISO/IEC 42001
     kind: norma volontaria
-    edition: "ISO/IEC 42001:2023 (presunta)"
-    verified: null
-    check: { date: "2026-11-18", kind: secondary, source: "isms.online (elenco dei controlli dell’Annex A); anteprima ISO non leggibile in automatico", unchecked: clauses, note: "Annex A: titoli coerenti, nessun controllo mancante nell’elenco consultato. Titoli delle clausole 4-10, anno ed edizione non trovati su fonti pubbliche." }
+    edition: "ISO/IEC 42001:2023 (prima edizione, 2023-12)"
+    verified: "2026-11-18"
+    check: { date: "2026-11-18", kind: official, source: "copia autorizzata ISO/IEC 42001:2023 fornita dall’utente", note: "Clausole 4-10 e Annex A completi: tutti i riferimenti trovati con titoli coerenti, nessun controllo mancante." }
     profile: organisation
     refs:
       # Clauses 4-10

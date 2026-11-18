@@ -9,6 +9,9 @@ Versions by component. Same snapshot, catalog and rules give the same result.
   and ISO/IEC 42001 Annex A on secondary lists, consistent; ISO/IEC 42001 clauses 4-10 and PCI DSS not checked (no
   public source readable). The report and `docs/riferimenti-da-verificare.md` say so; nothing counts as verified on
   the official text, and the mappings stay "not validated" until a review sheet is filled.
+- Then verified on copies of the official texts provided by the user (2026-11-18): ISO/IEC 27001:2022, ISO/IEC 42001:2023
+  (clauses 4-10 and the whole Annex A) and PCI DSS v4.0.1, all references found; title of PCI DSS 8.2.1 corrected (it
+  concerns users). EU acts remain checked on secondary sources only.
 - Author in CITATION.cff; DCO sign-off required; example reports published in `docs/esempi`.
 
 ## Tappa 7: specification, validation, publication (spec 1.0, engine 0.9.0, rules 0.8.0, report 0.13.0, schemas 1.0.0)

@@ -18,11 +18,11 @@ const lines = [
   '',
 ];
 for (const n of set.norms) {
-  const ck = n.check, auto = ck && ck.kind !== 'none' ? `controllo automatico del ${ck.date} su fonte ${ck.kind === 'official' ? 'ufficiale' : 'secondaria'}: ${ck.source}${ck.note ? '. ' + ck.note : ''}` : ck ? `controllo automatico del ${ck.date} non riuscito: ${ck.source}` : 'nessun controllo automatico';
+  const ck = n.check, auto = ck && ck.kind !== 'none' ? `controllo del ${ck.date} su fonte ${ck.kind === 'official' ? 'ufficiale' : 'secondaria'}: ${ck.source}${ck.note ? '. ' + ck.note : ''}` : ck ? `controllo automatico del ${ck.date} non riuscito: ${ck.source}` : 'nessun controllo automatico';
   lines.push(`## ${n.name}`, '', `Edizione: ${n.edition}. Verificato sul testo ufficiale: ${n.verified ?? 'no'}. ${auto[0].toUpperCase() + auto.slice(1)}.`, '', '| Riferimento | Titolo riformulato | Controlli | Fonte pubblica | Verificato |', '|---|---|---|---|---|');
   for (const r of n.refs) {
     const cs = set.controls.filter(c => c.maps.some(m => m.norm === n.id && m.ref === r.ref)).map(c => c.id);
-    lines.push(`| ${r.ref} | ${r.title}${r.area ? ` (${r.area})` : ''} | ${cs.join(', ') || '—'} | ${!ck || ck.kind === 'none' || ck.unchecked === 'all' || (ck.unchecked === 'clauses' && /^\d/.test(r.ref)) ? '—' : `✓ ${ck.kind === 'official' ? 'ufficiale' : 'secondaria'}`} | ☐ |`);
+    lines.push(`| ${r.ref} | ${r.title}${r.area ? ` (${r.area})` : ''} | ${cs.join(', ') || '—'} | ${!ck || ck.kind === 'none' || ck.unchecked === 'all' || (ck.unchecked === 'clauses' && /^\d/.test(r.ref)) ? '—' : `✓ ${ck.kind === 'official' ? 'ufficiale' : 'secondaria'}`} | ${n.verified ? '✓' : '☐'} |`);
   }
   lines.push('');
 }

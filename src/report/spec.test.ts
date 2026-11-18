@@ -109,10 +109,11 @@ test('7.13: the version table of the specification is the one of the code', asyn
     assert.match(spec, new RegExp(`\| ${what} \|[^\n]*\| ${v.replace(/\./g, '\.')} \|`), what);
 });
 
-test('references of the norms: the automatic check on public sources is shown, and never as verified on the official text', () => {
+test('references of the norms: verified on the official text only where it was read; otherwise the check on public sources is shown', () => {
   const { html } = buildReport(loadSnapshot(join(root, 'examples', 'mockup.snapshot.json')), ex('mockup.esteso.answers.json'));
   const tab = html.slice(html.indexOf('id="tab-norme"'), html.indexOf('id="tab-conoscenza"'));
   assert.ok(tab.includes('riferimenti non ancora verificati sul testo ufficiale della norma; numerazione e titoli controllati il 2026-11-18 su fonte secondaria'));
-  assert.ok(tab.includes('escluse le clausole 4-10'), 'ISO/IEC 42001 clauses not checked');
-  assert.ok(!/riferimenti verificati il/.test(tab));
+  // EU acts: secondary sources only; ISO/IEC 27001, 42001 and PCI DSS: verified on the copies of the official texts.
+  assert.ok(/ISO\/IEC 42001[\s\S]*?riferimenti verificati il 2026-11-18/.test(tab), 'ISO/IEC 42001 verified');
+  assert.ok(/GDPR[\s\S]*?su fonte secondaria/.test(tab), 'GDPR on a secondary source');
 });

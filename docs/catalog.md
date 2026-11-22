@@ -20,6 +20,7 @@ Package names come from documentation and experience: an entry whose name does n
 | Claude Code file tools | builtin-tool | `Read`, `Glob`, `Grep`, `Edit`, `Write`, `NotebookEdit` | P W* |
 | Claude Code shell (Bash, PowerShell) | builtin-tool | `Bash`, `PowerShell` | P A U* E* W* |
 | Claude Code web tools | builtin-tool | `WebFetch`, `WebSearch` | U E |
+| Codex CLI tools (shell, patches, web search) | builtin-tool | `shell`, `apply_patch`, `web_search` | P A U U* E* W* |
 | VS Code agent mode tools (terminal, fetch, files) | builtin-tool | `runInTerminal`, `fetch`, `readFile`, `editFiles` | P A U E W* |
 | Claude Desktop browser tools | client-feature | `browser` | U P E A |
 | Claude Desktop remote access to this computer | client-feature | `remote_access` | P W |

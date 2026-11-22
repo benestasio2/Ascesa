@@ -2,6 +2,14 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Simulated pilot, scenario 02 (collector 0.6.0, unreleased)
+A fictitious developer on macOS with Claude Code, Cursor and Codex CLI.
+- Codex CLI is read (it was only "found, not read"): approval policy (`on-request`, `on-failure` = no approval of each
+  action, `never` = none, `untrusted` = asks), sandbox mode with network access and writable roots, trusted projects,
+  MCP servers with their credentials. New catalog entry for its tools. Small TOML reader without dependencies; a
+  malformed file is unparsable, not half read.
+- A client installed but not read (Continue) is listed under "not covered" in the report, not only in the places checked.
+
 ## Fixes from the simulated pilot, scenario 01 (engine 0.9.2, rules 0.8.1, report 0.14.2, collector 0.6.0)
 A fictitious freelance consultant on Windows, written blind by another model with its own expected results
 (`pilota-simulato/`); each fix is reproduced on a fictitious home folder in `src/collect/pilot-sim.test.ts`.

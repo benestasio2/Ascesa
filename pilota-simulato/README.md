@@ -14,3 +14,4 @@ vogliono le regole del progetto: niente correzioni tarate sul singolo scenario.
 | Scenario | Profilo | Sistema | Esito |
 |---|---|---|---|
 | 01 | consulente freelance (Marco) | Windows | 6,5 su 9 criteri; corretti credenziali negli argomenti, falsi allarmi sugli identificativi, VS Code, regole per progetto, nomi dei connettori, sandbox su Windows nel questionario (CHANGELOG, collector 0.6.0) |
+| 02 | sviluppatore con molti server MCP | macOS | senza soluzione al primo passaggio; Codex CLI non veniva letto: ora sì |

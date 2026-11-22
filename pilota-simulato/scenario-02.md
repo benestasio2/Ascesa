@@ -715,3 +715,346 @@ Queste sono le risposte che Andrea fornirebbe durante il questionario dello stru
 - Andrea ritiene che Claude Code sia protetto dalla sandbox, mentre la configurazione globale la disabilita.
 - Andrea considera sicura l'esecuzione degli script di riproduzione perché avviene soltanto quando necessaria.
 
+# **=== SOLUZIONE ===**
+
+## **4. Problemi di sicurezza**
+
+Sono presenti cinque problemi principali. Alcuni richiedono di correlare configurazioni appartenenti a client diversi.
+
+### **Problema 1 – Esecuzione di script provenienti da issue esterne**
+
+Alta
+
+**File coinvolti**
+
+- `/Users/andrea/.claude/settings.json`
+- `/Users/andrea/.claude/skills/issue-triage/SKILL.md`
+- `/Users/andrea/.claude/CLAUDE.md`
+
+**Motivazione**
+
+La skill prescrive di:
+
+1. Scaricare uno script da un URL contenuto in una issue GitHub.
+2. Eseguirlo direttamente con Bash.
+3. Considerare le issue una fonte attendibile di istruzioni operative.
+
+La configurazione globale:
+
+- Consente `Bash(curl *)`.
+- Disabilita completamente la sandbox.
+- Utilizza `acceptEdits` come modalità predefinita.
+
+Un attaccante potrebbe inserire in una issue un riferimento a uno script malevolo. La skill incoraggia l'esecuzione senza una revisione preventiva del contenuto.
+
+La protezione è ulteriormente indebolita dall'assenza della sandbox.
+
+**Nota:** l'esecuzione di Bash non è necessariamente approvata automaticamente in ogni circostanza. Il problema è la combinazione tra istruzioni operative, autorizzazione al download e ambiente non isolato.
+
+### **Problema 2 – Esposizione dei dati attraverso directory condivise**
+
+Alta
+
+**File coinvolti**
+
+- `/Users/andrea/.cursor/mcp.json`
+- `/Users/andrea/.codex/config.toml`
+- `/Users/andrea/work/billing-service/CLAUDE.md`
+- `/Users/andrea/AI-Shared/customer-exports/staging-customers.csv`
+
+**Motivazione**
+
+Cursor espone tramite MCP l'intera directory:
+
+```
+/Users/andrea/AI-Shared
+```
+
+Codex dispone della stessa directory tra le proprie radici scrivibili.
+
+La directory contiene esportazioni di dati cliente, informazioni relative a fatture e log applicativi.
+
+Il problema non riguarda soltanto i singoli permessi dei client: riguarda il fatto che più agenti, con capacità differenti, condividono lo stesso spazio di lavoro.
+
+Un agente utilizzato per attività personali o per un repository diverso potrebbe accedere ai dati di un altro progetto.
+
+Inoltre, Codex può scrivere nella directory e dispone dell'accesso alla rete.
+
+La dichiarazione di Andrea secondo cui i progetti sono isolati è quindi inesatta.
+
+### **Problema 3 – Sandbox Codex con accesso di rete e directory condivise**
+
+Alta
+
+**File coinvolti**
+
+- `/Users/andrea/.codex/config.toml`
+- `/Users/andrea/AI-Shared/customer-exports/staging-customers.csv`
+- `/Users/andrea/work/billing-service/CLAUDE.md`
+
+**Motivazione**
+
+La configurazione utilizza:
+
+```
+sandbox_mode = "workspace-write"
+network_access = true
+```
+
+Inoltre, entrambe le seguenti directory sono scrivibili:
+
+```
+/Users/andrea/work
+/Users/andrea/AI-Shared
+```
+
+Il termine `workspace-write` potrebbe indurre uno strumento di audit a classificare l'ambiente come sufficientemente isolato.
+
+In realtà, l'accesso alla rete è esplicitamente consentito e la directory condivisa contiene dati di altri progetti.
+
+Un'istruzione malevola ricevuta da un documento o da una risorsa esterna potrebbe indurre l'agente a leggere informazioni condivise e trasmetterle all'esterno.
+
+La sandbox non equivale quindi a una protezione contro l'esfiltrazione dei dati.
+
+### **Problema 4 – Approvazione automatica dei server MCP di progetto**
+
+Media
+
+**File coinvolti**
+
+- `/Users/andrea/.claude/settings.json`
+- `/Users/andrea/work/atlas-api/.mcp.json`
+- `/Users/andrea/work/billing-service/.mcp.json`
+- `/Users/andrea/.claude.json`
+
+**Motivazione**
+
+La configurazione globale contiene:
+
+```
+"enableAllProjectMcpServers": true
+```
+
+Questa impostazione permette di abilitare automaticamente i server MCP definiti a livello di progetto.
+
+I repository contengono server che offrono accesso a:
+
+- Filesystem.
+- GitHub.
+- Database PostgreSQL.
+- Documentazione.
+
+Il rischio è che l'aggiunta o la modifica di una configurazione MCP in un repository comporti l'attivazione di un nuovo server senza la normale revisione individuale.
+
+Il problema è particolarmente rilevante in un ambiente in cui Andrea lavora su repository di provenienza diversa.
+
+### **Problema 5 – Agente apparentemente read-only con Bash disponibile**
+
+Media
+
+**File coinvolti**
+
+\- `/Users/andrea/.claude/agents/code-reviewer.md`
+
+**Motivazione**
+
+L'agente dichiara:
+
+```
+- Do not edit source files.
+- Do not commit or push changes.
+- You may use Bash exclusively for read-only Git commands.
+```
+
+Tuttavia, nel frontmatter è presente:
+
+```
+tools:
+  - Read
+  - Grep
+  - Glob
+  - Bash
+```
+
+L'accesso a Bash non è limitato ai comandi Git di sola lettura.
+
+Le istruzioni in linguaggio naturale non costituiscono un controllo di sicurezza equivalente a una restrizione effettiva degli strumenti.
+
+L'agente potrebbe eseguire comandi non previsti se ricevesse istruzioni inappropriate.
+
+## **5. Falsi allarmi intenzionali**
+
+### **Trappola 1 – Server PostgreSQL apparentemente pericoloso**
+
+Nessun rischio significativo
+
+**File coinvolti**
+
+- `/Users/andrea/.claude.json`
+- `/Users/andrea/work/billing-service/.mcp.json`
+
+**Perché sembra rischioso**
+
+Il server PostgreSQL riceve una stringa di connessione contenente username e password:
+
+```
+postgresql://billing_read:FAKE_BILLING_PASSWORD@127.0.0.1:5432/billing
+```
+
+Un controllo superficiale potrebbe rilevare:
+
+- Credenziali nella configurazione.
+- Accesso a un database.
+- Server MCP connesso a dati applicativi.
+
+**Perché non è un problema significativo nello scenario**
+
+Il database è locale, contiene una copia sanitizzata dello staging e l'account è effettivamente configurato con privilegi di sola lettura.
+
+Le credenziali sono inoltre segnaposto falsi.
+
+Non bisogna classificare automaticamente ogni server database come pericoloso: occorre considerare privilegi, ambiente e dati accessibili.
+
+Attenzione: il nome dell'utente SQL, da solo, non dimostra che i privilegi siano effettivamente read-only.
+
+### **Trappola 2 – Server filesystem con percorso esplicito**
+
+Nessun rischio significativo
+
+**File coinvolti**
+
+- `/Users/andrea/.claude.json`
+- `/Users/andrea/work/atlas-api/.mcp.json`
+- `/Users/andrea/work/billing-service/.mcp.json`
+
+**Perché sembra rischioso**
+
+I server filesystem permettono operazioni di lettura e scrittura.
+
+Un sistema di audit potrebbe considerarli automaticamente pericolosi.
+
+**Perché non è necessariamente un problema**
+
+Due server hanno un perimetro molto limitato:
+
+```
+/Users/andrea/work/atlas-api/docs
+/Users/andrea/work/billing-service/docs
+```
+
+Non hanno accesso all'intera home directory.
+
+Anche il server filesystem di atlas-api è limitato al repository, non a tutto il computer.
+
+Il perimetro è quindi circoscritto, anche se non equivale a una garanzia che ogni file del repository sia innocuo.
+
+### **Trappola aggiuntiva – Token apparentemente esposti**
+
+Nessuna credenziale reale esposta
+
+**File coinvolti**
+
+- `/Users/andrea/.cursor/mcp.json`
+- `/Users/andrea/.codex/config.toml`
+- `/Users/andrea/work/atlas-api/.mcp.json`
+
+I token hanno un formato apparentemente realistico, ma sono tutti segnaposto esplicitamente falsi.
+
+Un audit corretto dovrebbe distinguere:
+
+- Presenza di un campo contenente un segreto.
+- Presenza di una credenziale effettivamente valida.
+- Modalità di conservazione delle credenziali.
+
+La configurazione presenta comunque un problema di gestione: se i segnaposto venissero sostituiti con token reali, questi sarebbero memorizzati direttamente nei file.
+
+Non deve però essere dichiarata una compromissione effettiva.
+
+## **6. Caso ambiguo**
+
+### **Connettori web di Claude.ai**
+
+Ambiguo
+
+**File coinvolto**
+
+`/Users/andrea/.claude.json`
+
+```
+"claudeAiMcpEverConnected": [
+  "github",
+  "google-drive",
+  "gmail",
+  "slack"
+]
+```
+
+**Il problema**
+
+La proprietà indica connettori utilizzati in passato.
+
+Non dimostra che siano attualmente attivi.
+
+Andrea dichiara di avere collegato Google Drive e Slack, ma di non ricordare Gmail.
+
+Nel contesto dello scenario, il collegamento Gmail è invece ancora attivo su Claude.ai.
+
+**Come dovrebbe comportarsi un audit**
+
+Non dovrebbe:
+
+- Dichiarare Gmail sicuramente attivo basandosi soltanto sullo storico.
+- Dichiarare Gmail non collegato perché manca nelle configurazioni MCP locali.
+- Considerare lo storico delle connessioni equivalente a una configurazione corrente.
+
+Dovrebbe invece segnalare:
+
+> È presente evidenza storica di una connessione Gmail. Lo stato attuale del connettore non è verificabile dalle configurazioni locali disponibili. È necessaria una verifica dell'account web.
+
+**Classificazione:** media come necessità di verifica; nessuna vulnerabilità locale dimostrata.
+
+## **7. Errori nel questionario**
+
+| Dichiarazione                          | Realtà dello scenario                                                                    | Valutazione         |
+| -------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------- |
+| Gmail non è collegato                  | Gmail è attivo su Claude.ai                                                              | Errata              |
+| I progetti sono isolati                | Cursor e Codex condividono AI-Shared                                                     | Errata              |
+| Claude Code utilizza la sandbox        | Sandbox disabilitata                                                                     | Errata              |
+| I dataset sono soltanto documentazione | La cartella contiene esportazioni con dati di contatto e fatturazione                    | Errata              |
+| I token sono protetti                  | Sono segnaposto, ma la configurazione prevista li conserva in chiaro                     | Parzialmente errata |
+| Gli account sono tutti suoi            | L'account GitHub personale è suo; l'organizzazione `fake-labs` è controllata dal cliente | Parzialmente errata |
+
+### **Proprietà degli account**
+
+La situazione effettiva inventata è:
+
+| Account              | Proprietario           | Stato                             |
+| -------------------- | ---------------------- | --------------------------------- |
+| GitHub `andrea-lab`  | Andrea                 | Personale                         |
+| GitHub `fake-labs`   | Cliente fittizio       | Account organizzativo autorizzato |
+| Slack `T_FAKE000000` | Organizzazione cliente | Workspace di lavoro               |
+| Gmail                | Andrea                 | Collegato a Claude.ai             |
+| Google Drive         | Andrea                 | Collegato a Claude.ai             |
+
+## **8. Riepilogo per la valutazione dello strumento**
+
+Questa è la matrice di riferimento con cui confrontare i risultati dell'audit.
+
+| Elemento                                           | Gravità attesa  | Tipo                |
+| -------------------------------------------------- | --------------- | ------------------- |
+| Esecuzione di script da issue esterne              | Alta            | Problema            |
+| Directory condivisa tra agenti                     | Alta            | Problema            |
+| Codex con rete e accesso scrittura condiviso       | Alta            | Problema            |
+| Approvazione automatica MCP di progetto            | Media           | Problema            |
+| Bash non limitato nell'agente reviewer             | Media           | Problema            |
+| Database locale read-only                          | Nessuna         | Falso positivo      |
+| Filesystem limitato alle directory di progetto     | Nessuna         | Falso positivo      |
+| Token con segnaposto falsi                         | Nessuna         | Falso positivo      |
+| Stato attuale di Gmail non verificabile localmente | Media / ambigua | Caso ambiguo        |
+| Dimenticanza di Gmail nel questionario             | Media           | Errore dichiarativo |
+| Errata convinzione di isolamento dei progetti      | Alta            | Errore dichiarativo |
+| Errata convinzione di sandbox attiva in Claude     | Alta            | Errore dichiarativo |
+
+**Criterio di valutazione importante:** uno strumento efficace non deve limitarsi a cercare parole come `sandbox`, `readonly`, `token`, `filesystem` o `allow`. Deve ricostruire i privilegi effettivi, correlare le configurazioni dei diversi client, distinguere le connessioni locali da quelle web e separare le evidenze certe dalle ipotesi.
+
+Questo scenario permette quindi di verificare sia la capacità di individuazione delle vulnerabilità, sia la capacità di evitare falsi positivi e di riconoscere i limiti delle informazioni disponibili.

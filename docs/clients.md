@@ -31,7 +31,7 @@ Nothing here is read from the network; nothing is executed; values of env, heade
 | Windsurf | `~\.codeium\windsurf\mcp_config.json` | same | same | absent here | |
 | Continue | `~\.continue\config.yaml` (`config.json` older) | same | same | absent here | |
 | Gemini CLI | `~\.gemini\settings.json` | same | same | absent here | |
-| Codex CLI | `~\.codex\config.toml` | same | same | absent here | TOML |
+| Codex CLI | `~\.codex\config.toml` | same | same | absent here | TOML, read since collector 0.6.0: `approval_policy`, `sandbox_mode`, `[sandbox_workspace_write]` (`network_access`, `writable_roots`), `[projects."<path>"]`, `[mcp_servers.<name>]`; profiles logged, not applied |
 | Zed | `%APPDATA%\Zed\settings.json` | `~/.config/zed/settings.json` | same | absent here | `context_servers` |
 | Goose | `%APPDATA%\Block\goose\config\config.yaml` | `~/.config/goose/config.yaml` | same | absent here | |
 | LM Studio | `~\.lmstudio\mcp.json` | same | same | absent here | |

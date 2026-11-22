@@ -1,0 +1,25 @@
+id: codex-cli-tools
+kind: builtin-tool
+title: Codex CLI tools (shell, patches, web search)
+match:
+  client_kinds: [codex-cli]
+  names: [shell, apply_patch, web_search]
+capabilities: [P, A]
+tools:
+  - names: [shell]
+    capabilities: [P, A]
+  - names: [apply_patch]
+    capabilities: [P]
+  - names: [web_search]
+    capabilities: [U]
+conditions:
+  - when: sandbox-network-unrestricted
+    add: [U, E]
+    tools: [shell]
+    note: "Without a network boundary (sandbox_mode danger-full-access, or workspace-write with network_access = true) the shell can fetch any page and send data anywhere."
+  - when: writes-shared-store
+    add: [W]
+    tools: [shell, apply_patch]
+refs: [OWASP ASI02, OWASP ASI05]
+notes: "The sandbox of workspace-write limits writes to the workspace and the writable roots; reads are not limited. approval_policy on-request and on-failure let the model run commands without asking."
+reviewed: 2026-11-22

@@ -263,7 +263,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     const own = n && n.parent && !n.inherits ? n.items.flatMap(it => it.tools ?? []) : null;
     const has = (names: string[]) => !own || own.some(t => names.includes(t));
     const broad = has(SHELL) ? (p?.allow ?? []).filter(a => /^(Bash|PowerShell)(\(\*\))?$/.test(a)) : [];
-    const modeEv = ev.filter(e => e.key.endsWith('defaultMode') || /^chat\.tools\.(global\.)?autoApprove$/.test(e.key));
+    const modeEv = ev.filter(e => e.key.endsWith('defaultMode') || /^chat\.tools\.(global\.)?autoApprove$/.test(e.key) || e.key === 'approval_policy');
     const broadEv = ev.filter(e => broad.includes(e.value));
     // A broad shell allow always cancels the approval; it is "no" only with the file and key that grant it.
     if (broad.length) return broadEv.length ? { status: 'no', evidence: broadEv } : { status: 'unverified', evidence: [] };

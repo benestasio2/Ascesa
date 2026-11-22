@@ -92,6 +92,41 @@ test('pilot: deny rules of one project do not count for the whole platform', () 
   } finally { rmSync(h, { recursive: true, force: true }); }
 });
 
+test('pilot 02: Codex CLI is read: approval policy, sandbox with open network, writable roots, servers and their credentials', () => {
+  const { h, snap } = home((put, h) => {
+    const work = join(h, 'work').replace(/\\/g, '/'), shared = join(h, 'shared').replace(/\\/g, '/');
+    mkdirSync(join(h, 'work', 'app'), { recursive: true }); mkdirSync(join(h, 'shared'), { recursive: true });
+    put('work/app/CLAUDE.md', '# App\n');
+    put('.claude.json', { projects: { [join(h, 'work', 'app')]: {} } });
+    put('.codex/config.toml', [
+      'model = "gpt-5-codex"  # comment', 'approval_policy = "on-request"', 'sandbox_mode = "workspace-write"', '',
+      '[sandbox_workspace_write]', 'network_access = true', `writable_roots = [`, `  "${work}",`, `  '${shared}'`, ']', '',
+      '[mcp_servers.fetch]', 'command = "uvx"', 'args = ["mcp-server-fetch"]', '',
+      '[mcp_servers.slack]', 'command = "npx"', 'args = ["-y", "@modelcontextprotocol/server-slack"]',
+      '[mcp_servers.slack.env]', `SLACK_BOT_TOKEN = "${SLACK}"`, 'SLACK_TEAM_ID = "T_FAKE000000"'].join('\n'));
+  });
+  try {
+    assert.deepEqual(checkSnapshot(snap as never), []);
+    assert.ok(!JSON.stringify(snap).includes(SLACK), 'value leaked');
+    const cx = snap.clients.find(c => c.id === 'codex-cli')!;
+    assert.ok(cx, 'Codex CLI is a platform');
+    assert.deepEqual([cx.permissions?.mode, cx.sandbox?.enabled, cx.sandbox?.network?.restricted], ['auto', true, false]);
+    assert.deepEqual((snap.mcp_servers ?? []).filter(m => m.client === 'codex-cli').map(m => m.name), ['fetch', 'slack']);
+    assert.deepEqual((snap.secrets ?? []).filter(s => s.client === 'codex-cli').map(s => s.name), ['SLACK_BOT_TOKEN']);
+    const res = assess(snap, loadCatalog(), loadRules());
+    const a = res.agents.find(x => x.id === 'codex-cli')!;
+    assert.ok(['U', 'E', 'W'].every(c => a.caps.includes(c as never)), 'open network and writes where Claude Code works');
+    assert.equal(a.approval.status, 'no', 'on-request lets the model run commands without asking');
+    assert.ok(res.findings.some(f => f.rule === 'R6' && f.path[0] === 'codex-cli'), 'Codex can write the instructions of a Claude Code project');
+  } finally { rmSync(h, { recursive: true, force: true }); }
+  // A broken TOML file is unparsable, not half read.
+  const { h: h2, snap: s2 } = home(put => put('.codex/config.toml', 'approval_policy = "never"\n[mcp_servers.x\ncommand = "npx"'));
+  try {
+    assert.ok(!s2.clients.some(c => c.id === 'codex-cli'));
+    assert.ok(s2.coverage.searched.some(x => x.source === 'codex-cli' && x.status === 'unparsable'));
+  } finally { rmSync(h2, { recursive: true, force: true }); }
+});
+
 test('pilot: connector names in other spellings match the catalog; a "no" against a trace is to check; sandbox on native Windows', () => {
   const { h, snap } = home(put => {
     put('.claude/settings.json', { sandbox: { enabled: true } });

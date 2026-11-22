@@ -1,7 +1,7 @@
 /* Claude Desktop (servers, preferences, folder grants), VS Code and the clients that keep a plain MCP list. */
 import { fileURLToPath } from 'node:url';
 import type { Builder } from './builder.ts';
-import { installedVersion, isDir, join, list, obj, readJson, strs, tilde } from './util.ts';
+import { installedVersion, isDir, join, list, obj, readJson, readToml, strs, tilde } from './util.ts';
 import type { VersionPlace } from './util.ts';
 import type { Env } from './util.ts';
 
@@ -143,8 +143,45 @@ export function plainMcpClients(b: Builder) {
     const version = kind === 'cursor' ? installedVersion(cov, kind, app(env, 'cursor', 'Cursor.app', '/usr/share/cursor')) : undefined;
     b.clients.push({ id: kind, kind, label, ...(version ? { version } : {}), config_files: [tilde(env, file)], permissions: { mode: 'unknown' }, ...(servers.length ? { mcp_servers: servers } : {}) });
   }
-  for (const [kind, file] of [['codex-cli', join(env.home, '.codex', 'config.toml')], ['continue', join(env.home, '.continue', 'config.yaml')]]) {
-    if (list(join(file, '..')).length) cov.log(kind, file, 'unsupported', 'client found, not read in this version');
-    else cov.log(kind, file, 'absent');
+  codex(b);
+  for (const [kind, label, file] of [['continue', 'Continue', join(env.home, '.continue', 'config.yaml')]]) {
+    if (list(join(file, '..')).length) {
+      cov.log(kind, file, 'unsupported', 'client found, not read in this version');
+      cov.not_covered.push({ area: label, reason: `${label} is installed but this version does not read its configuration: its servers and permissions were not seen.` });
+    } else cov.log(kind, file, 'absent');
   }
+}
+
+/* Codex CLI: ~/.codex/config.toml (or $CODEX_HOME). Approval policy, sandbox (mode, network, writable roots),
+   trusted projects, MCP servers. Profiles can override the top level: they are logged, not applied. */
+const CODEX_APPROVAL: Record<string, string> = { untrusted: 'ask', 'on-request': 'auto', 'on-failure': 'auto', never: 'bypass' };
+function codex(b: Builder) {
+  const { env, cov } = b;
+  const dir = join(env.home, '.codex'), file = join(dir, 'config.toml');
+  const cfg = readToml(cov, 'codex-cli', file);
+  if (!cfg) return;
+  const id = 'codex-cli', rel = tilde(env, file);
+  const servers = Object.entries(obj(cfg.mcp_servers)).sort().map(([n, raw]) => b.mcp(id, n, raw, 'user', file));
+  const mode = typeof cfg.sandbox_mode === 'string' ? cfg.sandbox_mode : undefined;
+  const ww = obj(cfg.sandbox_workspace_write);
+  const roots = strs(ww.writable_roots);
+  // Trusted projects ([projects."<path>"] trust_level = "trusted") are where Codex works; writable roots too.
+  const projects = Object.keys(obj(cfg.projects)).filter(p => isDir(p)).sort();
+  const working = [...new Set([...projects, ...roots.filter(r => isDir(r))])];
+  working.forEach(p => b.store(p));
+  const approval = typeof cfg.approval_policy === 'string' ? cfg.approval_policy : undefined;
+  const profiles = Object.keys(obj(cfg.profiles));
+  if (profiles.length) cov.log('codex-cli', file, 'found', `${profiles.length} profiles can change approval and sandbox when chosen: the top level is assessed`);
+  const web = obj(cfg.tools).web_search === true || cfg.web_search_request === true;
+  b.clients.push({
+    id, kind: 'codex-cli', label: 'Codex CLI', config_files: [rel],
+    builtin_tools: ['apply_patch', 'shell', ...(web ? ['web_search'] : [])],
+    permissions: approval ? { mode: CODEX_APPROVAL[approval] ?? 'unknown', evidence: [{ file: rel, key: 'approval_policy', value: approval }] } : { mode: 'unknown' },
+    // Without sandbox_mode the default depends on the folder (read-only, or workspace-write once trusted): not known.
+    sandbox: mode ? { present: true, enabled: mode !== 'danger-full-access',
+      ...(mode === 'workspace-write' && roots.length ? { filesystem: { allow_write: roots.map(r => tilde(env, r)) } } : {}),
+      network: { restricted: mode === 'read-only' ? true : mode === 'workspace-write' ? ww.network_access !== true : false } } : { present: false, enabled: null },
+    ...(working.length ? { working_folders: working.map(p => tilde(env, p)) } : {}),
+    ...(servers.length ? { mcp_servers: servers } : {}),
+  });
 }

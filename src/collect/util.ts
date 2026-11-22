@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
+import { parseToml } from './toml.ts';
 
 export type Status = 'found' | 'absent' | 'unreadable' | 'unparsable' | 'skipped' | 'unsupported';
 export interface Env { home: string; appData: string; localAppData: string; programData: string; os: 'windows' | 'macos' | 'linux' }
@@ -94,6 +95,17 @@ export function readJson(cov: Coverage, source: string, file: string): Record<st
     const e = cov.log(source, file, 'found');
     proof(e, file, text);
     return v && typeof v === 'object' ? track(v as Record<string, unknown>, e, '', cov) : {};
+  } catch { cov.log(source, file, 'unparsable'); return undefined; }
+}
+export function readToml(cov: Coverage, source: string, file: string): Record<string, unknown> | undefined {
+  if (!existsSync(file)) { cov.log(source, file, 'absent'); return undefined; }
+  let text: string;
+  try { text = readFileSync(file, 'utf8'); } catch { cov.log(source, file, 'unreadable'); return undefined; }
+  try {
+    const v = parseToml(text);
+    const e = cov.log(source, file, 'found');
+    proof(e, file, text);
+    return track(v as Record<string, unknown>, e, '', cov);
   } catch { cov.log(source, file, 'unparsable'); return undefined; }
 }
 export function readText(cov: Coverage, source: string, file: string): string | undefined {

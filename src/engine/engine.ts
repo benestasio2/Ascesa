@@ -6,12 +6,16 @@
 import type { Cap, CatalogEntry, Check, Client, Predicate, Rule, RuleSet, Severity, Snapshot, Store } from './types.ts';
 import { sha256 } from './sha256.ts';
 
-export const ENGINE_VERSION = '0.9.2';
+export const ENGINE_VERSION = '0.10.0';
 const CAPS: Cap[] = ['U', 'P', 'E', 'W', 'A'];
 const SEVERITY: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
 const IMPLEMENTED: Check[] = ['direct-trifecta', 'indirect-trifecta', 'integrity', 'latent-capability', 'unclassified', 'contaminable-instructions', 'reachable-secret', 'shared-identity', 'folder-grant', 'disabled-sandbox',
-  'unpinned-package', 'plaintext-credential', 'no-approval', 'auto-approved-mcp', 'no-owner', 'known-vulnerability'];
+  'unpinned-package', 'plaintext-credential', 'no-approval', 'auto-approved-mcp', 'no-owner', 'known-vulnerability',
+  'download-and-run', 'read-only-claim'];
 const INTERNET = 'internet';
+/* A shell allow for a network command with a wildcard (Bash(curl *), Bash(wget:*)): that command runs with any address
+   and any data without asking, so data can leave without approval. */
+export const NET_ALLOW = /^(Bash|PowerShell)\((curl|wget|nc|ncat|netcat|ssh|scp|sftp|rsync|ftp|telnet|http|https|xh|Invoke-WebRequest|Invoke-RestMethod|iwr|irm)\b[^)]*\*[^)]*\)$/i;
 
 // JSON with sorted keys: equal content gives equal bytes, hence equal hashes.
 export function canonical(v: unknown): string {
@@ -262,7 +266,8 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     const p = c.permissions, ev = p?.evidence ?? [];
     const own = n && n.parent && !n.inherits ? n.items.flatMap(it => it.tools ?? []) : null;
     const has = (names: string[]) => !own || own.some(t => names.includes(t));
-    const broad = has(SHELL) ? (p?.allow ?? []).filter(a => /^(Bash|PowerShell)(\(\*\))?$/.test(a)) : [];
+    // A broad shell allow, or a network command allowed with any argument (Bash(curl *)): data can leave without asking.
+    const broad = has(SHELL) ? (p?.allow ?? []).filter(a => /^(Bash|PowerShell)(\(\*\))?$/.test(a) || NET_ALLOW.test(a)) : [];
     const modeEv = ev.filter(e => e.key.endsWith('defaultMode') || /^chat\.tools\.(global\.)?autoApprove$/.test(e.key) || e.key === 'approval_policy');
     const broadEv = ev.filter(e => broad.includes(e.value));
     // A broad shell allow always cancels the approval; it is "no" only with the file and key that grant it.
@@ -368,6 +373,15 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     'known-vulnerability': () => servers.filter(m => m.package && m.version).flatMap(m => advisories.filter(a => lc(a.package) === lc(m.package!) && a.ranges.some(r => affects(m.version!, r)))
       .map(a => ({ agent: m.client, path: [m.client, m.id, a.id], evidence: [m.id, a.id], detail: `${m.package} ${m.version}: ${a.id}${a.aliases?.length ? ` (${a.aliases.join(', ')})` : ''} ${a.summary}`,
         ...(['critical', 'high', 'medium', 'low'].includes(a.severity) ? { severity: a.severity as Severity } : {}) }))),
+    // R17: an instruction file or a skill tells the platform to run code it downloads, and the platform can run commands.
+    'download-and-run': () => [...(snap.instructions ?? []), ...(snap.skills ?? [])].filter(x => (x.signals ?? []).includes('download-run'))
+      .sort((a, b) => cmp(a.id, b.id)).flatMap(x => { const a = agents.find(y => y.id === x.client && !y.parent);
+        return a && a.caps.includes('A') ? [{ agent: a.id, path: [a.id, x.id, INTERNET], evidence: [x.id], detail: `${x.path ?? x.id} tells the agent to run code it downloads` }] : []; }),
+    // R18: an agent built inside a platform says it only reads, but its tools can write, act or send out.
+    'read-only-claim': () => agents.filter(a => a.parent && (snap.agents ?? []).find(x => x.id === a.id)?.claims_read_only)
+      .flatMap(a => { const more = (['W', 'A', 'E'] as Cap[]).filter(c => a.caps.includes(c));
+        const tools = (snap.agents ?? []).find(x => x.id === a.id)?.tools;
+        return more.length ? [{ agent: a.id, path: [a.parent!, a.id], evidence: [a.id, ...ev(a, more)], detail: `says it only reads; ${tools ? `tools ${tools.join(', ')}` : 'all the tools of its platform'} give ${more.join(', ')}` }] : []; }),
   };
 
   // Sources that exist only because of questionnaire answers: declared writers, agents whose outside input is declared.
@@ -423,6 +437,10 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     'no-owner': () => owned.map(o => ({ subject: o.id, state: ownersDeclared ? 'ok' as const : 'ne' as const, ...(ownersDeclared ? {} : { note: 'nessun responsabile dichiarato nel questionario' }) })),
     'known-vulnerability': () => (servers.filter(m => m.package).length ? servers.filter(m => m.package).map(m => ({ subject: m.id, state: !rules.advisories ? 'ne' as const : m.version ? 'ok' as const : 'ne' as const,
       ...(!rules.advisories ? { note: 'archivio delle vulnerabilità non disponibile' } : m.version ? {} : { note: 'versione non fissata o non leggibile: non confrontabile' }) })) : none('nessun pacchetto MCP')),
+    'download-and-run': () => plat.map(a => { const has = [...(snap.instructions ?? []), ...(snap.skills ?? [])].some(x => x.client === a.id);
+      return { subject: a.id, state: has ? 'ok' as const : 'na' as const, ...(has ? {} : { note: 'nessun file di istruzioni o skill letto' }) }; }),
+    'read-only-claim': () => { const subs = agents.filter(a => a.parent && (snap.agents ?? []).some(x => x.id === a.id && x.defined_by === 'subagent-file'));
+      return subs.length ? subs.map(a => ({ subject: a.id, state: 'ok' as const })) : none('nessun agente definito in un file'); },
   };
   const failedOn = (rule: Rule, h: Hit) => (rule.check === 'latent-capability' ? h.agent! : rule.check === 'reachable-secret' || rule.check === 'unpinned-package' || rule.check === 'known-vulnerability' ? h.evidence[0]
     : rule.check === 'shared-identity' || rule.check === 'no-owner' ? h.path[0] : h.agent ?? h.path[0]);

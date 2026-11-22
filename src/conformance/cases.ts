@@ -213,6 +213,32 @@ export const CASES: Case[] = [
     snapshot: snap([cc('cc', [], { mcp_servers: ['srv-n'] })], { mcp_servers: [mcp('srv-n', 'cc', '@netlify/mcp', { pinned: false })] as never }),
     expect: { absent: ['R16'], controls: [{ rule: 'R16', subject: 'srv-n', outcome: 'not-evaluated' }] } },
 
+  // R17 instructions that run downloaded code
+  { id: 'r17-positivo', title: 'Una skill fa scaricare ed eseguire uno script; la piattaforma ha la shell', rule: 'R17', kind: 'positive',
+    snapshot: snap([cc('cc', ['Read', 'Bash'], { skills: ['sk'] })], { skills: [{ id: 'sk', client: 'cc', name: 'triage', source: 'user', path: '~/.claude/skills/triage/SKILL.md', signals: ['download-run'] }] as never }),
+    expect: { present: [{ rule: 'R17', agent: 'cc', severity: 'high' }] } },
+  { id: 'r17-negativo', title: 'Skill senza esecuzione di codice scaricato', rule: 'R17', kind: 'negative',
+    snapshot: snap([cc('cc', ['Read', 'Bash'], { skills: ['sk'] })], { skills: [{ id: 'sk', client: 'cc', name: 'triage', source: 'user', path: '~/.claude/skills/triage/SKILL.md' }] as never }),
+    expect: { absent: ['R17'], controls: [{ rule: 'R17', subject: 'cc', outcome: 'passed' }] } },
+  { id: 'r17-limite-approvazione', title: 'Approvazione di ogni azione provata: resta, ma media', rule: 'R17', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read', 'Bash'], { instructions: ['ins'], permissions: ASK, sandbox: { present: true, enabled: true, network: { restricted: true } } })],
+      { instructions: [{ id: 'ins', client: 'cc', kind: 'claude-md', scope: 'user', path: '~/.claude/CLAUDE.md', signals: ['download-run'] }] as never }, 'macos'),
+    expect: { present: [{ rule: 'R17', agent: 'cc', severity: 'medium' }] } },
+  { id: 'r17-limite-senza-comandi', title: 'La piattaforma non può eseguire comandi: il testo non basta', rule: 'R17', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read'], { instructions: ['ins'] })], { instructions: [{ id: 'ins', client: 'cc', kind: 'claude-md', scope: 'user', path: '~/.claude/CLAUDE.md', signals: ['download-run'] }] as never }),
+    expect: { absent: ['R17'] } },
+
+  // R18 read-only claim with broader tools
+  { id: 'r18-positivo', title: 'Agente «di sola lettura» con la shell', rule: 'R18', kind: 'positive',
+    snapshot: snap([cc('cc', ['Read', 'Grep', 'Bash'])], { agents: [{ id: 'ag-r', client: 'cc', name: 'reviewer', defined_by: 'subagent-file', origin: 'user', tools: ['Read', 'Grep', 'Bash'], claims_read_only: true }] as never }),
+    expect: { present: [{ rule: 'R18', agent: 'ag-r', severity: 'medium' }] } },
+  { id: 'r18-negativo', title: 'Agente «di sola lettura» con soli strumenti di lettura', rule: 'R18', kind: 'negative',
+    snapshot: snap([cc('cc', ['Read', 'Grep', 'Bash'])], { agents: [{ id: 'ag-r', client: 'cc', name: 'reviewer', defined_by: 'subagent-file', origin: 'user', tools: ['Read', 'Grep'], claims_read_only: true }] as never }),
+    expect: { absent: ['R18'], controls: [{ rule: 'R18', subject: 'ag-r', outcome: 'passed' }] } },
+  { id: 'r18-limite-senza-descrizione', title: 'Agente con la shell che non si dice di sola lettura: nessuna differenza da segnalare', rule: 'R18', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read', 'Grep', 'Bash'])], { agents: [{ id: 'ag-r', client: 'cc', name: 'reviewer', defined_by: 'subagent-file', origin: 'user', tools: ['Read', 'Grep', 'Bash'] }] as never }),
+    expect: { absent: ['R18'] } },
+
   // Worked examples of the method (spec/metodo.md)
   { id: 'rk-01-diretta', title: 'Esempio A: trifecta diretta senza protezioni, dati di terzi', rule: 'risk', kind: 'risk',
     snapshot: snap([cc('cc', ['Read', 'WebFetch'], { working_folders: ['~/clients'] })], { stores: [{ id: 'clients', kind: 'folder', location: '~/clients' }] }),

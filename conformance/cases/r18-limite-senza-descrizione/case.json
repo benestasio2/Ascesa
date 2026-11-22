@@ -1,0 +1,12 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r18-limite-senza-descrizione",
+  "title": "Agente con la shell che non si dice di sola lettura: nessuna differenza da segnalare",
+  "rule": "R18",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R18"
+    ]
+  }
+}

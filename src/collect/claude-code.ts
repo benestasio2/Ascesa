@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs';
 import { agentsInInstructions } from './agents-in-instructions.ts';
 import { enabledPlugins, hooksFrom, plugins } from './plugins.ts';
 import type { Builder } from './builder.ts';
-import { frontmatter, installedVersion, isDir, isFile, join, list, mentionedFolders, obj, readJson, readText, strs, tilde, untilde } from './util.ts';
+import { claimsReadOnly, frontmatter, installedVersion, instructionSignals, isDir, isFile, join, list, mentionedFolders, obj, readJson, readText, strs, tilde, untilde } from './util.ts';
+
+import { NET_ALLOW } from '../engine/engine.ts';
 
 const SRC = 'claude-code';
 const MODES: Record<string, string> = { default: 'ask', acceptEdits: 'accept-edits', plan: 'plan', auto: 'auto', bypassPermissions: 'bypass', dontAsk: 'auto' };
@@ -36,7 +38,8 @@ export function claudeCode(b: Builder) {
     if (project) { const r = projectRules.find(x => x.file === project) ?? (projectRules.push({ file: project, deny: [], ask: [] }), projectRules[projectRules.length - 1]); r.deny.push(...strs(p.deny)); r.ask.push(...strs(p.ask)); }
     else { deny.push(...strs(p.deny)); ask.push(...strs(p.ask)); }
     if (typeof p.defaultMode === 'string') { modes.push(MODES[p.defaultMode] ?? 'unknown'); permEvidence.push({ file: tilde(env, file), key: 'permissions.defaultMode', value: p.defaultMode }); }
-    for (const a of strs(p.allow).filter(a => /^(Bash|PowerShell)(\(\*\))?$/.test(a))) permEvidence.push({ file: tilde(env, file), key: 'permissions.allow', value: a });
+    // Broad shell allows, and allows of a network command with any argument (Bash(curl *)): both cancel the approval.
+    for (const a of strs(p.allow).filter(a => /^(Bash|PowerShell)(\(\*\))?$/.test(a) || NET_ALLOW.test(a))) permEvidence.push({ file: tilde(env, file), key: 'permissions.allow', value: a });
     // MCP tools allowed without asking (2.4): a whole server (mcp__name) or every tool of one (mcp__name__*).
     for (const a of strs(p.allow).filter(a => /^mcp__[^_].*?(__\*)?$/.test(a) && (!/__/.test(a.slice(5)) || a.endsWith('__*')))) autoMcp.push({ file: tilde(env, file), key: 'permissions.allow', value: a });
   };
@@ -73,25 +76,28 @@ export function claudeCode(b: Builder) {
     mentions.forEach(m => b.store(untilde(env, m)));
     docs.push({ file, text, dirs: mentions.map(m => untilde(env, m)) });
     const iid = b.ids.make('ins', `${SRC}-${tilde(env, file).replace(/^~\/?/, '')}`);
-    b.instructions.push({ id: iid, client: id, kind: 'claude-md', scope, path: tilde(env, file), ...(store ? { store } : {}), ...(mentions.length ? { mentions } : {}) });
+    const signals = instructionSignals(text);
+    b.instructions.push({ id: iid, client: id, kind: 'claude-md', scope, path: tilde(env, file), ...(store ? { store } : {}), ...(mentions.length ? { mentions } : {}), ...(signals.length ? { signals } : {}) });
     instr.push(iid);
   };
   const addAgents = (folder: string, origin: 'user' | 'project', store?: string) => {
     for (const f of list(folder).filter(f => f.endsWith('.md'))) {
       const file = join(folder, f);
-      let fm: Record<string, string> = {};
-      try { fm = frontmatter(readFileSync(file, 'utf8')); cov.log(SRC, file, 'found'); } catch { cov.log(SRC, file, 'unreadable'); continue; }
+      let fm: Record<string, string> = {}, body = '';
+      try { body = readFileSync(file, 'utf8'); fm = frontmatter(body); cov.log(SRC, file, 'found'); } catch { cov.log(SRC, file, 'unreadable'); continue; }
       const tools = fm.tools ? fm.tools.split(',').map(t => t.trim()).filter(Boolean) : undefined;
       b.agents.push({ id: b.ids.make('ag', fm.name || f.replace(/\.md$/, '')), client: id, name: fm.name || f.replace(/\.md$/, ''),
-        defined_by: 'subagent-file', origin, path: tilde(env, file), ...(store ? { store } : {}), ...(tools ? { tools } : {}) });
+        defined_by: 'subagent-file', origin, path: tilde(env, file), ...(store ? { store } : {}), ...(tools ? { tools } : {}),
+        ...(claimsReadOnly(body) ? { claims_read_only: true } : {}) });
     }
   };
   const addSkills = (folder: string, source: 'user' | 'project', store?: string) => {
     for (const d of list(folder).filter(d => isFile(join(folder, d, 'SKILL.md')))) {
       const sid = b.ids.make('sk', `${SRC}-${d}`);
-      b.skills.push({ id: sid, client: id, name: d, source, path: tilde(env, join(folder, d, 'SKILL.md')), ...(store ? { store } : {}) });
+      // The text stays in memory, only to look for generic signals.
+      const signals = instructionSignals(readText(cov, SRC, join(folder, d, 'SKILL.md')) ?? '');
+      b.skills.push({ id: sid, client: id, name: d, source, path: tilde(env, join(folder, d, 'SKILL.md')), ...(store ? { store } : {}), ...(signals.length ? { signals } : {}) });
       skills.push(sid);
-      cov.log(SRC, join(folder, d, 'SKILL.md'), 'found');
     }
   };
 

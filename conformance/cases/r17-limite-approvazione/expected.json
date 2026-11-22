@@ -1,0 +1,121 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-expected/1.0.0",
+  "rules_version": "0.9.0",
+  "catalog_hash": "6194cad90e46b45bb49cfd4f734e69b102ffe77ea4825b1450e3d11595813c1c",
+  "findings": [
+    {
+      "rule": "R17",
+      "agent": "cc",
+      "severity": "medium",
+      "basis": "detected",
+      "confidence": "confirmed"
+    }
+  ],
+  "causes": {
+    "R17": 1
+  },
+  "controls": [
+    {
+      "rule": "R1",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R2",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R3",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R4",
+      "subject": "cc",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R5",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R6",
+      "subject": "cc",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R7",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R8",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R9",
+      "subject": "cc",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R10",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R11",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R12",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R13",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R14",
+      "subject": "cc",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R15",
+      "subject": "cc",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R16",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R17",
+      "subject": "cc",
+      "outcome": "failed"
+    },
+    {
+      "rule": "R18",
+      "subject": "-",
+      "outcome": "not-applicable"
+    }
+  ],
+  "risks": [
+    {
+      "id": "RK-integrity|cc",
+      "kind": "integrity",
+      "likelihood": 1,
+      "consequence": 3,
+      "score": 3,
+      "level": "low",
+      "above": false
+    }
+  ],
+  "level": "low"
+}

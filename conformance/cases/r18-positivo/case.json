@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r18-positivo",
+  "title": "Agente «di sola lettura» con la shell",
+  "rule": "R18",
+  "kind": "positive",
+  "expect": {
+    "present": [
+      {
+        "rule": "R18",
+        "agent": "ag-r",
+        "severity": "medium"
+      }
+    ]
+  }
+}

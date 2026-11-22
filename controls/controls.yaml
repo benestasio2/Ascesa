@@ -36,7 +36,7 @@ controls:
   - id: CC-03
     area: "Accessi"
     title: "Minimo privilegio degli agenti"
-    rules: [R4, R13]
+    rules: [R4, R13, R18]
     maps:
       - { norm: gdpr, ref: "Art. 5(1)(c)", why: "Un agente con più accesso del necessario tratta più dati del necessario." }
       - { norm: gdpr, ref: "Art. 25", why: "La protezione per impostazione predefinita chiede il minimo accesso." }
@@ -93,7 +93,7 @@ controls:
   - id: CC-08
     area: "Supervisione"
     title: "Supervisione umana delle azioni degli agenti"
-    rules: [R3, R13]
+    rules: [R3, R13, R17]
     proof: approval-each-action
     maps:
       - { norm: aiact, ref: "Art. 26(2)", why: "Azioni senza approvazione non sono sotto sorveglianza umana." }

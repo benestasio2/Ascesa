@@ -61,7 +61,7 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
 
   if (an.risks.length) {
     p('## Rischi', '', '| Livello | Probabilità | Impatto | Scenario | Dove | Fattori della probabilità | Sopra soglia |', '|---|---|---|---|---|---|---|');
-    for (const r of an.risks) p(`| ${LV[r.level]}${r.tentative ? ' (da confermare)' : ''} | ${PL[r.likelihood.value]} | ${IL[r.consequence.value]} | ${KIND[r.kind] ?? r.kind} | ${cell(nm(r.agent ?? r.subject))} | ${cell(r.likelihood.factors.map(f => `${FACTOR[f.code] ?? f.code} ${f.points > 0 ? '+' : ''}${String(f.points).replace('.', ',')}`).join('; '))} | ${r.above ? 'sì' : 'no'} |`);
+    for (const r of an.risks) p(`| ${LV[r.level]}${r.tentative ? ' (da confermare)' : ''} | ${PL[r.likelihood.value]} | ${IL[r.consequence.value]} | ${KIND[r.kind] ?? r.kind} | ${cell(r.kind === 'credential' && r.agent ? `${nm(r.agent)} · ${r.subject}` : nm(r.agent ?? r.subject))} | ${cell(r.likelihood.factors.map(f => `${FACTOR[f.code] ?? f.code} ${f.points > 0 ? '+' : ''}${String(f.points).replace('.', ',')}`).join('; '))} | ${r.above ? 'sì' : 'no'} |`);
     p('');
   }
 
@@ -96,7 +96,7 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
 
   if (an.plan.steps.length) {
     p('## Piano per effetto', '', 'Interventi ordinati per quanto riducono l’esposizione; ognuno è stato simulato dal motore sulla configurazione.', '');
-    an.plan.steps.slice(0, 8).forEach((s, i) => p(`${i + 1}. ${s.label} (sforzo ${s.effort === 'low' ? 'basso' : s.effort === 'medium' ? 'medio' : 'alto'}; chiude ${s.closes.length} ${s.closes.length === 1 ? 'causa' : 'cause'}${s.tentative ? '; da confermare prima' : ''})`));
+    an.plan.steps.slice(0, 8).forEach((s, i) => p(`${i + 1}. ${s.label} (sforzo ${s.effort === 'low' ? 'basso' : s.effort === 'medium' ? 'medio' : 'alto'}; ${s.closes.length ? `chiude ${s.closes.length} ${s.closes.length === 1 ? 'causa' : 'cause'}` : `riduce l’esposizione ma non chiude cause: toglie ${s.findings} ${s.findings === 1 ? 'rilievo' : 'rilievi'}`}${s.tentative ? '; da confermare prima' : ''})`));
     p('');
   }
 

@@ -1,7 +1,7 @@
 # ASCESA rules. License: CC BY-SA 4.0.
 # Each rule names a check from the closed list implemented by the engine (src/engine/engine.ts).
 # A check not implemented yet is reported as not evaluated, never as passed.
-version: 0.8.1
+version: 0.9.0
 rules:
   - id: R1
     check: direct-trifecta
@@ -475,3 +475,51 @@ rules:
       fix: "Aggiorna i pacchetti con vulnerabilità note"
       effort: low
       check: "La versione configurata non rientra in nessun avviso dell’archivio."
+  - id: R17
+    check: download-and-run
+    title: Instructions that run downloaded code
+    severity: high
+    reduced_by: per-action-approval
+    reduced_severity: medium
+    summary: An instruction file or a skill tells the agent to download code and run it (curl … | bash, or download then run). Whoever controls the address, or the issue or page that gives it, decides what runs on the computer.
+    remediation: Remove the step from the instructions, or have the agent show the script and wait for approval before running it; run it only in an isolated environment.
+    refs: [OWASP ASI01, OWASP ASI05]
+    spec:
+      condition: "Un file di istruzioni o una skill letti dalla piattaforma contengono un comando che esegue codice scaricato: download in pipe verso un interprete (curl … | bash, iwr … | iex), sostituzione (bash <(curl …), eval \"$(wget …)\") oppure download in un file che più avanti nel testo viene eseguito; la piattaforma può eseguire comandi (capacità A)."
+      evidence: "Il file di istruzioni o la skill; il testo non viene conservato, solo il segnale."
+      exceptions: "Un download che non viene eseguito non conta; nemmeno una tabella o un testo che nomina i comandi senza un indirizzo o una variabile da scaricare. Con l’approvazione di ogni azione provata la gravità scende."
+      rationale: "Il codice scaricato non è stato letto da nessuno: chi controlla l’indirizzo controlla il computer, con i permessi dell’agente."
+    it:
+      title: "Istruzioni che fanno eseguire codice scaricato"
+      summary: "Un file di istruzioni o una skill dice all’agente di scaricare codice ed eseguirlo. Chi controlla l’indirizzo, o la issue o la pagina che lo indica, decide cosa gira sul computer."
+      remediation: "Togli il passaggio dalle istruzioni, oppure fai mostrare lo script e aspettare la tua conferma prima di eseguirlo; eseguilo solo in un ambiente isolato."
+      fix: "Togli l’esecuzione di codice scaricato dalle istruzioni"
+      effort: low
+      check: "Nessun file di istruzioni o skill fa eseguire codice scaricato."
+      fixes:
+        - note: "Nel file indicato sostituisci il comando con: scarica il file, mostralo e chiedi conferma prima di eseguirlo."
+  - id: R18
+    check: read-only-claim
+    title: Agent described as read-only with tools that write or act
+    severity: medium
+    summary: The definition of an agent says it only reads, but the tools it is given can write, run commands or send data. Words in a prompt are not a restriction.
+    remediation: Give the agent only the tools it needs (for example Read, Grep, Glob), or remove the read-only claim so that nobody relies on it.
+    refs: [OWASP ASI02, OWASP ASI03]
+    spec:
+      condition: "Un agente costruito dentro una piattaforma si descrive di sola lettura (read-only, do not edit, sola lettura e simili, in più lingue) e i suoi strumenti, o tutti quelli della piattaforma se non li limita, danno W, A o E."
+      evidence: "L’agente e gli strumenti che danno W, A o E."
+      exceptions: "Un agente senza quella descrizione non conta: il rilievo riguarda la differenza tra ciò che dice e ciò che può fare."
+      rationale: "Chi legge la definizione si fida della descrizione; un contenuto manipolato può far usare gli strumenti che la descrizione esclude."
+    it:
+      title: "Agente «di sola lettura» con strumenti che scrivono o agiscono"
+      summary: "La definizione dell’agente dice che legge soltanto, ma gli strumenti che ha possono scrivere, eseguire comandi o inviare dati. Una frase nelle istruzioni non è un limite."
+      remediation: "Dai all’agente solo gli strumenti che servono (per esempio Read, Grep, Glob), oppure togli la descrizione di sola lettura perché nessuno ci faccia affidamento."
+      fix: "Limita gli strumenti degli agenti di sola lettura"
+      effort: low
+      check: "Gli agenti che si dicono di sola lettura hanno solo strumenti di lettura."
+      fixes:
+        - clients: [claude-code]
+          file: agents/<nome>.md
+          key: tools
+          value: "Read, Grep, Glob"
+          note: "Nel file dell’agente lascia in tools solo gli strumenti di lettura; per i comandi git di sola lettura usa Bash(git diff:*), Bash(git log:*) invece di Bash."

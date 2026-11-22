@@ -14,4 +14,4 @@ vogliono le regole del progetto: niente correzioni tarate sul singolo scenario.
 | Scenario | Profilo | Sistema | Esito |
 |---|---|---|---|
 | 01 | consulente freelance (Marco) | Windows | 6,5 su 9 criteri; corretti credenziali negli argomenti, falsi allarmi sugli identificativi, VS Code, regole per progetto, nomi dei connettori, sandbox su Windows nel questionario (CHANGELOG, collector 0.6.0) |
-| 02 | sviluppatore con molti server MCP | macOS | senza soluzione al primo passaggio; Codex CLI non veniva letto: ora sì |
+| 02 | sviluppatore con molti server MCP | macOS | circa 9 su 12 dopo la lettura di Codex CLI; poi aggiunte R17 (istruzioni che eseguono codice scaricato), R18 (agente «di sola lettura» con la shell), `Bash(curl *)` come assenza di approvazione |

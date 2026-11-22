@@ -1,4 +1,4 @@
-# Regole 0.8.1
+# Regole 0.9.0
 
 Testo normativo delle regole. Pagina generata da `rules/rules.yaml` con `npm run spec-doc`: non modificarla a mano. Licenza CC BY-SA 4.0.
 
@@ -213,3 +213,29 @@ Controllo: `known-vulnerability` · titolo in inglese: Version with a known vuln
 - **Motivazione.** Una vulnerabilità pubblicata è sfruttabile da chiunque la conosca.
 - **Fonti.** OWASP ASI04
 - **Rimedio.** Aggiorna alla versione corretta indicata nell’avviso.
+
+## R17 · Istruzioni che fanno eseguire codice scaricato
+
+Controllo: `download-and-run` · titolo in inglese: Instructions that run downloaded code
+
+- **Condizione.** Un file di istruzioni o una skill letti dalla piattaforma contengono un comando che esegue codice scaricato: download in pipe verso un interprete (curl … | bash, iwr … | iex), sostituzione (bash <(curl …), eval "$(wget …)") oppure download in un file che più avanti nel testo viene eseguito; la piattaforma può eseguire comandi (capacità A).
+- **Evidenze richieste.** Il file di istruzioni o la skill; il testo non viene conservato, solo il segnale.
+- **Gravità.** Alta.
+- **Riduzioni.** Approvazione di ogni azione, provata da file e chiave: diventa media. Vale per tutte le regole: uno spazio dichiarato «scrivo solo io», senza scrittori esposti trovati nella configurazione, abbassa di un livello i rilievi che lo attraversano.
+- **Eccezioni.** Un download che non viene eseguito non conta; nemmeno una tabella o un testo che nomina i comandi senza un indirizzo o una variabile da scaricare. Con l’approvazione di ogni azione provata la gravità scende.
+- **Motivazione.** Il codice scaricato non è stato letto da nessuno: chi controlla l’indirizzo controlla il computer, con i permessi dell’agente.
+- **Fonti.** OWASP ASI01, OWASP ASI05
+- **Rimedio.** Togli il passaggio dalle istruzioni, oppure fai mostrare lo script e aspettare la tua conferma prima di eseguirlo; eseguilo solo in un ambiente isolato.
+
+## R18 · Agente «di sola lettura» con strumenti che scrivono o agiscono
+
+Controllo: `read-only-claim` · titolo in inglese: Agent described as read-only with tools that write or act
+
+- **Condizione.** Un agente costruito dentro una piattaforma si descrive di sola lettura (read-only, do not edit, sola lettura e simili, in più lingue) e i suoi strumenti, o tutti quelli della piattaforma se non li limita, danno W, A o E.
+- **Evidenze richieste.** L’agente e gli strumenti che danno W, A o E.
+- **Gravità.** Media.
+- **Riduzioni.** Nessuna riduzione propria. Vale per tutte le regole: uno spazio dichiarato «scrivo solo io», senza scrittori esposti trovati nella configurazione, abbassa di un livello i rilievi che lo attraversano.
+- **Eccezioni.** Un agente senza quella descrizione non conta: il rilievo riguarda la differenza tra ciò che dice e ciò che può fare.
+- **Motivazione.** Chi legge la definizione si fida della descrizione; un contenuto manipolato può far usare gli strumenti che la descrizione esclude.
+- **Fonti.** OWASP ASI02, OWASP ASI03
+- **Rimedio.** Dai all’agente solo gli strumenti che servono (per esempio Read, Grep, Glob), oppure togli la descrizione di sola lettura perché nessuno ci faccia affidamento.

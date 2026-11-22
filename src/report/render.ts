@@ -12,7 +12,7 @@ import { CAP, dateOf, detailIt, EFFORT_IT, GLOSSARY, GRANTEE_IT, inputKind, LEVE
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.14.2';
+export const REPORT_VERSION = '0.14.3';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -468,6 +468,8 @@ ${cmpl.norms.filter(n => n.applies !== 'no').map(normSection).join('')}`;
       case 'R15': return `${esc(name(x.path[0]))}: nessun responsabile dichiarato nel questionario.`;
       case 'R16': { const m = (snap.mcp_servers ?? []).find(y => y.id === x.evidence[0]), ad = rules.advisories?.advisories.find(y => y.id === x.evidence[1]);
         return `<code>${esc(m?.package ?? '')}</code> ${esc(m?.version ?? '')}: avviso <code>${esc(x.evidence[1])}</code>${ad?.aliases?.length ? ` (${esc(ad.aliases.join(', '))})` : ''}${ad?.ranges[0]?.fixed ? `, corretto dalla versione ${esc(ad.ranges[0].fixed)}` : ''}. Archivio ${esc(rules.advisories?.source ?? '')}, aggiornato al ${esc(rules.advisories?.updated ?? '')}.`; }
+      case 'R17': { const f = [...(snap.instructions ?? []), ...(snap.skills ?? [])].find(y => y.id === x.evidence[0]); return `<code>${esc(f?.path ?? x.evidence[0])}</code> dice di scaricare codice ed eseguirlo; il testo non è stato conservato.`; }
+      case 'R18': { const ag = (snap.agents ?? []).find(y => y.id === x.agent); return `${esc(ag?.name ?? x.agent ?? '')} si descrive di sola lettura, ma ${ag?.tools ? `ha gli strumenti <code>${esc(ag.tools.join(', '))}</code>` : 'ha tutti gli strumenti della piattaforma'}.`; }
       default: return esc(x.detail);
     }
   };

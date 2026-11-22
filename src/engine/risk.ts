@@ -30,8 +30,8 @@ const SENS4 = ['credentials', 'third'], SENS3 = ['economic', 'personal'];
 
 /* Which risk a cause belongs to. Weaknesses of a platform (settings) are contributing causes of its risks. */
 const SCENARIO: Record<string, RiskKind> = { R1: 'leak', R2: 'leak', R7: 'leak', R3: 'integrity', R6: 'instructions', R9: 'cloud', R12: 'credential',
-  R8: 'accountability', R5: 'unknown', R15: 'governance' };
-const WEAKNESS = ['R4', 'R10', 'R11', 'R13', 'R14', 'R16'];
+  R8: 'accountability', R5: 'unknown', R15: 'governance', R17: 'integrity' };
+const WEAKNESS = ['R4', 'R10', 'R11', 'R13', 'R14', 'R16', 'R18'];
 
 export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel; storeData?: Record<string, string[]>; open?: string[] } = {}): Risk[] {
   const threshold = opts.threshold ?? 'medium';

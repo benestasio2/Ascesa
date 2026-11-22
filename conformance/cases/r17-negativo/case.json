@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r17-negativo",
+  "title": "Skill senza esecuzione di codice scaricato",
+  "rule": "R17",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R17"
+    ],
+    "controls": [
+      {
+        "rule": "R17",
+        "subject": "cc",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

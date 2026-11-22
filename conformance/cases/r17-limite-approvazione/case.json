@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r17-limite-approvazione",
+  "title": "Approvazione di ogni azione provata: resta, ma media",
+  "rule": "R17",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R17",
+        "agent": "cc",
+        "severity": "medium"
+      }
+    ]
+  }
+}

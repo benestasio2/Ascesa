@@ -11,13 +11,14 @@ import type { Snapshot } from '../engine/types.ts';
 const KEEP = new Set(['~', 'Users', 'home', 'Desktop', 'Documents', 'Downloads', 'AppData', 'Roaming', 'Local', 'LocalLow', 'Library', 'Application Support',
   'Programs', '.claude', '.config', '.cursor', '.vscode', '.codeium', '.continue', '.gemini', '.codex', '.lmstudio', '.windsurf', 'Claude', 'Code', 'Cursor',
   'Windsurf', 'User', 'globalStorage', 'extensions', 'projects', 'agents', 'skills', 'commands', 'plugins', 'cache', 'marketplaces', 'scratch-workspaces',
-  'settings.json', 'settings.local.json', '.claude.json', 'claude_desktop_config.json', 'mcp.json', 'config.json', 'config.yaml', 'CLAUDE.md', 'AGENTS.md', 'SKILL.md']);
+  'settings.json', 'settings.local.json', '.claude.json', 'claude_desktop_config.json', 'mcp.json', 'config.json', 'config.yaml', 'config.toml', '.mcp.json', 'mcp_config.json', 'cline_mcp_settings.json', 'workspaceStorage', 'workspace.json',
+  'CLAUDE.md', 'AGENTS.md', 'SKILL.md', '.git', 'config']);
 const PATH_KEYS = new Set(['location', 'path', 'config_files', 'working_folders', 'folders', 'mentions', 'allowed_paths', 'file', 'script', 'allow_read', 'deny_read', 'allow_write', 'deny_write']);
 
 export function redactor(salt: string, username?: string) {
   const h = (s: string) => createHash('sha256').update(salt + ':redact:' + s).digest('hex').slice(0, 6);
   const seg = (x: string) => KEEP.has(x) || /^[A-Za-z]:$/.test(x) ? x
-    : /^[^.].*\.[A-Za-z0-9]{1,5}$/.test(x) ? `file-${h(x.toLowerCase())}${x.slice(x.lastIndexOf('.'))}` : `cartella-${h(x.toLowerCase())}`;
+    : /^.+\.[A-Za-z0-9]{1,5}$/.test(x) ? `file-${h(x.toLowerCase())}${x.slice(x.lastIndexOf('.'))}` : `cartella-${h(x.toLowerCase())}`;
   const seen = new Map<string, string>();
   const path = (p: string) => {
     const out = p.split(/([\\/])/).map(part => (part === '/' || part === '\\' || part === '' ? part : seg(part))).join('');

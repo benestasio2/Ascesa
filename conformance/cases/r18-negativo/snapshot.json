@@ -1,0 +1,53 @@
+{
+  "schema_version": "0.1.0",
+  "collector": {
+    "name": "ascesa-conformance",
+    "version": "1.0.0"
+  },
+  "collected_at": "2026-11-01T09:00:00Z",
+  "host": {
+    "os": "windows"
+  },
+  "clients": [
+    {
+      "id": "cc",
+      "kind": "claude-code",
+      "config_files": [
+        "~/.claude/settings.json"
+      ],
+      "working_folders": [
+        "~/work"
+      ],
+      "builtin_tools": [
+        "Read",
+        "Grep",
+        "Bash"
+      ],
+      "permissions": {
+        "mode": "accept-edits"
+      },
+      "sandbox": {
+        "present": false,
+        "enabled": null
+      }
+    }
+  ],
+  "coverage": {
+    "searched": [],
+    "not_covered": []
+  },
+  "agents": [
+    {
+      "id": "ag-r",
+      "client": "cc",
+      "name": "reviewer",
+      "defined_by": "subagent-file",
+      "origin": "user",
+      "tools": [
+        "Read",
+        "Grep"
+      ],
+      "claims_read_only": true
+    }
+  ]
+}

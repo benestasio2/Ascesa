@@ -2,7 +2,22 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
-## Simulated pilot, scenario 02 (collector 0.6.0, unreleased)
+## Simulated pilot, scenario 02: instructions and permissions (engine 0.10.0, rules 0.9.0, report 0.14.3, collector 0.7.0)
+Compared with the expected results of scenario 02; each fix is reproduced in `src/collect/pilot-sim.test.ts`.
+- R17 "Instructions that run downloaded code": an instruction file or a skill tells the agent to download code and run
+  it (piped to an interpreter, by substitution, or saved and then run), on a platform that can run commands. High,
+  medium with approval of each action. The collector now reads skill texts too, in memory only, and keeps a signal.
+  Commands, not words: a table naming curl and python is not a command.
+- R18 "Agent described as read-only with tools that write or act": the definition says read-only (several
+  languages) while its tools give W, A or E. Medium.
+- A shell allow for a network command with any argument (`Bash(curl *)`, `Bash(wget:*)`) cancels the approval:
+  data can leave without asking.
+- Sub-agent files: tool lists in YAML block form (`tools:` then `- Read`) and in brackets are read; before, such an
+  agent was taken as having every tool of its platform.
+- Document for an AI assistant: the credential risks name the file; plan steps that close no cause say what they do
+  instead of "closes 0 causes". Redaction keeps standard configuration file names (`config.toml`, `.mcp.json`).
+
+## Simulated pilot, scenario 02 (collector 0.6.0)
 A fictitious developer on macOS with Claude Code, Cursor and Codex CLI.
 - Codex CLI is read (it was only "found, not read"): approval policy (`on-request`, `on-failure` = no approval of each
   action, `never` = none, `untrusted` = asks), sandbox mode with network access and writable roots, trusted projects,

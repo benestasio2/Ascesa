@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r17-positivo",
+  "title": "Una skill fa scaricare ed eseguire uno script; la piattaforma ha la shell",
+  "rule": "R17",
+  "kind": "positive",
+  "expect": {
+    "present": [
+      {
+        "rule": "R17",
+        "agent": "cc",
+        "severity": "high"
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r18-negativo",
+  "title": "Agente «di sola lettura» con soli strumenti di lettura",
+  "rule": "R18",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R18"
+    ],
+    "controls": [
+      {
+        "rule": "R18",
+        "subject": "ag-r",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

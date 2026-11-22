@@ -217,11 +217,44 @@ export function mentionedFolders(env: Env, text: string, baseDir: string): strin
 export function frontmatter(text: string): Record<string, string> {
   const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
   const out: Record<string, string> = {};
+  // Values on one line (tools: Read, Grep), in brackets (tools: [Read, Grep]) or as a block list (tools:\n  - Read):
+  // lists become one comma-separated value.
+  let last: string | undefined;
   for (const line of m ? m[1].split(/\r?\n/) : []) {
     const kv = /^([A-Za-z_-]+):\s*(.*)$/.exec(line);
-    if (kv) out[kv[1]] = kv[2].replace(/^["']|["']$/g, '').trim();
+    const item = /^\s+-\s+(.*)$/.exec(line);
+    if (kv) { last = kv[1]; out[kv[1]] = kv[2].replace(/^\[|\]$/g, '').replace(/^["']|["']$/g, '').trim(); }
+    else if (item && last) out[last] = [out[last], item[1].replace(/^["']|["']$/g, '').trim()].filter(Boolean).join(', ');
   }
   return out;
 }
 
 export { basename, dirname, isAbsolute, join };
+
+/* Generic signals in an instruction or skill text (kept as signals, never the text). download-run: the text tells the
+   agent to run code it downloads, piped (curl … | bash, iwr … | iex, bash <(curl …), eval "$(wget …)") or saved and
+   then run (curl -o x.sh … then bash x.sh, chmod +x, ./x.sh). Commands, not words: the same in every language. */
+const DL = String.raw`(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)`;
+// What follows the download command must name something to fetch (an address or a variable): a table row with
+// "curl | python" in two cells is not a command.
+const SRC = String.raw`[^\n|;]*(?:https?:\/\/|\$\w|\$\{|%\w)[^\n|;]*`;
+const RUNNER = String.raw`(?:sudo\s+)?(?:ba|z|da|k|c)?sh|python3?|node|perl|ruby|iex|Invoke-Expression|pwsh|powershell|source`;
+export function instructionSignals(text: string): string[] {
+  const t = text.replace(/\r\n?/g, '\n');
+  const piped = new RegExp(String.raw`\b${DL}\b${SRC}\|\s*(?:${RUNNER})\b`, 'i').test(t)
+    || new RegExp(String.raw`(?:${RUNNER}|eval)\s*(?:-c\s*)?["']?\s*(?:<\(|\$\()\s*${DL}\b`, 'i').test(t)
+    || new RegExp(String.raw`\b(?:iex|Invoke-Expression)\s*\(?\s*\(?\s*${DL}\b`, 'i').test(t);
+  // Saved, then run: the file named by -o/-O/--output/-OutFile (or > file) is run later in the text.
+  const saved = [...t.matchAll(new RegExp(String.raw`\b${DL}\b[^\n]*?(?:\s-o\s+|\s-O\s+|\s--output[=\s]+|\s-OutFile\s+|>\s*)["'\`]?([^\s"'\`|;&)]+)`, 'gi'))]
+    .map(m => m[1]).filter(f => !/^-/.test(f) && !/^\/dev\/null$/.test(f));
+  const run = saved.some(f => {
+    const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const base = f.split(/[\\/]/).pop()!;
+    return new RegExp(String.raw`(?:\b(?:${RUNNER})\s+|chmod\s+\+?[0-7a-z+]*x\s+|(?:^|\s)\.\/)["']?\S*${esc(base)}\b`, 'im').test(t.slice(t.indexOf(f) + f.length));
+  });
+  return piped || run ? ['download-run'] : [];
+}
+
+/* The definition of an agent says it only reads (several languages). Words, not a restriction: compared with its tools. */
+export const claimsReadOnly = (text: string) =>
+  /\bread[- ]?only\b|\bdo(?:es)? not (?:edit|modify|write|change)\b|\bnever (?:edit|modify|write)\b|\bsola lettura\b|\bsolo lettura\b|\bnon (?:modificare|scrivere)\b|\blecture seule\b|\bne (?:modifie|modifiez) pas\b|\bsolo lectura\b|\bno (?:modifiques|edites)\b|\bnur lesen\b|\bschreibgeschützt\b|\bnicht (?:ändern|bearbeiten)\b/i.test(text);

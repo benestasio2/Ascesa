@@ -225,7 +225,7 @@
       "properties": {
         "id": { "$ref": "#/$defs/id" },
         "name": { "type": "string" },
-        "kind": { "enum": ["env", "header", "settings-env", "file"] },
+        "kind": { "description": "env, header: of an MCP server; settings-env: variable in a client's settings; arg: in the start command or address of a server (a password inside an address, a credential flag with its value); file: a credentials file.", "enum": ["env", "header", "settings-env", "arg", "file"] },
         "client": { "$ref": "#/$defs/ref" },
         "mcp_server": { "$ref": "#/$defs/ref" },
         "file": { "$ref": "#/$defs/path" }

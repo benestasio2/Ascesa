@@ -2,6 +2,27 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Fixes from the simulated pilot, scenario 01 (engine 0.9.2, rules 0.8.1, report 0.14.2, collector 0.6.0)
+A fictitious freelance consultant on Windows, written blind by another model with its own expected results
+(`pilota-simulato/`); each fix is reproduced on a fictitious home folder in `src/collect/pilot-sim.test.ts`.
+- Credentials in the start command of a server: a password inside an address (`postgresql://user:password@host`), a
+  credential option with its value (`--api-key …`), `NAME=value` pairs and well-known token shapes, also in the query
+  of a server address. New secret kind `arg`; R12 counts it. Names only, never values.
+- A server variable, header or settings variable counts as a credential only when its value is written in the file and
+  its name or shape says so: references (`${VAR}`) and identifiers (`SLACK_TEAM_ID`, regions, ports) no longer do.
+  `KEY` and `PAT` count as whole words (`PATH`, `KEYBOARD` no longer match).
+- VS Code: agent mode (`chat.agent.enabled`) is a platform with its own tools (terminal, fetch, files; new catalog
+  entry); the folders VS Code lists in `workspaceStorage` are its projects, with their `.vscode/mcp.json` servers;
+  `chat.mcp.discovery.enabled` adds the servers of Claude Desktop, Cursor and Windsurf; `chat.tools.global.autoApprove`
+  = true is "no approval". Without the folder list the coverage says the project servers were not seen.
+- Claude Code: deny and ask rules of one project no longer count for the whole platform; only the ones every listed
+  project has (allows and modes still count everywhere, conservatively). The others are logged in the coverage.
+- Connectors: names in other spellings (`google-drive`, `claude.ai Google Drive`) match the catalog; new GitHub
+  connector entry. The questionnaire offers one option per connector.
+- Questionnaire: the sandbox counts as active only where it runs (not on native Windows), so "yes, it is in a sandbox"
+  is a wrong belief there; a "no" against a connector with a local trace is shown as "to check", not as a wrong belief
+  (the trace does not prove the present). The document for an AI assistant lists the wrong beliefs and what to check.
+
 ## Fixes from the first real use (engine 0.9.1, report 0.14.1, collector 0.5.1)
 - The questions and the knowledge block come from the scan without the answers: answering a question (a connector,
   the writers of a space, what a cloud agent writes) no longer makes it disappear or changes the other questions, and

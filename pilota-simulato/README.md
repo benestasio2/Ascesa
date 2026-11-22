@@ -1,0 +1,16 @@
+# Pilota simulato
+
+Scenari inventati da un altro modello (ChatGPT), che non conosce le regole di ASCESA, con la sua soluzione attesa.
+Servono a trovare difetti prima del pilota con persone vere ([docs/pilota/protocollo.md](../docs/pilota/protocollo.md)),
+non lo sostituiscono: non misurano la reazione di una persona e la soluzione stessa può sbagliare.
+
+Per ogni scenario: `scenario-NN.md` (persona, file, questionario, `=== SOLUZIONE ===`) e `scenario-NN.answers.json`
+(le risposte della persona al questionario). La cartella utente si ricostruisce in una cartella temporanea e ASCESA
+la analizza come se fosse la home; il PC di chi lavora non viene letto.
+
+Ogni difetto trovato diventa un test con una cartella utente fittizia (`src/collect/pilot-sim.test.ts`), come
+vogliono le regole del progetto: niente correzioni tarate sul singolo scenario.
+
+| Scenario | Profilo | Sistema | Esito |
+|---|---|---|---|
+| 01 | consulente freelance (Marco) | Windows | 6,5 su 9 criteri; corretti credenziali negli argomenti, falsi allarmi sugli identificativi, VS Code, regole per progetto, nomi dei connettori, sandbox su Windows nel questionario (CHANGELOG, collector 0.6.0) |

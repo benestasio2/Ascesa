@@ -111,6 +111,18 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
 
   const K = an.knowledge;
   p('## Conoscenza', '', K.answered ? `Indice di conoscenza ${K.score ?? '—'}/100: ${K.states.known} voci conosciute, ${K.states.blind} punti ciechi («non so»), ${K.states.wrong} convinzioni errate.` : 'Il blocco di conoscenza del questionario non è stato compilato.', '');
+  // The wrong beliefs and the declarations to check, so that the assistant can say which ones (not only how many).
+  const yn = (v: unknown) => (v === true || v === 'yes' ? 'sì' : 'no');
+  const wrongs = K.items.filter(i => i.quadrant === 'contradicted').sort((a, b) => b.weight - a.weight);
+  if (wrongs.length) {
+    p('Convinzioni errate (risposta data contro ciò che la scansione vede):', '');
+    wrongs.slice(0, 10).forEach(i => p(`- ${i.question} ${i.label}: risposta «${yn(i.belief)}», la scansione vede «${yn(i.actual)}».`));
+    if (wrongs.length > 10) p(`- (altre ${wrongs.length - 10})`);
+    if (wrongs.some(i => i.q === 'sandbox') && snap.host.os === 'windows') p('- Sulla sandbox: su Windows nativo non funziona anche se è attivata nelle impostazioni.');
+    p('');
+  }
+  const checks = K.items.filter(i => i.check);
+  if (checks.length) p(`Da verificare: la persona ha risposto che non sono collegati, ma sul computer c’è traccia che lo sono stati almeno una volta: ${checks.map(i => i.label).join(', ')}. La traccia non dice se lo sono ancora: va controllato nelle impostazioni dell’account web, non dato per certo.`, '');
 
   if (an.diff) {
     const v = Object.values(an.diff.byRisk);

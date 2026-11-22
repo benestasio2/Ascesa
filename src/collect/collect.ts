@@ -11,7 +11,7 @@ import { claudeDesktop, plainMcpClients, vscode } from './desktop-and-others.ts'
 import type { Env } from './util.ts';
 import { root } from '../engine/load.ts';
 
-export const COLLECTOR_VERSION = '0.5.1';
+export const COLLECTOR_VERSION = '0.6.0';
 
 export function currentEnv(): Env {
   const home = homedir();

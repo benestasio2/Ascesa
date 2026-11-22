@@ -1,4 +1,4 @@
-# Regole 0.8.0
+# Regole 0.8.1
 
 Testo normativo delle regole. Pagina generata da `rules/rules.yaml` con `npm run spec-doc`: non modificarla a mano. Licenza CC BY-SA 4.0.
 
@@ -153,7 +153,7 @@ Controllo: `unpinned-package` · titolo in inglese: MCP package run without a fi
 
 Controllo: `plaintext-credential` · titolo in inglese: Credential written in a configuration file
 
-- **Condizione.** Una credenziale è scritta in chiaro in un file di configurazione: variabile d’ambiente di un server, intestazione o variabile nelle impostazioni.
+- **Condizione.** Una credenziale è scritta in chiaro in un file di configurazione: variabile d’ambiente di un server, intestazione, variabile nelle impostazioni o comando di avvio del server (password dentro un indirizzo, opzione con il suo valore). Conta un valore scritto nel file che per nome o per forma è una credenziale: un riferimento all’ambiente (${VAR}) o un identificativo (ID del workspace, regione, porta) non conta.
 - **Evidenze richieste.** Il nome della credenziale e il file, mai il valore.
 - **Gravità.** Media.
 - **Riduzioni.** Nessuna riduzione propria. Vale per tutte le regole: uno spazio dichiarato «scrivo solo io», senza scrittori esposti trovati nella configurazione, abbassa di un livello i rilievi che lo attraversano.

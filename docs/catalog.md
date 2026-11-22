@@ -10,6 +10,7 @@ Package names come from documentation and experience: an entry whose name does n
 | Atlassian connector of a web account | account-connector | `Atlassian`, `claude.ai Atlassian`, `Jira`, `Confluence` | U P W |
 | Canva connector of a web account | account-connector | `Canva`, `claude.ai Canva` | P W |
 | Claude Docs connector of a web account | account-connector | `Claude Docs`, `claude.ai Claude Docs` | P W |
+| GitHub connector of a web account | account-connector | `GitHub`, `claude.ai GitHub` | U P |
 | Gmail connector of a web account | account-connector | `Gmail`, `claude.ai Gmail` | U P E W A |
 | Google Calendar connector of a web account | account-connector | `Google Calendar`, `claude.ai Google Calendar` | U P |
 | Google Drive connector of a web account | account-connector | `Google Drive`, `claude.ai Google Drive` | P W E A U* |
@@ -19,6 +20,7 @@ Package names come from documentation and experience: an entry whose name does n
 | Claude Code file tools | builtin-tool | `Read`, `Glob`, `Grep`, `Edit`, `Write`, `NotebookEdit` | P W* |
 | Claude Code shell (Bash, PowerShell) | builtin-tool | `Bash`, `PowerShell` | P A U* E* W* |
 | Claude Code web tools | builtin-tool | `WebFetch`, `WebSearch` | U E |
+| VS Code agent mode tools (terminal, fetch, files) | builtin-tool | `runInTerminal`, `fetch`, `readFile`, `editFiles` | P A U E W* |
 | Claude Desktop browser tools | client-feature | `browser` | U P E A |
 | Claude Desktop remote access to this computer | client-feature | `remote_access` | P W |
 | Claude Desktop scheduled tasks | client-feature | `scheduled_tasks` | none |

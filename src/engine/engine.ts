@@ -6,7 +6,7 @@
 import type { Cap, CatalogEntry, Check, Client, Predicate, Rule, RuleSet, Severity, Snapshot, Store } from './types.ts';
 import { sha256 } from './sha256.ts';
 
-export const ENGINE_VERSION = '0.9.1';
+export const ENGINE_VERSION = '0.9.2';
 const CAPS: Cap[] = ['U', 'P', 'E', 'W', 'A'];
 const SEVERITY: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
 const IMPLEMENTED: Check[] = ['direct-trifecta', 'indirect-trifecta', 'integrity', 'latent-capability', 'unclassified', 'contaminable-instructions', 'reachable-secret', 'shared-identity', 'folder-grant', 'disabled-sandbox',
@@ -32,6 +32,8 @@ export function fnv(s: string): string {
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const uniq = (a: string[]) => [...new Set(a)].sort(cmp);
 const lc = (s: string) => s.toLowerCase();
+/* Connector names come in several spellings (claude.ai Google Drive, Google Drive, google-drive, google_drive): one key. */
+export const connectorKey = (s: string) => lc(s).replace(/^claude\.ai\s+/, '').replace(/[\s_-]+/g, ' ').trim();
 const capsSorted = (s: Set<Cap>) => CAPS.filter(c => s.has(c));
 
 /* Where an item comes from: config = read in the configuration; catalog = deduced from the catalog (built-in tools
@@ -110,7 +112,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   const match = (kind: CatalogEntry['kind'], c: Client, name: string, pkg?: string, host?: string) =>
     catalog.find(e => e.kind === kind
       && (!e.match.client_kinds || e.match.client_kinds.includes(c.kind))
-      && (!e.match.names || e.match.names.some(n => lc(n) === lc(name)))
+      && (!e.match.names || e.match.names.some(n => kind === 'account-connector' ? connectorKey(n) === connectorKey(name) : lc(n) === lc(name)))
       && (!e.match.packages || (!!pkg && e.match.packages.some(p => lc(p) === lc(pkg))))
       && (!e.match.url_hosts || (!!host && e.match.url_hosts.some(h => lc(h) === lc(host))))
       && !!(e.match.names || e.match.packages || e.match.url_hosts)) ?? null;
@@ -261,7 +263,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     const own = n && n.parent && !n.inherits ? n.items.flatMap(it => it.tools ?? []) : null;
     const has = (names: string[]) => !own || own.some(t => names.includes(t));
     const broad = has(SHELL) ? (p?.allow ?? []).filter(a => /^(Bash|PowerShell)(\(\*\))?$/.test(a)) : [];
-    const modeEv = ev.filter(e => e.key.endsWith('defaultMode'));
+    const modeEv = ev.filter(e => e.key.endsWith('defaultMode') || /^chat\.tools\.(global\.)?autoApprove$/.test(e.key));
     const broadEv = ev.filter(e => broad.includes(e.value));
     // A broad shell allow always cancels the approval; it is "no" only with the file and key that grant it.
     if (broad.length) return broadEv.length ? { status: 'no', evidence: broadEv } : { status: 'unverified', evidence: [] };
@@ -352,7 +354,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     'unpinned-package': () => servers.filter(m => m.pinned === false)
       .map(m => ({ agent: m.client, path: [m.client, m.id], evidence: [m.id], detail: `package ${m.package} run without a fixed version` })),
     // 2.4: a credential written in a configuration file, whoever can reach it.
-    'plaintext-credential': () => (snap.secrets ?? []).filter(x => ['env', 'header', 'settings-env'].includes(x.kind)).sort((a, b) => cmp(a.id, b.id))
+    'plaintext-credential': () => (snap.secrets ?? []).filter(x => ['env', 'header', 'settings-env', 'arg'].includes(x.kind)).sort((a, b) => cmp(a.id, b.id))
       .map(x => ({ agent: x.client, path: [x.client, x.id], evidence: [x.id, x.file ?? ''], detail: `${x.name} (${x.kind}) in ${x.file ?? 'a configuration file'}` })),
     // 2.4: a platform set to act without approval, proved by file and key.
     'no-approval': () => agents.filter(a => !a.parent && a.approval.status === 'no')

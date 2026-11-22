@@ -28,8 +28,13 @@ export function claudeCode(b: Builder) {
   // Where the approval mode and broad shell allows come from: the report cites file and key (C3).
   const permEvidence: { file: string; key: string; value: string }[] = [];
   const autoMcp: { file: string; key: string; value: string }[] = [];
-  const addPerms = (p: Record<string, unknown>, file: string) => {
-    allow.push(...strs(p.allow)); deny.push(...strs(p.deny)); ask.push(...strs(p.ask));
+  /* Deny and ask rules of a project settings file hold in that project only. The platform is one node, so they count
+     for it only when every project listed has them; allows and modes of any project count everywhere (conservative). */
+  const projectRules: { file: string; deny: string[]; ask: string[] }[] = [];
+  const addPerms = (p: Record<string, unknown>, file: string, project?: string) => {
+    allow.push(...strs(p.allow));
+    if (project) { const r = projectRules.find(x => x.file === project) ?? (projectRules.push({ file: project, deny: [], ask: [] }), projectRules[projectRules.length - 1]); r.deny.push(...strs(p.deny)); r.ask.push(...strs(p.ask)); }
+    else { deny.push(...strs(p.deny)); ask.push(...strs(p.ask)); }
     if (typeof p.defaultMode === 'string') { modes.push(MODES[p.defaultMode] ?? 'unknown'); permEvidence.push({ file: tilde(env, file), key: 'permissions.defaultMode', value: p.defaultMode }); }
     for (const a of strs(p.allow).filter(a => /^(Bash|PowerShell)(\(\*\))?$/.test(a))) permEvidence.push({ file: tilde(env, file), key: 'permissions.allow', value: a });
     // MCP tools allowed without asking (2.4): a whole server (mcp__name) or every tool of one (mcp__name__*).
@@ -107,7 +112,8 @@ export function claudeCode(b: Builder) {
     const store = b.store(p);
     for (const [n, raw] of Object.entries(obj(proj.mcpServers)).sort()) servers.push(b.mcp(id, n, raw, 'project', statePath));
     const projSettings = [readJson(cov, SRC, join(p, '.claude', 'settings.json')), readJson(cov, SRC, join(p, '.claude', 'settings.local.json'))].filter((x): x is Record<string, unknown> => !!x);
-    projSettings.forEach(s => { addPerms(obj(s.permissions), join(p, '.claude', 'settings.json')); autoAll(s, join(p, '.claude', 'settings.json')); b.settingsSecrets(id, s.env, join(p, '.claude', 'settings.json')); });
+    if (!projectRules.some(x => x.file === p)) projectRules.push({ file: p, deny: [], ask: [] });
+    projSettings.forEach(s => { addPerms(obj(s.permissions), join(p, '.claude', 'settings.json'), p); autoAll(s, join(p, '.claude', 'settings.json')); b.settingsSecrets(id, s.env, join(p, '.claude', 'settings.json')); });
     projSettings.forEach(s => hooks.push(...hooksFrom(b, s, 'project', { CLAUDE_PROJECT_DIR: p })));
     allSettings.push(...projSettings);
     // Project servers in .mcp.json run only once approved: configured is not enabled.
@@ -133,6 +139,15 @@ export function claudeCode(b: Builder) {
   // Connectors of the claude.ai account ever connected from this machine: a trace, not the current state.
   const traces = strs(state?.claudeAiMcpEverConnected).sort();
   if (traces.length) client.account_connectors = traces.map(name => ({ name, evidence: 'trace' }));
+
+  // Project deny and ask rules: kept for the platform only when every listed project has them; the others are logged.
+  const common = (k: 'deny' | 'ask') => projectRules.length ? projectRules.map(r => new Set(r[k])).reduce((a, s) => new Set([...a].filter(x => s.has(x)))) : new Set<string>();
+  const [cDeny, cAsk] = [common('deny'), common('ask')];
+  deny.push(...cDeny); ask.push(...cAsk);
+  for (const r of projectRules) {
+    const only = [...new Set([...r.deny.filter(x => !cDeny.has(x) && !deny.includes(x)), ...r.ask.filter(x => !cAsk.has(x) && !ask.includes(x))])];
+    if (only.length) cov.log(SRC, join(r.file, '.claude', 'settings.json'), 'found', `${only.length} deny or ask rules hold in this project only: not counted for the whole platform`);
+  }
 
   const mode = modes.length ? modes.sort((a, c) => WORST.indexOf(a) - WORST.indexOf(c))[0] : 'unknown';
   Object.assign(client, {

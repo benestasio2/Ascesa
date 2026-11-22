@@ -126,6 +126,7 @@
       "config_files": [
         "~/AppData/Roaming/Code/User/mcp.json"
       ],
+      "builtin_tools": [],
       "mcp_servers": [
         "srv-reporting"
       ]

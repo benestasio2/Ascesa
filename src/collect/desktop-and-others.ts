@@ -1,4 +1,5 @@
 /* Claude Desktop (servers, preferences, folder grants), VS Code and the clients that keep a plain MCP list. */
+import { fileURLToPath } from 'node:url';
 import type { Builder } from './builder.ts';
 import { installedVersion, isDir, join, list, obj, readJson, strs, tilde } from './util.ts';
 import type { VersionPlace } from './util.ts';
@@ -77,14 +78,53 @@ export function vscode(b: Builder) {
   if (!settings && !mcp && !isDir(extDir)) return;
   if (exts.length) cov.log('vscode', extDir, 'found', 'agent extensions: ' + [...new Set(exts)].sort().map(e => AGENT_EXTENSIONS[e]).join('; '));
   const id = 'vscode';
+  const s = obj(settings);
   const servers = [
-    ...Object.entries(obj(obj(settings?.mcp).servers)).sort().map(([n, raw]) => b.mcp(id, n, raw, 'user', settingsFile)),
+    ...Object.entries(obj(obj(s.mcp).servers)).sort().map(([n, raw]) => b.mcp(id, n, raw, 'user', settingsFile)),
     ...Object.entries(obj(mcp?.servers)).sort().map(([n, raw]) => b.mcp(id, n, raw, 'user', mcpFile)),
   ];
-  // VS Code is an agent only through its extensions or its own MCP list.
-  if (!servers.length) return;
+  // Agent mode (chat.agent.enabled): VS Code itself runs tools (terminal, fetch, file edits), with or without servers.
+  const agentMode = s['chat.agent.enabled'] === true || (s['chat.agent.enabled'] !== false && exts.includes('github.copilot-chat'));
+
+  // Project folders: VS Code keeps one workspace.json per folder opened, in workspaceStorage. Their .vscode/mcp.json
+  // servers run in that folder. Without the list, the project servers are not seen, and the coverage says so.
+  const wsDir = join(userDir, 'workspaceStorage');
+  const working: string[] = [];
+  const folders = list(wsDir).map(h => readJson(cov, 'vscode', join(wsDir, h, 'workspace.json'))).map(w => (w && typeof w.folder === 'string' ? w.folder : undefined))
+    .filter((u): u is string => !!u && u.startsWith('file:')).map(u => { try { return fileURLToPath(u); } catch { return undefined; } })
+    .filter((p): p is string => !!p && isDir(p)).sort();
+  if (!isDir(wsDir)) cov.log('vscode', wsDir, 'absent', 'list of the folders opened in VS Code not found: servers in .vscode/mcp.json of the projects not seen');
+  for (const p of [...new Set(folders)]) {
+    working.push(tilde(env, p)); b.store(p);
+    const f = join(p, '.vscode', 'mcp.json');
+    for (const [n, raw] of Object.entries(obj(readJson(cov, 'vscode', f)?.servers)).sort()) servers.push(b.mcp(id, n, raw, 'project', f));
+  }
+
+  // Discovery (chat.mcp.discovery.enabled): VS Code also starts the servers configured in other apps. true = every
+  // source; an object names them. Read from the same files those apps use.
+  const disc = s['chat.mcp.discovery.enabled'];
+  const on = (k: string) => disc === true || (typeof disc === 'object' && disc !== null && obj(disc)[k] === true);
+  const sources: [string, string, string][] = [
+    ['claude-desktop', env.os === 'windows' ? join(env.appData, 'Claude', 'claude_desktop_config.json') : env.os === 'macos' ? join(env.home, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json') : join(env.home, '.config', 'Claude', 'claude_desktop_config.json'), 'mcpServers'],
+    ['cursor-global', join(env.home, '.cursor', 'mcp.json'), 'mcpServers'],
+    ['windsurf', join(env.home, '.codeium', 'windsurf', 'mcp_config.json'), 'mcpServers'],
+  ];
+  for (const [k, f, key] of sources.filter(x => on(x[0]))) {
+    const cfg = readJson(cov, 'vscode', f);
+    for (const [n, raw] of Object.entries(obj(cfg?.[key])).sort()) { servers.push(b.mcp(id, n, raw, 'user', f)); b.mcp_servers[b.mcp_servers.length - 1].provenance = `discovered from ${k}`; }
+  }
+
+  // VS Code is an agent through agent mode, its extensions or its own MCP list.
+  if (!servers.length && !agentMode) return;
+  if (!isDir(wsDir)) cov.not_covered.push({ area: 'VS Code project folders', reason: 'The list of the folders opened in VS Code (workspaceStorage) was not found: servers configured in .vscode/mcp.json of the projects were not seen.' });
+  // Approval: chat.tools.global.autoApprove (formerly chat.tools.autoApprove) = true runs every tool without asking.
+  const auto = (['chat.tools.global.autoApprove', 'chat.tools.autoApprove'] as const).find(k => s[k] === true);
   const version = installedVersion(cov, id, app(env, 'Microsoft VS Code', 'Visual Studio Code.app', '/usr/share/code'));
-  b.clients.push({ id, kind: 'vscode', label: 'VS Code', ...(version ? { version } : {}), config_files: [settingsFile, mcpFile].filter((_, i) => [settings, mcp][i]).map(f => tilde(env, f)), mcp_servers: servers });
+  b.clients.push({ id, kind: 'vscode', label: 'VS Code', ...(version ? { version } : {}), config_files: [settingsFile, mcpFile].filter((_, i) => [settings, mcp][i]).map(f => tilde(env, f)),
+    // Always explicit: agent mode tools when it is on, none otherwise (an MCP list alone runs no terminal).
+    builtin_tools: agentMode ? ['editFiles', 'fetch', 'readFile', 'runInTerminal'] : [],
+    permissions: auto ? { mode: 'bypass', evidence: [{ file: tilde(env, settingsFile), key: auto, value: 'true' }] } : { mode: 'unknown' },
+    ...(working.length ? { working_folders: working } : {}), ...(servers.length ? { mcp_servers: servers } : {}) });
 }
 
 /* Clients whose MCP list is a plain { mcpServers: {...} } file. */

@@ -12,7 +12,7 @@ import { contextOf } from './answers.ts';
 import type { Risk, RiskLevel } from './risk.ts';
 import type { KnowledgeBlock, QuestionTable, Questionnaire } from './questions.ts';
 import type { Finding, Result } from './engine.ts';
-import { assess } from './engine.ts';
+import { assess, connectorKey } from './engine.ts';
 import type { CatalogEntry, RuleSet, Severity, Snapshot } from './types.ts';
 
 const SEV: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
@@ -26,7 +26,10 @@ export interface CalQuestion { id: string; text: string; help: string; options: 
   /* Per option: true or false when the scan can tell, null when it cannot (component not visible from the machine). */
   facts: Record<string, boolean | null>;
   /* Per option: true when the true state is an exposure (it enters the measure), false when it is the safe state. */
-  exposure: Record<string, boolean>; weight: Record<string, number> }
+  exposure: Record<string, boolean>; weight: Record<string, number>;
+  /* Per option: a local trace says the element existed once (a connector ever connected). Not a fact: a "no" against
+     it is shown as something to check, without counting as a wrong belief. */
+  traces?: Record<string, boolean> }
 
 /* Components whose tools are visible from this machine. */
 export const visibleAgent = (a: Result['agents'][0]) => a.items.some(i => i.entry !== 'declared');
@@ -53,21 +56,27 @@ export function calibration(snap: Snapshot, res: Result, catalog: CatalogEntry[]
   if (folders.length) qs.push({ id: 'grants', text: 'Quali cartelle sono aperte a sessioni remote o routine cloud?', help: 'Permessi concessi dalle impostazioni di una piattaforma.',
     options: folders.map(l => [l, (snap.stores ?? []).find(s => s.location === l)?.label ?? l]),
     facts: Object.fromEntries(folders.map(l => [l, granted.has(l)])), exposure: Object.fromEntries(folders.map(l => [l, granted.has(l)])), weight: Object.fromEntries(folders.map(l => [l, r9w(l)])) });
-  // Sandbox: asked as "active"; the exposure is the sandbox switched off.
+  // Sandbox: asked as "active"; the exposure is a sandbox that does not protect: switched off, or switched on in the
+  // settings of native Windows, where it does not run (a common wrong belief).
   const sb = snap.clients.filter(c => c.sandbox?.present);
+  const works = (c: Snapshot['clients'][0]) => c.sandbox?.enabled === true && snap.host.os !== 'windows';
   const r10w = (id: string) => { const s = worst(res.findings.filter(f => f.rule === 'R10' && f.agent === id)); return s ? WEIGHT[s] : 1; };
-  if (sb.length) qs.push({ id: 'sandbox', text: 'Su quali piattaforme la sandbox è attiva?', help: 'La sandbox limita cosa possono fare i comandi e dove possono collegarsi.',
-    options: sb.map(c => [c.id, c.label ?? c.kind]), facts: Object.fromEntries(sb.map(c => [c.id, c.sandbox?.enabled === true])),
-    exposure: Object.fromEntries(sb.map(c => [c.id, c.sandbox?.enabled !== true])), weight: Object.fromEntries(sb.map(c => [c.id, r10w(c.id)])) });
-  // Connectors: the ones found plus others from the catalog. Only a connector read in the configuration is verifiable.
+  if (sb.length) qs.push({ id: 'sandbox', text: 'Su quali piattaforme la sandbox è attiva e protegge davvero i comandi?', help: 'La sandbox limita cosa possono fare i comandi e dove possono collegarsi.',
+    options: sb.map(c => [c.id, c.label ?? c.kind]), facts: Object.fromEntries(sb.map(c => [c.id, works(c)])),
+    exposure: Object.fromEntries(sb.map(c => [c.id, !works(c)])), weight: Object.fromEntries(sb.map(c => [c.id, r10w(c.id)])) });
+  // Connectors: the ones found plus others from the catalog, one option per connector whatever its spelling (the
+  // catalog name when known). Only a connector read in the configuration is verifiable; a trace is something to check.
   const found = snap.clients.flatMap(c => (c.account_connectors ?? []).map(k => k));
+  const conns = catalog.filter(e => e.kind === 'account-connector');
   const short = (n: string) => n.replace(/^claude\.ai /, '');
-  const decoys = catalog.filter(e => e.kind === 'account-connector').map(e => short(e.match.names?.[0] ?? e.id));
-  const names = uniq([...found.map(k => short(k.name)), ...decoys]).sort();
+  const label = (n: string) => { const e = conns.find(x => (x.match.names ?? []).some(m => connectorKey(m) === connectorKey(n))); return short(e?.match.names?.[0] ?? n); };
+  const names = uniq([...found.map(k => label(k.name)), ...conns.map(e => short(e.match.names?.[0] ?? e.id))]).sort();
+  const of = (n: string) => found.filter(x => connectorKey(label(x.name)) === connectorKey(n));
   if (found.length) qs.push({ id: 'connectors', text: 'Quali connettori sono collegati agli account usati dagli agenti?', help: 'Gmail, Drive, Slack e simili.',
     options: names.map(n => [n, n]),
-    facts: Object.fromEntries(names.map(n => { const k = found.find(x => short(x.name) === n); return [n, k && k.evidence !== 'trace' ? true : null]; })),
-    exposure: Object.fromEntries(names.map(n => [n, found.some(x => short(x.name) === n && x.evidence !== 'trace')])), weight: Object.fromEntries(names.map(n => [n, 1])) });
+    facts: Object.fromEntries(names.map(n => [n, of(n).some(x => x.evidence !== 'trace') ? true : null])),
+    exposure: Object.fromEntries(names.map(n => [n, of(n).some(x => x.evidence !== 'trace')])), weight: Object.fromEntries(names.map(n => [n, 1])),
+    traces: Object.fromEntries(names.filter(n => of(n).length && of(n).every(x => x.evidence === 'trace')).map(n => [n, true])) });
   return qs;
 }
 
@@ -76,6 +85,8 @@ export type Quadrant = 'confirmed' | 'blind' | 'contradicted' | 'unverifiable' |
 export type KnowState = 'known' | 'blind' | 'wrong' | 'forgotten' | 'unverifiable' | 'neutral' | 'unanswered';
 export interface KnowItem { q: string; question: string; value: string; label: string; quadrant: Quadrant; state: KnowState; weight: number;
   actual: boolean | null; belief: Tri | undefined; exposure: boolean;
+  /* Declared absent while a local trace says it existed once: to check. */
+  check?: true;
   /* What changed since the previous scan: the environment (the fact itself) or only the knowledge of it. */
   change?: 'environment' | 'knowledge' }
 export interface Knowledge {
@@ -112,7 +123,9 @@ export function knowledge(qs: CalQuestion[], answers?: Answers, prev?: { knowled
     const state: KnowState = forgotten ? 'forgotten' : quadrant === 'confirmed' ? 'known' : quadrant === 'blind' ? 'blind' : quadrant === 'contradicted' ? 'wrong'
       : quadrant === 'unverifiable' ? 'unverifiable' : quadrant === 'unanswered' ? 'unanswered' : 'neutral';
     const change = envChanged ? 'environment' as const : p && (p.belief ?? null) !== (belief ?? null) ? 'knowledge' as const : undefined;
-    items.push({ q: q.id, question: q.text, value: v, label, quadrant, state, weight: q.weight[v] ?? 1, actual, belief, exposure, ...(change ? { change } : {}) });
+    // "No" against a local trace: not a wrong belief (the trace does not prove the present), but something to check.
+    const check = q.traces?.[v] && belief === 'no' ? { check: true as const } : {};
+    items.push({ q: q.id, question: q.text, value: v, label, quadrant, state, weight: q.weight[v] ?? 1, actual, belief, exposure, ...check, ...(change ? { change } : {}) });
   }
   const QS: Quadrant[] = ['confirmed', 'blind', 'contradicted', 'unverifiable', 'neither', 'neutral', 'unanswered'];
   const ST: KnowState[] = ['known', 'blind', 'wrong', 'forgotten', 'unverifiable', 'neutral', 'unanswered'];

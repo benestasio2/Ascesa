@@ -1,0 +1,9 @@
+id: connector-github
+kind: account-connector
+title: GitHub connector of a web account
+match:
+  names: [GitHub, claude.ai GitHub]
+capabilities: [U, P]
+notes: "Reads repositories, issues and pull requests of the account: private code (P) and text written by others in issues and pull requests of shared or public repositories (U). Write tools, where the connector has them, to be reviewed."
+refs: [OWASP ASI01]
+reviewed: 2026-11-22

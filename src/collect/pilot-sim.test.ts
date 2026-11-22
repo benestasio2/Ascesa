@@ -1,0 +1,111 @@
+/* Regressions from the simulated pilot (scenario 01, 22/11/2026), each one reproduced on a fictitious home folder:
+   credentials in start commands, identifiers that are not credentials, VS Code agent mode and project folders,
+   project-only deny rules, connector names in other spellings, sandbox on native Windows in the questionnaire. */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { checkSnapshot, collect } from './collect.ts';
+import { argSecrets, probableSecret } from './util.ts';
+import type { Env } from './util.ts';
+import { assess } from '../engine/engine.ts';
+import { calibration, knowledge } from '../engine/analysis.ts';
+import { loadCatalog, loadRules } from '../engine/load.ts';
+import type { Snapshot } from '../engine/types.ts';
+
+const PASSWORD = 'FAKE_DB_PASSWORD_MUST_NOT_LEAK', SLACK = 'xoxb-FAKE0000000000000000', KEY = 'FAKE_FLAG_KEY_VALUE';
+
+function home(build: (put: (rel: string, c: unknown) => void, h: string) => void) {
+  const h = mkdtempSync(join(tmpdir(), 'ascesa-pilot-'));
+  const put = (rel: string, c: unknown) => { const p = join(h, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, typeof c === 'string' ? c : JSON.stringify(c, null, 2)); };
+  build(put, h);
+  const env: Env = { home: h, os: 'windows', appData: join(h, 'AppData', 'Roaming'), localAppData: join(h, 'AppData', 'Local'), programData: join(h, 'ProgramData') };
+  return { h, snap: collect(env, 'salt', new Date('2026-11-22T10:00:00Z')) as unknown as Snapshot };
+}
+
+test('pilot: credentials in start commands are found by name, never by value', () => {
+  assert.deepEqual(argSecrets(['-y', '@modelcontextprotocol/server-postgres', `postgresql://u:${PASSWORD}@localhost/db`]), ['arg 3 (password in address)']);
+  assert.deepEqual(argSecrets(['--api-key', KEY, '--token-file', '/x/t', '--port', '80']), ['--api-key']);
+  assert.deepEqual(argSecrets(['--token=${MY_TOKEN}', 'postgresql://localhost/db']), [], 'references and addresses without a password do not count');
+  assert.deepEqual(argSecrets([], 'https://h.example/mcp?api_key=abc123def'), ['url ?api_key']);
+  assert.ok(!probableSecret('SLACK_TEAM_ID', 'T_FAKE000000') && !probableSecret('GITHUB_TOKEN', '${GITHUB_TOKEN}') && !probableSecret('PATH', 'C:/bin'));
+  assert.ok(probableSecret('SLACK_BOT', SLACK), 'a credential by shape, whatever its name');
+
+  const { h, snap } = home(put => {
+    put('.cursor/mcp.json', { mcpServers: {
+      db: { command: 'npx', args: ['-y', '@modelcontextprotocol/server-postgres', `postgresql://u:${PASSWORD}@localhost/db`] },
+      slack: { command: 'npx', args: ['-y', '@modelcontextprotocol/server-slack'], env: { SLACK_BOT: SLACK, SLACK_TEAM_ID: 'T_FAKE000000', GITHUB_TOKEN: '${GITHUB_TOKEN}' } },
+      tool: { command: 'npx', args: ['-y', 'some-server', '--api-key', KEY] } } });
+  });
+  try {
+    assert.deepEqual(checkSnapshot(snap as never), []);
+    const text = JSON.stringify(snap);
+    for (const v of [PASSWORD, SLACK, KEY]) assert.ok(!text.includes(v), 'value leaked');
+    assert.deepEqual((snap.secrets ?? []).map(s => [s.name, s.kind]).sort(), [['--api-key', 'arg'], ['SLACK_BOT', 'env'], ['arg 3 (password in address)', 'arg']]);
+    const res = assess(snap, loadCatalog(), loadRules());
+    assert.ok(res.findings.some(f => f.rule === 'R12' && f.agent === 'cursor'));
+  } finally { rmSync(h, { recursive: true, force: true }); }
+});
+
+test('pilot: VS Code agent mode is a platform; project servers come from the folders VS Code lists; discovery adds the other apps\' servers', () => {
+  const { h, snap } = home((put, h) => {
+    const proj = join(h, 'work', 'beta');
+    put('AppData/Roaming/Code/User/settings.json', { 'chat.agent.enabled': true, 'chat.mcp.discovery.enabled': true, 'chat.tools.terminal.autoApprove': { 'npm test': true } });
+    put('AppData/Roaming/Code/User/workspaceStorage/abc123/workspace.json', { folder: pathToFileURL(proj).href });
+    put('work/beta/.vscode/mcp.json', { servers: { 'beta-github': { type: 'stdio', command: 'npx', args: ['-y', '@modelcontextprotocol/server-github'] } } });
+    put('.cursor/mcp.json', { mcpServers: { fetch: { command: 'uvx', args: ['mcp-server-fetch'] } } });
+  });
+  try {
+    assert.deepEqual(checkSnapshot(snap as never), []);
+    const vs = snap.clients.find(c => c.id === 'vscode')!;
+    assert.ok(vs, 'VS Code with agent mode is a platform');
+    assert.deepEqual((vs as { working_folders?: string[] }).working_folders, ['~/work/beta']);
+    const names = (snap.mcp_servers ?? []).filter(m => m.client === 'vscode').map(m => m.name).sort();
+    assert.deepEqual(names, ['beta-github', 'fetch'], 'project server and the server discovered from Cursor');
+    const res = assess(snap, loadCatalog(), loadRules());
+    const a = res.agents.find(x => x.id === 'vscode')!;
+    assert.ok(['U', 'P', 'E'].every(c => a.caps.includes(c as never)), 'agent mode reads, fetches and runs commands');
+    assert.notEqual(a.approval.status, 'no', 'specific auto-approved commands do not cancel the approval');
+  } finally { rmSync(h, { recursive: true, force: true }); }
+  // Without the folder list the coverage says what was not seen.
+  const { h: h2, snap: s2 } = home(put => put('AppData/Roaming/Code/User/settings.json', { 'chat.agent.enabled': true, 'chat.tools.global.autoApprove': true }));
+  try {
+    assert.ok(s2.coverage.searched.some(x => x.source === 'vscode' && x.location.endsWith('workspaceStorage') && x.status === 'absent'));
+    const res = assess(s2, loadCatalog(), loadRules());
+    assert.equal(res.agents.find(x => x.id === 'vscode')!.approval.status, 'no', 'global auto-approve runs every tool without asking');
+  } finally { rmSync(h2, { recursive: true, force: true }); }
+});
+
+test('pilot: deny rules of one project do not count for the whole platform', () => {
+  const { h, snap } = home((put, h) => {
+    const a = join(h, 'work', 'alfa'), t = join(h, 'work', 'toolkit');
+    put('.claude/settings.json', { permissions: { deny: ['Bash(rm -rf *)'] } });
+    put('.claude.json', { projects: { [a]: {}, [t]: {} } });
+    put('work/alfa/.claude/settings.json', { permissions: { deny: ['Bash(git push *)', 'Read(./secret/**)'] } });
+    put('work/toolkit/.claude/settings.json', { permissions: { deny: ['Read(./secret/**)'] } });
+  });
+  try {
+    const cc = snap.clients.find(c => c.id === 'claude-code')!;
+    assert.deepEqual(cc.permissions?.deny, ['Bash(rm -rf *)', 'Read(./secret/**)'], 'user rules and rules common to every project only');
+  } finally { rmSync(h, { recursive: true, force: true }); }
+});
+
+test('pilot: connector names in other spellings match the catalog; a "no" against a trace is to check; sandbox on native Windows', () => {
+  const { h, snap } = home(put => {
+    put('.claude/settings.json', { sandbox: { enabled: true } });
+    put('.claude.json', { claudeAiMcpEverConnected: ['google-drive', 'gmail', 'github'] });
+  });
+  try {
+    const catalog = loadCatalog(), res = assess(snap, catalog, loadRules());
+    assert.ok(!res.findings.some(f => f.rule === 'R5'), 'every connector is classified');
+    const qs = calibration(snap, res, catalog);
+    const opts = qs.find(q => q.id === 'connectors')!.options.map(o => o[0]);
+    assert.equal(new Set(opts.map(o => o.toLowerCase().replace(/[\s_-]+/g, ' '))).size, opts.length, 'one option per connector');
+    const k = knowledge(qs, { version: 2, calibration: { connectors: { Gmail: 'no', 'Google Drive': 'no', GitHub: 'yes' }, sandbox: { 'claude-code': 'yes' } } });
+    assert.deepEqual(k.items.filter(i => i.check).map(i => i.label).sort(), ['Gmail', 'Google Drive']);
+    assert.equal(k.items.find(i => i.q === 'connectors' && i.label === 'Gmail')!.quadrant, 'neither', 'a trace is not a fact: no wrong belief');
+    assert.equal(k.items.find(i => i.q === 'sandbox')!.quadrant, 'contradicted', 'sandbox enabled on native Windows does not protect');
+  } finally { rmSync(h, { recursive: true, force: true }); }
+});

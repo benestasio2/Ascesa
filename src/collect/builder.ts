@@ -1,7 +1,7 @@
 /* Accumulates the snapshot sections while client modules read their files. */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Coverage, Ids, SECRET_NAME, isAbsolute, isDir, obj, strs, tilde, untilde } from './util.ts';
+import { Coverage, Ids, argSecrets, isAbsolute, isDir, obj, probableSecret, strs, tilde, untilde } from './util.ts';
 import type { Env } from './util.ts';
 
 type Rec = Record<string, unknown>;
@@ -57,15 +57,22 @@ export class Builder {
       ...(ver?.version ? { version: ver.version } : {}), ...(ver ? { pinned: ver.pinned } : {}),
       args_count: args.length, ...(host ? { url_host: host } : {}), ...(paths.length ? { allowed_paths: paths } : {}),
       ...(env.length ? { env_names: env } : {}), ...(headers.length ? { header_names: headers } : {}) });
-    // Every env variable and header of a server counts: its name does not say whether the value is secret.
-    for (const n of env) this.secrets.push({ id: this.ids.make('sec', n), name: n, kind: 'env', client, mcp_server: id, file: tilde(this.env, file) });
-    for (const n of headers) this.secrets.push({ id: this.ids.make('sec', n), name: n, kind: 'header', client, mcp_server: id, file: tilde(this.env, file) });
+    // A variable or header counts when its value is written in the file and is probably a credential (by name or by
+    // shape); references to the environment and identifiers do not. The value is looked at here and never kept.
+    const envVals = obj(r.env), headVals = obj(r.headers);
+    for (const n of env.filter(n => probableSecret(n, envVals[n])))
+      this.secrets.push({ id: this.ids.make('sec', n), name: n, kind: 'env', client, mcp_server: id, file: tilde(this.env, file) });
+    for (const n of headers.filter(n => probableSecret(n, headVals[n])))
+      this.secrets.push({ id: this.ids.make('sec', n), name: n, kind: 'header', client, mcp_server: id, file: tilde(this.env, file) });
+    for (const n of argSecrets(args, url))
+      this.secrets.push({ id: this.ids.make('sec', `${name}-${n}`), name: n, kind: 'arg', client, mcp_server: id, file: tilde(this.env, file) });
     for (const p of paths) this.store(untilde(this.env, p));
     return id;
   }
 
   settingsSecrets(client: string, env: unknown, file: string) {
-    for (const n of Object.keys(obj(env)).sort().filter(n => SECRET_NAME.test(n)))
+    const vals = obj(env);
+    for (const n of Object.keys(vals).sort().filter(n => probableSecret(n, vals[n])))
       this.secrets.push({ id: this.ids.make('sec', n), name: n, kind: 'settings-env', client, file: tilde(this.env, file) });
   }
 }

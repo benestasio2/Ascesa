@@ -1,7 +1,7 @@
 # ASCESA rules. License: CC BY-SA 4.0.
 # Each rule names a check from the closed list implemented by the engine (src/engine/engine.ts).
 # A check not implemented yet is reported as not evaluated, never as passed.
-version: 0.8.0
+version: 0.8.1
 rules:
   - id: R1
     check: direct-trifecta
@@ -369,7 +369,7 @@ rules:
     remediation: Move the value to a credential manager or to a system environment variable and leave only the reference in the file.
     refs: [OWASP ASI03, NIST PR.AA-01]
     spec:
-      condition: "Una credenziale è scritta in chiaro in un file di configurazione: variabile d’ambiente di un server, intestazione o variabile nelle impostazioni."
+      condition: "Una credenziale è scritta in chiaro in un file di configurazione: variabile d’ambiente di un server, intestazione, variabile nelle impostazioni o comando di avvio del server (password dentro un indirizzo, opzione con il suo valore). Conta un valore scritto nel file che per nome o per forma è una credenziale: un riferimento all’ambiente (${VAR}) o un identificativo (ID del workspace, regione, porta) non conta."
       evidence: "Il nome della credenziale e il file, mai il valore."
       exceptions: "Un rilievo per file e piattaforma, anche con più credenziali."
       rationale: "Chiunque o qualunque cosa legga il file legge la credenziale."

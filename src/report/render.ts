@@ -12,7 +12,7 @@ import { CAP, dateOf, detailIt, EFFORT_IT, GLOSSARY, GRANTEE_IT, inputKind, LEVE
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.14.1';
+export const REPORT_VERSION = '0.14.2';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -189,7 +189,7 @@ export function render(snap: Snap, res: Result, rules: RuleSet,
   const levelUncovered = an && !an.plan.levelCovered && an.plan.levelCause
     ? `<p class="note">Nessuna combinazione di modifiche che ASCESA sa simulare chiude la causa che determina il livello (${goto('causa-' + an.plan.levelCause, 'dettagli', esc(causeTitle(an.plan.levelCause)))}): segui i rimedi indicati nella causa.</p>` : '';
   const K = an?.knowledge;
-  const QW: Record<string, string> = { untrusted: 'legge contenuti non fidati', private: 'legge dati privati', egress: 'invia all’esterno', irreversible: 'compie azioni irreversibili', grants: 'aperta a sessioni o routine cloud', sandbox: 'sandbox attiva', connectors: 'collegato' };
+  const QW: Record<string, string> = { untrusted: 'legge contenuti non fidati', private: 'legge dati privati', egress: 'invia all’esterno', irreversible: 'compie azioni irreversibili', grants: 'aperta a sessioni o routine cloud', sandbox: 'sandbox attiva e funzionante', connectors: 'collegato' };
   const fact = (i: Knowledge['items'][0], v: boolean | null | string | undefined) => `${i.label}: ${v === true || v === 'yes' ? '' : 'non '}${QW[i.q] ?? i.question}`;
   const top = (q: string, n: number) => (K?.items ?? []).filter(i => i.quadrant === q).sort((a, b) => b.weight - a.weight).slice(0, n);
   const knowledgeBox = !an ? '' : !K?.answered
@@ -198,8 +198,9 @@ export function render(snap: Snap, res: Result, rules: RuleSet,
 <div class="side declared"><span class="label">Quello che sai</span><span class="num">${K.known}<small> su ${K.total}</small></span></div><span class="vs">contro</span>
 <div class="side observed"><span class="label">Quello che la scansione vede</span><span class="num">${K.total}</span></div>
 <div class="verdict"><p><b>Indice di conoscenza: ${K.score ?? '—'} su 100</b> <span class="small">(pesato per gravità; una risposta sicura ma sbagliata toglie punti, “Non so” no)</span></p>
-${K.counts.contradicted ? `<p class="small"><b>Convinzioni da correggere (${K.counts.contradicted})</b>: ${top('contradicted', 5).map(i => `pensavi “${esc(fact(i, i.belief))}”, la scansione vede il contrario`).join(' · ')}</p>` : ''}
+${K.counts.contradicted ? `<p class="small"><b>Convinzioni da correggere (${K.counts.contradicted})</b>: ${top('contradicted', 5).map(i => `pensavi “${esc(fact(i, i.belief))}”, la scansione vede il contrario`).join(' · ')}${K.items.some(i => i.q === 'sandbox' && i.quadrant === 'contradicted') && snap.host.os === 'windows' ? '. Sulla sandbox: su Windows nativo non funziona anche se è attivata nelle impostazioni.' : ''}</p>` : ''}
 ${K.counts.blind ? `<p class="small"><b>Angoli ciechi principali (${K.counts.blind})</b>: ${top('blind', 3).map(i => esc(fact(i, i.actual))).join(' · ')}</p>` : ''}
+${K.items.some(i => i.check) ? `<p class="small"><b>Da verificare (${K.items.filter(i => i.check).length})</b>: hai risposto che non è collegato, ma sul computer c’è traccia che lo è stato almeno una volta: ${K.items.filter(i => i.check).map(i => esc(i.label)).join(' · ')}. Controlla nelle impostazioni dell’account web; la traccia non dice se è collegato ancora oggi.</p>` : ''}
 ${K.counts.unverifiable ? `<p class="small"><b>Dichiarazioni non verificabili (${K.counts.unverifiable})</b>: ${top('unverifiable', 5).map(i => esc(fact(i, true))).join(' · ')}</p>` : ''}
 ${K.states.forgotten ? `<p class="small"><b>Dimenticato (${K.states.forgotten})</b>: lo sapevi alla scansione precedente e l’ambiente non è cambiato: ${K.items.filter(i => i.state === 'forgotten').slice(0, 5).map(i => esc(fact(i, i.actual))).join(' · ')}</p>` : ''}
 ${K.novelty.length ? `<p class="small"><b>Elementi nuovi dalla scansione precedente (${K.novelty.length})</b>: ${K.novelty.map(x => `${esc(x.label)} (${x.state === 'known' ? 'lo sapevi' : 'novità non conosciuta'})`).join(' · ')}</p>` : ''}

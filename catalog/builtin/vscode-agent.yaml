@@ -1,0 +1,24 @@
+id: vscode-agent-tools
+kind: builtin-tool
+title: VS Code agent mode tools (terminal, fetch, files)
+match:
+  client_kinds: [vscode]
+  names: [runInTerminal, fetch, readFile, editFiles]
+# Agent mode runs commands in the terminal (any file, deletion, network) and fetches pages.
+capabilities: [P, A, U, E]
+tools:
+  - names: [readFile]
+    capabilities: [P]
+  - names: [editFiles]
+    capabilities: [P]
+  - names: [fetch]
+    capabilities: [U, E]
+  - names: [runInTerminal]
+    capabilities: [P, A, U, E]
+conditions:
+  - when: writes-shared-store
+    add: [W]
+    tools: [editFiles, runInTerminal]
+refs: [OWASP ASI02, OWASP ASI05]
+notes: "Listed when agent mode is on (chat.agent.enabled). The terminal has no network boundary here; auto-approved commands in chat.tools.terminal.autoApprove are specific, so they do not cancel the approval of the others."
+reviewed: 2026-11-22

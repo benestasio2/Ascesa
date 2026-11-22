@@ -1,7 +1,7 @@
 {
   "$schema": "https://ascesa.dev/schemas/conformance-expected/1.0.0",
-  "rules_version": "0.8.0",
-  "catalog_hash": "75986d70c6bd1a4c13536e7af70643b15a56e08d7262a075a9216dcbd1f5a459",
+  "rules_version": "0.8.1",
+  "catalog_hash": "b4f6848da06349cbb26242ba3162b43fcaea72f309670a7cc2cbda0f98e8bce8",
   "findings": [
     {
       "rule": "R16",

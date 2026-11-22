@@ -139,8 +139,49 @@ export class Ids {
   }
 }
 
-/* Names of variables whose value is probably a secret. Values are never read into the snapshot. */
-export const SECRET_NAME = /(TOKEN|KEY|SECRET|PASSWORD|PASSWD|PAT|CREDENTIAL|AUTH)/i;
+/* Names of variables whose value is probably a secret. Values are never read into the snapshot. KEY and PAT count as
+   whole words (API_KEY, GITHUB_PAT), not inside other words (KEYBOARD, PATH). */
+export const SECRET_NAME = /(TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|AUTH|COOKIE|(^|[_-])(API[_-]?)?KEY([_-]|$)|(^|[_-])PAT([_-]|$)|PRIVATE[_-]?KEY|ACCESS[_-]?KEY)/i;
+
+/* A value written in the file, not a reference to the environment (${VAR}, $VAR, %VAR%, $env:VAR, {env:VAR}). */
+export const literalValue = (v: unknown): v is string =>
+  typeof v === 'string' && v.trim() !== '' && !/^\s*(\$\{[^}]+\}|\$[A-Za-z_]\w*|%[^%\s]+%|\$env:\w+|\{env:[^}]+\})\s*$/i.test(v);
+
+/* Shapes of well-known credentials (GitHub, Slack, OpenAI and similar, AWS, Google, GitLab, Hugging Face, JWT). The
+   value is looked at in memory only, to tell a credential from an identifier; it is never kept. */
+const TOKEN_SHAPE = /^(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|xox[abprs]-[\w-]{10,}|sk-[\w-]{16,}|sk_(live|test)_\w{16,}|rk_(live|test)_\w{16,}|AKIA[0-9A-Z]{16}|AIza[\w-]{30,}|glpat-[\w-]{20,}|hf_[A-Za-z0-9]{20,}|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,})$/;
+export const tokenShaped = (v: string) => TOKEN_SHAPE.test(v.trim().replace(/^Bearer\s+/i, ''));
+
+/* A variable or header written in a file holds a credential when its value is literal and either its name says so
+   or the value has the shape of a known credential. Identifiers (SLACK_TEAM_ID, a region, a port) do not count. */
+export const probableSecret = (name: string, value: unknown) => literalValue(value) && (SECRET_NAME.test(name) || tokenShaped(value));
+
+/* Credentials written in the start command of a server: a password inside an address (scheme://user:password@host),
+   a credential flag with its value (--api-key=…, --token …), NAME=value pairs (docker -e) and bare well-known tokens.
+   Returns one name per credential, never the value. */
+export function argSecrets(args: string[], url?: string): string[] {
+  const out: string[] = [];
+  const inUrl = (s: string) => /^[a-z][a-z0-9+.-]*:\/\/[^\s/@:]+:[^\s/@]+@/i.test(s);
+  const flag = /^--?([\w-]*(token|secret|password|passwd|api[-_]?key|auth|credential)[\w-]*)(=(.*))?$/i;
+  args.forEach((a, i) => {
+    const f = flag.exec(a);
+    if (inUrl(a)) out.push(`arg ${i + 1} (password in address)`);
+    else if (f) {
+      // --token-file /path names where the credential is, not the credential.
+      const v = f[3] ? f[4] : args[i + 1];
+      const pathLike = (s: string) => /^([A-Za-z]:[\\/]|~[\\/]|\/|\.{1,2}[\\/])/.test(s);
+      if (literalValue(v) && !/(file|path|dir|type|method|mode|header)$/i.test(f[1]) && !pathLike(v) && (f[3] || !v.startsWith('-')))
+        out.push(`--${f[1].replace(/^-+/, '')}`);
+    }
+    else { const kv = /^([A-Za-z_][A-Za-z0-9_]*)=(.+)$/.exec(a); if (kv && probableSecret(kv[1], kv[2])) out.push(kv[1]);
+      else if (tokenShaped(a)) out.push(`arg ${i + 1}`); }
+  });
+  if (url) {
+    if (inUrl(url)) out.push('url (password in address)');
+    try { for (const [k, v] of new URL(url).searchParams) if (probableSecret(k, v)) out.push(`url ?${k}`); } catch { /* not a URL */ }
+  }
+  return [...new Set(out)];
+}
 
 /* Local paths written in a text (instruction files): absolute, ~ or quoted relative ones, kept only if they are existing folders. */
 export function mentionedFolders(env: Env, text: string, baseDir: string): string[] {

@@ -115,7 +115,10 @@
         "items": { "type": "array", "items": { "type": "object", "required": ["q", "value", "state", "actual"],
           "properties": { "q": { "type": "string" }, "value": { "type": "string" }, "state": { "enum": ["known", "blind", "wrong", "forgotten", "unverifiable", "neutral", "unanswered"] }, "actual": { "type": ["boolean", "null"] } } } },
         "novelty": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "label", "state"],
-          "properties": { "id": { "type": "string" }, "label": { "type": "string" }, "state": { "enum": ["known", "new-unknown"] } } } }
+          "properties": { "id": { "type": "string" }, "label": { "type": "string" }, "state": { "enum": ["known", "new-unknown"] } } } },
+        "hints": { "description": "Answers the agents' own texts put in doubt, to check. personal-data: no personal data declared, instructions speak of personal data or real documents.",
+          "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["kind", "files"],
+          "properties": { "kind": { "enum": ["personal-data"] }, "files": { "type": "array", "items": { "type": "string" } } } } }
       }
     },
     "plan": {

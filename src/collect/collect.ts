@@ -8,10 +8,11 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 import { Builder } from './builder.ts';
 import { claudeCode } from './claude-code.ts';
 import { claudeDesktop, codexCli, plainMcpClients, vscode } from './desktop-and-others.ts';
+import { isDir, list, tilde } from './util.ts';
 import type { Env } from './util.ts';
 import { root } from '../engine/load.ts';
 
-export const COLLECTOR_VERSION = '0.8.0';
+export const COLLECTOR_VERSION = '0.9.0';
 
 export function currentEnv(): Env {
   const home = homedir();
@@ -40,6 +41,7 @@ export function collect(env: Env, salt: string, now: Date): Record<string, unkno
   codexCli(b);
   vscode(b);
   plainMcpClients(b);
+  syncedFolders(b);
   // Folders with the same name (Obsidian Vault, Obsidian_vault) get their parent folder in the label.
   const norm = (s: unknown) => String(s).toLowerCase().replace(/[\s_-]+/g, '');
   const dup = b.stores.filter(s => b.stores.filter(x => norm(x.label) === norm(s.label)).length > 1);
@@ -66,6 +68,33 @@ export function collect(env: Env, salt: string, now: Date): Record<string, unkno
     ...nonEmpty('secrets', b.secrets), ...nonEmpty('identities', b.identities),
     coverage: { searched: b.cov.searched, not_covered: b.cov.not_covered },
   }) as Record<string, unknown>;
+}
+
+/* Folders synced by a cloud drive app (iCloud Drive, OneDrive, Dropbox, Google Drive, Box) in their standard places.
+   Only the ones a store already reaches (inside it, or holding it) become stores of kind cloud-drive: whoever the folder
+   is shared with writes there, and the machine cannot tell who that is. Names of the apps, not of the user's folders. */
+const SYNC_NAME = /^(?:OneDrive(?: - .+)?|Dropbox(?: \(.+\))?|iCloudDrive|iCloud Drive|Google Drive|My Drive|Box)$/i;
+const SYNC_LABEL = (n: string) => /^icloud/i.test(n) || n === 'com~apple~CloudDocs' ? 'iCloud Drive' : n.replace(/^(OneDrive|Dropbox|GoogleDrive|Box)[-\s].*$/i, '$1').replace(/^GoogleDrive$/i, 'Google Drive');
+function syncedFolders(b: Builder) {
+  const h = b.env.home, src = 'cloud-sync';
+  const cands: string[] = [];
+  for (const n of list(h)) if (SYNC_NAME.test(n) && isDir(join(h, n))) cands.push(join(h, n));
+  if (b.env.os === 'macos') {
+    const icloud = join(h, 'Library', 'Mobile Documents', 'com~apple~CloudDocs');
+    if (isDir(icloud)) cands.push(icloud);
+    const cs = join(h, 'Library', 'CloudStorage');
+    for (const n of list(cs)) if (isDir(join(cs, n))) cands.push(join(cs, n));
+  }
+  const key = (p: string) => (b.env.os === 'linux' ? p : p.toLowerCase());
+  const locs = b.stores.map(s => key(String(s.location)));
+  for (const c of cands.sort()) {
+    const loc = key(tilde(b.env, c));
+    if (!locs.some(l => l === loc || loc.startsWith(l + '/') || l.startsWith(loc + '/'))) continue;
+    b.cov.log(src, c, 'found', 'folder synced by a cloud drive app');
+    const id = b.store(c, SYNC_LABEL(c.replace(/\\/g, '/').split('/').pop()!));
+    const st = b.stores.find(s => s.id === id)!;
+    if (st.kind === 'folder') st.kind = 'cloud-drive';
+  }
 }
 
 /* Fail-closed: a snapshot that does not match its schema is not assessed. */

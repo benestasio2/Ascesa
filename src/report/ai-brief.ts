@@ -25,6 +25,7 @@ const FACTOR: Record<string, string> = { 'exposure-direct': 'esposizione diretta
 const PRODUCT: Record<string, string> = { 'claude-code': 'Claude Code', 'claude-desktop': 'Claude Desktop', vscode: 'VS Code', cursor: 'Cursor', windsurf: 'Windsurf', cline: 'Cline' };
 const NL = String.fromCharCode(10), BT = String.fromCharCode(96);
 const code = (s: string) => BT + s + BT;
+const uniqB = (a: string[]) => [...new Set(a)];
 const cell = (s: unknown) => String(s ?? '').replace(/\|/g, '/').replace(/\s+/g, ' ').trim();
 
 export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSet, meta: { reportVersion: string; redacted: boolean; profile?: string; level?: string }): string {
@@ -82,6 +83,7 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
         ...cs.map(c => `- ${c.entities.map(nm).join(', ') || 'Ambiente'}: gravità ${SEV[c.severity]}, ${c.confidence === 'confirmed' ? 'confermata dalla configurazione' : 'incerta (poggia su elementi dedotti, tracce o dichiarazioni)'}${c.basis === 'declared' ? ', esiste per una risposta del questionario' : ''}; il rimedio ${REMEDY[an.remedies[c.id]] ?? REMEDY.manual}.`),
         ...fs.slice(0, 4).map(f => `- ${pathOf(f)}`),
         ...(fs.length > 4 ? [`- (altri ${fs.length - 4} percorsi)`] : []),
+        ...uniqB(fs.flatMap(f => f.assumptions ?? [])).map(a => `- Ipotesi: ${a}`),
         `- Perché conta: ${it(rid).summary}`,
         `- Cosa fare: ${it(rid).remediation}`);
       for (const fx of fixes) {
@@ -121,6 +123,8 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
     if (wrongs.some(i => i.q === 'sandbox') && snap.host.os === 'windows') p('- Sulla sandbox: su Windows nativo non funziona anche se è attivata nelle impostazioni.');
     p('');
   }
+  const base = (f: string) => f.replace(/\\/g, '/').split('/').pop() ?? f;
+  for (const h of K.hints ?? []) if (h.kind === 'personal-data') p(`Da verificare: la persona ha risposto che non tratta dati personali di altre persone, ma ${h.files.length === 1 ? 'un testo degli agenti parla' : `${h.files.length} testi degli agenti parlano`} di dati personali, anagrafici o di documenti reali (${uniqB(h.files.map(base)).join(', ')}). I dati non sono stati letti: la risposta va ricontrollata, non data per sbagliata.`, '');
   const checks = K.items.filter(i => i.check);
   if (checks.length) p(`Da verificare: la persona ha risposto che non sono collegati, ma sul computer c’è traccia che lo sono stati almeno una volta: ${checks.map(i => i.label).join(', ')}. La traccia non dice se lo sono ancora: va controllato nelle impostazioni dell’account web, non dato per certo.`, '');
 

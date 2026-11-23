@@ -22,7 +22,7 @@ function home(build: (put: (rel: string, c: unknown) => void, h: string) => void
   const put = (rel: string, c: unknown) => { const p = join(h, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, typeof c === 'string' ? c : JSON.stringify(c, null, 2)); };
   build(put, h);
   const env: Env = { home: h, os: 'windows', appData: join(h, 'AppData', 'Roaming'), localAppData: join(h, 'AppData', 'Local'), programData: join(h, 'ProgramData') };
-  return { h, snap: collect(env, 'salt', new Date('2026-11-22T10:00:00Z')) as unknown as Snapshot };
+  return { h, snap: collect(env, 'salt', new Date('2026-11-22T10:00:00Z')) as unknown as Snapshot & { coverage: { searched: { source: string; location: string; status: string; detail?: string }[]; not_covered: { area: string; reason: string }[] } } };
 }
 
 test('pilot: credentials in start commands are found by name, never by value', () => {

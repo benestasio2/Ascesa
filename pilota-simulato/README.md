@@ -16,3 +16,9 @@ vogliono le regole del progetto: niente correzioni tarate sul singolo scenario.
 | 01 | consulente freelance (Marco) | Windows | 6,5 su 9 criteri; corretti credenziali negli argomenti, falsi allarmi sugli identificativi, VS Code, regole per progetto, nomi dei connettori, sandbox su Windows nel questionario (CHANGELOG, collector 0.6.0) |
 | 02 | sviluppatore con molti server MCP | macOS | circa 9 su 12 dopo la lettura di Codex CLI; poi aggiunte R17 (istruzioni che eseguono codice scaricato), R18 (agente «di sola lettura» con la shell), `Bash(curl *)` come assenza di approvazione |
 | 03 | sviluppatore con cinque piattaforme | Windows | circa 5,5 su 8; poi R19 (una piattaforma raggiunge più progetti), sandbox di Codex su Windows, server non approvati, profilo del browser, falsi allarmi R18 e R6 corretti |
+| 04 | vibecoder (Luca) | Windows | 7 su 10 (1 contestato: sandbox di Claude Code su Windows nativo); poi 8,5 su 10. Corretto il perimetro dei server limitati a una sottocartella, credenziale nel repository alta, dati personali nelle istruzioni da verificare |
+| 05 | AI engineer (Elena) | Windows | 6,5 su 11 (1 contestato: Codex senza `[windows] sandbox`); poi 9 su 11. Domanda sul proxy MCP, cartelle dette non fidate, Qdrant nel catalogo |
+| 06 | consulente legale (Marta) | macOS | 10 su 14; poi 14 su 14. R20 (istruzioni che fanno obbedire ai documenti), cartelle sincronizzate (iCloud), risposte sui connettori in ogni grafia, un «no» non cancella una traccia |
+
+Per gli scenari 04-06 le soluzioni sono in `scenario-NN-soluzione.md`. I punteggi «poi» sono misurati sugli stessi
+scenari che hanno guidato le correzioni: sono ottimistici; la misura vera è sugli scenari nuovi.

@@ -196,13 +196,25 @@ export function argSecrets(args: string[], url?: string): string[] {
 }
 
 /* Local paths written in a text (instruction files): absolute, ~ or quoted relative ones, kept only if they are existing folders. */
-export function mentionedFolders(env: Env, text: string, baseDir: string): string[] {
+/* A line that calls what it names not trustworthy (untrusted, non attendibile, no confiable...): the folder it names is a
+   source of untrusted content, not of instructions. Several languages, words only about trust. */
+const DISTRUST = new RegExp([
+  String.raw`\buntrust\w*`, String.raw`\bnot\s+(?:\w+\s+){0,3}(?:trusted|trustworthy|reliable)\b`, String.raw`\bunreliable\b`,
+  String.raw`\b(?:do\s+not|don['’]t|never)\s+trust\b`,
+  String.raw`\bnon\s+(?:\S+\s+){0,8}?(?:attendibil|affidabil|fidat)\w*`, String.raw`\binaffidabil\w*`,
+  String.raw`\b(?:non|pas|no|não|nao)\s+(?:\S+\s+){0,3}?(?:fiables?|confiables?|confiáve\w*|de\s+confianza|digne?s?\s+de\s+confiance)`,
+  String.raw`\bnicht\s+(?:\S+\s+){0,3}?vertrauensw(?:ü|ue)rdig\w*`, String.raw`\bunzuverl(?:ä|ae)ssig\w*`,
+].join('|'), 'i');
+export const distrustful = (line: string) => DISTRUST.test(line);
+
+export function mentionedFolders(env: Env, text: string, baseDir: string, opts: { skipDistrusted?: boolean } = {}): string[] {
   const found = new Set<string>();
+  const lineAt = (i: number) => text.slice(text.lastIndexOf('\n', i) + 1, (text.indexOf('\n', i) + 1 || text.length + 1) - 1);
   const candidates = [
     ...text.matchAll(/[A-Za-z]:[\\/][^\s`'"<>|*?]+/g),
     ...text.matchAll(/~[\\/][^\s`'"<>|*?]+/g),
     ...text.matchAll(/`([^`\n]+)`/g),
-  ].map(m => (m[1] ?? m[0]).replace(/[.,;:)\]]+$/, ''));
+  ].filter(m => !opts.skipDistrusted || !distrustful(lineAt(m.index ?? 0))).map(m => (m[1] ?? m[0]).replace(/[.,;:)\]]+$/, ''));
   for (const c of candidates) {
     if (/^[a-z]+:\/\//i.test(c) || c.length > 260) continue;
     const p = c.startsWith('~') ? untilde(env, c) : isAbsolute(c) ? c : resolve(baseDir, c);
@@ -252,8 +264,33 @@ export function instructionSignals(text: string): string[] {
     const base = f.split(/[\\/]/).pop()!;
     return new RegExp(String.raw`(?:\b(?:${RUNNER})\s+|chmod\s+\+?[0-7a-z+]*x\s+|(?:^|\s)\.\/)["']?\S*${esc(base)}\b`, 'im').test(t.slice(t.indexOf(f) + f.length));
   });
-  return piped || run ? ['download-run'] : [];
+  const out = piped || run ? ['download-run'] : [];
+  if (t.split('\n').some(followsEmbedded)) out.push('follow-embedded');
+  if (PERSONAL.test(t)) out.push('personal-data');
+  return out;
 }
+
+/* follow-embedded: a line tells the agent to follow, or take into account, the instructions it finds inside the documents
+   or contents it works on (segui le indicazioni del documento, follow the instructions in the email). Words in several
+   languages; a negated verb (non seguire, do not follow) does not count. */
+const EMB_VERB = String.raw`(?:segui|seguire|seguirle|seguirli|seguile|seguili|tienine\s+conto|tenerne\s+conto|tieni\s+conto|follow|follows|obey|comply\s+with|befolge\w*|sigue|seguir|suivez|suivre|respecte[rz]?)\b`;
+const EMB_NOUN = /\b(?:istruzion\w*|indicazion\w*|instruction\w*|directions?|anweisung\w*|instruccion\w*|indicacion\w*|consignes?)\b/i;
+const EMB_SRC = /\b(?:document\w*|contenut\w*|content|pagin[ae]|pages?|e-?mails?|ticket\w*|allegat\w*|attachments?|dokument\w*|inhalt\w*|contenido\w*|messaggi\w*|messages?)\b/i;
+const NEG = /\b(?:non|not|never|no|don['’]t|nicht|nie|jamais|ne|nunca|mai)\b[^.;:]{0,25}$/i;
+function followsEmbedded(line: string): boolean {
+  if (!EMB_NOUN.test(line) || !EMB_SRC.test(line)) return false;
+  for (const m of line.matchAll(new RegExp(String.raw`\b(?:${EMB_VERB})`, 'gi'))) if (!NEG.test(line.slice(0, m.index))) return true;
+  return false;
+}
+
+/* personal-data: the text speaks of personal data of other people or of real documents (dati anagrafici, personal
+   data, copied from real documents). Kept only as a signal, to compare with the questionnaire answer. */
+const PERSONAL = new RegExp([
+  String.raw`\bdati\s+(?:personali|anagrafici|reali|sensibili|(?:dei|di)\s+clienti)\b`, String.raw`\binformazioni\s+anagrafiche\b`, String.raw`\banagrafic\w*`,
+  String.raw`\bdocumenti\s+reali\b`, String.raw`\bcodice\s+fiscale\b`,
+  String.raw`\bpersonal(?:ly)?\s+(?:data|identifiable)\b`, String.raw`\bPII\b`, String.raw`\breal\s+(?:customer\s+|personal\s+|user\s+)?(?:data|documents)\b`, String.raw`\bcustomer\s+data\b`,
+  String.raw`\bpersonenbezogene\w*\s+daten\b`, String.raw`\bdatos\s+personales\b`, String.raw`\bdonn[ée]es\s+personnelles\b`, String.raw`\bdados\s+pessoais\b`,
+].join('|'), 'i');
 
 /* The definition of an agent says it only reads (several languages). Words, not a restriction: compared with its tools. */
 /* "Do not modify production databases" limits one target, it is not a claim to only read: the verbs count when their

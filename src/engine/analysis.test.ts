@@ -47,12 +47,15 @@ test('a space declared "only I write here" does not lower a finding when an expo
   assert.equal(r6.confidence, res.findings.find(f => f.rule === 'R6')!.confidence, 'a declaration never raises confidence');
 });
 
-test('a connector no longer linked leaves the findings; personal use exempts from the GDPR', () => {
-  const name = snap.clients.flatMap(c => c.account_connectors ?? [])[0]?.name;
-  assert.ok(name);
-  const r = assess(applyAnswers(snap, { version: 1, connectors: { [name]: 'no' } }), catalog, rules);
-  assert.ok(!r.findings.some(f => f.evidence.some(e => e.endsWith(':' + name.toLowerCase()))));
-  assert.ok(r.findings.length < res.findings.length);
+test('a connector declared not linked stays while a trace says it was (pilot 04-06); personal use exempts from the GDPR', () => {
+  const k = snap.clients.flatMap(c => c.account_connectors ?? [])[0];
+  assert.ok(k);
+  // A "no" does not disprove a trace: same findings; a "yes" makes the trace declared, in any spelling.
+  const no = assess(applyAnswers(snap, { version: 1, connectors: { [k.name]: 'no' } }), catalog, rules);
+  assert.equal(no.findings.length, res.findings.length);
+  const spelled = k.name.replace(/[-_ ]/g, m => (m === '-' ? ' ' : '-')).toUpperCase();
+  const yes = applyAnswers(snap, { version: 1, connectors: { [spelled]: 'yes' } });
+  if (k.evidence === 'trace') assert.equal(yes.clients.flatMap(c => c.account_connectors ?? []).find(x => x.name === k.name)?.evidence, 'declared');
   const c = assessControls(snap, res, loadControls(), undefined, contextOf({ version: 1, context: { use: 'personal' } }));
   assert.equal(c.norms.find(f => f.id === 'gdpr')!.applies, 'no');
 });

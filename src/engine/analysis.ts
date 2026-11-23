@@ -64,6 +64,16 @@ export function calibration(snap: Snapshot, res: Result, catalog: CatalogEntry[]
   if (sb.length) qs.push({ id: 'sandbox', text: 'Su quali piattaforme la sandbox è attiva e protegge davvero i comandi?', help: 'La sandbox limita cosa possono fare i comandi e dove possono collegarsi.',
     options: sb.map(c => [c.id, c.label ?? c.kind]), facts: Object.fromEntries(sb.map(c => [c.id, works(c)])),
     exposure: Object.fromEntries(sb.map(c => [c.id, !works(c)])), weight: Object.fromEntries(sb.map(c => [c.id, r10w(c.id)])) });
+  // MCP proxy or gateway: a policy file does not filter anything unless the servers are started through it. Each
+  // platform with servers is an option; when every server of it is a known package started directly, no gateway is in
+  // the way (a known fact); with a server the catalog does not know, it could be a gateway: not verifiable.
+  const withServers = snap.clients.filter(c => (snap.mcp_servers ?? []).some(m => m.client === c.id));
+  const known = (m: NonNullable<Snapshot['mcp_servers']>[0]) => res.agents.find(a => a.id === m.client)?.items.some(it => it.name === m.name && it.entry);
+  if (withServers.length) qs.push({ id: 'gateway', text: 'Su quali piattaforme i server MCP passano da un proxy o gateway che applica regole?',
+    help: 'Un proxy filtra strumenti e rete solo se i server vengono avviati attraverso di lui: un file di regole da solo non basta.',
+    options: withServers.map(c => [c.id, c.label ?? c.kind]),
+    facts: Object.fromEntries(withServers.map(c => [c.id, (snap.mcp_servers ?? []).filter(m => m.client === c.id).every(known) ? false : null])),
+    exposure: Object.fromEntries(withServers.map(c => [c.id, true])), weight: Object.fromEntries(withServers.map(c => [c.id, w(c.id)])) });
   // Connectors: the ones found plus others from the catalog, one option per connector whatever its spelling (the
   // catalog name when known). Only a connector read in the configuration is verifiable; a trace is something to check.
   const found = snap.clients.flatMap(c => (c.account_connectors ?? []).map(k => k));
@@ -95,6 +105,9 @@ export interface Knowledge {
   items: KnowItem[];
   /* Elements new since the previous scan (3.5): known, or "new and not known" (also when not answered). */
   novelty: { id: string; label: string; state: 'known' | 'new-unknown' }[];
+  /* Answers the texts of the agents put in doubt, to check (not wrong beliefs: the scan cannot see the data).
+     personal-data: "no personal data of other people" while instructions speak of personal data or real documents. */
+  hints?: { kind: 'personal-data'; files: string[] }[];
 }
 /* What the previous scan kept of the knowledge block, to tell what changed. */
 export interface PrevKnowledge { q: string; value: string; belief?: Tri; actual: boolean | null }
@@ -463,6 +476,11 @@ export function analyse(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet,
   const ivs = interventions(snap, res, catalog);
   const inventory = inventoryOf(qb.snap);
   const level = levelOf(res), know = knowledge(calibration_, answers, ctx.prev, inventory);
+  if (answers?.context?.personal_data === 'no') {
+    const files = uniq([...(qb.snap.instructions ?? []), ...(qb.snap.skills ?? []), ...(qb.snap.agents ?? [])]
+      .filter(x => (x.signals ?? []).includes('personal-data')).map(x => x.path ?? x.id)).sort();
+    if (files.length) know.hints = [{ kind: 'personal-data', files }];
+  }
   // The knowledge block comes from the inventory: one table question per kind of fact, present even with no findings.
   // Risks: threshold from the answers (default medium), data of the spaces and owners declared.
   const threshold: RiskLevel = answers?.risk_threshold ?? 'medium';

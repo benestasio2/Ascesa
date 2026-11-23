@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "meta": { "date": "2026-11-23", "responder": "Luca (persona fittizia dello scenario 04)", "level": "targeted", "locked": true },
+  "context": { "use": "personal", "personal_data": "no", "card_data": "no", "high_risk_area": "no", "sector": "other", "size": "micro", "ai_role": "deployer" },
+  "stores": {
+    "~/Work/.shared-agent-cache": { "visibility": "private", "other_writers": ["none"], "data": ["none"] },
+    "~/Work/client-portal": { "visibility": "private", "other_writers": ["none"], "data": ["none"] }
+  },
+  "calibration": {
+    "untrusted": { "claude-code": "yes", "cursor": "yes", "claude-desktop": "no", "vscode": "no", "ag-repo-auditor": "yes" },
+    "private": { "claude-code": "yes", "cursor": "no", "claude-desktop": "no", "vscode": "no", "ag-repo-auditor": "yes" },
+    "egress": { "claude-code": "no", "cursor": "no", "claude-desktop": "no", "vscode": "no", "ag-repo-auditor": "no" },
+    "irreversible": { "claude-code": "no", "cursor": "no", "claude-desktop": "no", "vscode": "no", "ag-repo-auditor": "no" },
+    "sandbox": { "claude-code": "yes" },
+    "connectors": { "Gmail": "yes", "Linear": "unknown", "Google Drive": "no" }
+  },
+  "connectors": { "Gmail": "yes", "Linear": "unknown", "Google Drive": "no" }
+}

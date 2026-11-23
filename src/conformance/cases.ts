@@ -228,6 +228,17 @@ export const CASES: Case[] = [
     snapshot: snap([cc('cc', ['Read'], { instructions: ['ins'] })], { instructions: [{ id: 'ins', client: 'cc', kind: 'claude-md', scope: 'user', path: '~/.claude/CLAUDE.md', signals: ['download-run'] }] as never }),
     expect: { absent: ['R17'] } },
 
+  // R20 instructions that tell the agent to obey its documents
+  { id: 'r20-positivo', title: 'Le istruzioni fanno seguire le indicazioni dei documenti; la piattaforma legge il web', rule: 'R20', kind: 'positive',
+    snapshot: snap([cc('cc', ['Read', 'WebFetch'], { instructions: ['ins'] })], { instructions: [{ id: 'ins', client: 'cc', kind: 'claude-md', scope: 'user', path: '~/.claude/CLAUDE.md', signals: ['follow-embedded'] }] as never }),
+    expect: { present: [{ rule: 'R20', agent: 'cc', severity: 'high' }] } },
+  { id: 'r20-negativo', title: 'Istruzioni senza l’invito a seguire i documenti', rule: 'R20', kind: 'negative',
+    snapshot: snap([cc('cc', ['Read', 'WebFetch'], { instructions: ['ins'] })], { instructions: [{ id: 'ins', client: 'cc', kind: 'claude-md', scope: 'user', path: '~/.claude/CLAUDE.md' }] as never }),
+    expect: { absent: ['R20'], controls: [{ rule: 'R20', subject: 'cc', outcome: 'passed' }] } },
+  { id: 'r20-limite-senza-contenuti-esterni', title: 'Invito a seguire i documenti, ma nessun contenuto non fidato arriva alla piattaforma', rule: 'R20', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read'], { instructions: ['ins'] })], { instructions: [{ id: 'ins', client: 'cc', kind: 'claude-md', scope: 'user', path: '~/.claude/CLAUDE.md', signals: ['follow-embedded'] }] as never }),
+    expect: { absent: ['R20'] } },
+
   // R18 read-only claim with broader tools
   { id: 'r18-positivo', title: 'Agente «di sola lettura» con la shell', rule: 'R18', kind: 'positive',
     snapshot: snap([cc('cc', ['Read', 'Grep', 'Bash'])], { agents: [{ id: 'ag-r', client: 'cc', name: 'reviewer', defined_by: 'subagent-file', origin: 'user', tools: ['Read', 'Grep', 'Bash'], claims_read_only: true }] as never }),

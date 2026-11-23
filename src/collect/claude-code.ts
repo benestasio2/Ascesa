@@ -73,9 +73,12 @@ export function claudeCode(b: Builder) {
   const addInstruction = (file: string, scope: 'user' | 'project', store?: string) => {
     const text = readText(cov, SRC, file);
     if (text === undefined) return;
-    const mentions = mentionedFolders(env, text, untilde(env, tilde(env, join(file, '..'))));
-    mentions.forEach(m => b.store(untilde(env, m)));
-    docs.push({ file, text, dirs: mentions.map(m => untilde(env, m)) });
+    const base = untilde(env, tilde(env, join(file, '..')));
+    const named = mentionedFolders(env, text, base);
+    // A folder the text calls untrusted is still a space (agents read it), not a source of instructions.
+    const mentions = mentionedFolders(env, text, base, { skipDistrusted: true });
+    named.forEach(m => b.store(untilde(env, m)));
+    docs.push({ file, text, dirs: named.map(m => untilde(env, m)) });
     const iid = b.ids.make('ins', `${SRC}-${tilde(env, file).replace(/^~\/?/, '')}`);
     const signals = instructionSignals(text);
     b.instructions.push({ id: iid, client: id, kind: 'claude-md', scope, path: tilde(env, file), ...(store ? { store } : {}), ...(mentions.length ? { mentions } : {}), ...(signals.length ? { signals } : {}) });
@@ -87,9 +90,10 @@ export function claudeCode(b: Builder) {
       let fm: Record<string, string> = {}, body = '';
       try { body = readFileSync(file, 'utf8'); fm = frontmatter(body); cov.log(SRC, file, 'found'); } catch { cov.log(SRC, file, 'unreadable'); continue; }
       const tools = fm.tools ? fm.tools.split(',').map(t => t.trim()).filter(Boolean) : undefined;
+      const signals = instructionSignals(body);
       b.agents.push({ id: b.ids.make('ag', fm.name || f.replace(/\.md$/, '')), client: id, name: fm.name || f.replace(/\.md$/, ''),
         defined_by: 'subagent-file', origin, path: tilde(env, file), ...(store ? { store } : {}), ...(tools ? { tools } : {}),
-        ...(claimsReadOnly(body) ? { claims_read_only: true } : {}) });
+        ...(claimsReadOnly(body) ? { claims_read_only: true } : {}), ...(signals.length ? { signals } : {}) });
     }
   };
   const addSkills = (folder: string, source: 'user' | 'project', store?: string) => {

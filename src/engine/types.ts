@@ -24,7 +24,7 @@ export interface Client {
 export interface McpServer { id: string; name: string; client: string; scope?: string; package?: string; version?: string; pinned?: boolean; url_host?: string; allowed_paths?: string[]; tools?: string[]; provenance?: string }
 export interface Instruction { id: string; client: string; path: string; store?: string; mentions?: string[]; signals?: string[] }
 export interface Skill { id: string; client: string; name: string; path?: string; store?: string; signals?: string[] }
-export interface SubAgent { id: string; client: string; name: string; defined_by: string; origin: string; path?: string; store?: string; instructions?: string[]; skills?: string[]; tools?: string[]; claims_read_only?: boolean; nickname?: string; runs_on?: ('local' | 'cloud-routine' | 'web-chat')[]; evidence?: string[]; confidence?: 'recognised' | 'possible'; owner?: string;
+export interface SubAgent { id: string; client: string; name: string; defined_by: string; origin: string; path?: string; store?: string; instructions?: string[]; skills?: string[]; tools?: string[]; claims_read_only?: boolean; signals?: string[]; nickname?: string; runs_on?: ('local' | 'cloud-routine' | 'web-chat')[]; evidence?: string[]; confidence?: 'recognised' | 'possible'; owner?: string;
   /* From the questionnaire, for agents whose tools are not visible from the machine. */
   declared?: { untrusted_input?: boolean; sources?: string[]; partial?: boolean; writes?: string[] } }
 export interface Store { id: string; kind: string; label?: string; location: string; remotes?: string[];
@@ -60,7 +60,7 @@ export interface CatalogEntry {
 export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'review';
 export type Check = 'direct-trifecta' | 'indirect-trifecta' | 'integrity' | 'latent-capability'
   | 'unclassified' | 'contaminable-instructions' | 'reachable-secret' | 'shared-identity' | 'folder-grant' | 'disabled-sandbox'
-  | 'unpinned-package' | 'plaintext-credential' | 'no-approval' | 'auto-approved-mcp' | 'no-owner' | 'known-vulnerability' | 'download-and-run' | 'read-only-claim' | 'multi-project-reach';
+  | 'unpinned-package' | 'plaintext-credential' | 'no-approval' | 'auto-approved-mcp' | 'no-owner' | 'known-vulnerability' | 'download-and-run' | 'read-only-claim' | 'multi-project-reach' | 'embedded-instructions';
 export interface Rule {
   id: string; check: Check; title: string; severity: Severity;
   reduced_by?: 'per-action-approval'; reduced_severity?: Severity;

@@ -58,7 +58,7 @@ controls:
   - id: CC-05
     area: "Integrità"
     title: "Protezione delle istruzioni degli agenti da modifiche non controllate"
-    rules: [R6]
+    rules: [R6, R20]
     maps:
       - { norm: iso27001, ref: "A.8.32", why: "Le istruzioni cambiano il comportamento dell’agente: sono cambiamenti da controllare." }
       - { norm: iso27001, ref: "A.8.9", why: "Le istruzioni fanno parte della configurazione." }

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r20-limite-senza-contenuti-esterni",
+  "title": "Invito a seguire i documenti, ma nessun contenuto non fidato arriva alla piattaforma",
+  "rule": "R20",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R20"
+    ]
+  }
+}

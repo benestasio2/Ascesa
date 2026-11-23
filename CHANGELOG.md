@@ -2,6 +2,28 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Simulated pilot, scenarios 04-06 (engine 0.12.0, rules 0.11.0, report 0.14.5, collector 0.9.0)
+Three fictitious users (a vibecoder and an AI engineer on Windows, a legal consultant on macOS); each fix is reproduced
+on a fictitious home folder in `src/collect/pilot-sim-2.test.ts`.
+- Perimeter: a path reaches the stores at or under it, no longer the folder around it. A server limited to a database
+  or a sub-folder does not write the rest of the folder nor the instructions kept there (false R6 and R3 before).
+  An instruction, skill or agent file is also guarded by the deepest store holding it: a server on the home folder
+  can rewrite `~/.claude/CLAUDE.md`.
+- A folder the instructions call untrusted (several languages) stays a space but is no longer a source of instructions.
+- Folders synced by a cloud drive app (iCloud Drive, OneDrive, Dropbox, Google Drive, Box), when an agent reaches
+  them, become stores of kind `cloud-drive`: content written by others, as an uncertain element with the assumption
+  stated in the finding.
+- Questionnaire: new question on MCP proxies or gateways, verified against how the servers are started (a policy file
+  no server goes through filters nothing; an unknown server makes it not verifiable).
+- Connector answers match in any spelling (Google Drive / google-drive). A "no" against a trace no longer removes the
+  connector: it stays as an uncertain element, to check in the web account.
+- R20 "Instructions that tell the agent to obey its documents": an instruction file, a skill or an agent definition
+  says to follow the instructions found in the documents it works on (several languages, negations excluded), and
+  untrusted content reaches the agent. High. Agent definitions now carry signals too.
+- Personal data named in the instructions (dati anagrafici, personal data, copied from real documents) against a
+  "no personal data" answer: shown as something to check, not as a wrong belief.
+- R12 is high when the file with the credential is inside a git repository. Catalog: Qdrant MCP server.
+
 ## Simulated pilot, scenario 03 (engine 0.11.0, rules 0.10.0, report 0.14.4, collector 0.8.0)
 A fictitious developer on Windows with five platforms; each fix is reproduced in `src/collect/pilot-sim.test.ts`.
 - R19 "One platform reaches several projects at once": a server, or the servers of the user with the sandbox writable

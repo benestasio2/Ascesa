@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r20-negativo",
+  "title": "Istruzioni senza l’invito a seguire i documenti",
+  "rule": "R20",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R20"
+    ],
+    "controls": [
+      {
+        "rule": "R20",
+        "subject": "cc",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r20-positivo",
+  "title": "Le istruzioni fanno seguire le indicazioni dei documenti; la piattaforma legge il web",
+  "rule": "R20",
+  "kind": "positive",
+  "expect": {
+    "present": [
+      {
+        "rule": "R20",
+        "agent": "cc",
+        "severity": "high"
+      }
+    ]
+  }
+}

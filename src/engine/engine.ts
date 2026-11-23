@@ -6,12 +6,12 @@
 import type { Cap, CatalogEntry, Check, Client, Predicate, Rule, RuleSet, Severity, Snapshot, Store } from './types.ts';
 import { sha256 } from './sha256.ts';
 
-export const ENGINE_VERSION = '0.11.0';
+export const ENGINE_VERSION = '0.12.0';
 const CAPS: Cap[] = ['U', 'P', 'E', 'W', 'A'];
 const SEVERITY: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
 const IMPLEMENTED: Check[] = ['direct-trifecta', 'indirect-trifecta', 'integrity', 'latent-capability', 'unclassified', 'contaminable-instructions', 'reachable-secret', 'shared-identity', 'folder-grant', 'disabled-sandbox',
   'unpinned-package', 'plaintext-credential', 'no-approval', 'auto-approved-mcp', 'no-owner', 'known-vulnerability',
-  'download-and-run', 'read-only-claim', 'multi-project-reach'];
+  'download-and-run', 'read-only-claim', 'multi-project-reach', 'embedded-instructions'];
 const INTERNET = 'internet';
 /* Whether the sandbox of a platform runs. The Claude Code sandbox does not run on native Windows, whatever the settings;
    other platforms (Codex CLI) have their own Windows sandbox, so the exception is not general. */
@@ -111,8 +111,16 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   const caseless = snap.host.os !== 'linux';
   const key = (p: string) => { const s = p.replace(/\\/g, '/').replace(/\/+$/, ''); return caseless ? lc(s) : s; };
   const overlaps = (a: string, b: string) => { const x = key(a), y = key(b); return x === y || x.startsWith(y + '/') || y.startsWith(x + '/'); };
+  const within = (inner: string, outer: string) => { const x = key(inner), y = key(outer); return x === y || x.startsWith(y + '/'); };
   const clients = new Map(snap.clients.map(c => [c.id, c]));
   const stores = [...(snap.stores ?? [])].sort((a, b) => cmp(a.id, b.id));
+  /* Stores a path reaches: the ones at or under it. A path inside a larger store reaches only its own part: a server
+     limited to one database or sub-folder does not write the rest of the folder around it, nor the instructions kept
+     there. Only when no store sits at or under the path (a hand-written snapshot) the stores around it stand in. */
+  const storesUnder = (paths: string[]) => stores.filter(s => paths.some(p => within(s.location, p)
+    || (!stores.some(t => within(t.location, p)) && overlaps(p, s.location))));
+  // Synced cloud folders (and what is inside them): people the folder is shared with write there.
+  const synced = (s: Store) => stores.some(c => c.kind === 'cloud-drive' && within(s.location, c.location));
   const entries = new Map(catalog.map(e => [e.id, e]));
   const notes: string[] = [];
 
@@ -160,11 +168,11 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   const toolNames = (it: Item) => it.tools ?? entryOf(it)?.tools?.flatMap(t => t.names) ?? [];
   const condApplies = (it: Item, tools?: string[]) => !tools || (it.tools === null && !entryOf(it)?.tools) || toolNames(it).some(n => tools.includes(n));
   const canWrite = (it: Item) => (entryOf(it)?.conditions ?? []).some(k => k.when === 'writes-shared-store' && condApplies(it, k.tools));
-  const reach = (it: Item) => stores.filter(s => it.paths.some(p => overlaps(p, s.location)));
+  const reach = (it: Item) => storesUnder(it.paths);
   const grants = [...(snap.grants ?? [])].filter(g => !opts.strict || g.grantee.kind !== 'other').sort((a, b) => cmp(a.id, b.id));
   const granteeId = (g: { id: string }) => `grant:${g.id}`;
-  const touchers = (s: Store) => uniq([...items.filter(it => reach(it).includes(s)).map(it => it.client), ...grants.filter(g => g.folders.some(f => overlaps(f, s.location))).map(granteeId)]);
-  const writersOf = (s: Store) => uniq([...items.filter(it => canWrite(it) && reach(it).includes(s)).map(it => it.client), ...grants.filter(g => g.folders.some(f => overlaps(f, s.location))).map(granteeId)]);
+  const touchers = (s: Store) => uniq([...items.filter(it => reach(it).includes(s)).map(it => it.client), ...grants.filter(g => storesUnder(g.folders).includes(s)).map(granteeId)]);
+  const writersOf = (s: Store) => uniq([...items.filter(it => canWrite(it) && reach(it).includes(s)).map(it => it.client), ...grants.filter(g => storesUnder(g.folders).includes(s)).map(granteeId)]);
 
   // 3. Capabilities: entry or tool level, then the closed list of predicates.
   const pred: Record<Predicate, (it: Item) => boolean> = {
@@ -192,10 +200,13 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
 
   // 4. Agents: each client, plus the agents built inside it, which keep only the tools their definition lists.
   interface Node { id: string; client: Client; parent: string | null; name: string; origin: string | null; items: Item[]; instr: string[]; inherits?: boolean; runs_on?: string[]; dwrites?: string[] }
-  const storesAt = (paths: string[]) => stores.filter(s => paths.some(p => overlaps(p, s.location))).map(s => s.id);
+  const storesAt = (paths: string[]) => storesUnder(paths).map(s => s.id);
+  /* The deepest store holding an instruction file: whoever writes that whole store can rewrite the file (a server on
+     the home folder reaches ~/.claude/CLAUDE.md). Its writers are exactly those whose path holds the file. */
+  const holder = (file?: string) => file ? stores.filter(s => key(file).startsWith(key(s.location) + '/')).sort((a, b) => key(b.location).length - key(a.location).length)[0]?.id : undefined;
   const instrStores = (ids: string[] = [], skillIds: string[] = []) => [
-    ...(snap.instructions ?? []).filter(i => ids.includes(i.id)).flatMap(i => [...(i.store ? [i.store] : []), ...storesAt(i.mentions ?? [])]),
-    ...(snap.skills ?? []).filter(k => skillIds.includes(k.id) && k.store).map(k => k.store!)];
+    ...(snap.instructions ?? []).filter(i => ids.includes(i.id)).flatMap(i => [...(i.store ? [i.store] : []), ...(holder(i.path) ? [holder(i.path)!] : []), ...storesAt(i.mentions ?? [])]),
+    ...(snap.skills ?? []).filter(k => skillIds.includes(k.id)).flatMap(k => [...(k.store ? [k.store] : []), ...(holder(k.path) ? [holder(k.path)!] : [])])];
   const nodes: Node[] = [...snap.clients].sort((a, b) => cmp(a.id, b.id)).map(c => ({
     id: c.id, client: c, parent: null, name: c.label ?? c.kind, origin: null,
     // Hook scripts run by themselves on every event: whoever can change them changes what the client does.
@@ -221,7 +232,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     if (a.declared?.untrusted_input && !opts.strict) own.push({ id: `${a.id}:declared`, client: c.id, kind: 'client-feature', entry: 'declared', tools: null, paths: [], caps: ['U'], source: 'declared',
       name: `dichiarato: legge ${(a.declared.sources ?? []).map(x => SRC_IT[x] ?? x).join(', ') || 'contenuti esterni'}${a.declared.partial ? ' (forse altro)' : ''}` });
     nodes.push({ id: a.id, client: c, parent: c.id, name: a.nickname ? `${a.name} (${a.nickname})` : a.name, origin: a.origin, items: own, inherits: local && !a.tools, runs_on: a.runs_on ?? ['local'], dwrites: a.declared?.writes,
-      instr: uniq([...(a.store ? [a.store] : []), ...instrStores(a.instructions, a.skills)]) });
+      instr: uniq([...(a.store ? [a.store] : []), ...(holder(a.path) ? [holder(a.path)!] : []), ...instrStores(a.instructions, a.skills)]) });
   }
   const capsOfNode = (n: Node) => capsSorted(new Set(n.items.flatMap(it => it.caps)));
   const readsOf = (n: Node) => uniq(n.items.filter(it => it.caps.includes('P') || it.caps.includes('U')).flatMap(it => reach(it).map(s => s.id)));
@@ -249,8 +260,9 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
 
   // Sources: agents with untrusted input, grantees (remote sessions and routines: their input is unknown,
   // so treated as untrusted), mailboxes and web stores.
+  // Synced cloud folders count only outside the strict run: who they are shared with is not in any file.
   const sources = [...nodes.filter(n => !n.inherits && capsOfNode(n).includes('U')).map(n => n.id), ...grants.map(granteeId),
-    ...stores.filter(s => s.kind === 'mailbox' || s.kind === 'web').map(s => s.id)];
+    ...stores.filter(s => s.kind === 'mailbox' || s.kind === 'web' || (!opts.strict && synced(s))).map(s => s.id)];
   const spread = (from: string[]) => {
     const o = new Map<string, string | null>();
     const queue = [...from];
@@ -306,6 +318,12 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   const projectCands = stores.filter(s => s.kind === 'git-repo' || snap.clients.some(c => (c.working_folders ?? []).some(w => key(w) === key(s.location))));
   const projects = projectCands.filter(p => !projectCands.some(q => q.id !== p.id && key(q.location).startsWith(key(p.location) + '/')));
   const advisories = rules.advisories?.advisories ?? [];
+  // Texts that tell an agent to follow the instructions inside its documents (R20): instructions and skills act on
+  // their platform, an agent definition on that agent.
+  const embedded = () => [
+    ...[...(snap.instructions ?? []), ...(snap.skills ?? [])].map(x => ({ id: x.id, path: x.path ?? x.id, agent: x.client, signals: x.signals ?? [] })),
+    ...(snap.agents ?? []).filter(a => a.confidence !== 'possible').map(a => ({ id: a.id, path: a.path ?? a.id, agent: a.id, signals: a.signals ?? [] })),
+  ].filter(x => x.signals.includes('follow-embedded')).sort((a, b) => cmp(a.id, b.id));
   // Elements that need an owner: platforms, agents, spaces.
   const owned = [...snap.clients.map(c => ({ id: c.id, owner: c.owner })), ...(snap.agents ?? []).filter(a => a.confidence !== 'possible').map(a => ({ id: a.id, owner: a.owner })),
     ...stores.map(st => ({ id: st.id, owner: st.declared?.owner }))].sort((a, b) => cmp(a.id, b.id));
@@ -374,7 +392,9 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       .map(m => ({ agent: m.client, path: [m.client, m.id], evidence: [m.id], detail: `package ${m.package} run without a fixed version` })),
     // 2.4: a credential written in a configuration file, whoever can reach it.
     'plaintext-credential': () => (snap.secrets ?? []).filter(x => ['env', 'header', 'settings-env', 'arg'].includes(x.kind)).sort((a, b) => cmp(a.id, b.id))
-      .map(x => ({ agent: x.client, path: [x.client, x.id], evidence: [x.id, x.file ?? ''], detail: `${x.name} (${x.kind}) in ${x.file ?? 'a configuration file'}` })),
+      // Inside a git repository the file can be committed and pushed with the credential: high.
+      .map(x => { const repo = !!x.file && stores.some(s => s.kind === 'git-repo' && key(x.file!).startsWith(key(s.location) + '/'));
+        return { agent: x.client, path: [x.client, x.id], evidence: [x.id, x.file ?? ''], detail: `${x.name} (${x.kind}) in ${x.file ?? 'a configuration file'}${repo ? ', inside a git repository' : ''}`, ...(repo ? { severity: 'high' as Severity } : {}) }; }),
     // 2.4: a platform set to act without approval, proved by file and key.
     'no-approval': () => agents.filter(a => !a.parent && a.approval.status === 'no')
       .map(a => ({ agent: a.id, path: [a.id], evidence: [a.id], detail: a.approval.evidence.map(e => `${e.key} = ${e.value}`).join('; ') })),
@@ -391,6 +411,11 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     'download-and-run': () => [...(snap.instructions ?? []), ...(snap.skills ?? [])].filter(x => (x.signals ?? []).includes('download-run'))
       .sort((a, b) => cmp(a.id, b.id)).flatMap(x => { const a = agents.find(y => y.id === x.client && !y.parent);
         return a && a.caps.includes('A') ? [{ agent: a.id, path: [a.id, x.id, INTERNET], evidence: [x.id], detail: `${x.path ?? x.id} tells the agent to run code it downloads` }] : []; }),
+    // R20: an instruction file, a skill or an agent definition tells the agent to follow the instructions it finds in
+    // the documents it works on, and untrusted content reaches it: whoever writes a document gives the orders.
+    'embedded-instructions': () => embedded().flatMap(x => { const a = agents.find(y => y.id === x.agent);
+      return a && a.ingress !== 'none' ? [{ agent: a.id, path: [...(a.ingress === 'direct' ? [a.id] : a.taint_path), x.id], evidence: [x.id],
+        detail: `${x.path} tells the agent to follow instructions found in the documents it works on` }] : []; }),
     // R18: an agent built inside a platform says it only reads, but its tools can write, act or send out.
     // R19: one platform reaches several projects at once through a server or a writable root, so what it reads in
     // one project can end up in another. Projects: the repositories and the folders a platform works in, keeping the
@@ -474,6 +499,8 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     'download-and-run': () => plat.map(a => { const has = [...(snap.instructions ?? []), ...(snap.skills ?? [])].some(x => x.client === a.id);
       return { subject: a.id, state: has ? 'ok' as const : 'na' as const, ...(has ? {} : { note: 'nessun file di istruzioni o skill letto' }) }; }),
     'multi-project-reach': () => (projects.length >= 2 ? plat.map(a => ({ subject: a.id, state: 'ok' as const })) : none('meno di due progetti riconosciuti nella configurazione')),
+    'embedded-instructions': () => plat.map(a => { const has = [...(snap.instructions ?? []), ...(snap.skills ?? []), ...(snap.agents ?? [])].some(x => x.client === a.id);
+      return { subject: a.id, state: has ? 'ok' as const : 'na' as const, ...(has ? {} : { note: 'nessun file di istruzioni, skill o agente letto' }) }; }),
     'read-only-claim': () => { const subs = agents.filter(a => a.parent && (snap.agents ?? []).some(x => x.id === a.id && x.defined_by === 'subagent-file'));
       return subs.length ? subs.map(a => ({ subject: a.id, state: 'ok' as const })) : none('nessun agente definito in un file'); },
   };
@@ -513,7 +540,9 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
         return (named.length ? named : its.filter(it => it.caps.includes('U') || it.caps.includes('W'))).filter(it => it.source !== 'config').map(it => ({ item: it.name, agent: id, source: it.source }));
       });
       x.confidence = strict.has(skey(x)) ? 'confirmed' : 'uncertain';
-      x.assumptions = uniq(involved.map(inherited).filter((s): s is string => !!s));
+      const syncedOn = stores.filter(s => synced(s) && (x.path.includes(s.id) || x.evidence.includes(s.id)));
+      x.assumptions = uniq([...involved.map(inherited).filter((s): s is string => !!s),
+        ...syncedOn.map(s => `${s.label ?? s.location} è una cartella sincronizzata con un servizio cloud: può scriverci chi la condivide. Va verificato con chi è condivisa, non dato per certo.`)]);
       const unv = uniq(x.evidence.map(id => entryOfItem.get(id)).filter((e): e is string => !!e && !entries.get(e)?.source));
       if (unv.length) x.unverified = unv;
     }

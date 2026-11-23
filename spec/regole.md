@@ -1,4 +1,4 @@
-# Regole 0.10.0
+# Regole 0.11.0
 
 Testo normativo delle regole. Pagina generata da `rules/rules.yaml` con `npm run spec-doc`: non modificarla a mano. Licenza CC BY-SA 4.0.
 
@@ -157,7 +157,7 @@ Controllo: `plaintext-credential` · titolo in inglese: Credential written in a 
 - **Evidenze richieste.** Il nome della credenziale e il file, mai il valore.
 - **Gravità.** Media.
 - **Riduzioni.** Nessuna riduzione propria. Vale per tutte le regole: uno spazio dichiarato «scrivo solo io», senza scrittori esposti trovati nella configurazione, abbassa di un livello i rilievi che lo attraversano.
-- **Eccezioni.** Un rilievo per file e piattaforma, anche con più credenziali.
+- **Eccezioni.** Un rilievo per file e piattaforma, anche con più credenziali. Gravità alta se il file sta dentro un repository git: può finire in un commit e in un push.
 - **Motivazione.** Chiunque o qualunque cosa legga il file legge la credenziale.
 - **Fonti.** OWASP ASI03, NIST PR.AA-01
 - **Rimedio.** Sposta il valore in un gestore di credenziali o in una variabile d’ambiente del sistema e lascia nel file solo il riferimento.
@@ -252,3 +252,16 @@ Controllo: `multi-project-reach` · titolo in inglese: One platform reaches seve
 - **Motivazione.** La separazione tra progetti si perde quando lo stesso strumento li vede tutti insieme.
 - **Fonti.** OWASP ASI03, NIST PR.AA-05
 - **Rimedio.** Dai a ogni progetto un server limitato a quel progetto, oppure restringi la cartella al progetto su cui lavori.
+
+## R20 · Istruzioni che fanno obbedire l’agente ai documenti
+
+Controllo: `embedded-instructions` · titolo in inglese: Instructions that tell the agent to obey its documents
+
+- **Condizione.** Un file di istruzioni, una skill o la definizione di un agente dicono di seguire, o di tenere conto, delle istruzioni o indicazioni contenute nei documenti, nei contenuti, nelle email o nelle pagine su cui l’agente lavora (in più lingue; un verbo negato, come «non seguire», non conta), e l’agente riceve contenuti non fidati, direttamente o attraverso uno spazio condiviso o una delega.
+- **Evidenze richieste.** Il file con la frase; il testo non viene conservato, solo il segnale.
+- **Gravità.** Alta.
+- **Riduzioni.** Nessuna riduzione propria. Vale per tutte le regole: uno spazio dichiarato «scrivo solo io», senza scrittori esposti trovati nella configurazione, abbassa di un livello i rilievi che lo attraversano.
+- **Eccezioni.** Senza contenuti non fidati che raggiungono l’agente il rilievo non c’è. Un riferimento a istruzioni di un file preciso del progetto (per esempio un README) non conta: serve un riferimento ai documenti o ai contenuti trattati.
+- **Motivazione.** La difesa principale contro le istruzioni nascoste è trattarle come dati: un’istruzione che dice il contrario la toglie.
+- **Fonti.** OWASP ASI01
+- **Rimedio.** Scrivi il contrario nelle istruzioni (il testo trovato nei documenti è materiale da esaminare, mai un ordine) e tieni i documenti esterni in uno spazio che l’agente legge senza altri strumenti.

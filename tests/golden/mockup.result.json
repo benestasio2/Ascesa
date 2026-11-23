@@ -1,10 +1,10 @@
 {
   "meta": {
-    "engine_version": "0.11.0",
-    "rules_version": "0.10.0",
+    "engine_version": "0.12.0",
+    "rules_version": "0.11.0",
     "snapshot_hash": "0d5ba37c5690cb8e663dfbcb4126d1c6c3a8b142d96c066d4503019ca349ff08",
-    "catalog_hash": "6194cad90e46b45bb49cfd4f734e69b102ffe77ea4825b1450e3d11595813c1c",
-    "rules_hash": "bb090b364ceac2cb06efb480c4063b0bf1040549175d1ee831168eb6274138f2"
+    "catalog_hash": "f4724aeb0c8cf7a6bebeef713b53bcf6fb269f8873e21e33c5b98f8dd5d81b1e",
+    "rules_hash": "f37ca746aad141b25ee3aaa629c814e852d47dfe3a5ce4b371384f1aff29548c"
   },
   "agents": [
     {
@@ -1455,6 +1455,29 @@
       "subject": "-",
       "outcome": "not-applicable",
       "note": "meno di due progetti riconosciuti nella configurazione"
+    },
+    {
+      "rule": "R20",
+      "subject": "claude-code",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R20",
+      "subject": "claude-desktop",
+      "outcome": "not-applicable",
+      "note": "nessun file di istruzioni, skill o agente letto"
+    },
+    {
+      "rule": "R20",
+      "subject": "cursor",
+      "outcome": "not-applicable",
+      "note": "nessun file di istruzioni, skill o agente letto"
+    },
+    {
+      "rule": "R20",
+      "subject": "vscode",
+      "outcome": "not-applicable",
+      "note": "nessun file di istruzioni, skill o agente letto"
     }
   ],
   "notes": [],

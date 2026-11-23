@@ -8,6 +8,8 @@ export type Tri = 'yes' | 'no' | 'unknown';
 export type Source = 'web' | 'email' | 'files' | 'other' | 'none' | 'unknown';
 export type DataKind = 'personal' | 'third' | 'economic' | 'credentials' | 'none' | 'unknown';
 const KNOWN: Source[] = ['web', 'email', 'files', 'other'];
+// Same key as the engine's connectorKey (kept here so that answers do not import the engine).
+const connectorKey = (s: string) => s.toLowerCase().replace(/^claude\.ai\s+/, '').replace(/[\s_-]+/g, ' ').trim();
 /* Version 2 (Tappa 3): an explicit answer for every item of the knowledge block, owners, needs, date and responder.
    Version 1 files are still read (lists in calibration: listed = yes, others = no). */
 export interface Answers {
@@ -92,10 +94,13 @@ export function applyAnswers(snap: Snapshot, a?: Answers): Snapshot {
   }
   for (const ag of s.agents ?? []) if (own[ag.id]) ag.owner = own[ag.id];
   for (const st of s.stores ?? []) if (own[st.id]) st.declared = { ...(st.declared ?? {}), owner: own[st.id] };
+  // Connectors: the answer is matched whatever the spelling (google-drive, Google Drive). A "yes" makes a trace a
+  // declared connector; a "no" does not remove it: a trace on the machine is not disproved by a declaration, it stays
+  // as an uncertain element and the report asks to check the web account.
+  const said = (n: string) => Object.entries(a.connectors ?? {}).find(([k]) => connectorKey(k) === connectorKey(n))?.[1];
   for (const c of s.clients) {
     if (!c.account_connectors) continue;
-    c.account_connectors = c.account_connectors.filter(k => a.connectors?.[k.name] !== 'no')
-      .map(k => (a.connectors?.[k.name] === 'yes' ? { ...k, evidence: 'declared' } : k));
+    c.account_connectors = c.account_connectors.map(k => (said(k.name) === 'yes' ? { ...k, evidence: 'declared' } : k));
   }
   return s;
 }

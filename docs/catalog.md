@@ -52,6 +52,7 @@ Package names come from documentation and experience: an entry whose name does n
 | Playwright browser MCP server | mcp-server | `@playwright/mcp`, `@executeautomation/playwright-mcp-server` | U P E A |
 | PostgreSQL MCP server | mcp-server | `@modelcontextprotocol/server-postgres` | P |
 | Puppeteer browser MCP server | mcp-server | `@modelcontextprotocol/server-puppeteer` | U P E A |
+| Qdrant MCP server | mcp-server | `mcp-server-qdrant` | P W* |
 | Redis MCP server | mcp-server | `@modelcontextprotocol/server-redis` | P A W* |
 | Atlassian remote MCP (Jira, Confluence) | mcp-server | `host mcp.atlassian.com` | U P W |
 | Figma remote MCP | mcp-server | `host mcp.figma.com` | P |

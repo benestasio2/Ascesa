@@ -183,7 +183,7 @@
         "path": { "$ref": "#/$defs/path" },
         "store": { "description": "Store the file lives in, when it is inside one (for example a synced vault).", "$ref": "#/$defs/ref" },
         "mentions": { "description": "Local folders the instructions point to: they become instruction sources too.", "type": "array", "items": { "$ref": "#/$defs/path" } },
-        "signals": { "description": "Generic signals found in the text, the text itself not kept. download-run = it tells the agent to run code it downloads (curl ... | bash, download then run).", "type": "array", "uniqueItems": true, "items": { "enum": ["download-run"] } }
+        "signals": { "description": "Generic signals found in the text, the text itself not kept. download-run = it tells the agent to run code it downloads (curl ... | bash, download then run). follow-embedded = it tells the agent to follow the instructions found in the documents or contents it works on. personal-data = it speaks of personal data of other people or of real documents.", "type": "array", "uniqueItems": true, "items": { "enum": ["download-run", "follow-embedded", "personal-data"] } }
       }
     },
     "skill": {
@@ -196,7 +196,7 @@
         "path": { "$ref": "#/$defs/path" },
         "store": { "$ref": "#/$defs/ref" },
         "provenance": { "type": "string" },
-        "signals": { "description": "Generic signals found in the text, the text itself not kept. download-run = it tells the agent to run code it downloads (curl ... | bash, download then run).", "type": "array", "uniqueItems": true, "items": { "enum": ["download-run"] } }
+        "signals": { "description": "Generic signals found in the text, the text itself not kept. download-run = it tells the agent to run code it downloads (curl ... | bash, download then run). follow-embedded = it tells the agent to follow the instructions found in the documents or contents it works on. personal-data = it speaks of personal data of other people or of real documents.", "type": "array", "uniqueItems": true, "items": { "enum": ["download-run", "follow-embedded", "personal-data"] } }
       }
     },
     "store": {
@@ -253,6 +253,7 @@
         "skills": { "type": "array", "items": { "$ref": "#/$defs/ref" } },
         "tools": { "description": "Tools the agent is restricted to, when its definition lists them; absent = all the client's tools.", "type": "array", "items": { "type": "string" } },
         "claims_read_only": { "description": "The definition of the agent says it only reads (read-only, do not edit, sola lettura...). Compared with its tools: words are not a restriction.", "type": "boolean" },
+        "signals": { "description": "Generic signals found in the definition, the text not kept (same values as for instructions).", "type": "array", "uniqueItems": true, "items": { "enum": ["download-run", "follow-embedded", "personal-data"] } },
         "nickname": { "type": "string" },
         "provenance": { "description": "Plugin name@marketplace when the agent comes from a plugin.", "type": "string" },
         "runs_on": { "description": "Where the agent runs. local = inside its client on this machine; cloud-routine = a scheduled routine of the account; web-chat = a skill used in the web chat. Absent = local.", "type": "array", "uniqueItems": true, "items": { "enum": ["local", "cloud-routine", "web-chat"] } },

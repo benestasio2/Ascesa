@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r24-positivo",
+  "title": "safe.directory = * e una piattaforma che esegue comandi",
+  "rule": "R24",
+  "kind": "positive",
+  "expect": {
+    "present": [
+      {
+        "rule": "R24",
+        "agent": null,
+        "severity": "medium"
+      }
+    ]
+  }
+}

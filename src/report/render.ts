@@ -12,7 +12,7 @@ import { CAP, dateOf, detailIt, EFFORT_IT, GLOSSARY, GRANTEE_IT, inputKind, LEVE
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.15.3';
+export const REPORT_VERSION = '0.15.4';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -105,7 +105,8 @@ export function render(snap: Snap, res: Result, rules: RuleSet,
   const RL_CLASS: Record<string, string> = { low: 'info', medium: 'med', high: 'high', critical: 'crit' };
   const riskTitle = (r: Risk) => ({
     leak: `Uscita di dati da ${name(r.agent)}`, integrity: `Azioni irreversibili guidate da contenuti non fidati su ${name(r.agent)}`,
-    instructions: `Istruzioni alterate per ${name(r.agent)}`, cloud: `Lavoro dal cloud su ${name(r.subject)}`, credential: `Credenziale leggibile in ${r.subject}`,
+    instructions: `Istruzioni alterate per ${name(r.agent)}`, cloud: `Lavoro dal cloud su ${name(r.subject)}`,
+    credential: (r.causes ?? []).some(c => c.startsWith('R21-')) ? `Credenziali cloud usabili da ${name(r.agent)}` : (r.causes ?? []).some(c => c.startsWith('R23-')) ? `File di credenziali in ${name(r.subject)}` : `Credenziale leggibile in ${r.subject}`,
     supply: `Componenti di terzi non controllati su ${name(r.client)}`, accountability: 'Azioni non attribuibili: account condiviso', unknown: `Strumento sconosciuto su ${name(r.client)}`,
     governance: 'Elementi senza responsabile', weakness: `Impostazioni non sicure su ${name(r.client)}` } as Record<string, string>)[r.kind];
   const riskStory = (r: Risk) => ({
@@ -113,7 +114,8 @@ export function render(snap: Snap, res: Result, rules: RuleSet,
     integrity: 'Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare.',
     instructions: 'Un componente esposto scrive nelle istruzioni dell’agente; a ogni avvio l’agente le segue.',
     cloud: 'Sessioni remote o routine lavorano sulla cartella con richieste che dal computer non si vedono.',
-    credential: 'Chi legge il file, una sua copia o un backup ottiene la credenziale.',
+    credential: (r.causes ?? []).some(c => c.startsWith('R21-')) ? 'Un comando del componente, anche suggerito da un contenuto non fidato, usa le credenziali della persona sui servizi cloud.'
+      : 'Chi legge il file, una sua copia o un backup ottiene la credenziale.',
     supply: 'Un pacchetto aggiornato senza controllo o con una vulnerabilità nota entra in funzione.',
     accountability: 'Un’azione dannosa non si può attribuire né revocare per un solo componente.',
     unknown: 'Uno strumento di cui non si conoscono le capacità agisce senza che nessuno lo abbia valutato.',

@@ -51,6 +51,7 @@ export const NOT_COVERED_IT: Record<string, string> = {
   'Connectors of the Claude Desktop account': 'Connettori dell’account di Claude Desktop (Gmail, Drive…)',
   'Connectors of web accounts': 'Connettori degli account web',
   'Agents running in the Claude account': 'Strumenti e permessi degli agenti che girano nell’account Claude (routine, skill)',
+  'Folders around the projects': 'Credenziali in sottocartelle profonde: nelle cartelle raggiunte dagli agenti si guarda un solo livello, e solo nomi e date dei file',
 };
 
 /* Coverage notes written by the collector, in Italian; names and keys stay as they are. */

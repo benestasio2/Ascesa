@@ -1,6 +1,6 @@
 {
   "$schema": "https://ascesa.dev/schemas/conformance-expected/1.0.0",
-  "rules_version": "0.11.1",
+  "rules_version": "0.12.0",
   "catalog_hash": "f4724aeb0c8cf7a6bebeef713b53bcf6fb269f8873e21e33c5b98f8dd5d81b1e",
   "findings": [
     {
@@ -122,6 +122,26 @@
       "rule": "R20",
       "subject": "cc",
       "outcome": "failed"
+    },
+    {
+      "rule": "R21",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R22",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R23",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R24",
+      "subject": "-",
+      "outcome": "not-applicable"
     }
   ],
   "risks": [
@@ -133,6 +153,15 @@
       "score": 8,
       "level": "high",
       "above": true
+    },
+    {
+      "id": "RK-instructions|cc",
+      "kind": "instructions",
+      "likelihood": 2,
+      "consequence": 2,
+      "score": 4,
+      "level": "medium",
+      "above": false
     }
   ],
   "level": "high"

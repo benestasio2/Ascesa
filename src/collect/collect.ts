@@ -8,11 +8,12 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 import { Builder } from './builder.ts';
 import { claudeCode } from './claude-code.ts';
 import { claudeDesktop, codexCli, plainMcpClients, vscode } from './desktop-and-others.ts';
-import { isDir, list, tilde, untilde } from './util.ts';
+import { isDir, isFile, list, obj, readJson, tilde, untilde } from './util.ts';
+import { credentialStores, gitTrust, projectsAround } from './credentials.ts';
 import type { Env } from './util.ts';
 import { root } from '../engine/load.ts';
 
-export const COLLECTOR_VERSION = '0.9.1';
+export const COLLECTOR_VERSION = '0.10.0';
 
 export function currentEnv(): Env {
   const home = homedir();
@@ -42,6 +43,22 @@ export function collect(env: Env, salt: string, now: Date): Record<string, unkno
   vscode(b);
   plainMcpClients(b);
   syncedFolders(b);
+  // Projects around the reached folders: credential files by name, and MCP configurations no platform lists, kept as
+  // configured but not running (their credentials written in the file still count).
+  const KIND_OF: [string[], string, string][] = [[['.cursor', 'mcp.json'], 'cursor', 'mcpServers'], [['.mcp.json'], 'claude-code', 'mcpServers'], [['.vscode', 'mcp.json'], 'vscode', 'servers']];
+  projectsAround(b, now, dir => {
+    for (const [parts, client, key] of KIND_OF) {
+      const f = join(dir, ...parts), loc = tilde(env, f);
+      if (b.cov.searched.some(s => s.location === loc)) continue;
+      const c = b.clients.find(x => x.kind === client);
+      const cfg = isFile(f) ? readJson(b.cov, 'projects-around', f) : undefined;
+      if (!c || !cfg) continue;
+      for (const [n, raw] of Object.entries(obj(cfg[key])).sort()) c.pending_mcp = [...((c.pending_mcp as unknown[]) ?? []), b.pending(String(c.id), n, raw, f)];
+    }
+  });
+  credentialStores(b);
+  const gitTrustAll = gitTrust(b);
+  for (const c of b.clients) { const sel = b.clientSelectors.get(String(c.id)); if (sel?.length) c.credential_selectors = sel; }
   // A folder named by a configuration that is not on disk any more (a grant left behind after the folder was deleted):
   // nothing is exposed today, but whoever creates a folder with that name gets the grant back.
   for (const s of b.stores) if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(String(s.location)) && !existsSync(untilde(env, String(s.location)))) s.missing = true;
@@ -68,7 +85,8 @@ export function collect(env: Env, salt: string, now: Date): Record<string, unkno
     clients: b.clients,
     ...nonEmpty('agents', b.agents), ...nonEmpty('mcp_servers', b.mcp_servers), ...nonEmpty('instructions', b.instructions),
     ...nonEmpty('skills', b.skills), ...nonEmpty('stores', b.stores), ...nonEmpty('grants', b.grants),
-    ...nonEmpty('secrets', b.secrets), ...nonEmpty('identities', b.identities),
+    ...nonEmpty('secrets', b.secrets), ...nonEmpty('identities', b.identities), ...nonEmpty('credential_stores', b.credential_stores),
+    ...(gitTrustAll ? { git: { trust_all_repositories: true } } : {}),
     coverage: { searched: b.cov.searched, not_covered: b.cov.not_covered },
   }) as Record<string, unknown>;
 }

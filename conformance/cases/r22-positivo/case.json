@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r22-positivo",
+  "title": "Contesto corrente di produzione e amministratore; la piattaforma esegue comandi",
+  "rule": "R22",
+  "kind": "positive",
+  "expect": {
+    "present": [
+      {
+        "rule": "R22",
+        "agent": "cc",
+        "severity": "critical"
+      }
+    ]
+  }
+}

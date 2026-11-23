@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r23-limite-progetto-attivo",
+  "title": "Progetto modificato di recente: media",
+  "rule": "R23",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R23",
+        "agent": null,
+        "severity": "medium"
+      }
+    ]
+  }
+}

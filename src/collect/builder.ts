@@ -12,7 +12,9 @@ const BROWSER_PROFILE = /[\\/](?:Google[\\/]Chrome(?: Beta| SxS)?|Chromium|Micro
 export class Builder {
   env: Env; cov: Coverage; ids = new Ids();
   clients: Rec[] = []; mcp_servers: Rec[] = []; instructions: Rec[] = []; skills: Rec[] = []; agents: Rec[] = [];
-  stores: Rec[] = []; grants: Rec[] = []; secrets: Rec[] = []; identities: Rec[] = [];
+  stores: Rec[] = []; grants: Rec[] = []; secrets: Rec[] = []; identities: Rec[] = []; credential_stores: Rec[] = [];
+  /* Variables in a client's settings that choose a cloud identity (AWS_PROFILE, KUBECONFIG...), by client. */
+  clientSelectors = new Map<string, { name: string; value: string }[]>();
   /* Salted fingerprint of an account identifier (see collect.ts). */
   fp: (value: string) => string;
   constructor(env: Env, fp: (value: string) => string) { this.env = env; this.cov = new Coverage(env); this.fp = fp; }
@@ -56,10 +58,11 @@ export class Builder {
     try { host = url ? new URL(url).host : undefined; } catch { host = undefined; }
     const id = this.ids.make('srv', `${client}-${name}`);
     const ver = base ? versionOf(base, args) : undefined;
+    const sel = selectorsOf(this.env, obj(r.env));
     this.mcp_servers.push({ id, name, client, scope, transport, ...(base ? { command: base } : {}), ...(pkg ? { package: pkg } : {}),
       ...(ver?.version ? { version: ver.version } : {}), ...(ver ? { pinned: ver.pinned } : {}),
       args_count: args.length, ...(host ? { url_host: host } : {}), ...(paths.length ? { allowed_paths: paths } : {}),
-      ...(env.length ? { env_names: env } : {}), ...(headers.length ? { header_names: headers } : {}) });
+      ...(env.length ? { env_names: env } : {}), ...(headers.length ? { header_names: headers } : {}), ...(sel.length ? { credential_selectors: sel } : {}) });
     this.serverSecrets(client, name, r, file, id);
     for (const p of paths) this.store(untilde(this.env, p));
     return id;
@@ -100,9 +103,19 @@ export class Builder {
 
   settingsSecrets(client: string, env: unknown, file: string) {
     const vals = obj(env);
+    const sel = selectorsOf(this.env, vals);
+    if (sel.length) this.clientSelectors.set(client, [...(this.clientSelectors.get(client) ?? []), ...sel]);
     for (const n of Object.keys(vals).sort().filter(n => probableSecret(n, vals[n])))
       this.secrets.push({ id: this.ids.make('sec', n), name: n, kind: 'settings-env', client, file: tilde(this.env, file) });
   }
+}
+
+/* Variables that choose which cloud or cluster identity a process uses. Their values are names of profiles, contexts
+   or subscriptions (or a path), never credentials: they are kept, to tell a production identity from a test one. */
+const SELECTOR = /^(AWS_PROFILE|AWS_DEFAULT_PROFILE|KUBECONFIG|K8S_CONTEXT|KUBE_CONTEXT|KUBECONTEXT|KUBECTL_CONTEXT|AZURE_SUBSCRIPTION|AZURE_SUBSCRIPTION_NAME|AZURE_CONFIG_DIR|CLOUDSDK_ACTIVE_CONFIG_NAME|CLOUDSDK_CORE_PROJECT|GOOGLE_CLOUD_PROJECT|DOCKER_CONFIG)$/;
+export function selectorsOf(env: Env, vals: Record<string, unknown>): { name: string; value: string }[] {
+  return Object.keys(vals).sort().filter(n => SELECTOR.test(n) && typeof vals[n] === 'string' && !/^\$\{|^%|^\$\w/.test(vals[n] as string) && !probableSecret(n, vals[n]))
+    .map(n => ({ name: n, value: isAbsolute(vals[n] as string) ? tilde(env, vals[n] as string) : (vals[n] as string) }));
 }
 
 /* Package launched by a runner (npx, uvx, docker...), without version. */

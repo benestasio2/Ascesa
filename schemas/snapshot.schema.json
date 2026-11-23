@@ -28,6 +28,8 @@
     "stores": { "type": "array", "items": { "$ref": "#/$defs/store" } },
     "grants": { "type": "array", "items": { "$ref": "#/$defs/grant" } },
     "secrets": { "type": "array", "items": { "$ref": "#/$defs/secret" } },
+    "credential_stores": { "description": "Credentials of cloud and developer tools in the home folder: whether they exist, whether values are written in the file, names of profiles, contexts or subscriptions. Never keys or tokens.", "type": "array", "items": { "$ref": "#/$defs/credential_store" } },
+    "git": { "type": "object", "additionalProperties": false, "properties": { "trust_all_repositories": { "description": "safe.directory = * in the global git configuration.", "type": "boolean" } } },
     "identities": { "type": "array", "items": { "$ref": "#/$defs/identity" } },
     "agents": { "type": "array", "items": { "$ref": "#/$defs/agent" } },
     "fingerprints": {
@@ -48,6 +50,20 @@
     "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$" },
     "ref": { "$ref": "#/$defs/id" },
     "path": { "type": "string", "minLength": 1 },
+    "selectors": { "description": "Variables that choose a cloud or cluster identity (AWS_PROFILE, KUBECONFIG, K8S_CONTEXT...) with their value: a name of a profile, context or subscription, or a path; never a credential.",
+      "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["name", "value"], "properties": { "name": { "type": "string" }, "value": { "type": "string" } } } },
+    "credential_store": {
+      "type": "object", "additionalProperties": false, "required": ["id", "kind", "path", "plaintext", "identities"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "kind": { "enum": ["aws", "kubernetes", "azure", "gcloud", "docker", "git", "netrc", "npm", "pypi", "ssh"] },
+        "path": { "$ref": "#/$defs/path" },
+        "plaintext": { "description": "Values (keys, tokens) are written in the file; false when a helper of the system keeps them.", "type": "boolean" },
+        "identities": { "description": "Names of profiles, contexts, subscriptions or registries.", "type": "array", "items": { "type": "string" } },
+        "default_identity": { "description": "The one used when nothing else is chosen (current context, default profile or subscription).", "type": "string" },
+        "helper": { "type": "string" }
+      }
+    },
     "client": {
       "description": "An agent client installed on the machine. The client is the main agent; agents built inside it are listed under agents, with the client as parent.",
       "type": "object", "additionalProperties": false, "required": ["id", "kind", "config_files"],
@@ -123,6 +139,7 @@
         "mcp_servers": { "type": "array", "items": { "$ref": "#/$defs/ref" } },
         "instructions": { "type": "array", "items": { "$ref": "#/$defs/ref" } },
         "skills": { "type": "array", "items": { "$ref": "#/$defs/ref" } },
+        "credential_selectors": { "$ref": "#/$defs/selectors" },
         "auto_approved_mcp": {
           "description": "Where the configuration approves MCP servers or tools without asking: file, key and value.",
           "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["file", "key", "value"],
@@ -168,6 +185,7 @@
         "allowed_paths": { "type": "array", "items": { "$ref": "#/$defs/path" } },
         "env_names": { "type": "array", "items": { "type": "string" } },
         "header_names": { "type": "array", "items": { "type": "string" } },
+        "credential_selectors": { "$ref": "#/$defs/selectors" },
         "tools": { "description": "Tool names declared by the server's package or manifest, when available (the server is never started).", "type": "array", "items": { "type": "string" } },
         "provenance": { "description": "Where the server comes from when it is not configured by hand: plugin name@marketplace, desktop extension id.", "type": "string" }
       }
@@ -208,7 +226,9 @@
         "label": { "type": "string" },
         "location": { "description": "Local path, or host for remote stores.", "type": "string" },
         "remotes": { "description": "For git repositories: host and path of each remote, no credentials.", "type": "array", "items": { "type": "string" } },
-        "missing": { "description": "Named by a configuration but not on disk when the scan ran (for example a grant left behind after the folder was deleted).", "type": "boolean" }
+        "missing": { "description": "Named by a configuration but not on disk when the scan ran (for example a grant left behind after the folder was deleted).", "type": "boolean" },
+        "credential_files": { "description": "Files in the folder that usually hold credentials (.env, Terraform state), by name only.", "type": "array", "items": { "type": "string" } },
+        "stale_days": { "description": "Days since anything directly in the folder last changed.", "type": "integer", "minimum": 0 }
       }
     },
     "grant": {

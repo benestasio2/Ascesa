@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "meta": { "date": "2026-11-23", "responder": "Andrea M. (persona fittizia dello scenario 07)", "level": "targeted", "locked": true },
+  "context": { "use": "organisation", "personal_data": "unknown", "card_data": "no", "high_risk_area": "no", "sector": "other", "size": "medium", "ai_role": "deployer" },
+  "stores": {
+    "~/Projects/legacy-deploy": { "visibility": "private", "other_writers": ["none"], "data": ["none"] },
+    "~/Projects/rag-poc-2024": { "visibility": "private", "other_writers": ["none"], "data": ["none"] }
+  },
+  "calibration": {
+    "untrusted": { "claude-code": "no", "cursor": "no", "claude-desktop": "no", "codex-cli": "no" },
+    "private": { "claude-code": "yes", "cursor": "yes", "claude-desktop": "yes", "codex-cli": "yes" },
+    "egress": { "claude-code": "no", "cursor": "no", "claude-desktop": "no", "codex-cli": "no" },
+    "irreversible": { "claude-code": "yes", "cursor": "yes", "claude-desktop": "no", "codex-cli": "yes" },
+    "sandbox": { "claude-code": "no", "codex-cli": "no" }
+  }
+}

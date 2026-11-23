@@ -28,7 +28,9 @@ test('knowledge: right +, "I do not know" 0, a confident wrong answer counts aga
   assert.ok(right.score! > unknown.score!);
   assert.equal(unknown.score, 0);
   assert.equal(wrong.score, 0, 'never below zero');
-  assert.ok(wrong.counts.contradicted >= 4, 'three exposures denied and one safe state claimed');
+  assert.ok(wrong.counts.contradicted >= 3, 'three exposures denied');
+  // VS Code has a tool the catalog does not classify: its "no egress" is not a fact, so claiming egress is not wrong.
+  assert.equal(wrong.items.find(i => i.q === 'egress' && i.value === 'vscode')!.quadrant, 'unverifiable');
   assert.equal(knowledge(qs, undefined).score, null, 'no answers, no indicator');
 });
 

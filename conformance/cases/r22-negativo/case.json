@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r22-negativo",
+  "title": "Contesto corrente di staging",
+  "rule": "R22",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R22"
+    ],
+    "controls": [
+      {
+        "rule": "R22",
+        "subject": "cc",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

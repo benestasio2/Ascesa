@@ -1,4 +1,4 @@
-# Regole 0.11.1
+# Regole 0.12.0
 
 Testo normativo delle regole. Pagina generata da `rules/rules.yaml` con `npm run spec-doc`: non modificarla a mano. Licenza CC BY-SA 4.0.
 
@@ -265,3 +265,55 @@ Controllo: `embedded-instructions` · titolo in inglese: Instructions that tell 
 - **Motivazione.** La difesa principale contro le istruzioni nascoste è trattarle come dati: un’istruzione che dice il contrario la toglie.
 - **Fonti.** OWASP ASI01
 - **Rimedio.** Scrivi il contrario nelle istruzioni (il testo trovato nei documenti è materiale da esaminare, mai un ordine) e tieni i documenti esterni in uno spazio che l’agente legge senza altri strumenti.
+
+## R21 · Credenziali di servizi cloud usabili dall’agente
+
+Controllo: `usable-credentials` · titolo in inglese: Cloud and developer credentials usable by the agent
+
+- **Condizione.** Nella cartella utente ci sono credenziali di strumenti cloud o di sviluppo (file delle CLI AWS, Kubernetes, Azure, Google Cloud, Docker, git, npm, PyPI, netrc, chiavi SSH) e la piattaforma le può usare: esegue comandi, oppure un suo strumento raggiunge la loro cartella. Un rilievo per piattaforma.
+- **Evidenze richieste.** La piattaforma e i file di credenziali; dei file si registra solo l’esistenza, se contengono valori in chiaro e i nomi di profili o contesti, mai chiavi o token.
+- **Gravità.** Alta.
+- **Riduzioni.** Approvazione di ogni azione, provata da file e chiave: diventa media. Vale per tutte le regole: uno spazio dichiarato «scrivo solo io», senza scrittori esposti trovati nella configurazione, abbassa di un livello i rilievi che lo attraversano.
+- **Eccezioni.** Gravità alta se la piattaforma riceve contenuti non fidati, media altrimenti; media con l’approvazione di ogni azione provata. Credenziali tenute da un helper del sistema contano comunque: l’agente le usa attraverso la CLI.
+- **Motivazione.** Le credenziali delle CLI danno all’agente tutti i permessi della persona sui servizi cloud, senza che debba conoscerne una password.
+- **Fonti.** OWASP ASI03, NIST PR.AA-05
+- **Rimedio.** Dai agli agenti un’identità separata con i soli permessi necessari, oppure falli lavorare dove queste credenziali non ci sono (un altro utente, un container, una sandbox senza accesso alla cartella utente).
+
+## R22 · L’agente agisce con un’identità di produzione
+
+Controllo: `production-identity` · titolo in inglese: Agent acting with a production identity
+
+- **Condizione.** L’identità con cui la piattaforma agisce su un servizio cloud o un cluster è di produzione secondo il nome (prod, production, prd): un profilo, contesto o sottoscrizione scelto nelle sue impostazioni o nei suoi server (AWS_PROFILE, K8S_CONTEXT, KUBECONFIG...), oppure quello predefinito di un file di credenziali che può usare. La piattaforma deve poter compiere azioni irreversibili, oppure l’identità è usata da un suo server.
+- **Evidenze richieste.** La piattaforma, il nome dell’identità e da dove viene scelta; mai credenziali.
+- **Gravità.** Critica.
+- **Riduzioni.** Approvazione di ogni azione, provata da file e chiave: diventa alta. Vale per tutte le regole: uno spazio dichiarato «scrivo solo io», senza scrittori esposti trovati nella configurazione, abbassa di un livello i rilievi che lo attraversano.
+- **Eccezioni.** Gravità critica se il nome indica anche un amministratore (admin, owner, root...), alta altrimenti; un livello in meno con l’approvazione di ogni azione provata. Il nome è un indizio: un profilo di produzione chiamato diversamente non è visto.
+- **Motivazione.** Un errore o un’istruzione nascosta agiscono direttamente sull’ambiente reale, con i permessi più ampi.
+- **Fonti.** OWASP ASI03, OWASP ASI02, NIST PR.AA-05
+- **Rimedio.** Rendi predefinita per gli agenti un’identità di test o di sola lettura e scegli la produzione solo a mano, per la singola operazione, con conferma.
+
+## R23 · File di credenziali in cartelle raggiunte dagli agenti
+
+Controllo: `forgotten-credentials` · titolo in inglese: Credential files in folders the agents reach
+
+- **Condizione.** Una cartella raggiunta da una piattaforma (dalle sue cartelle o perché esegue comandi), o una sua sottocartella diretta, contiene file che di solito custodiscono credenziali: .env e varianti (non gli esempi .example, .sample, .template), stato di Terraform (.tfstate). Solo nome e data dei file, mai il contenuto.
+- **Evidenze richieste.** La cartella, i nomi dei file, i giorni dall’ultima modifica e le piattaforme che la raggiungono.
+- **Gravità.** Alta.
+- **Riduzioni.** Nessuna riduzione propria. Vale per tutte le regole: uno spazio dichiarato «scrivo solo io», senza scrittori esposti trovati nella configurazione, abbassa di un livello i rilievi che lo attraversano.
+- **Eccezioni.** Gravità alta se nella cartella non cambia nulla da almeno 180 giorni, media altrimenti. Si guarda un solo livello di sottocartelle: più in profondità non si vede, e la copertura lo dice.
+- **Motivazione.** Un progetto dimenticato non è un progetto spento: le sue credenziali possono essere ancora valide e un agente può trovarle e usarle senza sapere che è dismesso.
+- **Fonti.** OWASP ASI03, NIST PR.AA-01
+- **Rimedio.** Verifica se le credenziali funzionano ancora e revocale se il progetto è chiuso; archivia o cancella la cartella, oppure sposta i file dove gli agenti non arrivano.
+
+## R24 · Git si fida di ogni repository
+
+Controllo: `git-trust-all` · titolo in inglese: Git trusts every repository
+
+- **Condizione.** La configurazione globale di git contiene safe.directory = * e almeno una piattaforma esegue comandi.
+- **Evidenze richieste.** Il file di configurazione di git e le piattaforme che eseguono comandi.
+- **Gravità.** Media.
+- **Riduzioni.** Nessuna riduzione propria. Vale per tutte le regole: uno spazio dichiarato «scrivo solo io», senza scrittori esposti trovati nella configurazione, abbassa di un livello i rilievi che lo attraversano.
+- **Eccezioni.** Rischio di contesto: da solo non prova che un repository ostile venga usato.
+- **Motivazione.** Il controllo sul proprietario del repository serve proprio a non eseguire configurazioni e hook scritti da altri.
+- **Fonti.** OWASP ASI05
+- **Rimedio.** Togli safe.directory = * e indica solo le cartelle che ne hanno bisogno.

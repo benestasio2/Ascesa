@@ -42,7 +42,9 @@ export function calibration(snap: Snapshot, res: Result, catalog: CatalogEntry[]
   const comps = res.agents.map(a => [a.id, a.parent ? `${a.name} (agente)` : a.name] as [string, string]);
   const cap = (id: string, c: 'U' | 'P' | 'E' | 'A', text: string, help: string): CalQuestion => ({
     id, text, help, options: comps,
-    facts: Object.fromEntries(res.agents.map(a => [a.id, visibleAgent(a) ? a.caps.includes(c) : null])),
+    // A "no" is a fact only when every tool of the component is known: with a tool the catalog does not classify,
+    // the capability may be there (fail-closed), so the answer is not verifiable.
+    facts: Object.fromEntries(res.agents.map(a => [a.id, !visibleAgent(a) ? null : a.caps.includes(c) ? true : a.items.some(i => !i.entry) ? null : false])),
     exposure: Object.fromEntries(res.agents.map(a => [a.id, a.caps.includes(c)])),
     weight: Object.fromEntries(res.agents.map(a => [a.id, w(a.id)])),
   });

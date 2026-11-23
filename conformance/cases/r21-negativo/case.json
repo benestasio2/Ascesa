@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r21-negativo",
+  "title": "Credenziali presenti, ma la piattaforma non esegue comandi e non raggiunge la cartella",
+  "rule": "R21",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R21"
+    ],
+    "controls": [
+      {
+        "rule": "R21",
+        "subject": "cc",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

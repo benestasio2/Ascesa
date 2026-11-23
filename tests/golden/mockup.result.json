@@ -1,10 +1,10 @@
 {
   "meta": {
-    "engine_version": "0.12.2",
-    "rules_version": "0.11.1",
+    "engine_version": "0.13.0",
+    "rules_version": "0.12.0",
     "snapshot_hash": "0d5ba37c5690cb8e663dfbcb4126d1c6c3a8b142d96c066d4503019ca349ff08",
     "catalog_hash": "f4724aeb0c8cf7a6bebeef713b53bcf6fb269f8873e21e33c5b98f8dd5d81b1e",
-    "rules_hash": "53998910064754ca2bbf32296915d0e80c2b75ab105c5d46507e15074411e050"
+    "rules_hash": "60f9882e0d1dae35c561e44c3f94eb200f938e04eb07bf92c4a5a935326ee011"
   },
   "agents": [
     {
@@ -1478,6 +1478,30 @@
       "subject": "vscode",
       "outcome": "not-applicable",
       "note": "nessun file di istruzioni, skill o agente letto"
+    },
+    {
+      "rule": "R21",
+      "subject": "-",
+      "outcome": "not-applicable",
+      "note": "nessuna credenziale di strumenti cloud o di sviluppo trovata nella cartella utente"
+    },
+    {
+      "rule": "R22",
+      "subject": "-",
+      "outcome": "not-applicable",
+      "note": "nessun profilo o contesto di strumenti cloud trovato"
+    },
+    {
+      "rule": "R23",
+      "subject": "-",
+      "outcome": "not-applicable",
+      "note": "nessun file di credenziali nelle cartelle raggiunte"
+    },
+    {
+      "rule": "R24",
+      "subject": "-",
+      "outcome": "not-applicable",
+      "note": "nessuna impostazione git che si fidi di ogni repository"
     }
   ],
   "notes": [],

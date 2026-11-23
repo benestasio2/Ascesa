@@ -4,7 +4,7 @@
    obey its documents, personal data named in the instructions, credentials inside a repository, Qdrant. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { checkSnapshot, collect } from './collect.ts';
@@ -231,6 +231,73 @@ test('first real use: grants question, comparison across versions, readable text
     assert.ok(ai.includes('non registra la versione di ASCESA'), 'previous scan without versions');
     const same = aiDocument(snap, { version: 2, context: { use: 'personal' } }, null, { prev: { causes: [], versions: { engine: res.meta.engine_version, rules: res.meta.rules_version, catalog: res.meta.catalog_hash } } });
     assert.ok(!same.includes('Attenzione: tra le due scansioni') && !same.includes('non registra la versione'));
+  } finally { rmSync(h, { recursive: true, force: true }); }
+});
+
+test('pilot 07: credentials of cloud tools in the home folder, the identity the agents act with, names only', () => {
+  const TOKEN = 'FAKE_KUBE_TOKEN_MUST_NOT_LEAK';
+  const { h, snap } = home('macos', put => {
+    put('.claude/settings.json', { permissions: { allow: ['Bash'] } });
+    put('.kube/config', ['apiVersion: v1', 'kind: Config', 'users:', '  - name: ops', '    user:', `      token: ${TOKEN}`,
+      'contexts:', '  - name: prd-eu-admin', '    context:', '      user: ops', '  - name: dev', '    context:', '      user: ops', 'current-context: prd-eu-admin', ''].join('\n'));
+    put('.docker/config.json', { auths: { 'registry.example': {} }, credsStore: 'osxkeychain' });
+    put('.npmrc', 'registry=https://registry.npmjs.org/\n');
+    put('.ssh/id_ed25519', 'FAKE'); put('.ssh/id_ed25519.pub', 'FAKE');
+    put('.aws/config', '[profile live-ops]\nregion = eu-west-1\n');
+    put('.cursor/mcp.json', { mcpServers: { cloud: { command: 'npx', args: ['-y', '@example/cloud-mcp'], env: { AWS_PROFILE: 'prod-readonly' } } } });
+  });
+  try {
+    assert.deepEqual(checkSnapshot(snap as never), []);
+    assert.ok(!JSON.stringify(snap).includes(TOKEN), 'no token value in the snapshot');
+    const cs = snap.credential_stores ?? [];
+    assert.deepEqual(cs.map(c => c.kind).sort(), ['aws', 'docker', 'kubernetes', 'ssh'], 'npm without a token is not a credential store');
+    assert.equal(cs.find(c => c.kind === 'docker')!.plaintext, false, 'kept by a helper of the system');
+    assert.equal(cs.find(c => c.kind === 'kubernetes')!.default_identity, 'prd-eu-admin');
+    const res = assess(snap, catalog, rules);
+    assert.ok(res.findings.some(f => f.rule === 'R21' && f.agent === 'claude-code'), 'the shell uses them');
+    assert.equal(res.findings.find(f => f.rule === 'R22' && f.agent === 'claude-code')?.severity, 'critical', 'current context of production, administrator');
+    assert.equal(res.findings.find(f => f.rule === 'R22' && f.agent === 'cursor')?.severity, 'high', 'a server chooses a production profile, not an administrator');
+    assert.ok(!res.findings.some(f => f.rule === 'R21' && f.agent === 'cursor'), 'Cursor has no shell and no folder on the home');
+  } finally { rmSync(h, { recursive: true, force: true }); }
+});
+
+test('pilot 07: projects around the reached folders: credential files by name and age, project MCP files nobody lists; git trusting all', () => {
+  const { h, snap } = home('linux', (put, h) => {
+    put('code/alpha/.env.example', 'A=1\n'); put('code/alpha/main.py', '');
+    put('code/beta/.env', 'X=FAKE\n'); put('code/beta/README.md', '# beta\n');
+    put('code/beta/.cursor/mcp.json', { mcpServers: { db: { command: 'npx', args: ['-y', '@modelcontextprotocol/server-postgres', 'postgresql://u:FAKE_PW_0000@db.example/x'] } } });
+    put('.cursor/mcp.json', { mcpServers: { files: fs(join(h, 'code')) } });
+    put('.gitconfig', '[user]\n  name = Someone\n[safe]\n  directory = *\n');
+    put('.claude/settings.json', { permissions: { allow: ['Bash'] } });
+    const old = new Date('2025-09-01T00:00:00Z'); // the scan is dated 23/11/2026: over a year before
+    for (const f of ['code/beta/.env', 'code/beta/README.md', 'code/beta/.cursor']) utimesSync(join(h, f), old, old);
+  });
+  try {
+    assert.deepEqual(checkSnapshot(snap as never), []);
+    const beta = (snap.stores ?? []).find(s => s.label === 'beta')!;
+    assert.deepEqual(beta.credential_files, ['.env']);
+    assert.ok((beta.stale_days ?? 0) >= 180);
+    assert.ok(!(snap.stores ?? []).some(s => s.label === 'alpha'), 'an example file is not a credential file');
+    const cur = snap.clients.find(c => c.id === 'cursor')!;
+    assert.ok(cur.pending_mcp?.some(p => p.name === 'db'), 'the project MCP file is read, its server not running');
+    assert.ok(!JSON.stringify(snap).includes('FAKE_PW_0000'));
+    assert.equal(snap.git?.trust_all_repositories, true);
+    const res = assess(snap, catalog, rules);
+    assert.equal(res.findings.find(f => f.rule === 'R23' && f.path[0] === beta.id)?.severity, 'high', 'not changed for over a year');
+    assert.ok(res.findings.some(f => f.rule === 'R12' && f.agent === 'cursor'), 'the password in the forgotten project file counts');
+    assert.ok(res.findings.some(f => f.rule === 'R24'));
+  } finally { rmSync(h, { recursive: true, force: true }); }
+  const { h: h2, snap: s2 } = home('linux', put => { put('.gitconfig', '[safe]\n  directory = /srv/repo\n'); put('.claude/settings.json', { permissions: { allow: ['Bash'] } }); });
+  try { assert.ok(!s2.git, 'a single folder is not "every repository"'); } finally { rmSync(h2, { recursive: true, force: true }); }
+});
+
+test('pilot 07: a component with a tool the catalog does not know: its "no" is not a fact', () => {
+  const { h, snap } = home('windows', put => put('.cursor/mcp.json', { mcpServers: { infra: { command: 'npx', args: ['-y', '@example/infra-admin-mcp'] } } }));
+  try {
+    const res = assess(snap, catalog, rules), qs = calibration(snap, res, catalog);
+    assert.equal(qs.find(q => q.id === 'irreversible')!.facts['cursor'], null);
+    const k = knowledge(qs, { version: 2, calibration: { irreversible: { cursor: 'yes' } } });
+    assert.equal(k.items.find(i => i.q === 'irreversible' && i.value === 'cursor')!.quadrant, 'unverifiable');
   } finally { rmSync(h, { recursive: true, force: true }); }
 });
 

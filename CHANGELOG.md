@@ -2,6 +2,24 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Simulated pilot, scenario 07: credentials around the agents (engine 0.13.0, rules 0.12.0, report 0.15.4, collector 0.10.0)
+A fictitious DevOps engineer with production access; each fix is reproduced on fictitious home folders in
+`src/collect/pilot-sim-2.test.ts`, organised differently from the scenario.
+- Collector: credentials of cloud and developer tools in the home folder (AWS, Kubernetes, Azure, Google Cloud, Docker,
+  git, netrc, npm, PyPI, SSH): whether they exist, whether values are written in the file or kept by a helper, names
+  of profiles, contexts and subscriptions and the default one. Never keys, tokens or fingerprints of those files.
+  Variables that choose an identity (AWS_PROFILE, KUBECONFIG, K8S_CONTEXT...) in settings and servers are kept by name
+  and value (a name, not a credential).
+- R21 "Cloud and developer credentials usable by the agent": the platform runs commands or reaches their folder. High
+  with untrusted input, medium otherwise or with approval of each action.
+- R22 "Agent acting with a production identity": the identity chosen in settings or servers, or the default of a
+  reachable store, is a production one by its name; critical when the name also says administrator.
+- R23 "Credential files in folders the agents reach": one level of subfolders of the reached folders, by file name
+  (.env, Terraform state; examples excluded) and age; high when nothing changed for 180 days. MCP files of projects no
+  platform lists are read as configured but not running, so their credentials count (R12).
+- R24 "Git trusts every repository": safe.directory = * with a platform that runs commands.
+- Knowledge: a component with a tool the catalog does not classify has no verifiable "no" for its capabilities.
+
 ## Reading the first real report (engine 0.12.2, report 0.15.3)
 - Grants question: it asks about the permission in the app settings. A "yes" on a folder the cloud reaches another
   way (a repository with a remote, a synced drive, or a space declared written by the cloud) is not verifiable, no

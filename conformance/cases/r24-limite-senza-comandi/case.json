@@ -1,0 +1,12 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r24-limite-senza-comandi",
+  "title": "safe.directory = *, ma nessuna piattaforma esegue comandi",
+  "rule": "R24",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R24"
+    ]
+  }
+}

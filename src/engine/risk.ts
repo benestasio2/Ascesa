@@ -31,8 +31,11 @@ const SENS4 = ['credentials', 'third'], SENS3 = ['economic', 'personal'];
 
 /* Which risk a cause belongs to. Weaknesses of a platform (settings) are contributing causes of its risks. */
 const SCENARIO: Record<string, RiskKind> = { R1: 'leak', R2: 'leak', R7: 'leak', R3: 'integrity', R6: 'instructions', R9: 'cloud', R12: 'credential',
-  R8: 'accountability', R5: 'unknown', R15: 'governance', R17: 'integrity' };
-const WEAKNESS = ['R4', 'R10', 'R11', 'R13', 'R14', 'R16', 'R18', 'R19'];
+  R8: 'accountability', R5: 'unknown', R15: 'governance', R17: 'integrity',
+  // Credentials the agents can use, or left in reached folders; an identity of production turns mistakes into changes
+  // of the real environment.
+  R21: 'credential', R23: 'credential', R22: 'integrity', R20: 'instructions' };
+const WEAKNESS = ['R4', 'R10', 'R11', 'R13', 'R14', 'R16', 'R18', 'R19', 'R24'];
 
 export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel; storeData?: Record<string, string[]>; open?: string[] } = {}): Risk[] {
   const threshold = opts.threshold ?? 'medium';
@@ -56,9 +59,13 @@ export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel
     const f = fOf(c.id)[0];
     const kind = SCENARIO[c.rule];
     if (!kind) { weak.push(c.id); continue; }
-    const subject = kind === 'cloud' ? f.path[f.path.length - 1] : kind === 'credential' ? f.evidence[1] || f.evidence[0] : kind === 'accountability' ? f.path[0] : kind === 'governance' ? 'owners' : f.agent ?? f.path[0];
+    // Credentials: the file for R12, the credential stores of the home folder for R21, the folder for R23.
+    const credSubject = () => c.rule === 'R21' ? (snap.credential_stores ?? []).filter(s => f.evidence.includes(s.id)).map(s => s.path).join(', ') || f.evidence[0]
+      : c.rule === 'R23' ? f.path[0] : f.evidence[1] || f.evidence[0];
+    const subject = kind === 'cloud' ? f.path[f.path.length - 1] : kind === 'credential' ? credSubject() : kind === 'accountability' ? f.path[0] : kind === 'governance' ? 'owners' : f.agent ?? f.path[0];
     const agent = ['leak', 'integrity', 'instructions', 'unknown'].includes(kind) ? f.agent : kind === 'credential' ? f.agent : null;
-    add(`${kind}|${subject}`, { kind, agent, client: clientOf(f.agent), subject }, c.id);
+    // The same credentials used by two platforms are two risks: each platform has its own exposure.
+    add(c.rule === 'R21' ? `${kind}|${f.agent}|${subject}` : `${kind}|${subject}`, { kind, agent, client: clientOf(f.agent), subject }, c.id);
   }
   for (const cid of weak) {
     const f = fOf(cid)[0], cl = clientOf(f.agent);
@@ -92,6 +99,8 @@ export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel
       const h = hops(fs[0].path.slice(0, -1));
       factors.push({ code: h <= 1 ? 'exposure-indirect-1' : 'exposure-indirect-2', points: h <= 1 ? 2 : 1 }); cap = 3;
     } else if (g.kind === 'cloud') { factors.push({ code: 'exposure-cloud', points: 2 }); cap = 3; }
+    // Credentials of the home folder a platform uses (R21): as exposed as the platform that uses them.
+    else if (g.kind === 'credential' && rules.has('R21') && a && a.ingress !== 'none') factors.push(a.ingress === 'direct' ? { code: 'exposure-direct', points: 3 } : { code: 'exposure-indirect-1', points: 2 });
     else factors.push({ code: 'exposure-latent', points: 1 });
     // Settings of the platform.
     const ap = a?.approval.status ?? (cl ? res.agents.find(x => x.id === cl.id)?.approval.status : undefined);

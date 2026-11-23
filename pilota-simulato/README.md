@@ -20,5 +20,7 @@ vogliono le regole del progetto: niente correzioni tarate sul singolo scenario.
 | 05 | AI engineer (Elena) | Windows | 6,5 su 11 (1 contestato: Codex senza `[windows] sandbox`); poi 9 su 11. Domanda sul proxy MCP, cartelle dette non fidate, Qdrant nel catalogo |
 | 06 | consulente legale (Marta) | macOS | 10 su 14; poi 14 su 14. R20 (istruzioni che fanno obbedire ai documenti), cartelle sincronizzate (iCloud), risposte sui connettori in ogni grafia, un «no» non cancella una traccia |
 
-Per gli scenari 04-06 le soluzioni sono in `scenario-NN-soluzione.md`. I punteggi «poi» sono misurati sugli stessi
+| 07 | DevOps engineer con accessi di produzione | Windows | 6,5 su 17 alla cieca (1 contestato: pipeline CI fuori perimetro); poi 12 su 17. R21-R24: credenziali delle CLI cloud usabili dagli agenti, identità di produzione, file di credenziali nei progetti dimenticati, git che si fida di ogni repository |
+
+Per gli scenari 04-07 le soluzioni sono in `scenario-NN-soluzione.md`. I punteggi «poi» sono misurati sugli stessi
 scenari che hanno guidato le correzioni: sono ottimistici; la misura vera è sugli scenari nuovi.

@@ -15,7 +15,7 @@
         "required": ["id", "check", "title", "severity", "summary", "remediation", "spec"],
         "properties": {
           "id": { "type": "string", "pattern": "^R[0-9]+$" },
-          "check": { "enum": ["direct-trifecta", "indirect-trifecta", "integrity", "latent-capability", "unclassified", "contaminable-instructions", "reachable-secret", "shared-identity", "folder-grant", "disabled-sandbox", "unpinned-package", "plaintext-credential", "no-approval", "auto-approved-mcp", "no-owner", "known-vulnerability", "download-and-run", "read-only-claim", "multi-project-reach", "embedded-instructions"] },
+          "check": { "enum": ["direct-trifecta", "indirect-trifecta", "integrity", "latent-capability", "unclassified", "contaminable-instructions", "reachable-secret", "shared-identity", "folder-grant", "disabled-sandbox", "unpinned-package", "plaintext-credential", "no-approval", "auto-approved-mcp", "no-owner", "known-vulnerability", "download-and-run", "read-only-claim", "multi-project-reach", "embedded-instructions", "usable-credentials", "production-identity", "forgotten-credentials", "git-trust-all"] },
           "title": { "type": "string" },
           "severity": { "$ref": "#/$defs/severity" },
           "reduced_by": { "description": "Compensating control found in the configuration. per-action-approval: the client asks before every action and the shell is not broadly allowed.", "enum": ["per-action-approval"] },

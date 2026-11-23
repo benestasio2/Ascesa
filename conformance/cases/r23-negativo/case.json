@@ -1,0 +1,12 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r23-negativo",
+  "title": "File .env in una cartella che nessuna piattaforma raggiunge",
+  "rule": "R23",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R23"
+    ]
+  }
+}

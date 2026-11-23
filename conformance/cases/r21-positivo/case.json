@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r21-positivo",
+  "title": "Credenziali AWS nella cartella utente; la piattaforma esegue comandi e legge il web",
+  "rule": "R21",
+  "kind": "positive",
+  "expect": {
+    "present": [
+      {
+        "rule": "R21",
+        "agent": "cc",
+        "severity": "high"
+      }
+    ]
+  }
+}

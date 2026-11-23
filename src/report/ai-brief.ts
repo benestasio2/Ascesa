@@ -13,7 +13,7 @@ const PL: Record<number, string> = { 1: 'bassa', 2: 'media', 3: 'alta', 4: 'crit
 const IL: Record<number, string> = { 1: 'basso', 2: 'medio', 3: 'alto', 4: 'critico' };
 const SEV: Record<string, string> = { critical: 'critica', high: 'alta', medium: 'media', low: 'bassa', review: 'da rivedere' };
 const KIND: Record<string, string> = { leak: 'Uscita di dati', integrity: 'Azioni irreversibili', instructions: 'Istruzioni alterabili', cloud: 'Cartella aperta al cloud',
-  credential: 'Credenziale in chiaro', supply: 'Componenti di terzi', accountability: 'Azioni non attribuibili', unknown: 'Elemento non classificato', governance: 'Elementi senza responsabile', weakness: 'Impostazioni deboli' };
+  credential: 'Credenziali esposte', supply: 'Componenti di terzi', accountability: 'Azioni non attribuibili', unknown: 'Elemento non classificato', governance: 'Elementi senza responsabile', weakness: 'Impostazioni deboli' };
 const REMEDY: Record<string, string> = { closes: 'chiude la causa (verificato dal motore)', partial: 'la riduce, non la chiude', none: 'da solo non basta', manual: 'da verificare a mano' };
 const STATE: Record<string, string> = { evidence: 'attuato con evidenza', declared: 'attuato per dichiarazione', partial: 'parziale', absent: 'assente', 'not-applicable': 'non applicabile', 'not-evaluated': 'non valutato' };
 const APPLIES: Record<string, string> = { yes: 'si applica', no: 'non si applica', limited: 'obblighi limitati', voluntary: 'volontaria', unknown: 'da determinare' };

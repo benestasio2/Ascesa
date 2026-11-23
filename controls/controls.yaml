@@ -36,7 +36,7 @@ controls:
   - id: CC-03
     area: "Accessi"
     title: "Minimo privilegio degli agenti"
-    rules: [R4, R13, R18, R19]
+    rules: [R4, R13, R18, R19, R22]
     maps:
       - { norm: gdpr, ref: "Art. 5(1)(c)", why: "Un agente con più accesso del necessario tratta più dati del necessario." }
       - { norm: gdpr, ref: "Art. 25", why: "La protezione per impostazione predefinita chiede il minimo accesso." }
@@ -102,7 +102,7 @@ controls:
   - id: CC-09
     area: "Credenziali"
     title: "Protezione delle credenziali usate dagli agenti"
-    rules: [R7, R12]
+    rules: [R7, R12, R21, R23]
     maps:
       - { norm: iso27001, ref: "A.5.17", why: "Le credenziali in chiaro o raggiungibili non sono protette." }
       - { norm: iso27001, ref: "A.8.5", why: "L’autenticazione degli strumenti dipende da quelle credenziali." }
@@ -131,7 +131,7 @@ controls:
   - id: CC-12
     area: "Configurazione"
     title: "Configurazione sicura delle piattaforme"
-    rules: [R10, R14]
+    rules: [R10, R14, R24]
     maps:
       - { norm: iso27001, ref: "A.8.9", why: "Sandbox spenta e approvazioni automatiche sono configurazioni non controllate." }
       - { norm: pci, ref: "Req. 2.2", why: "Componenti configurati in modo sicuro." }

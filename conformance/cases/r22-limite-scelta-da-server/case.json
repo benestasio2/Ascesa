@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r22-limite-scelta-da-server",
+  "title": "Un server sceglie un profilo di produzione non amministratore: alta, anche senza comandi",
+  "rule": "R22",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R22",
+        "agent": "cc",
+        "severity": "high"
+      }
+    ]
+  }
+}

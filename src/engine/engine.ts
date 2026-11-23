@@ -6,12 +6,12 @@
 import type { Cap, CatalogEntry, Check, Client, Predicate, Rule, RuleSet, Severity, Snapshot, Store } from './types.ts';
 import { sha256 } from './sha256.ts';
 
-export const ENGINE_VERSION = '0.12.2';
+export const ENGINE_VERSION = '0.13.0';
 const CAPS: Cap[] = ['U', 'P', 'E', 'W', 'A'];
 const SEVERITY: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
 const IMPLEMENTED: Check[] = ['direct-trifecta', 'indirect-trifecta', 'integrity', 'latent-capability', 'unclassified', 'contaminable-instructions', 'reachable-secret', 'shared-identity', 'folder-grant', 'disabled-sandbox',
   'unpinned-package', 'plaintext-credential', 'no-approval', 'auto-approved-mcp', 'no-owner', 'known-vulnerability',
-  'download-and-run', 'read-only-claim', 'multi-project-reach', 'embedded-instructions'];
+  'download-and-run', 'read-only-claim', 'multi-project-reach', 'embedded-instructions', 'usable-credentials', 'production-identity', 'forgotten-credentials', 'git-trust-all'];
 const INTERNET = 'internet';
 /* Whether the sandbox of a platform runs. The Claude Code sandbox does not run on native Windows, whatever the settings;
    other platforms (Codex CLI) have their own Windows sandbox, so the exception is not general. */
@@ -318,6 +318,31 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   const projectCands = stores.filter(s => s.kind === 'git-repo' || snap.clients.some(c => (c.working_folders ?? []).some(w => key(w) === key(s.location))));
   const projects = projectCands.filter(p => !projectCands.some(q => q.id !== p.id && key(q.location).startsWith(key(p.location) + '/')));
   const advisories = rules.advisories?.advisories ?? [];
+  // Credentials of cloud and developer tools (R21-R23). A platform can use them when it runs commands (whatever the
+  // folder: the command line reads the home folder) or when one of its tools reaches their path.
+  const RUNS = ['Bash', 'PowerShell', 'shell', 'runInTerminal'];
+  const nodeOf = (id: string) => nodes.find(n => n.id === id);
+  const runsCommands = (id: string) => !!nodeOf(id)?.items.some(it => it.kind === 'builtin-tool' && (it.tools ?? []).some(t => RUNS.includes(t)));
+  const credStores = [...(snap.credential_stores ?? [])].sort((a, b) => cmp(a.id, b.id));
+  const credsOf = (id: string) => credStores.filter(cs => runsCommands(id) || !!nodeOf(id)?.items.some(it => it.paths.some(p => within(cs.path, p))));
+  // Which identity of which tool a platform acts with: chosen by a variable of its settings (when it runs commands) or of
+  // one of its servers, otherwise the default of a reachable store. Names only.
+  const SEL_KIND: [RegExp, string][] = [[/^AWS_/, 'aws'], [/^(K8S|KUBE)/, 'kubernetes'], [/^AZURE_/, 'azure'], [/^(CLOUDSDK|GOOGLE)_/, 'gcloud']];
+  const kindOfSel = (n: string) => SEL_KIND.find(([re]) => re.test(n))?.[1];
+  const named = (kind: string, value: string) => credStores.find(cs => cs.kind === kind)?.identities.find(i => i === value || i.startsWith(value + ' (')) ?? value;
+  const identitiesOf = (id: string) => {
+    const n = nodeOf(id), out: { kind: string; name: string; via: string }[] = [];
+    if (!n) return out;
+    const fromSel = (sel: { name: string; value: string }[] = [], via: string) => sel.forEach(s => {
+      if (s.name === 'KUBECONFIG') { const cs = credStores.find(c => c.kind === 'kubernetes' && key(c.path) === key(s.value)); if (cs?.default_identity) out.push({ kind: 'kubernetes', name: named('kubernetes', cs.default_identity), via }); return; }
+      const k = kindOfSel(s.name); if (k && !/CONFIG_DIR|DOCKER/.test(s.name)) out.push({ kind: k, name: named(k, s.value), via });
+    });
+    if (runsCommands(id)) fromSel(n.client.credential_selectors, 'settings');
+    for (const it of n.items.filter(i => i.kind === 'mcp-server')) fromSel((snap.mcp_servers ?? []).find(m => m.client === n.client.id && m.name === it.name)?.credential_selectors, `server ${it.name}`);
+    if (runsCommands(id)) for (const cs of credsOf(id)) if (cs.default_identity && !out.some(o => o.kind === cs.kind && o.via === 'settings')) out.push({ kind: cs.kind, name: named(cs.kind, cs.default_identity), via: 'default' });
+    return out;
+  };
+  const PROD = /(^|[^a-z])prod(?![a-z])|production|(^|[^a-z])prd(?![a-z])/i, ADMIN = /admin|owner|root|superuser|poweruser|full.?access/i;
   // Texts that tell an agent to follow the instructions inside its documents (R20): instructions and skills act on
   // their platform, an agent definition on that agent.
   const embedded = () => [
@@ -414,6 +439,30 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     'download-and-run': () => [...(snap.instructions ?? []), ...(snap.skills ?? [])].filter(x => (x.signals ?? []).includes('download-run'))
       .sort((a, b) => cmp(a.id, b.id)).flatMap(x => { const a = agents.find(y => y.id === x.client && !y.parent);
         return a && a.caps.includes('A') ? [{ agent: a.id, path: [a.id, x.id, INTERNET], evidence: [x.id], detail: `${x.path ?? x.id} tells the agent to run code it downloads` }] : []; }),
+    // R21: credentials of cloud and developer tools the platform can use. High when untrusted content reaches it.
+    'usable-credentials': () => agents.filter(a => !a.parent && credsOf(a.id).length).map(a => { const cs = credsOf(a.id);
+      return { agent: a.id, path: [a.id, ...cs.map(c => c.id)], evidence: cs.map(c => c.id),
+        detail: cs.map(c => `${c.kind} (${c.path}${c.plaintext ? ', values written in the file' : ', kept by a helper'})`).join('; '),
+        ...(origin.has(a.id) ? {} : { severity: 'medium' as Severity }) }; }),
+    // R22: the identity the platform acts with is a production one (by its name): critical when it is also an administrator.
+    'production-identity': () => agents.filter(a => !a.parent).flatMap(a => {
+      const ids = identitiesOf(a.id).filter(i => PROD.test(i.name) && (a.caps.includes('A') || i.via.startsWith('server')));
+      if (!ids.length) return [];
+      const ev = uniq(ids.map(i => i.via.startsWith('server') ? (snap.mcp_servers ?? []).find(m => m.client === a.client && `server ${m.name}` === i.via)?.id ?? i.via : credStores.find(c => c.kind === i.kind)?.id ?? i.kind));
+      return [{ agent: a.id, path: [a.id, ...ev], evidence: ev, detail: ids.map(i => `${i.kind}: ${i.name} (${i.via === 'default' ? 'default' : i.via === 'settings' ? 'chosen in the settings' : `used by the ${i.via}`})`).join('; '),
+        ...(ids.some(i => ADMIN.test(i.name)) ? {} : { severity: 'high' as Severity }) }];
+    }),
+    // R23: files that usually hold credentials in a folder agents reach; high when nothing there changed for 180 days.
+    'forgotten-credentials': () => stores.filter(s => (s.credential_files ?? []).length).flatMap(s => {
+      const who = agents.filter(a => !a.parent && (runsCommands(a.id) || !!nodeOf(a.id)?.items.some(it => reach(it).includes(s)))).map(a => a.id);
+      if (!who.length) return [];
+      const old = (s.stale_days ?? 0) >= 180;
+      return [{ agent: null, path: [s.id, ...who], evidence: [s.id], detail: `${s.credential_files!.join(', ')} in ${s.location}${s.stale_days !== undefined ? `, last change ${s.stale_days} days ago` : ''}`,
+        ...(old ? {} : { severity: 'medium' as Severity }) }];
+    }),
+    // R24: git trusts every repository, and a platform runs commands (git among them) in folders others may write.
+    'git-trust-all': () => snap.git?.trust_all_repositories ? (() => { const who = agents.filter(a => !a.parent && runsCommands(a.id)).map(a => a.id);
+      return who.length ? [{ agent: null, path: ['git', ...who], evidence: [], detail: `safe.directory = * in the global git configuration; platforms that run commands: ${who.join(', ')}` }] : []; })() : [],
     // R20: an instruction file, a skill or an agent definition tells the agent to follow the instructions it finds in
     // the documents it works on, and untrusted content reaches it: whoever writes a document gives the orders.
     'embedded-instructions': () => embedded().flatMap(x => { const a = agents.find(y => y.id === x.agent);
@@ -502,6 +551,10 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     'download-and-run': () => plat.map(a => { const has = [...(snap.instructions ?? []), ...(snap.skills ?? [])].some(x => x.client === a.id);
       return { subject: a.id, state: has ? 'ok' as const : 'na' as const, ...(has ? {} : { note: 'nessun file di istruzioni o skill letto' }) }; }),
     'multi-project-reach': () => (projects.length >= 2 ? plat.map(a => ({ subject: a.id, state: 'ok' as const })) : none('meno di due progetti riconosciuti nella configurazione')),
+    'usable-credentials': () => (credStores.length ? plat.map(a => ({ subject: a.id, state: 'ok' as const })) : none('nessuna credenziale di strumenti cloud o di sviluppo trovata nella cartella utente')),
+    'production-identity': () => (credStores.length || servers.some(m => m.credential_selectors?.length) ? plat.map(a => ({ subject: a.id, state: 'ok' as const })) : none('nessun profilo o contesto di strumenti cloud trovato')),
+    'forgotten-credentials': () => (stores.some(s => s.credential_files?.length) ? stores.filter(s => s.credential_files?.length).map(s => ({ subject: s.id, state: 'ok' as const })) : none('nessun file di credenziali nelle cartelle raggiunte')),
+    'git-trust-all': () => (snap.git ? [{ subject: 'git', state: 'ok' as const }] : none('nessuna impostazione git che si fidi di ogni repository')),
     'embedded-instructions': () => plat.map(a => { const has = [...(snap.instructions ?? []), ...(snap.skills ?? []), ...(snap.agents ?? [])].some(x => x.client === a.id);
       return { subject: a.id, state: has ? 'ok' as const : 'na' as const, ...(has ? {} : { note: 'nessun file di istruzioni, skill o agente letto' }) }; }),
     'read-only-claim': () => { const subs = agents.filter(a => a.parent && (snap.agents ?? []).some(x => x.id === a.id && x.defined_by === 'subagent-file'));

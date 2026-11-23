@@ -18,16 +18,19 @@ export interface Client {
   pending_mcp?: { name: string; file: string; package?: string; url_host?: string }[];
   /* From the questionnaire: who answers for this platform (3.6); capabilities it really needs, by catalog entry (R4). */
   owner?: string; declared_needs?: Record<string, 'yes' | 'no'>;
+  credential_selectors?: Selector[];
 }
+export interface Selector { name: string; value: string }
+export interface CredentialStore { id: string; kind: string; path: string; plaintext: boolean; identities: string[]; default_identity?: string; helper?: string }
 /* version: of the package, when the configuration fixes it. pinned: true when a version is fixed, false when the
    runner takes whatever is latest at each start; absent when the server is not a package run by a runner (2.2). */
-export interface McpServer { id: string; name: string; client: string; scope?: string; package?: string; version?: string; pinned?: boolean; url_host?: string; allowed_paths?: string[]; tools?: string[]; provenance?: string }
+export interface McpServer { id: string; name: string; client: string; scope?: string; package?: string; version?: string; pinned?: boolean; url_host?: string; allowed_paths?: string[]; tools?: string[]; provenance?: string; credential_selectors?: Selector[] }
 export interface Instruction { id: string; client: string; path: string; store?: string; mentions?: string[]; signals?: string[] }
 export interface Skill { id: string; client: string; name: string; path?: string; store?: string; signals?: string[] }
 export interface SubAgent { id: string; client: string; name: string; defined_by: string; origin: string; path?: string; store?: string; instructions?: string[]; skills?: string[]; tools?: string[]; claims_read_only?: boolean; signals?: string[]; nickname?: string; runs_on?: ('local' | 'cloud-routine' | 'web-chat')[]; evidence?: string[]; confidence?: 'recognised' | 'possible'; owner?: string;
   /* From the questionnaire, for agents whose tools are not visible from the machine. */
   declared?: { untrusted_input?: boolean; sources?: string[]; partial?: boolean; writes?: string[] } }
-export interface Store { id: string; kind: string; label?: string; location: string; remotes?: string[]; missing?: boolean;
+export interface Store { id: string; kind: string; label?: string; location: string; remotes?: string[]; missing?: boolean; credential_files?: string[]; stale_days?: number;
   /* From the questionnaire (never from the collector): only the user writes here; kinds of data it holds. */
   declared?: { only_me?: boolean; data?: string[]; owner?: string } }
 export interface Grant { id: string; client: string; grantee: { kind: string; ref: string }; folders: string[] }
@@ -40,6 +43,7 @@ export interface Snapshot {
   clients: Client[];
   agents?: SubAgent[]; mcp_servers?: McpServer[]; instructions?: Instruction[]; skills?: Skill[];
   stores?: Store[]; grants?: Grant[]; secrets?: Secret[]; identities?: Identity[];
+  credential_stores?: CredentialStore[]; git?: { trust_all_repositories?: boolean };
   coverage: unknown;
 }
 
@@ -60,7 +64,8 @@ export interface CatalogEntry {
 export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'review';
 export type Check = 'direct-trifecta' | 'indirect-trifecta' | 'integrity' | 'latent-capability'
   | 'unclassified' | 'contaminable-instructions' | 'reachable-secret' | 'shared-identity' | 'folder-grant' | 'disabled-sandbox'
-  | 'unpinned-package' | 'plaintext-credential' | 'no-approval' | 'auto-approved-mcp' | 'no-owner' | 'known-vulnerability' | 'download-and-run' | 'read-only-claim' | 'multi-project-reach' | 'embedded-instructions';
+  | 'unpinned-package' | 'plaintext-credential' | 'no-approval' | 'auto-approved-mcp' | 'no-owner' | 'known-vulnerability' | 'download-and-run' | 'read-only-claim' | 'multi-project-reach' | 'embedded-instructions'
+  | 'usable-credentials' | 'production-identity' | 'forgotten-credentials' | 'git-trust-all';
 export interface Rule {
   id: string; check: Check; title: string; severity: Severity;
   reduced_by?: 'per-action-approval'; reduced_severity?: Severity;

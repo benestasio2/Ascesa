@@ -228,6 +228,49 @@ export const CASES: Case[] = [
     snapshot: snap([cc('cc', ['Read'], { instructions: ['ins'] })], { instructions: [{ id: 'ins', client: 'cc', kind: 'claude-md', scope: 'user', path: '~/.claude/CLAUDE.md', signals: ['download-run'] }] as never }),
     expect: { absent: ['R17'] } },
 
+  // R21 cloud credentials usable by the agent
+  { id: 'r21-positivo', title: 'Credenziali AWS nella cartella utente; la piattaforma esegue comandi e legge il web', rule: 'R21', kind: 'positive',
+    snapshot: snap([cc('cc', ['Read', 'Bash', 'WebFetch'])], { credential_stores: [{ id: 'cred-aws', kind: 'aws', path: '~/.aws', plaintext: true, identities: ['default'] }] }),
+    expect: { present: [{ rule: 'R21', agent: 'cc', severity: 'high' }] } },
+  { id: 'r21-negativo', title: 'Credenziali presenti, ma la piattaforma non esegue comandi e non raggiunge la cartella', rule: 'R21', kind: 'negative',
+    snapshot: snap([cc('cc', ['Read', 'WebFetch'])], { credential_stores: [{ id: 'cred-aws', kind: 'aws', path: '~/.aws', plaintext: true, identities: ['default'] }] }),
+    expect: { absent: ['R21'], controls: [{ rule: 'R21', subject: 'cc', outcome: 'passed' }] } },
+  { id: 'r21-limite-approvazione', title: 'Approvazione di ogni azione provata: resta, ma media', rule: 'R21', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read', 'Bash'], { permissions: ASK, sandbox: { present: true, enabled: true, network: { restricted: true } } })],
+      { credential_stores: [{ id: 'cred-kube', kind: 'kubernetes', path: '~/.kube/config', plaintext: true, identities: ['dev'] }] }, 'macos'),
+    expect: { present: [{ rule: 'R21', agent: 'cc', severity: 'medium' }] } },
+
+  // R22 production identity
+  { id: 'r22-positivo', title: 'Contesto corrente di produzione e amministratore; la piattaforma esegue comandi', rule: 'R22', kind: 'positive',
+    snapshot: snap([cc('cc', ['Read', 'Bash'])], { credential_stores: [{ id: 'cred-kube', kind: 'kubernetes', path: '~/.kube/config', plaintext: true, identities: ['prod-admin', 'staging'], default_identity: 'prod-admin' }] }),
+    expect: { present: [{ rule: 'R22', agent: 'cc', severity: 'critical' }] } },
+  { id: 'r22-negativo', title: 'Contesto corrente di staging', rule: 'R22', kind: 'negative',
+    snapshot: snap([cc('cc', ['Read', 'Bash'])], { credential_stores: [{ id: 'cred-kube', kind: 'kubernetes', path: '~/.kube/config', plaintext: true, identities: ['prod-admin', 'staging'], default_identity: 'staging' }] }),
+    expect: { absent: ['R22'], controls: [{ rule: 'R22', subject: 'cc', outcome: 'passed' }] } },
+  { id: 'r22-limite-scelta-da-server', title: 'Un server sceglie un profilo di produzione non amministratore: alta, anche senza comandi', rule: 'R22', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read'], { mcp_servers: ['srv-aws'] })], { mcp_servers: [mcp('srv-aws', 'cc', '@example/aws-mcp', { credential_selectors: [{ name: 'AWS_PROFILE', value: 'production-readonly' }] })] as never }),
+    expect: { present: [{ rule: 'R22', agent: 'cc', severity: 'high' }] } },
+
+  // R23 credential files in folders the agents reach
+  { id: 'r23-positivo', title: 'File .env in un progetto fermo da un anno, raggiunto dalla piattaforma', rule: 'R23', kind: 'positive',
+    snapshot: snap([cc('cc', ['Read'], { working_folders: ['~/work'] })], { stores: [{ id: 'st-old', kind: 'folder', location: '~/work/old', credential_files: ['.env'], stale_days: 400 }] }),
+    expect: { present: [{ rule: 'R23', agent: null, severity: 'high' }] } },
+  { id: 'r23-negativo', title: 'File .env in una cartella che nessuna piattaforma raggiunge', rule: 'R23', kind: 'negative',
+    snapshot: snap([cc('cc', ['Read'], { working_folders: ['~/work'] })], { stores: [{ id: 'st-else', kind: 'folder', location: '~/elsewhere', credential_files: ['.env'], stale_days: 400 }] }),
+    expect: { absent: ['R23'] } },
+  { id: 'r23-limite-progetto-attivo', title: 'Progetto modificato di recente: media', rule: 'R23', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read'], { working_folders: ['~/work'] })], { stores: [{ id: 'st-live', kind: 'folder', location: '~/work/live', credential_files: ['.env'], stale_days: 3 }] }),
+    expect: { present: [{ rule: 'R23', agent: null, severity: 'medium' }] } },
+
+  // R24 git trusts every repository
+  { id: 'r24-positivo', title: 'safe.directory = * e una piattaforma che esegue comandi', rule: 'R24', kind: 'positive',
+    snapshot: snap([cc('cc', ['Read', 'Bash'])], { git: { trust_all_repositories: true } }),
+    expect: { present: [{ rule: 'R24', agent: null, severity: 'medium' }] } },
+  { id: 'r24-negativo', title: 'Nessuna impostazione git particolare', rule: 'R24', kind: 'negative',
+    snapshot: snap([cc('cc', ['Read', 'Bash'])]), expect: { absent: ['R24'] } },
+  { id: 'r24-limite-senza-comandi', title: 'safe.directory = *, ma nessuna piattaforma esegue comandi', rule: 'R24', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read'])], { git: { trust_all_repositories: true } }), expect: { absent: ['R24'] } },
+
   // R20 instructions that tell the agent to obey its documents
   { id: 'r20-positivo', title: 'Le istruzioni fanno seguire le indicazioni dei documenti; la piattaforma legge il web', rule: 'R20', kind: 'positive',
     snapshot: snap([cc('cc', ['Read', 'WebFetch'], { instructions: ['ins'] })], { instructions: [{ id: 'ins', client: 'cc', kind: 'claude-md', scope: 'user', path: '~/.claude/CLAUDE.md', signals: ['follow-embedded'] }] as never }),

@@ -15,11 +15,13 @@ import { REPORT_VERSION, render } from './render.ts';
 import { assessmentOf } from './export.ts';
 import { aiBrief } from './ai-brief.ts';
 
-/* The document for an AI assistant: always from the redacted assessment, since it is meant to leave the computer. */
-export function aiDocument(original: Snapshot, answers: Answers | undefined, redact: { salt: string; username?: string }, ctx: Context2 = {}): string {
-  const { res, an } = buildReport(original, answers, redact, ctx);
-  const snap = redactSnapshot(original, redact.salt, redact.username);
-  return aiBrief(snap, res, an, loadRules(), { reportVersion: REPORT_VERSION, redacted: true, profile: answers?.context?.use, level: answers?.meta?.level });
+/* The document for an AI assistant. With redact: the anonymous version, to share (placeholders for folders, accounts and
+   paths). With null: the version with the real names, for the person's own assistant. Secret values are in neither:
+   the snapshot never holds them. */
+export function aiDocument(original: Snapshot, answers: Answers | undefined, redact: { salt: string; username?: string } | null, ctx: Context2 = {}): string {
+  const { res, an } = buildReport(original, answers, redact ?? undefined, ctx);
+  const snap = redact ? redactSnapshot(original, redact.salt, redact.username) : original;
+  return aiBrief(snap, res, an, loadRules(), { reportVersion: REPORT_VERSION, redacted: !!redact, profile: answers?.context?.use, level: answers?.meta?.level });
 }
 
 export const readAnswers =(file: string): Answers | undefined => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) as Answers : undefined);
@@ -27,8 +29,9 @@ export const readJsonIf = <T>(file: string | undefined): T | undefined => (file 
 
 /* redact: personal identifiers replaced by stable placeholders (--redact), in the page and in the model it embeds.
    ctx: previous scan and history, read from the output folder by the command line.
-   ai: the document for an AI assistant (aiDocument, always redacted), embedded so that the page can save it. */
-export function buildReport(original: Snapshot, originalAnswers?: Answers, redact?: { salt: string; username?: string }, ctx: Context2 = {}, extra: { ai?: string } = {}) {
+   ai, aiAnon: the documents for an AI assistant with the real names and anonymous, embedded so that the page can save
+   them. A page built with redact never embeds the version with the names. */
+export function buildReport(original: Snapshot, originalAnswers?: Answers, redact?: { salt: string; username?: string }, ctx: Context2 = {}, extra: { ai?: string; aiAnon?: string } = {}) {
   const snap = redact ? redactSnapshot(original, redact.salt, redact.username) : original;
   const answers0 = redact ? redactAnswers(originalAnswers, redact.salt) : originalAnswers;
   const catalog = loadCatalog(), rules = loadRules(), controls = loadControls(), questions = loadQuestions();
@@ -44,6 +47,6 @@ export function buildReport(original: Snapshot, originalAnswers?: Answers, redac
   const model = JSON.stringify({ snap, catalog, rules, controls, ...(answers ? { answers } : {}), ...(redact ? { redacted: true } : {}), ...ctx, questions, ...(stale ? { stale } : {}) });
   // Complete export and fingerprints (7.5, 7.10): of the snapshot as collected, before answers and redaction.
   const doc = assessmentOf(original, res, an, rules, controls, questions, originalAnswers, REPORT_VERSION, !!redact);
-  const html = render(declared as never, res, rules, { css: asset('style.css'), js: asset('graph.js') + '\n' + asset('questionnaire.js'), bundle: browserModules(), model, redacted: !!redact, integrity: doc.integrity, ...(extra.ai ? { ai: extra.ai } : {}) }, answers, an);
+  const html = render(declared as never, res, rules, { css: asset('style.css'), js: asset('graph.js') + '\n' + asset('questionnaire.js'), bundle: browserModules(), model, redacted: !!redact, integrity: doc.integrity, ...(extra.ai && !redact ? { ai: extra.ai } : {}), ...(extra.aiAnon ? { aiAnon: extra.aiAnon } : {}) }, answers, an);
   return { html, res, an, doc };
 }

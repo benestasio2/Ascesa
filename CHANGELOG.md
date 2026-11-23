@@ -2,6 +2,12 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Report for an AI assistant, with names or anonymous (report 0.15.1)
+- Two downloads: "Scarica report ottimizzato per AI" with the real names of folders, projects and accounts, for the
+  person's own assistant (per-assistente-ai.md), and "Scarica versione anonima" with placeholders, to share
+  (per-assistente-ai-anonimo.md). Both say that no password or token value is in them: ASCESA never keeps them.
+  A report made with --redact carries only the anonymous one.
+
 ## First real use after the pilot (engine 0.12.1, rules 0.11.1, report 0.15.0, collector 0.9.1)
 - A folder named by a configuration but no longer on disk is marked `missing`. A cloud grant left on such a folder
   (R9) is low and explains why it still counts: nothing is exposed today, but whoever recreates the folder gets the

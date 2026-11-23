@@ -12,7 +12,7 @@ import { CAP, dateOf, detailIt, EFFORT_IT, GLOSSARY, GRANTEE_IT, inputKind, LEVE
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.15.0';
+export const REPORT_VERSION = '0.15.1';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -40,7 +40,7 @@ type Agent = Result['agents'][0];
 
 /* assets.model and assets.bundle are embedded only in the file written to disk; the page calls render again without them. */
 export function render(snap: Snap, res: Result, rules: RuleSet,
-  assets: { css: string; js: string; bundle?: string; model?: string; redacted?: boolean; ai?: string; integrity?: { snapshot: string; catalog: string; rules: string; advisories: string | null; controls: string; questions: string; answers: string | null; files_read: number } }, answers?: Answers, an?: Analysis): string {
+  assets: { css: string; js: string; bundle?: string; model?: string; redacted?: boolean; ai?: string; aiAnon?: string; integrity?: { snapshot: string; catalog: string; rules: string; advisories: string | null; controls: string; questions: string; answers: string | null; files_read: number } }, answers?: Answers, an?: Analysis): string {
   const rule = (id: string) => rules.rules.find(r => r.id === id)!;
   const t = (id: string) => ({ fix: rule(id).title, ...(rule(id).it ?? { title: rule(id).title, summary: rule(id).summary, remediation: rule(id).remediation }) });
   const clients = new Map(snap.clients.map(c => [c.id, c as typeof c & { config_files?: string[]; sandbox?: { filesystem?: Record<string, string[]> } }]));
@@ -307,7 +307,7 @@ ${d.outcomes.length ? `<h3>Cause della scansione precedente</h3><ul class="outco
     ? (() => { const v = Object.values(rd.byRisk); return `Rispetto alla scansione precedente: ${plural(v.filter(x => x === 'new').length, 'rischio nuovo', 'rischi nuovi')} · ${v.filter(x => x !== 'new').length} presenti anche prima · ${plural(rd.risksGone.length, 'non più presente', 'non più presenti')}.`; })() : '';
   const sintesi = !an ? '' : `
 <div class="exec" id="decide">
-  <p class="printbar"><button class="linkbtn" type="button" data-ai-download="1" title="Testo semplice e oscurato (senza nomi di cartelle, account o percorsi) da dare al tuo assistente AI per farti spiegare e verificare il report. Contiene le risposte usate nell’ultima scansione.">Scarica report ottimizzato per AI</button></p>
+  <p class="printbar">${assets.redacted ? '' : `<button class="linkbtn" type="button" data-ai-download="ai-doc" title="Testo semplice con i nomi reali di cartelle, progetti e account, da dare al tuo assistente AI per farti spiegare e verificare il report. Nessun valore di password o token: ASCESA non li conserva mai. Contiene le risposte usate nell’ultima scansione.">Scarica report ottimizzato per AI</button> · `}<button class="linkbtn" type="button" data-ai-download="ai-doc-anon" title="Stesso testo con nomi di cartelle, account e percorsi sostituiti da segnaposto: per condividerlo con altre persone. Nessun valore di password o token: ASCESA non li conserva mai.">Scarica versione anonima</button></p>
   <span class="label">Rischio generale</span>
   <span class="level ${levelClass}">${esc(levelLabel)}</span>
   <p class="headline">${esc(stake)}</p>
@@ -694,6 +694,7 @@ ${an ? `<div id="tab-rischi" role="tabpanel" data-title="Rischi">${rischi}</div>
 <script type="application/json" id="data">${data}</script>
 ${assets.model ? `<script type="application/json" id="model">${assets.model.replace(/</g, '\\u003c')}</script>` : ''}
 ${assets.ai ? `<script type="application/json" id="ai-doc">${JSON.stringify(assets.ai).replace(/</g, '\\u003c')}</script>` : ''}
+${assets.aiAnon ? `<script type="application/json" id="ai-doc-anon">${JSON.stringify(assets.aiAnon).replace(/</g, '\\u003c')}</script>` : ''}
 ${assets.bundle ? `<script>${assets.bundle}</script>` : ''}
 <script>${assets.js}</script>
 </body>

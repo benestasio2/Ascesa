@@ -175,17 +175,26 @@ test('first real use: a grant left on a folder that no longer exists is low and 
 test('first real use: the page saves the redacted text for an AI assistant; controls and norms show only the deviations first', () => {
   const { h, snap } = home('windows', (put, h) => {
     put('.claude/settings.json', { permissions: { allow: ['WebFetch'] } });
-    put('.cursor/mcp.json', { mcpServers: { files: fs(join(h, 'code')), web: { command: 'uvx', args: ['mcp-server-fetch'] } } });
-    put('code/x.txt', '');
+    put('.cursor/mcp.json', { mcpServers: { files: fs(join(h, 'Progetto Zeta')), web: { command: 'uvx', args: ['mcp-server-fetch'] } } });
+    put('Progetto Zeta/x.txt', '');
+    // A credential in a file of the project, so that a finding names its folder.
+    put('.claude.json', { projects: { [join(h, 'Progetto Zeta')]: { enabledMcpjsonServers: ['gh'] } } });
+    put('Progetto Zeta/.mcp.json', { mcpServers: { gh: { command: 'npx', args: ['-y', '@modelcontextprotocol/server-github'], env: { GITHUB_PERSONAL_ACCESS_TOKEN: 'ghp_FAKE2222222222222222222222222222222222' } } } });
   });
   try {
     const answers = { version: 2 as const, context: { use: 'organisation' as const } };
-    const ai = aiDocument(snap, answers, { salt: 'test-salt', username: 'someone' });
-    const html = buildReport(snap, answers, undefined, {}, { ai }).html;
-    assert.ok(html.includes('Scarica report ottimizzato per AI') && !html.includes('Stampa la sintesi'));
+    const ai = aiDocument(snap, answers, null), aiAnon = aiDocument(snap, answers, { salt: 'test-salt', username: 'someone' });
+    const html = buildReport(snap, answers, undefined, {}, { ai, aiAnon }).html;
+    assert.ok(html.includes('Scarica report ottimizzato per AI') && html.includes('Scarica versione anonima') && !html.includes('Stampa la sintesi'));
     const m = /<script type="application\/json" id="ai-doc">([\s\S]*?)<\/script>/.exec(html);
     assert.ok(m && JSON.parse(m[1]) === ai, 'the same text as per-assistente-ai.md');
-    assert.ok(!ai.includes(h.replace(/\\/g, '/')) && !ai.includes(h), 'redacted: no home folder');
+    // Real names in one, placeholders in the other; the warning on secret values in both.
+    assert.ok(ai.includes('Progetto Zeta') && !aiAnon.includes('Progetto Zeta'), 'real folder name only in the version with the names');
+    for (const t of [ai, aiAnon]) assert.ok(t.includes('valori di password o token') && !t.includes(h) && !t.includes(h.replace(/\\/g, '/')) && !t.includes('ghp_FAKE2222'));
+    assert.ok(ai.includes('dallo solo a un assistente di cui ti fidi'));
+    // A page built for sharing (--redact) never carries the version with the names.
+    const shared = buildReport(snap, answers, { salt: 'test-salt' }, {}, { ai, aiAnon }).html;
+    assert.ok(!/<script type="application\/json" id="ai-doc">"/.test(shared) && /id="ai-doc-anon">"/.test(shared));
     assert.ok(html.includes('data-cmpl="dev"') && /class="nodev"/.test(html), 'filter with the rows without deviation marked');
     // The page also embeds the engine code, which contains the template of the tag: look for an embedded string.
     assert.ok(!/<script type="application\/json" id="ai-doc">"/.test(buildReport(snap, answers).html), 'without the text, nothing embedded');

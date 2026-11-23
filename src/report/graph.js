@@ -48,10 +48,10 @@ window.ascesaGraph = function () {
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-ai-download]');
     if (!b) return;
-    const el = $('ai-doc');
+    const id = b.dataset.aiDownload, el = $(id);
     if (!el) { alert('Questo report non contiene il testo per l’assistente AI: rilancia la scansione con npm run scan.'); return; }
     const url = URL.createObjectURL(new Blob([JSON.parse(el.textContent)], { type: 'text/markdown;charset=utf-8' }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: 'ascesa-per-assistente-ai.md' });
+    const a = Object.assign(document.createElement('a'), { href: url, download: id === 'ai-doc-anon' ? 'ascesa-per-assistente-ai-anonimo.md' : 'ascesa-per-assistente-ai.md' });
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
   // Print: every tab in sequence (style.css), every finding open, the graph still; restored afterwards.

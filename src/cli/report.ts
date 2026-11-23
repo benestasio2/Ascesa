@@ -26,12 +26,14 @@ const p = readJsonIf<Previous & { meta?: unknown }>(opt('--prev'));
 const prev = p?.meta ? prevOf(p as unknown as Result) : p;
 const redact = args.includes('--redact') ? { salt: localSalt(dirname(resolve(out))), username: userInfo().username } : undefined;
 const salt = localSalt(dirname(resolve(out)));
-// Document for an AI assistant, always redacted; also embedded in the page.
-const ai = aiDocument(loadSnapshot(file), answersFile ? readAnswers(answersFile) : undefined, { salt, username: userInfo().username }, { prev, history: historyEntries<HistoryEntry>(readJsonIf<unknown>(opt('--history'))) });
-const built = buildReport(loadSnapshot(file), answersFile ? readAnswers(answersFile) : undefined, redact,
-  { prev, history: historyEntries<HistoryEntry>(readJsonIf<unknown>(opt('--history'))) }, { ai });
+// Documents for an AI assistant, also embedded in the page: real names (not with --redact) and anonymous.
+const actx = { prev, history: historyEntries<HistoryEntry>(readJsonIf<unknown>(opt('--history'))) };
+const ai = redact ? undefined : aiDocument(loadSnapshot(file), answersFile ? readAnswers(answersFile) : undefined, null, actx);
+const aiAnon = aiDocument(loadSnapshot(file), answersFile ? readAnswers(answersFile) : undefined, { salt, username: userInfo().username }, actx);
+const built = buildReport(loadSnapshot(file), answersFile ? readAnswers(answersFile) : undefined, redact, actx, { ai, aiAnon });
 writeFileSync(out, built.html);
-writeFileSync(out.replace(/\.html?$/i, '') + '.ai.md', ai);
+if (ai) writeFileSync(out.replace(/\.html?$/i, '') + '.ai.md', ai);
+writeFileSync(out.replace(/\.html?$/i, '') + '.ai-anonimo.md', aiAnon);
 const base = out.replace(/\.html?$/i, '');
 writeFileSync(base + '.result.json', JSON.stringify(withSchema('result', built.res), null, 2) + '\n');
 writeFileSync(base + '.assessment.json', JSON.stringify(built.doc, null, 2) + '\n');

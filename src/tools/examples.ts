@@ -15,8 +15,10 @@ export const EXAMPLES = [
 
 const ex = (f: string) => JSON.parse(readFileSync(join(root, 'examples', f), 'utf8'));
 const ctxOf = (e: typeof EXAMPLES[number]) => ({ ...('prev' in e ? { prev: ex(e.prev) } : {}), ...('history' in e ? { history: ex(e.history) } : {}) });
+// The published file stays the anonymous one; the page embeds both (the names are fictitious anyway).
 export const aiExample = (e: typeof EXAMPLES[number]) => aiDocument(loadSnapshot(join(root, 'examples', e.snapshot)), ex(e.answers), { salt: 'ascesa-example' }, ctxOf(e));
-export const buildExample = (e: typeof EXAMPLES[number]) => buildReport(loadSnapshot(join(root, 'examples', e.snapshot)), ex(e.answers), undefined, ctxOf(e), { ai: aiExample(e) });
+export const buildExample = (e: typeof EXAMPLES[number]) => buildReport(loadSnapshot(join(root, 'examples', e.snapshot)), ex(e.answers), undefined, ctxOf(e),
+  { ai: aiDocument(loadSnapshot(join(root, 'examples', e.snapshot)), ex(e.answers), null, ctxOf(e)), aiAnon: aiExample(e) });
 
 if (process.argv[1]?.endsWith('examples.ts')) {
   const o = process.argv.indexOf('--out');

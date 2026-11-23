@@ -15,12 +15,13 @@ export interface Client {
   hooks?: { event: string; matcher?: string; command: string; script?: string; origin: string; provenance?: string }[];
   /* MCP tools approved without asking (2.4): where the configuration says so. */
   auto_approved_mcp?: { file: string; key: string; value: string }[];
+  pending_mcp?: { name: string; file: string; package?: string; url_host?: string }[];
   /* From the questionnaire: who answers for this platform (3.6); capabilities it really needs, by catalog entry (R4). */
   owner?: string; declared_needs?: Record<string, 'yes' | 'no'>;
 }
 /* version: of the package, when the configuration fixes it. pinned: true when a version is fixed, false when the
    runner takes whatever is latest at each start; absent when the server is not a package run by a runner (2.2). */
-export interface McpServer { id: string; name: string; client: string; package?: string; version?: string; pinned?: boolean; url_host?: string; allowed_paths?: string[]; tools?: string[]; provenance?: string }
+export interface McpServer { id: string; name: string; client: string; scope?: string; package?: string; version?: string; pinned?: boolean; url_host?: string; allowed_paths?: string[]; tools?: string[]; provenance?: string }
 export interface Instruction { id: string; client: string; path: string; store?: string; mentions?: string[]; signals?: string[] }
 export interface Skill { id: string; client: string; name: string; path?: string; store?: string; signals?: string[] }
 export interface SubAgent { id: string; client: string; name: string; defined_by: string; origin: string; path?: string; store?: string; instructions?: string[]; skills?: string[]; tools?: string[]; claims_read_only?: boolean; nickname?: string; runs_on?: ('local' | 'cloud-routine' | 'web-chat')[]; evidence?: string[]; confidence?: 'recognised' | 'possible'; owner?: string;
@@ -59,7 +60,7 @@ export interface CatalogEntry {
 export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'review';
 export type Check = 'direct-trifecta' | 'indirect-trifecta' | 'integrity' | 'latent-capability'
   | 'unclassified' | 'contaminable-instructions' | 'reachable-secret' | 'shared-identity' | 'folder-grant' | 'disabled-sandbox'
-  | 'unpinned-package' | 'plaintext-credential' | 'no-approval' | 'auto-approved-mcp' | 'no-owner' | 'known-vulnerability' | 'download-and-run' | 'read-only-claim';
+  | 'unpinned-package' | 'plaintext-credential' | 'no-approval' | 'auto-approved-mcp' | 'no-owner' | 'known-vulnerability' | 'download-and-run' | 'read-only-claim' | 'multi-project-reach';
 export interface Rule {
   id: string; check: Check; title: string; severity: Severity;
   reduced_by?: 'per-action-approval'; reduced_severity?: Severity;

@@ -1,4 +1,4 @@
-# Regole 0.9.0
+# Regole 0.10.0
 
 Testo normativo delle regole. Pagina generata da `rules/rules.yaml` con `npm run spec-doc`: non modificarla a mano. Licenza CC BY-SA 4.0.
 
@@ -239,3 +239,16 @@ Controllo: `read-only-claim` · titolo in inglese: Agent described as read-only 
 - **Motivazione.** Chi legge la definizione si fida della descrizione; un contenuto manipolato può far usare gli strumenti che la descrizione esclude.
 - **Fonti.** OWASP ASI02, OWASP ASI03
 - **Rimedio.** Dai all’agente solo gli strumenti che servono (per esempio Read, Grep, Glob), oppure togli la descrizione di sola lettura perché nessuno ci faccia affidamento.
+
+## R19 · Una piattaforma raggiunge più progetti insieme
+
+Controllo: `multi-project-reach` · titolo in inglese: One platform reaches several projects at once
+
+- **Condizione.** Lo stesso server MCP, o l’insieme dei server dell’utente e delle cartelle scrivibili della sandbox, raggiunge almeno due progetti. Progetto: un repository o una cartella in cui una piattaforma lavora, tenendo il più interno (una cartella che contiene altri progetti non è un progetto). Un server di progetto conta da solo, perché gira solo nel suo progetto.
+- **Evidenze richieste.** La piattaforma, i progetti raggiunti e i server o le cartelle che li raggiungono.
+- **Gravità.** Media.
+- **Riduzioni.** Nessuna riduzione propria. Vale per tutte le regole: uno spazio dichiarato «scrivo solo io», senza scrittori esposti trovati nella configurazione, abbassa di un livello i rilievi che lo attraversano.
+- **Eccezioni.** Le cartelle in cui la piattaforma lavora una alla volta non contano. Gravità alta se i repository hanno proprietari diversi o se la piattaforma legge contenuti non fidati, media altrimenti. Meno di due progetti riconosciuti: non applicabile.
+- **Motivazione.** La separazione tra progetti si perde quando lo stesso strumento li vede tutti insieme.
+- **Fonti.** OWASP ASI03, NIST PR.AA-05
+- **Rimedio.** Dai a ogni progetto un server limitato a quel progetto, oppure restringi la cartella al progetto su cui lavori.

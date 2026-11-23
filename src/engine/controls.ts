@@ -5,6 +5,7 @@
    finding is shown as such. Pure and deterministic. */
 import type { Answers } from './answers.ts';
 import type { Result } from './engine.ts';
+import { networkRestricted } from './engine.ts';
 import type { Snapshot } from './types.ts';
 
 export type Proof = 'approval-each-action' | 'network-restricted' | 'packages-pinned';
@@ -55,7 +56,7 @@ export function assessControls(snap: Snapshot, res: Result, set: ControlSet, ans
     'approval-each-action': () => visible.length > 0 && visible.every(a => a.approval.status === 'yes' && a.approval.evidence.length > 0),
     'network-restricted': () => {
       const out = visible.filter(a => a.caps.includes('E'));
-      return out.length > 0 && snap.host.os !== 'windows' && out.every(a => { const c = snap.clients.find(x => x.id === a.client); return c?.sandbox?.enabled === true && c.sandbox.network?.restricted === true; });
+      return out.length > 0 && out.every(a => networkRestricted(snap.host.os, snap.clients.find(x => x.id === a.client)));
     },
     'packages-pinned': () => { const ms = (snap.mcp_servers ?? []).filter(m => m.pinned !== undefined); return ms.length > 0 && ms.every(m => m.pinned) && !res.findings.some(f => f.rule === 'R16'); },
   };

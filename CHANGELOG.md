@@ -2,6 +2,24 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Simulated pilot, scenario 03 (engine 0.11.0, rules 0.10.0, report 0.14.4, collector 0.8.0)
+A fictitious developer on Windows with five platforms; each fix is reproduced in `src/collect/pilot-sim.test.ts`.
+- R19 "One platform reaches several projects at once": a server, or the servers of the user with the sandbox writable
+  roots, reach two or more projects (repositories and folders a platform works in, the innermost kept). High with
+  repositories of different owners or untrusted input, medium otherwise. Detected from the configuration, no
+  questionnaire answer needed.
+- The native-Windows sandbox exception applies to Claude Code only; Codex CLI on Windows has its own sandbox, which
+  counts when `[windows] sandbox` names one.
+- Servers configured but not approved (project `.mcp.json`) are kept as `pending_mcp`: not assessed as active, but
+  their credentials written in the file count (R12) and the report says what approving them would add.
+- VS Code reads `.vscode/mcp.json` also in the project folders the other platforms list, when the list of the
+  folders opened in VS Code is missing.
+- A browser profile given to a server (Chrome, Edge, Brave, Firefox) is a credential store: R7 when the platform
+  reads untrusted content.
+- "Not covered" says that the effective permissions of credentials are not in any file.
+- R18 no longer fires on "do not modify production databases": the verbs count only with files, code or the
+  repository as object. R6 no longer counts a sub-agent of the same platform as an outside writer.
+
 ## Simulated pilot, scenario 02: instructions and permissions (engine 0.10.0, rules 0.9.0, report 0.14.3, collector 0.7.0)
 Compared with the expected results of scenario 02; each fix is reproduced in `src/collect/pilot-sim.test.ts`.
 - R17 "Instructions that run downloaded code": an instruction file or a skill tells the agent to download code and run

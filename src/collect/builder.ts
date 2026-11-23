@@ -6,6 +6,9 @@ import type { Env } from './util.ts';
 
 type Rec = Record<string, unknown>;
 
+/* Profile folders of the common browsers on Windows, macOS and Linux. */
+const BROWSER_PROFILE = /[\\/](?:Google[\\/]Chrome(?: Beta| SxS)?|Chromium|Microsoft[\\/]Edge|BraveSoftware[\\/]Brave-Browser|Vivaldi)[\\/]User Data(?:[\\/]|$)|[\\/]Application Support[\\/](?:Google[\\/]Chrome|Chromium|Microsoft Edge|BraveSoftware[\\/]Brave-Browser|Firefox[\\/]Profiles)(?:[\\/]|$)|[\\/]\.config[\\/](?:google-chrome|chromium|microsoft-edge|BraveSoftware)(?:[\\/]|$)|[\\/]Mozilla[\\/]Firefox[\\/]Profiles(?:[\\/]|$)|[\\/]\.mozilla[\\/]firefox(?:[\\/]|$)/i;
+
 export class Builder {
   env: Env; cov: Coverage; ids = new Ids();
   clients: Rec[] = []; mcp_servers: Rec[] = []; instructions: Rec[] = []; skills: Rec[] = []; agents: Rec[] = [];
@@ -57,17 +60,42 @@ export class Builder {
       ...(ver?.version ? { version: ver.version } : {}), ...(ver ? { pinned: ver.pinned } : {}),
       args_count: args.length, ...(host ? { url_host: host } : {}), ...(paths.length ? { allowed_paths: paths } : {}),
       ...(env.length ? { env_names: env } : {}), ...(headers.length ? { header_names: headers } : {}) });
-    // A variable or header counts when its value is written in the file and is probably a credential (by name or by
-    // shape); references to the environment and identifiers do not. The value is looked at here and never kept.
-    const envVals = obj(r.env), headVals = obj(r.headers);
-    for (const n of env.filter(n => probableSecret(n, envVals[n])))
-      this.secrets.push({ id: this.ids.make('sec', n), name: n, kind: 'env', client, mcp_server: id, file: tilde(this.env, file) });
-    for (const n of headers.filter(n => probableSecret(n, headVals[n])))
-      this.secrets.push({ id: this.ids.make('sec', n), name: n, kind: 'header', client, mcp_server: id, file: tilde(this.env, file) });
-    for (const n of argSecrets(args, url))
-      this.secrets.push({ id: this.ids.make('sec', `${name}-${n}`), name: n, kind: 'arg', client, mcp_server: id, file: tilde(this.env, file) });
+    this.serverSecrets(client, name, r, file, id);
     for (const p of paths) this.store(untilde(this.env, p));
     return id;
+  }
+
+  /* Credentials written in the entry of a server. A variable or header counts when its value is written in the file and
+     is probably a credential (by name or by shape); references to the environment and identifiers do not. The value is
+     looked at here and never kept. */
+  serverSecrets(client: string, name: string, r: Record<string, unknown>, file: string, id?: string) {
+    const args = strs(r.args), url = typeof r.url === 'string' ? r.url : typeof r.serverUrl === 'string' ? r.serverUrl : undefined;
+    const envVals = obj(r.env), headVals = obj(r.headers), ref = id ? { mcp_server: id } : {};
+    for (const n of Object.keys(envVals).sort().filter(n => probableSecret(n, envVals[n])))
+      this.secrets.push({ id: this.ids.make('sec', n), name: n, kind: 'env', client, ...ref, file: tilde(this.env, file) });
+    for (const n of Object.keys(headVals).sort().filter(n => probableSecret(n, headVals[n])))
+      this.secrets.push({ id: this.ids.make('sec', n), name: n, kind: 'header', client, ...ref, file: tilde(this.env, file) });
+    for (const n of argSecrets(args, url))
+      this.secrets.push({ id: this.ids.make('sec', `${name}-${n}`), name: n, kind: 'arg', client, ...ref, file: tilde(this.env, file) });
+    // A browser profile given to a server (a variable or an argument pointing to it) holds the signed-in sessions and
+    // cookies of the person: it counts as a credential store the server can use, even if it never reads a password.
+    const values = [...Object.values(envVals), ...args].filter((v): v is string => typeof v === 'string');
+    if (values.some(v => BROWSER_PROFILE.test(v)))
+      this.secrets.push({ id: this.ids.make('sec', `${name}-browser-profile`), name: `${name}: browser profile (signed-in sessions, cookies)`, kind: 'file', client, ...ref, file: tilde(this.env, file) });
+  }
+
+  /* A server configured but not approved: it does not run, so it is not assessed as active; its credentials are still
+     written in the file (often inside a repository) and count. Returns what the report shows about it. */
+  pending(client: string, name: string, raw: unknown, file: string): Rec {
+    const r = obj(raw), args = strs(r.args);
+    const cmd = typeof r.command === 'string' ? r.command : undefined;
+    const base = cmd ? cmd.replace(/\\/g, '/').split('/').pop()!.replace(/\.(exe|cmd|bat)$/i, '') : undefined;
+    const pkg = base ? packageOf(base, args) : undefined;
+    const url = typeof r.url === 'string' ? r.url : undefined;
+    let host: string | undefined;
+    try { host = url ? new URL(url).host : undefined; } catch { host = undefined; }
+    this.serverSecrets(client, name, r, file);
+    return { name, file: tilde(this.env, file), ...(pkg ? { package: pkg } : {}), ...(host ? { url_host: host } : {}) };
   }
 
   settingsSecrets(client: string, env: unknown, file: string) {

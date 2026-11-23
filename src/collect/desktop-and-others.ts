@@ -1,7 +1,7 @@
 /* Claude Desktop (servers, preferences, folder grants), VS Code and the clients that keep a plain MCP list. */
 import { fileURLToPath } from 'node:url';
 import type { Builder } from './builder.ts';
-import { installedVersion, isDir, join, list, obj, readJson, readToml, strs, tilde } from './util.ts';
+import { installedVersion, isDir, isFile, join, list, obj, readJson, readToml, strs, tilde, untilde } from './util.ts';
 import type { VersionPlace } from './util.ts';
 import type { Env } from './util.ts';
 
@@ -93,8 +93,11 @@ export function vscode(b: Builder) {
   const folders = list(wsDir).map(h => readJson(cov, 'vscode', join(wsDir, h, 'workspace.json'))).map(w => (w && typeof w.folder === 'string' ? w.folder : undefined))
     .filter((u): u is string => !!u && u.startsWith('file:')).map(u => { try { return fileURLToPath(u); } catch { return undefined; } })
     .filter((p): p is string => !!p && isDir(p)).sort();
-  if (!isDir(wsDir)) cov.log('vscode', wsDir, 'absent', 'list of the folders opened in VS Code not found: servers in .vscode/mcp.json of the projects not seen');
-  for (const p of [...new Set(folders)]) {
+  if (!isDir(wsDir)) cov.log('vscode', wsDir, 'absent', 'list of the folders opened in VS Code not found: servers in .vscode/mcp.json seen only in the project folders of the other platforms');
+  // Project folders the other platforms already list: their .vscode/mcp.json is read too, when it exists (no disk walk).
+  const known = b.clients.flatMap(c => strs(c.working_folders)).map(p => untilde(env, p))
+    .filter(p => !folders.some(f => f.toLowerCase() === p.toLowerCase()) && isFile(join(p, '.vscode', 'mcp.json')));
+  for (const p of [...new Set([...folders, ...known])].sort()) {
     working.push(tilde(env, p)); b.store(p);
     const f = join(p, '.vscode', 'mcp.json');
     for (const [n, raw] of Object.entries(obj(readJson(cov, 'vscode', f)?.servers)).sort()) servers.push(b.mcp(id, n, raw, 'project', f));
@@ -116,7 +119,7 @@ export function vscode(b: Builder) {
 
   // VS Code is an agent through agent mode, its extensions or its own MCP list.
   if (!servers.length && !agentMode) return;
-  if (!isDir(wsDir)) cov.not_covered.push({ area: 'VS Code project folders', reason: 'The list of the folders opened in VS Code (workspaceStorage) was not found: servers configured in .vscode/mcp.json of the projects were not seen.' });
+  if (!isDir(wsDir)) cov.not_covered.push({ area: 'VS Code project folders', reason: 'The list of the folders opened in VS Code (workspaceStorage) was not found: .vscode/mcp.json was read only in the project folders of the other platforms; other projects opened only in VS Code were not seen.' });
   // Approval: chat.tools.global.autoApprove (formerly chat.tools.autoApprove) = true runs every tool without asking.
   const auto = (['chat.tools.global.autoApprove', 'chat.tools.autoApprove'] as const).find(k => s[k] === true);
   const version = installedVersion(cov, id, app(env, 'Microsoft VS Code', 'Visual Studio Code.app', '/usr/share/code'));
@@ -143,7 +146,6 @@ export function plainMcpClients(b: Builder) {
     const version = kind === 'cursor' ? installedVersion(cov, kind, app(env, 'cursor', 'Cursor.app', '/usr/share/cursor')) : undefined;
     b.clients.push({ id: kind, kind, label, ...(version ? { version } : {}), config_files: [tilde(env, file)], permissions: { mode: 'unknown' }, ...(servers.length ? { mcp_servers: servers } : {}) });
   }
-  codex(b);
   for (const [kind, label, file] of [['continue', 'Continue', join(env.home, '.continue', 'config.yaml')]]) {
     if (list(join(file, '..')).length) {
       cov.log(kind, file, 'unsupported', 'client found, not read in this version');
@@ -155,7 +157,7 @@ export function plainMcpClients(b: Builder) {
 /* Codex CLI: ~/.codex/config.toml (or $CODEX_HOME). Approval policy, sandbox (mode, network, writable roots),
    trusted projects, MCP servers. Profiles can override the top level: they are logged, not applied. */
 const CODEX_APPROVAL: Record<string, string> = { untrusted: 'ask', 'on-request': 'auto', 'on-failure': 'auto', never: 'bypass' };
-function codex(b: Builder) {
+export function codexCli(b: Builder) {
   const { env, cov } = b;
   const dir = join(env.home, '.codex'), file = join(dir, 'config.toml');
   const cfg = readToml(cov, 'codex-cli', file);
@@ -178,7 +180,8 @@ function codex(b: Builder) {
     builtin_tools: ['apply_patch', 'shell', ...(web ? ['web_search'] : [])],
     permissions: approval ? { mode: CODEX_APPROVAL[approval] ?? 'unknown', evidence: [{ file: rel, key: 'approval_policy', value: approval }] } : { mode: 'unknown' },
     // Without sandbox_mode the default depends on the folder (read-only, or workspace-write once trusted): not known.
-    sandbox: mode ? { present: true, enabled: mode !== 'danger-full-access',
+    // On native Windows the Codex sandbox runs only when [windows] sandbox names one (elevated or unelevated).
+    sandbox: mode ? { present: true, enabled: mode !== 'danger-full-access' && (env.os !== 'windows' || typeof obj(cfg.windows).sandbox === 'string'),
       ...(mode === 'workspace-write' && roots.length ? { filesystem: { allow_write: roots.map(r => tilde(env, r)) } } : {}),
       network: { restricted: mode === 'read-only' ? true : mode === 'workspace-write' ? ww.network_access !== true : false } } : { present: false, enabled: null },
     ...(working.length ? { working_folders: working.map(p => tilde(env, p)) } : {}),

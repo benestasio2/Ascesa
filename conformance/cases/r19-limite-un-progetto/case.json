@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r19-limite-un-progetto",
+  "title": "Un solo progetto riconosciuto: non applicabile",
+  "rule": "R19",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R19"
+    ],
+    "controls": [
+      {
+        "rule": "R19",
+        "subject": "-",
+        "outcome": "not-applicable"
+      }
+    ]
+  }
+}

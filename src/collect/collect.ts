@@ -7,11 +7,11 @@ import { join } from 'node:path';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { Builder } from './builder.ts';
 import { claudeCode } from './claude-code.ts';
-import { claudeDesktop, plainMcpClients, vscode } from './desktop-and-others.ts';
+import { claudeDesktop, codexCli, plainMcpClients, vscode } from './desktop-and-others.ts';
 import type { Env } from './util.ts';
 import { root } from '../engine/load.ts';
 
-export const COLLECTOR_VERSION = '0.7.0';
+export const COLLECTOR_VERSION = '0.8.0';
 
 export function currentEnv(): Env {
   const home = homedir();
@@ -36,6 +36,8 @@ export function collect(env: Env, salt: string, now: Date): Record<string, unkno
   const b = new Builder(env, v => sha(salt + ':' + v));
   claudeCode(b);
   claudeDesktop(b);
+  // Codex before VS Code: VS Code also reads .vscode/mcp.json in the project folders the other platforms list.
+  codexCli(b);
   vscode(b);
   plainMcpClients(b);
   // Folders with the same name (Obsidian Vault, Obsidian_vault) get their parent folder in the label.
@@ -44,7 +46,9 @@ export function collect(env: Env, salt: string, now: Date): Record<string, unkno
   for (const s of dup) s.label = `${s.label} (${String(s.location).split('/').filter(Boolean).slice(-2, -1)[0] ?? '~'})`;
   b.cov.not_covered.push(
     { area: 'Cloud routines and SaaS agents', reason: 'Seen only through the folder grants of local clients; the cloud plugin is not part of this version.' },
-    { area: 'Runtime behaviour', reason: 'What agents actually do needs red teaming; this tool reads configuration only.' });
+    { area: 'Runtime behaviour', reason: 'What agents actually do needs red teaming; this tool reads configuration only.' },
+    // Credentials are found by where they are written, never tried: what they can do is not in any file.
+    ...(b.secrets.length ? [{ area: 'Effective permissions of credentials', reason: 'Scopes of tokens, the accounts, organisations and repositories they reach, database privileges and limits of chat workspaces are not written in the configuration. A credential is reported as written in a file or reachable, never as valid, compromised or limited.' }] : []));
   const nonEmpty = (k: string, v: unknown[]) => (v.length ? { [k]: v } : {});
   // Last pass on every text: the home folder in any form a client writes it (permission rules, encoded project
   // folders) becomes ~, so the snapshot never holds the user name. It also leaves plain objects, not the read trackers.

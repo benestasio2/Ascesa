@@ -51,7 +51,7 @@ export function inventory(snap: R, res: Result): string {
       touched(String(s.id)) > 1 ? `usata da ${touched(String(s.id))} agenti o accessi` : ''].filter(Boolean).join(' · '), state: 'found' as const }));
   const identity: Row[] = [
     ...arr(snap.identities).map(i => ({ item: detailIt(String(i.label ?? i.id)), detail: i.kind === 'web-account' ? 'account web (impronta, non l’indirizzo)' : i.kind === 'local-user' ? 'Utente locale (nome non registrato)' : 'account di servizio', state: 'found' as const })),
-    ...arr(snap.secrets).map(s => ({ item: String(s.name), detail: [s.kind === 'env' || s.kind === 'header' ? 'credenziale di un server MCP' : s.kind === 'arg' ? 'credenziale nel comando di avvio di un server MCP' : 'variabile delle impostazioni', s.file].filter(Boolean).join(' · ') + ' · valore non letto', state: 'found' as const })),
+    ...arr(snap.secrets).map(s => ({ item: String(s.name), detail: [s.kind === 'env' || s.kind === 'header' ? 'credenziale di un server MCP' : s.kind === 'arg' ? 'credenziale nel comando di avvio di un server MCP' : s.kind === 'file' ? 'archivio di credenziali o sessioni' : 'variabile delle impostazioni', s.file].filter(Boolean).join(' · ') + ' · valore non letto', state: 'found' as const })),
   ];
   const cov = (snap.coverage as R) ?? {};
   const lifecycle: Row[] = [

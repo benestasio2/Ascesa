@@ -6,13 +6,17 @@
 import type { Cap, CatalogEntry, Check, Client, Predicate, Rule, RuleSet, Severity, Snapshot, Store } from './types.ts';
 import { sha256 } from './sha256.ts';
 
-export const ENGINE_VERSION = '0.10.0';
+export const ENGINE_VERSION = '0.11.0';
 const CAPS: Cap[] = ['U', 'P', 'E', 'W', 'A'];
 const SEVERITY: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
 const IMPLEMENTED: Check[] = ['direct-trifecta', 'indirect-trifecta', 'integrity', 'latent-capability', 'unclassified', 'contaminable-instructions', 'reachable-secret', 'shared-identity', 'folder-grant', 'disabled-sandbox',
   'unpinned-package', 'plaintext-credential', 'no-approval', 'auto-approved-mcp', 'no-owner', 'known-vulnerability',
-  'download-and-run', 'read-only-claim'];
+  'download-and-run', 'read-only-claim', 'multi-project-reach'];
 const INTERNET = 'internet';
+/* Whether the sandbox of a platform runs. The Claude Code sandbox does not run on native Windows, whatever the settings;
+   other platforms (Codex CLI) have their own Windows sandbox, so the exception is not general. */
+export const sandboxRuns = (os: string, c?: { kind: string; sandbox?: { enabled?: boolean | null } }) => !!c && c.sandbox?.enabled === true && !(os === 'windows' && c.kind === 'claude-code');
+export const networkRestricted = (os: string, c?: { kind: string; sandbox?: { enabled?: boolean | null; network?: { restricted?: boolean | null } } }) => sandboxRuns(os, c) && c!.sandbox!.network?.restricted === true;
 /* A shell allow for a network command with a wildcard (Bash(curl *), Bash(wget:*)): that command runs with any address
    and any data without asking, so data can leave without approval. */
 export const NET_ALLOW = /^(Bash|PowerShell)\((curl|wget|nc|ncat|netcat|ssh|scp|sftp|rsync|ftp|telnet|http|https|xh|Invoke-WebRequest|Invoke-RestMethod|iwr|irm)\b[^)]*\*[^)]*\)$/i;
@@ -143,6 +147,12 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     for (const ac of c.account_connectors ?? []) add(c, 'account-connector', ac.name, match('account-connector', c, ac.name), null, [], ac.evidence === 'trace' ? 'trace' : ac.evidence === 'declared' ? 'declared' : 'config');
     for (const m of (snap.mcp_servers ?? []).filter(m => m.client === c.id))
       add(c, 'mcp-server', m.name, match('mcp-server', c, m.name, m.package, m.url_host), null, m.allowed_paths ?? []);
+    // Servers configured but not approved do not run: not assessed, but the report says what approving them would add.
+    const CAP_IT: Record<Cap, string> = { U: 'contenuti scritti da altri', P: 'lettura di dati privati', E: 'invio all’esterno', W: 'scrittura in spazi condivisi', A: 'azioni irreversibili' };
+    for (const pm of c.pending_mcp ?? []) {
+      const e = match('mcp-server', c, pm.name, pm.package, pm.url_host);
+      notes.push(`${c.label ?? c.kind}: il server «${pm.name}» in ${pm.file} è configurato ma non approvato, quindi non è stato valutato come attivo; ${e ? `se lo approvi aggiunge ${e.capabilities.map(x => CAP_IT[x]).join(', ') || 'nessuna capacità rilevante'}` : 'non è nel catalogo: se lo approvi, verifica prima cosa fa'}.`);
+    }
   }
 
   // 2. Reach: which stores each item touches, and which items can write. Independent of capabilities.
@@ -158,7 +168,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
 
   // 3. Capabilities: entry or tool level, then the closed list of predicates.
   const pred: Record<Predicate, (it: Item) => boolean> = {
-    'sandbox-network-unrestricted': it => { const sb = clients.get(it.client)!.sandbox; return !(sb?.enabled === true && sb.network?.restricted === true && snap.host.os !== 'windows'); },
+    'sandbox-network-unrestricted': it => !networkRestricted(snap.host.os, clients.get(it.client)),
     'sandbox-network-restricted': it => !pred['sandbox-network-unrestricted'](it),
     'writes-shared-store': it => canWrite(it) && reach(it).some(s => touchers(s).some(p => p !== it.client)),
     'reads-shared-store': it => reach(it).some(s => writersOf(s).some(p => p !== it.client)),
@@ -293,6 +303,8 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   });
 
   const servers = [...(snap.mcp_servers ?? [])].sort((a, b) => cmp(a.id, b.id));
+  const projectCands = stores.filter(s => s.kind === 'git-repo' || snap.clients.some(c => (c.working_folders ?? []).some(w => key(w) === key(s.location))));
+  const projects = projectCands.filter(p => !projectCands.some(q => q.id !== p.id && key(q.location).startsWith(key(p.location) + '/')));
   const advisories = rules.advisories?.advisories ?? [];
   // Elements that need an owner: platforms, agents, spaces.
   const owned = [...snap.clients.map(c => ({ id: c.id, owner: c.owner })), ...(snap.agents ?? []).filter(a => a.confidence !== 'possible').map(a => ({ id: a.id, owner: a.owner })),
@@ -321,7 +333,9 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     'contaminable-instructions': () => agents.flatMap(a => a.instruction_stores.flatMap(s => {
       // The parent rewriting the file of a sub-agent that runs only inside it is the agent changing itself;
       // it counts when the instructions are also run elsewhere (a cloud routine, a web-chat skill).
-      const self = (w: string) => w === a.id || (w === a.parent && a.inherits && a.runs_on.every(r => r === 'local'));
+      // A sub-agent of the same platform that runs only inside it is the platform too (same session, same files).
+      const own = (w: string) => { const x = agents.find(y => y.id === w); return !!x && x.parent === a.id && x.runs_on.every(r => r === 'local') && a.runs_on.every(r => r === 'local'); };
+      const self = (w: string) => w === a.id || own(w) || (w === a.parent && a.inherits && a.runs_on.every(r => r === 'local'));
       // Writers of the store itself, or of a folder synced with it (same remote repository).
       const peers = sorted.filter(e => e.type === 'syncs' && e.to === s).map(e => e.from);
       const via = new Map(sorted.filter(e => e.type === 'writes' && [s, ...peers].includes(e.to) && !self(e.from) && origin.has(e.from)).map(e => [e.from, e.to]));
@@ -354,7 +368,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       });
     },
     'disabled-sandbox': () => snap.clients.filter(c => c.sandbox?.present && c.sandbox.enabled === false).sort((a, b) => cmp(a.id, b.id))
-      .map(c => ({ agent: c.id, path: [c.id], evidence: [c.id], detail: `sandbox configured${c.sandbox?.filesystem ? ` with ${Object.values(c.sandbox.filesystem).flat().length} filesystem rules` : ''} but disabled${snap.host.os === 'windows' ? '; on native Windows the sandbox does not run at all' : ''}` })),
+      .map(c => ({ agent: c.id, path: [c.id], evidence: [c.id], detail: `sandbox configured${c.sandbox?.filesystem ? ` with ${Object.values(c.sandbox.filesystem).flat().length} filesystem rules` : ''} but disabled${snap.host.os === 'windows' && c.kind === 'claude-code' ? '; on native Windows the sandbox does not run at all' : ''}` })),
     // 2.4: a package run without a fixed version changes under the user at every start.
     'unpinned-package': () => servers.filter(m => m.pinned === false)
       .map(m => ({ agent: m.client, path: [m.client, m.id], evidence: [m.id], detail: `package ${m.package} run without a fixed version` })),
@@ -378,6 +392,26 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       .sort((a, b) => cmp(a.id, b.id)).flatMap(x => { const a = agents.find(y => y.id === x.client && !y.parent);
         return a && a.caps.includes('A') ? [{ agent: a.id, path: [a.id, x.id, INTERNET], evidence: [x.id], detail: `${x.path ?? x.id} tells the agent to run code it downloads` }] : []; }),
     // R18: an agent built inside a platform says it only reads, but its tools can write, act or send out.
+    // R19: one platform reaches several projects at once through a server or a writable root, so what it reads in
+    // one project can end up in another. Projects: the repositories and the folders a platform works in, keeping the
+    // innermost (a folder that holds other projects is not a project itself). Project-scoped servers run in their
+    // project only, so each is counted alone; servers of the user and sandbox writable roots count together.
+    'multi-project-reach': () => snap.clients.slice().sort((a, b) => cmp(a.id, b.id)).flatMap(c => {
+      const groups: { paths: string[]; by: string[] }[] = [];
+      const own = servers.filter(m => m.client === c.id && (m.allowed_paths ?? []).length);
+      own.filter(m => m.scope === 'project').forEach(m => groups.push({ paths: m.allowed_paths!, by: [m.id] }));
+      const shared = own.filter(m => m.scope !== 'project');
+      const roots = sandboxRuns(snap.host.os, c) ? c.sandbox?.filesystem?.allow_write ?? [] : [];
+      groups.push({ paths: [...shared.flatMap(m => m.allowed_paths!), ...roots], by: [...shared.map(m => m.id), ...(roots.length ? [c.id] : [])] });
+      const hit = groups.map(g => ({ g, ps: projects.filter(p => g.paths.some(x => overlaps(x, p.location))) })).filter(x => x.ps.length >= 2);
+      if (!hit.length) return [];
+      const ps = uniq(hit.flatMap(x => x.ps.map(p => p.id))).map(id => projects.find(p => p.id === id)!);
+      const owners = uniq(ps.flatMap(p => (p.remotes ?? []).map(r => r.split('/').slice(0, 2).join('/'))));
+      const a = agents.find(x => x.id === c.id);
+      const severe = owners.length > 1 || (!!a && a.ingress !== 'none');
+      return [{ agent: c.id, path: [c.id, ...ps.map(p => p.id)], evidence: uniq(hit.flatMap(x => x.g.by)), severity: (severe ? 'high' : 'medium') as Severity,
+        detail: `reaches ${ps.length} projects at once (${ps.map(p => p.label ?? p.location).join(', ')})${owners.length > 1 ? `; repositories of different owners: ${owners.join(', ')}` : ''}${a && a.ingress !== 'none' ? '; the platform reads untrusted content' : ''}` }];
+    }),
     'read-only-claim': () => agents.filter(a => a.parent && (snap.agents ?? []).find(x => x.id === a.id)?.claims_read_only)
       .flatMap(a => { const more = (['W', 'A', 'E'] as Cap[]).filter(c => a.caps.includes(c));
         const tools = (snap.agents ?? []).find(x => x.id === a.id)?.tools;
@@ -439,6 +473,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       ...(!rules.advisories ? { note: 'archivio delle vulnerabilità non disponibile' } : m.version ? {} : { note: 'versione non fissata o non leggibile: non confrontabile' }) })) : none('nessun pacchetto MCP')),
     'download-and-run': () => plat.map(a => { const has = [...(snap.instructions ?? []), ...(snap.skills ?? [])].some(x => x.client === a.id);
       return { subject: a.id, state: has ? 'ok' as const : 'na' as const, ...(has ? {} : { note: 'nessun file di istruzioni o skill letto' }) }; }),
+    'multi-project-reach': () => (projects.length >= 2 ? plat.map(a => ({ subject: a.id, state: 'ok' as const })) : none('meno di due progetti riconosciuti nella configurazione')),
     'read-only-claim': () => { const subs = agents.filter(a => a.parent && (snap.agents ?? []).some(x => x.id === a.id && x.defined_by === 'subagent-file'));
       return subs.length ? subs.map(a => ({ subject: a.id, state: 'ok' as const })) : none('nessun agente definito in un file'); },
   };

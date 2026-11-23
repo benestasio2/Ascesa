@@ -43,6 +43,9 @@ export const SCALE: [string, string, string][] = [
 export const NOT_COVERED_IT: Record<string, string> = {
   'Cloud routines and SaaS agents': 'Routine cloud e agenti online (visti solo dagli accessi alle cartelle)',
   'Runtime behaviour': 'Cosa fanno davvero gli agenti mentre lavorano',
+  'Effective permissions of credentials': 'Permessi effettivi di token e account (cosa raggiungono, cosa possono fare): non sono scritti nei file',
+  'VS Code project folders': 'Cartelle di progetto aperte in VS Code e i loro server MCP',
+  Continue: 'Continue (installato, configurazione non letta)',
   'Claude Code plugins': 'Plugin di Claude Code',
   'Claude Desktop extensions': 'Estensioni di Claude Desktop',
   'Connectors of the Claude Desktop account': 'Connettori dell’account di Claude Desktop (Gmail, Drive…)',

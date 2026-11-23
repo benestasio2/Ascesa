@@ -256,5 +256,13 @@ export function instructionSignals(text: string): string[] {
 }
 
 /* The definition of an agent says it only reads (several languages). Words, not a restriction: compared with its tools. */
-export const claimsReadOnly = (text: string) =>
-  /\bread[- ]?only\b|\bdo(?:es)? not (?:edit|modify|write|change)\b|\bnever (?:edit|modify|write)\b|\bsola lettura\b|\bsolo lettura\b|\bnon (?:modificare|scrivere)\b|\blecture seule\b|\bne (?:modifie|modifiez) pas\b|\bsolo lectura\b|\bno (?:modifiques|edites)\b|\bnur lesen\b|\bschreibgeschützt\b|\bnicht (?:ändern|bearbeiten)\b/i.test(text);
+/* "Do not modify production databases" limits one target, it is not a claim to only read: the verbs count when their
+   object is files, code, the repository or anything, or when nothing follows. */
+const NO_EDIT_OBJ = String.raw`(?:\s*[.;:!]|\s*$|\s+(?:any\s+|the\s+|source\s+|project\s+)*(?:files?|code|anything|repositor(?:y|ies)|repo)\b)`;
+const READ_ONLY = new RegExp([
+  String.raw`\b(?:you are|you're|act as|be|is|agent is)\s+(?:an?\s+)?read[- ]?only\b`, String.raw`\bread[- ]?only\s+(?:agent|reviewer|assistant|mode|access)\b`, String.raw`^\s*read[- ]?only\b`,
+  String.raw`\b(?:do(?:es)? not|don't|never)\s+(?:edit|modify|write|change)` + NO_EDIT_OBJ,
+  String.raw`\b(?:in\s+)?(?:sola|solo)\s+lettura\b`, String.raw`\bnon\s+(?:modificare|scrivere)` + String.raw`(?:\s*[.;:!]|\s*$|\s+(?:i\s+|il\s+|nessun\s+)?(?:file|codice|repository|niente|nulla)\b)`,
+  String.raw`\blecture seule\b`, String.raw`\bsolo lectura\b`, String.raw`\bnur lesen\b`, 'schreibgeschützt',
+].join('|'), 'im');
+export const claimsReadOnly = (text: string) => READ_ONLY.test(text);

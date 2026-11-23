@@ -128,6 +128,11 @@
           "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["file", "key", "value"],
             "properties": { "file": { "type": "string" }, "key": { "type": "string" }, "value": { "type": "string" } } }
         },
+        "pending_mcp": {
+          "description": "MCP servers configured in a file but not approved, so not running (for example project .mcp.json servers never approved in Claude Code). Not assessed as active; shown with what they would add once approved.",
+          "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["name", "file"],
+            "properties": { "name": { "type": "string" }, "file": { "$ref": "#/$defs/path" }, "package": { "type": "string" }, "url_host": { "type": "string" } } }
+        },
         "hooks": {
           "description": "Commands the client runs by itself on events (before or after a tool, at session start...). Only the executable name and the script path are kept, never the arguments.",
           "type": "array",

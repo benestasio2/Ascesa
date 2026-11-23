@@ -65,6 +65,7 @@ export function claudeCode(b: Builder) {
   }
 
   const servers: string[] = [];
+  const pending: Record<string, unknown>[] = [];
   for (const [n, raw] of Object.entries(obj(state?.mcpServers)).sort()) servers.push(b.mcp(id, n, raw, 'user', statePath));
   const instr: string[] = [], skills: string[] = [];
   // Instruction texts stay in memory only, to recognise the agents they define; they are never written out.
@@ -129,7 +130,7 @@ export function claudeCode(b: Builder) {
     const ok = new Set([...strs(proj.enabledMcpjsonServers), ...[...settings, ...projSettings].flatMap(s => strs(s.enabledMcpjsonServers))]);
     const off = new Set(strs(proj.disabledMcpjsonServers));
     for (const [n, raw] of Object.entries(obj(mcp?.mcpServers)).sort()) {
-      if (off.has(n) || !(all || ok.has(n))) { cov.log(SRC, mcpFile, 'skipped', `server "${n}" configured but not approved`); continue; }
+      if (off.has(n) || !(all || ok.has(n))) { cov.log(SRC, mcpFile, 'skipped', `server "${n}" configured but not approved`); pending.push(b.pending(id, n, raw, mcpFile)); continue; }
       servers.push(b.mcp(id, n, raw, 'project', mcpFile));
     }
     addInstruction(join(p, 'CLAUDE.md'), 'project', store);
@@ -145,6 +146,7 @@ export function claudeCode(b: Builder) {
   // Connectors of the claude.ai account ever connected from this machine: a trace, not the current state.
   const traces = strs(state?.claudeAiMcpEverConnected).sort();
   if (traces.length) client.account_connectors = traces.map(name => ({ name, evidence: 'trace' }));
+  if (pending.length) client.pending_mcp = pending;
 
   // Project deny and ask rules: kept for the platform only when every listed project has them; the others are logged.
   const common = (k: 'deny' | 'ask') => projectRules.length ? projectRules.map(r => new Set(r[k])).reduce((a, s) => new Set([...a].filter(x => s.has(x)))) : new Set<string>();

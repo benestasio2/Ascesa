@@ -1,7 +1,7 @@
 # ASCESA rules. License: CC BY-SA 4.0.
 # Each rule names a check from the closed list implemented by the engine (src/engine/engine.ts).
 # A check not implemented yet is reported as not evaluated, never as passed.
-version: 0.9.0
+version: 0.10.0
 rules:
   - id: R1
     check: direct-trifecta
@@ -523,3 +523,24 @@ rules:
           key: tools
           value: "Read, Grep, Glob"
           note: "Nel file dell’agente lascia in tools solo gli strumenti di lettura; per i comandi git di sola lettura usa Bash(git diff:*), Bash(git log:*) invece di Bash."
+  - id: R19
+    check: multi-project-reach
+    title: One platform reaches several projects at once
+    severity: medium
+    summary: A server or a writable root gives one platform access to several projects at the same time. What it reads in one project, including a planted instruction, can end up in another; with repositories of different owners, data of one client can reach another.
+    remediation: Give each project its own server limited to that project, or narrow the folder to the project you work on.
+    refs: [OWASP ASI03, NIST PR.AA-05]
+    spec:
+      condition: "Lo stesso server MCP, o l’insieme dei server dell’utente e delle cartelle scrivibili della sandbox, raggiunge almeno due progetti. Progetto: un repository o una cartella in cui una piattaforma lavora, tenendo il più interno (una cartella che contiene altri progetti non è un progetto). Un server di progetto conta da solo, perché gira solo nel suo progetto."
+      evidence: "La piattaforma, i progetti raggiunti e i server o le cartelle che li raggiungono."
+      exceptions: "Le cartelle in cui la piattaforma lavora una alla volta non contano. Gravità alta se i repository hanno proprietari diversi o se la piattaforma legge contenuti non fidati, media altrimenti. Meno di due progetti riconosciuti: non applicabile."
+      rationale: "La separazione tra progetti si perde quando lo stesso strumento li vede tutti insieme."
+    it:
+      title: "Una piattaforma raggiunge più progetti insieme"
+      summary: "Un server o una cartella scrivibile dà alla piattaforma accesso a più progetti contemporaneamente. Quello che legge in un progetto, anche un’istruzione nascosta, può finire in un altro; con repository di proprietari diversi, i dati di un cliente possono arrivare a un altro."
+      remediation: "Dai a ogni progetto un server limitato a quel progetto, oppure restringi la cartella al progetto su cui lavori."
+      fix: "Separa l’accesso ai progetti"
+      effort: low
+      check: "Nessun server o cartella scrivibile raggiunge più progetti insieme."
+      fixes:
+        - note: "Nel file che configura il server sostituisci la cartella che contiene tutti i progetti con la cartella del solo progetto, e configura il server nel progetto invece che per l’utente."

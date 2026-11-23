@@ -135,7 +135,8 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
     `- Controlli tecnici valutati: ${ctl.filter(c => c.outcome === 'passed' || c.outcome === 'failed').length} su ${ctl.filter(c => c.outcome !== 'not-applicable').length}; gli altri non sono visibili dalla configurazione.`,
     `- Posti controllati: ${(cov.searched ?? []).length}, trovati ${(cov.searched ?? []).filter(s => s.status === 'found').length}.`,
     ...(cov.not_covered ?? []).map(n => `- Non coperto: ${n.area}. ${n.reason}`),
-    ...res.not_evaluated.map(n => `- Regola non valutata: ${n.rule} ${n.title}.`), '');
+    ...res.not_evaluated.map(n => `- Regola non valutata: ${n.rule} ${n.title}.`),
+    ...res.notes.filter(n => n.includes('non approvato')).map(n => `- ${n}`), '');
 
   p('## Glossario minimo', '',
     '- Capacità: U legge contenuti scritti da altri (web, email, file condivisi); P vede dati privati; E può inviare dati all’esterno; W scrive in spazi letti da altri; A compie azioni irreversibili.',

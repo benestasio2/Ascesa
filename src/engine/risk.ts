@@ -10,6 +10,7 @@
    date or residual. Whoever uses it manages the risk, and the next scan shows the effect.
    Pure and deterministic. */
 import type { Finding, Result } from './engine.ts';
+import { networkRestricted } from './engine.ts';
 import type { Severity, Snapshot } from './types.ts';
 
 export type RiskKind = 'leak' | 'integrity' | 'instructions' | 'cloud' | 'credential' | 'supply' | 'accountability' | 'unknown' | 'governance' | 'weakness';
@@ -31,7 +32,7 @@ const SENS4 = ['credentials', 'third'], SENS3 = ['economic', 'personal'];
 /* Which risk a cause belongs to. Weaknesses of a platform (settings) are contributing causes of its risks. */
 const SCENARIO: Record<string, RiskKind> = { R1: 'leak', R2: 'leak', R7: 'leak', R3: 'integrity', R6: 'instructions', R9: 'cloud', R12: 'credential',
   R8: 'accountability', R5: 'unknown', R15: 'governance', R17: 'integrity' };
-const WEAKNESS = ['R4', 'R10', 'R11', 'R13', 'R14', 'R16', 'R18'];
+const WEAKNESS = ['R4', 'R10', 'R11', 'R13', 'R14', 'R16', 'R18', 'R19'];
 
 export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel; storeData?: Record<string, string[]>; open?: string[] } = {}): Risk[] {
   const threshold = opts.threshold ?? 'medium';
@@ -100,7 +101,7 @@ export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel
       else if (ap === 'yes') factors.push({ code: 'approval-yes', points: -1 });
     }
     if (g.kind === 'leak' && a?.caps.includes('E')) {
-      const restricted = cl?.sandbox?.enabled === true && cl.sandbox.network?.restricted === true && snap.host.os !== 'windows';
+      const restricted = networkRestricted(snap.host.os, cl);
       factors.push(restricted ? { code: 'network-restricted', points: -1 } : { code: 'no-network-sandbox', points: 1 });
     }
     const platformRules = new Set(res.findings.filter(f => clientOf(f.agent) === g.client && open.has(res.causes.find(c => c.findings.includes(f.id))!.id)).map(f => f.rule));

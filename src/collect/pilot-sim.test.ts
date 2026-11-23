@@ -100,6 +100,7 @@ test('pilot 02: Codex CLI is read: approval policy, sandbox with open network, w
     put('.claude.json', { projects: { [join(h, 'work', 'app')]: {} } });
     put('.codex/config.toml', [
       'model = "gpt-5-codex"  # comment', 'approval_policy = "on-request"', 'sandbox_mode = "workspace-write"', '',
+      '[windows]', 'sandbox = "unelevated"  # the fake home is a Windows one: without it the sandbox would not run', '',
       '[sandbox_workspace_write]', 'network_access = true', `writable_roots = [`, `  "${work}",`, `  '${shared}'`, ']', '',
       '[mcp_servers.fetch]', 'command = "uvx"', 'args = ["mcp-server-fetch"]', '',
       '[mcp_servers.slack]', 'command = "npx"', 'args = ["-y", "@modelcontextprotocol/server-slack"]',
@@ -156,6 +157,46 @@ test('pilot 02: download-and-run instructions, network commands allowed without 
     assert.equal(cc.approval.status, 'no', 'Bash(curl *) sends anything anywhere without asking');
     assert.ok(cc.approval.evidence.some(e => e.value === 'Bash(curl *)'));
   } finally { rmSync(h, { recursive: true, force: true }); }
+});
+
+test('pilot 03: Codex sandbox on Windows, unapproved servers, VS Code in known projects, browser profile, several projects at once', () => {
+  const TOKEN = 'FAKE_EMAIL_TOKEN_MUST_NOT_LEAK_0000';
+  const { h, snap } = home((put, h) => {
+    const projects = join(h, 'Projects'), portal = join(projects, 'portal'), lab = join(projects, 'lab');
+    put('Projects/portal/.git/config', '[remote "origin"]\n  url = https://github.com/client-one/portal.git\n'); put('Projects/portal/.git/HEAD', 'ref: refs/heads/main\n');
+    put('Projects/lab/.git/config', '[remote "origin"]\n  url = https://github.com/me/lab.git\n'); put('Projects/lab/.git/HEAD', 'ref: refs/heads/main\n');
+    put('.claude.json', { projects: { [portal]: {} } });
+    put('Projects/portal/.mcp.json', { mcpServers: { email: { command: 'npx', args: ['-y', '@example/mcp-email-server'], env: { EMAIL_ACCESS_TOKEN: TOKEN } } } });
+    put('Projects/portal/.vscode/mcp.json', { servers: { 'fetch-docs': { type: 'stdio', command: 'uvx', args: ['mcp-server-fetch'] } } });
+    put('AppData/Roaming/Code/User/settings.json', { 'chat.agent.enabled': true });
+    put('.codex/config.toml', ['approval_policy = "untrusted"', 'sandbox_mode = "workspace-write"', '[windows]', 'sandbox = "unelevated"',
+      `[projects."${lab.replace(/\\/g, '\\\\')}"]`, 'trust_level = "trusted"'].join('\n'));
+    put('.cursor/mcp.json', { mcpServers: {
+      filesystem: { command: 'npx', args: ['-y', '@modelcontextprotocol/server-filesystem', projects] },
+      browser: { command: 'npx', args: ['-y', '@example/mcp-browser-server'], env: { BROWSER_PROFILE: join(h, 'AppData', 'Local', 'Google', 'Chrome', 'User Data', 'Profile 3') } },
+      fetch: { command: 'uvx', args: ['mcp-server-fetch'] } } });
+  });
+  try {
+    assert.deepEqual(checkSnapshot(snap as never), []);
+    assert.ok(!JSON.stringify(snap).includes(TOKEN), 'value leaked');
+    const cc = snap.clients.find(c => c.id === 'claude-code')!;
+    assert.deepEqual(cc.pending_mcp?.map(p => p.name), ['email'], 'configured, not approved, kept as pending');
+    assert.ok((snap.secrets ?? []).some(s => s.client === 'claude-code' && s.name === 'EMAIL_ACCESS_TOKEN'), 'its token written in the repository counts');
+    assert.ok((snap.mcp_servers ?? []).some(m => m.client === 'vscode' && m.name === 'fetch-docs'), '.vscode/mcp.json read in a project known from Claude Code');
+    assert.ok((snap.secrets ?? []).some(s => s.client === 'cursor' && s.kind === 'file' && /browser profile/.test(s.name)), 'browser profile as a credential store');
+    assert.ok(snap.coverage.not_covered.some(n => n.area === 'Effective permissions of credentials'));
+    const res = assess(snap, loadCatalog(), loadRules());
+    const cx = res.agents.find(a => a.id === 'codex-cli')!;
+    assert.ok(!cx.caps.includes('E'), 'the Codex Windows sandbox runs and limits the network');
+    assert.ok(res.findings.some(f => f.rule === 'R12' && f.agent === 'claude-code'), 'token of the unapproved server written in the repository');
+    assert.ok(res.notes.some(n => n.includes('«email»') && n.includes('non approvato')));
+    const r19 = res.findings.find(f => f.rule === 'R19' && f.agent === 'cursor');
+    assert.ok(r19 && r19.severity === 'high', 'Cursor reaches both projects, of different owners');
+    assert.ok(res.findings.some(f => f.rule === 'R7' && f.agent === 'cursor' && f.path.some(p => p.includes('browser-profile'))));
+  } finally { rmSync(h, { recursive: true, force: true }); }
+  // "Do not modify production databases" is not a read-only claim; a sub-agent editing its platform's instructions is the platform.
+  assert.ok(!claimsReadOnly('You are a database review specialist.\n- Do not modify production databases.'));
+  assert.ok(claimsReadOnly('Do not edit source files.') && claimsReadOnly('Non modificare i file.'));
 });
 
 test('pilot: connector names in other spellings match the catalog; a "no" against a trace is to check; sandbox on native Windows', () => {

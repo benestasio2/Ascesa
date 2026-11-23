@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r19-negativo",
+  "title": "Un server di progetto per ciascun progetto",
+  "rule": "R19",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R19"
+    ],
+    "controls": [
+      {
+        "rule": "R19",
+        "subject": "cc",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

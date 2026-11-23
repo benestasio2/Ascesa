@@ -12,7 +12,7 @@ import { contextOf } from './answers.ts';
 import type { Risk, RiskLevel } from './risk.ts';
 import type { KnowledgeBlock, QuestionTable, Questionnaire } from './questions.ts';
 import type { Finding, Result } from './engine.ts';
-import { assess, connectorKey } from './engine.ts';
+import { assess, connectorKey, sandboxRuns } from './engine.ts';
 import type { CatalogEntry, RuleSet, Severity, Snapshot } from './types.ts';
 
 const SEV: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
@@ -59,7 +59,7 @@ export function calibration(snap: Snapshot, res: Result, catalog: CatalogEntry[]
   // Sandbox: asked as "active"; the exposure is a sandbox that does not protect: switched off, or switched on in the
   // settings of native Windows, where it does not run (a common wrong belief).
   const sb = snap.clients.filter(c => c.sandbox?.present);
-  const works = (c: Snapshot['clients'][0]) => c.sandbox?.enabled === true && snap.host.os !== 'windows';
+  const works = (c: Snapshot['clients'][0]) => sandboxRuns(snap.host.os, c);
   const r10w = (id: string) => { const s = worst(res.findings.filter(f => f.rule === 'R10' && f.agent === id)); return s ? WEIGHT[s] : 1; };
   if (sb.length) qs.push({ id: 'sandbox', text: 'Su quali piattaforme la sandbox è attiva e protegge davvero i comandi?', help: 'La sandbox limita cosa possono fare i comandi e dove possono collegarsi.',
     options: sb.map(c => [c.id, c.label ?? c.kind]), facts: Object.fromEntries(sb.map(c => [c.id, works(c)])),
@@ -158,7 +158,7 @@ export function interventions(snap: Snapshot, res: Result, catalog: CatalogEntry
     const a = res.agents.find(x => x.id === c.id);
     if (!a) continue;
     // Not on native Windows: there the Claude Code sandbox does not run, so the change would simulate nothing.
-    if ((c.sandbox?.present || c.kind === 'claude-code') && snap.host.os !== 'windows') {
+    if ((c.sandbox?.present || c.kind === 'claude-code') && !(snap.host.os === 'windows' && c.kind === 'claude-code')) {
       if (!(c.sandbox?.enabled && c.sandbox.network?.restricted)) out.push({ id: `sandbox:${c.id}`, label: `Sandbox attiva con rete limitata su ${a.name}`, effort: 'medium' });
     }
     if (!withFindings.has(c.id) && !res.agents.some(x => x.parent === c.id && withFindings.has(x.id))) continue;

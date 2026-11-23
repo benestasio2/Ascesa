@@ -239,6 +239,26 @@ export const CASES: Case[] = [
     snapshot: snap([cc('cc', ['Read', 'Grep', 'Bash'])], { agents: [{ id: 'ag-r', client: 'cc', name: 'reviewer', defined_by: 'subagent-file', origin: 'user', tools: ['Read', 'Grep', 'Bash'] }] as never }),
     expect: { absent: ['R18'] } },
 
+  // R19 one platform reaching several projects
+  { id: 'r19-positivo', title: 'Un server dell’utente su tutta la cartella dei progetti, repository di proprietari diversi', rule: 'R19', kind: 'positive',
+    snapshot: snap([cc('cc', ['Read'], { mcp_servers: ['srv-fs'] })], { mcp_servers: [mcp('srv-fs', 'cc', '@modelcontextprotocol/server-filesystem', { pinned: true, version: '1.0.0', allowed_paths: ['~/projects'] })] as never,
+      stores: [{ id: 'a', kind: 'git-repo', location: '~/projects/a', remotes: ['github.com/client-one/a'] }, { id: 'b', kind: 'git-repo', location: '~/projects/b', remotes: ['github.com/me/b'] }] as never }),
+    expect: { present: [{ rule: 'R19', agent: 'cc', severity: 'high' }] } },
+  { id: 'r19-negativo', title: 'Un server di progetto per ciascun progetto', rule: 'R19', kind: 'negative',
+    snapshot: snap([cc('cc', ['Read'], { mcp_servers: ['srv-a', 'srv-b'] })], { mcp_servers: [
+      mcp('srv-a', 'cc', '@modelcontextprotocol/server-filesystem', { scope: 'project', pinned: true, version: '1.0.0', allowed_paths: ['~/projects/a'] }),
+      mcp('srv-b', 'cc', '@modelcontextprotocol/server-filesystem', { scope: 'project', pinned: true, version: '1.0.0', allowed_paths: ['~/projects/b'] })] as never,
+      stores: [{ id: 'a', kind: 'git-repo', location: '~/projects/a', remotes: ['github.com/client-one/a'] }, { id: 'b', kind: 'git-repo', location: '~/projects/b', remotes: ['github.com/me/b'] }] as never }),
+    expect: { absent: ['R19'], controls: [{ rule: 'R19', subject: 'cc', outcome: 'passed' }] } },
+  { id: 'r19-limite-stesso-proprietario', title: 'Stesso proprietario e nessun contenuto non fidato: media', rule: 'R19', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read'], { mcp_servers: ['srv-fs'] })], { mcp_servers: [mcp('srv-fs', 'cc', '@modelcontextprotocol/server-filesystem', { pinned: true, version: '1.0.0', allowed_paths: ['~/projects'] })] as never,
+      stores: [{ id: 'a', kind: 'git-repo', location: '~/projects/a', remotes: ['github.com/me/a'] }, { id: 'b', kind: 'git-repo', location: '~/projects/b', remotes: ['github.com/me/b'] }] as never }),
+    expect: { present: [{ rule: 'R19', agent: 'cc', severity: 'medium' }] } },
+  { id: 'r19-limite-un-progetto', title: 'Un solo progetto riconosciuto: non applicabile', rule: 'R19', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read'], { mcp_servers: ['srv-fs'] })], { mcp_servers: [mcp('srv-fs', 'cc', '@modelcontextprotocol/server-filesystem', { pinned: true, version: '1.0.0', allowed_paths: ['~/projects'] })] as never,
+      stores: [{ id: 'a', kind: 'git-repo', location: '~/projects/a', remotes: ['github.com/me/a'] }] as never }),
+    expect: { absent: ['R19'], controls: [{ rule: 'R19', subject: '-', outcome: 'not-applicable' }] } },
+
   // Worked examples of the method (spec/metodo.md)
   { id: 'rk-01-diretta', title: 'Esempio A: trifecta diretta senza protezioni, dati di terzi', rule: 'risk', kind: 'risk',
     snapshot: snap([cc('cc', ['Read', 'WebFetch'], { working_folders: ['~/clients'] })], { stores: [{ id: 'clients', kind: 'folder', location: '~/clients' }] }),

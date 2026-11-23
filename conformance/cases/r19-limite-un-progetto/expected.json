@@ -1,0 +1,111 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-expected/1.0.0",
+  "rules_version": "0.10.0",
+  "catalog_hash": "6194cad90e46b45bb49cfd4f734e69b102ffe77ea4825b1450e3d11595813c1c",
+  "findings": [],
+  "causes": {},
+  "controls": [
+    {
+      "rule": "R1",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R2",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R3",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R4",
+      "subject": "cc",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R5",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R6",
+      "subject": "cc",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R7",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R8",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R9",
+      "subject": "cc",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R10",
+      "subject": "cc",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R11",
+      "subject": "srv-fs",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R12",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R13",
+      "subject": "cc",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R14",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R15",
+      "subject": "a",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R15",
+      "subject": "cc",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R16",
+      "subject": "srv-fs",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R17",
+      "subject": "cc",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R18",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R19",
+      "subject": "-",
+      "outcome": "not-applicable"
+    }
+  ],
+  "risks": [],
+  "level": null
+}

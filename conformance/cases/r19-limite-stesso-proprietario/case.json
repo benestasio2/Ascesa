@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r19-limite-stesso-proprietario",
+  "title": "Stesso proprietario e nessun contenuto non fidato: media",
+  "rule": "R19",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R19",
+        "agent": "cc",
+        "severity": "medium"
+      }
+    ]
+  }
+}

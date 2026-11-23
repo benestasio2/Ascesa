@@ -149,6 +149,28 @@ test('pilot 06: instructions that tell the agent to obey its documents (R20), no
   } finally { rmSync(h, { recursive: true, force: true }); }
 });
 
+test('first real use: a grant left on a folder that no longer exists is low and says why it still counts', () => {
+  const { h, snap } = home('windows', (put, h) => {
+    put('projects/live/notes.md', '# notes\n');
+    put('AppData/Roaming/Claude/claude_desktop_config.json', { preferences: { remoteSessionFolderGrants: {
+      session_old: [join(h, 'Desktop', 'Old Tests')], session_live: [join(h, 'projects', 'live')] } } });
+  });
+  try {
+    assert.deepEqual(checkSnapshot(snap as never), []);
+    const old = (snap.stores ?? []).find(s => s.label === 'Old Tests')!;
+    assert.equal(old.missing, true);
+    assert.ok(!(snap.stores ?? []).find(s => s.label === 'live')!.missing);
+    const res = assess(snap, catalog, rules);
+    const r9 = res.findings.filter(f => f.rule === 'R9');
+    const gone = r9.find(f => f.path.includes(old.id))!, live = r9.find(f => !f.path.includes(old.id))!;
+    assert.equal(gone.severity, 'low');
+    assert.ok(gone.assumptions.some(a => a.includes('non esiste più') && a.includes('torna valido')));
+    assert.notEqual(live.severity, 'low', 'an existing folder keeps its severity');
+    const q = calibration(snap, res, catalog).find(x => x.id === 'grants')!;
+    assert.ok(q.options.some(o => o[1] === 'Old Tests (non esiste più)'));
+  } finally { rmSync(h, { recursive: true, force: true }); }
+});
+
 test('pilot 04-06: a credential in a file inside a git repository is high; Qdrant is classified', () => {
   const { h, snap } = home('windows', (put, h) => {
     const app = join(h, 'src', 'app');

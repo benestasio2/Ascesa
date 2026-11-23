@@ -1,4 +1,4 @@
-# Regole 0.11.0
+# Regole 0.11.1
 
 Testo normativo delle regole. Pagina generata da `rules/rules.yaml` con `npm run spec-doc`: non modificarla a mano. Licenza CC BY-SA 4.0.
 
@@ -118,7 +118,7 @@ Controllo: `folder-grant` · titolo in inglese: Local folder open to cloud sessi
 - **Evidenze richieste.** Le concessioni, il beneficiario e la cartella.
 - **Gravità.** Media.
 - **Riduzioni.** Nessuna riduzione propria. Vale per tutte le regole: uno spazio dichiarato «scrivo solo io», senza scrittori esposti trovati nella configurazione, abbassa di un livello i rilievi che lo attraversano.
-- **Eccezioni.** Applicabile solo alle piattaforme che concedono cartelle (oggi Claude Desktop). Gli scrittori dichiarati nel questionario non sono concessioni.
+- **Eccezioni.** Applicabile solo alle piattaforme che concedono cartelle (oggi Claude Desktop). Gli scrittori dichiarati nel questionario non sono concessioni. Gravità bassa se la cartella non esiste più: oggi non espone niente, ma chi ricrea una cartella con quel nome riceve di nuovo il permesso.
 - **Motivazione.** Ciò che lavora nel cloud non è visibile dal computer: il suo ingresso è trattato come non fidato.
 - **Fonti.** OWASP ASI03, NIST PR.AA-05
 - **Rimedio.** Revoca nelle impostazioni dell’app i permessi che non servono più; tieni solo quelli delle routine attive, sulla cartella più piccola possibile.

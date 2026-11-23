@@ -12,7 +12,7 @@ import { CAP, dateOf, detailIt, EFFORT_IT, GLOSSARY, GRANTEE_IT, inputKind, LEVE
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.14.5';
+export const REPORT_VERSION = '0.14.6';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -540,7 +540,7 @@ ${a.items.map(it => `<tr><td>${esc(it.name)}</td><td>${it.entry ? `<code>${esc(i
 ${why.length ? `<dt>Perché</dt><dd>${esc(why.join(' '))}</dd>` : ''}
 <dt class="obs">Dalla scansione</dt><dd class="obs">${c.rule === 'R6' ? evidenceIt(fs[0], fs.map(x => name(x.agent))) : fs.map(x => evidenceIt(x)).join('<br>')}</dd>
 ${unc.length ? `<dt>Elementi incerti</dt><dd>${unc.map(u => `${esc(u.item)} <span class="small">(${esc(list(u.agents))})</span> ${srcChip(u.source)}`).join('<br>')}<br><span class="small">${c.confidence === 'confirmed' ? 'Il rilievo regge anche senza questi elementi.' : 'Senza questi elementi il rilievo non regge: va confermato.'}</span></dd>` : ''}
-${asm.length ? `<dt>Assunzioni</dt><dd>${asm.map(esc).join('<br>')}</dd>` : ''}
+${asm.length ? `<dt>Da sapere</dt><dd>${asm.map(esc).join('<br>')}</dd>` : ''}
 ${unverified.length ? `<dt>Catalogo</dt><dd><span class="chip deduced">voci non verificate</span> Le capacità di ${unverified.map(e => `<code>${esc(e)}</code>`).join(', ')} vengono da voci del catalogo senza fonte dichiarata: vanno confermate sulla documentazione dello strumento.</dd>` : ''}
 ${decl.length ? `<dt class="decl">Dalle tue risposte</dt><dd class="decl">${decl.join('<br>')}<br><span class="small">Le dichiarazioni affiancano le evidenze: non ne alzano la confidenza.</span></dd>` : ''}
 ${remedy(c.rule, fs, c.id)}

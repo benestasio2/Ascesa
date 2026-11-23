@@ -207,7 +207,8 @@
         "kind": { "enum": ["folder", "git-repo", "database", "mailbox", "cloud-drive", "web", "other"] },
         "label": { "type": "string" },
         "location": { "description": "Local path, or host for remote stores.", "type": "string" },
-        "remotes": { "description": "For git repositories: host and path of each remote, no credentials.", "type": "array", "items": { "type": "string" } }
+        "remotes": { "description": "For git repositories: host and path of each remote, no credentials.", "type": "array", "items": { "type": "string" } },
+        "missing": { "description": "Named by a configuration but not on disk when the scan ran (for example a grant left behind after the folder was deleted).", "type": "boolean" }
       }
     },
     "grant": {

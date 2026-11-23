@@ -83,7 +83,7 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
         ...cs.map(c => `- ${c.entities.map(nm).join(', ') || 'Ambiente'}: gravità ${SEV[c.severity]}, ${c.confidence === 'confirmed' ? 'confermata dalla configurazione' : 'incerta (poggia su elementi dedotti, tracce o dichiarazioni)'}${c.basis === 'declared' ? ', esiste per una risposta del questionario' : ''}; il rimedio ${REMEDY[an.remedies[c.id]] ?? REMEDY.manual}.`),
         ...fs.slice(0, 4).map(f => `- ${pathOf(f)}`),
         ...(fs.length > 4 ? [`- (altri ${fs.length - 4} percorsi)`] : []),
-        ...uniqB(fs.flatMap(f => f.assumptions ?? [])).map(a => `- Ipotesi: ${a}`),
+        ...uniqB(fs.flatMap(f => f.assumptions ?? [])).map(a => `- Da sapere: ${a}`),
         `- Perché conta: ${it(rid).summary}`,
         `- Cosa fare: ${it(rid).remediation}`);
       for (const fx of fixes) {

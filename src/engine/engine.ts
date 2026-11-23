@@ -6,7 +6,7 @@
 import type { Cap, CatalogEntry, Check, Client, Predicate, Rule, RuleSet, Severity, Snapshot, Store } from './types.ts';
 import { sha256 } from './sha256.ts';
 
-export const ENGINE_VERSION = '0.12.0';
+export const ENGINE_VERSION = '0.12.1';
 const CAPS: Cap[] = ['U', 'P', 'E', 'W', 'A'];
 const SEVERITY: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
 const IMPLEMENTED: Check[] = ['direct-trifecta', 'indirect-trifecta', 'integrity', 'latent-capability', 'unclassified', 'contaminable-instructions', 'reachable-secret', 'shared-identity', 'folder-grant', 'disabled-sandbox',
@@ -381,8 +381,11 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       return [...groups].sort((a, b) => cmp(a[0], b[0])).map(([k, gs]) => {
         const [client, kind, folder] = k.split('|');
         const store = storesAt([folder])[0];
+        // A grant on a folder that no longer exists exposes nothing today: low, and the finding says why it still counts.
+        const gone = stores.find(s => s.id === store)?.missing === true;
         return { agent: client, path: [...gs.map(granteeId), store ?? folder], evidence: gs.map(granteeId),
-          detail: `${gs.length} ${kind}${gs.length > 1 ? 's' : ''} can work on ${folder}: ${gs.map(g => g.grantee.ref).join(', ')}` };
+          detail: `${gs.length} ${kind}${gs.length > 1 ? 's' : ''} can work on ${folder}: ${gs.map(g => g.grantee.ref).join(', ')}${gone ? '; the folder does not exist any more' : ''}`,
+          ...(gone ? { severity: 'low' as Severity } : {}) };
       });
     },
     'disabled-sandbox': () => snap.clients.filter(c => c.sandbox?.present && c.sandbox.enabled === false).sort((a, b) => cmp(a.id, b.id))
@@ -542,7 +545,8 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       x.confidence = strict.has(skey(x)) ? 'confirmed' : 'uncertain';
       const syncedOn = stores.filter(s => synced(s) && (x.path.includes(s.id) || x.evidence.includes(s.id)));
       x.assumptions = uniq([...involved.map(inherited).filter((s): s is string => !!s),
-        ...syncedOn.map(s => `${s.label ?? s.location} è una cartella sincronizzata con un servizio cloud: può scriverci chi la condivide. Va verificato con chi è condivisa, non dato per certo.`)]);
+        ...syncedOn.map(s => `${s.label ?? s.location} è una cartella sincronizzata con un servizio cloud: può scriverci chi la condivide. Va verificato con chi è condivisa, non dato per certo.`),
+        ...stores.filter(s => s.missing && (x.path.includes(s.id) || x.evidence.includes(s.id))).map(s => `La cartella ${s.label ?? s.location} non esiste più, ma la configurazione la nomina ancora: oggi non espone niente; se qualcuno crea una cartella con quel nome, il permesso torna valido. Togli il riferimento dalle impostazioni.`)]);
       const unv = uniq(x.evidence.map(id => entryOfItem.get(id)).filter((e): e is string => !!e && !entries.get(e)?.source));
       if (unv.length) x.unverified = unv;
     }

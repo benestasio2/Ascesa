@@ -1,7 +1,7 @@
 # ASCESA rules. License: CC BY-SA 4.0.
 # Each rule names a check from the closed list implemented by the engine (src/engine/engine.ts).
 # A check not implemented yet is reported as not evaluated, never as passed.
-version: 0.11.0
+version: 0.11.1
 rules:
   - id: R1
     check: direct-trifecta
@@ -287,7 +287,7 @@ rules:
     spec:
       condition: "Una cartella locale è concessa a sessioni remote o routine nel cloud. Un rilievo per piattaforma, tipo di beneficiario e cartella."
       evidence: "Le concessioni, il beneficiario e la cartella."
-      exceptions: "Applicabile solo alle piattaforme che concedono cartelle (oggi Claude Desktop). Gli scrittori dichiarati nel questionario non sono concessioni."
+      exceptions: "Applicabile solo alle piattaforme che concedono cartelle (oggi Claude Desktop). Gli scrittori dichiarati nel questionario non sono concessioni. Gravità bassa se la cartella non esiste più: oggi non espone niente, ma chi ricrea una cartella con quel nome riceve di nuovo il permesso."
       rationale: "Ciò che lavora nel cloud non è visibile dal computer: il suo ingresso è trattato come non fidato."
     it:
       title: "Cartella del computer accessibile a sessioni o routine cloud"

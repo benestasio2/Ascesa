@@ -27,7 +27,7 @@ export interface Skill { id: string; client: string; name: string; path?: string
 export interface SubAgent { id: string; client: string; name: string; defined_by: string; origin: string; path?: string; store?: string; instructions?: string[]; skills?: string[]; tools?: string[]; claims_read_only?: boolean; signals?: string[]; nickname?: string; runs_on?: ('local' | 'cloud-routine' | 'web-chat')[]; evidence?: string[]; confidence?: 'recognised' | 'possible'; owner?: string;
   /* From the questionnaire, for agents whose tools are not visible from the machine. */
   declared?: { untrusted_input?: boolean; sources?: string[]; partial?: boolean; writes?: string[] } }
-export interface Store { id: string; kind: string; label?: string; location: string; remotes?: string[];
+export interface Store { id: string; kind: string; label?: string; location: string; remotes?: string[]; missing?: boolean;
   /* From the questionnaire (never from the collector): only the user writes here; kinds of data it holds. */
   declared?: { only_me?: boolean; data?: string[]; owner?: string } }
 export interface Grant { id: string; client: string; grantee: { kind: string; ref: string }; folders: string[] }

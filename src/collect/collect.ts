@@ -8,11 +8,11 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 import { Builder } from './builder.ts';
 import { claudeCode } from './claude-code.ts';
 import { claudeDesktop, codexCli, plainMcpClients, vscode } from './desktop-and-others.ts';
-import { isDir, list, tilde } from './util.ts';
+import { isDir, list, tilde, untilde } from './util.ts';
 import type { Env } from './util.ts';
 import { root } from '../engine/load.ts';
 
-export const COLLECTOR_VERSION = '0.9.0';
+export const COLLECTOR_VERSION = '0.9.1';
 
 export function currentEnv(): Env {
   const home = homedir();
@@ -42,6 +42,9 @@ export function collect(env: Env, salt: string, now: Date): Record<string, unkno
   vscode(b);
   plainMcpClients(b);
   syncedFolders(b);
+  // A folder named by a configuration that is not on disk any more (a grant left behind after the folder was deleted):
+  // nothing is exposed today, but whoever creates a folder with that name gets the grant back.
+  for (const s of b.stores) if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(String(s.location)) && !existsSync(untilde(env, String(s.location)))) s.missing = true;
   // Folders with the same name (Obsidian Vault, Obsidian_vault) get their parent folder in the label.
   const norm = (s: unknown) => String(s).toLowerCase().replace(/[\s_-]+/g, '');
   const dup = b.stores.filter(s => b.stores.filter(x => norm(x.label) === norm(s.label)).length > 1);

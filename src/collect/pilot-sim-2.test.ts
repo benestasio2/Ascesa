@@ -15,6 +15,7 @@ import { analyse, calibration, knowledge } from '../engine/analysis.ts';
 import { applyAnswers } from '../engine/answers.ts';
 import { loadCatalog, loadRules } from '../engine/load.ts';
 import type { Snapshot } from '../engine/types.ts';
+import { aiDocument, buildReport } from '../report/build.ts';
 
 const catalog = loadCatalog(), rules = loadRules();
 function home(os: Env['os'], build: (put: (rel: string, c: unknown) => void, h: string) => void) {
@@ -167,7 +168,27 @@ test('first real use: a grant left on a folder that no longer exists is low and 
     assert.ok(gone.assumptions.some(a => a.includes('non esiste più') && a.includes('torna valido')));
     assert.notEqual(live.severity, 'low', 'an existing folder keeps its severity');
     const q = calibration(snap, res, catalog).find(x => x.id === 'grants')!;
-    assert.ok(q.options.some(o => o[1] === 'Old Tests (non esiste più)'));
+    assert.ok(q.options.some(o => o[1] === 'Old Tests'), 'the questionnaire keeps the plain name: the person may not remember deleting it');
+  } finally { rmSync(h, { recursive: true, force: true }); }
+});
+
+test('first real use: the page saves the redacted text for an AI assistant; controls and norms show only the deviations first', () => {
+  const { h, snap } = home('windows', (put, h) => {
+    put('.claude/settings.json', { permissions: { allow: ['WebFetch'] } });
+    put('.cursor/mcp.json', { mcpServers: { files: fs(join(h, 'code')), web: { command: 'uvx', args: ['mcp-server-fetch'] } } });
+    put('code/x.txt', '');
+  });
+  try {
+    const answers = { version: 2 as const, context: { use: 'organisation' as const } };
+    const ai = aiDocument(snap, answers, { salt: 'test-salt', username: 'someone' });
+    const html = buildReport(snap, answers, undefined, {}, { ai }).html;
+    assert.ok(html.includes('Scarica report ottimizzato per AI') && !html.includes('Stampa la sintesi'));
+    const m = /<script type="application\/json" id="ai-doc">([\s\S]*?)<\/script>/.exec(html);
+    assert.ok(m && JSON.parse(m[1]) === ai, 'the same text as per-assistente-ai.md');
+    assert.ok(!ai.includes(h.replace(/\\/g, '/')) && !ai.includes(h), 'redacted: no home folder');
+    assert.ok(html.includes('data-cmpl="dev"') && /class="nodev"/.test(html), 'filter with the rows without deviation marked');
+    // The page also embeds the engine code, which contains the template of the tag: look for an embedded string.
+    assert.ok(!/<script type="application\/json" id="ai-doc">"/.test(buildReport(snap, answers).html), 'without the text, nothing embedded');
   } finally { rmSync(h, { recursive: true, force: true }); }
 });
 

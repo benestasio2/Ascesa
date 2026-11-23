@@ -14,8 +14,9 @@ export const EXAMPLES = [
 ] as const;
 
 const ex = (f: string) => JSON.parse(readFileSync(join(root, 'examples', f), 'utf8'));
-export const buildExample = (e: typeof EXAMPLES[number]) => buildReport(loadSnapshot(join(root, 'examples', e.snapshot)), ex(e.answers), undefined,
-  { ...('prev' in e ? { prev: ex(e.prev) } : {}), ...('history' in e ? { history: ex(e.history) } : {}) });
+const ctxOf = (e: typeof EXAMPLES[number]) => ({ ...('prev' in e ? { prev: ex(e.prev) } : {}), ...('history' in e ? { history: ex(e.history) } : {}) });
+export const aiExample = (e: typeof EXAMPLES[number]) => aiDocument(loadSnapshot(join(root, 'examples', e.snapshot)), ex(e.answers), { salt: 'ascesa-example' }, ctxOf(e));
+export const buildExample = (e: typeof EXAMPLES[number]) => buildReport(loadSnapshot(join(root, 'examples', e.snapshot)), ex(e.answers), undefined, ctxOf(e), { ai: aiExample(e) });
 
 if (process.argv[1]?.endsWith('examples.ts')) {
   const o = process.argv.indexOf('--out');
@@ -25,7 +26,7 @@ if (process.argv[1]?.endsWith('examples.ts')) {
     const { html, doc } = buildExample(e);
     writeFileSync(join(out, `${e.name}.html`), html);
     writeFileSync(join(out, `${e.name}.assessment.json`), JSON.stringify(doc, null, 2) + '\n');
-    writeFileSync(join(out, `${e.name}.ai.md`), aiDocument(loadSnapshot(join(root, 'examples', e.snapshot)), ex(e.answers), { salt: 'ascesa-example' }, { ...('prev' in e ? { prev: ex(e.prev) } : {}), ...('history' in e ? { history: ex(e.history) } : {}) }));
+    writeFileSync(join(out, `${e.name}.ai.md`), aiExample(e));
     console.log(`${e.name}.html  (${doc.analysis.risk.level ?? 'nessun rischio'}, ${doc.analysis.risks.length} rischi)`);
   }
   const LV: Record<string, string> = { base: 'base', targeted: 'mirato', extended: 'esteso' };

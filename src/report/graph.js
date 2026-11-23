@@ -20,6 +20,8 @@ window.ascesaGraph = function () {
   const reveal = id => {
     const t = id && $(id);
     if (!t) { window.scrollTo(0, 0); return; }
+    // A link to something hidden by the "only deviations" filter shows everything.
+    if (t.closest('#tab-norme .nodev')) document.body.classList.add('cmpl-all');
     for (let d = t; d; d = d.parentElement) if (d.tagName === 'DETAILS') d.open = true;
     t.scrollIntoView({ block: 'start' });
   };
@@ -36,8 +38,22 @@ window.ascesaGraph = function () {
   document.querySelectorAll('[data-expand]').forEach(b => {
     b.onclick = () => b.closest('[role=tabpanel]').querySelectorAll('details').forEach(d => { d.open = b.dataset.expand === 'open'; });
   });
-  // The one-page summary for decision makers (M7): only that card is printed.
-  document.querySelectorAll('[data-print-exec]').forEach(b => { b.onclick = () => { document.body.classList.add('print-exec'); window.print(); document.body.classList.remove('print-exec'); }; });
+  // Controls and norms: only the deviations, or everything. The choice sits on the body, so it survives a new render.
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-cmpl]');
+    if (b) document.body.classList.toggle('cmpl-all', b.dataset.cmpl === 'all');
+  });
+  // The report for an AI assistant: the redacted text written by the scan, embedded in the page, saved as a file.
+  // Delegated on the document: the summary is rendered again when the questionnaire changes.
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-ai-download]');
+    if (!b) return;
+    const el = $('ai-doc');
+    if (!el) { alert('Questo report non contiene il testo per l’assistente AI: rilancia la scansione con npm run scan.'); return; }
+    const url = URL.createObjectURL(new Blob([JSON.parse(el.textContent)], { type: 'text/markdown;charset=utf-8' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: 'ascesa-per-assistente-ai.md' });
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
   // Print: every tab in sequence (style.css), every finding open, the graph still; restored afterwards.
   let closed = [];
   window.onbeforeprint = () => { stopPlay(); $('graph').classList.remove('playing'); closed = [...document.querySelectorAll('details:not([open])')]; closed.forEach(d => { d.open = true; }); };

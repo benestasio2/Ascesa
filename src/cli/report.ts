@@ -25,12 +25,13 @@ if (!file) { console.error('usage: npm run report -- <snapshot.json> [<out.html>
 const p = readJsonIf<Previous & { meta?: unknown }>(opt('--prev'));
 const prev = p?.meta ? prevOf(p as unknown as Result) : p;
 const redact = args.includes('--redact') ? { salt: localSalt(dirname(resolve(out))), username: userInfo().username } : undefined;
-const built = buildReport(loadSnapshot(file), answersFile ? readAnswers(answersFile) : undefined, redact,
-  { prev, history: historyEntries<HistoryEntry>(readJsonIf<unknown>(opt('--history'))) });
-writeFileSync(out, built.html);
 const salt = localSalt(dirname(resolve(out)));
-// Document for an AI assistant, always redacted.
-writeFileSync(out.replace(/\.html?$/i, '') + '.ai.md', aiDocument(loadSnapshot(file), answersFile ? readAnswers(answersFile) : undefined, { salt, username: userInfo().username }, { prev, history: historyEntries<HistoryEntry>(readJsonIf<unknown>(opt('--history'))) }));
+// Document for an AI assistant, always redacted; also embedded in the page.
+const ai = aiDocument(loadSnapshot(file), answersFile ? readAnswers(answersFile) : undefined, { salt, username: userInfo().username }, { prev, history: historyEntries<HistoryEntry>(readJsonIf<unknown>(opt('--history'))) });
+const built = buildReport(loadSnapshot(file), answersFile ? readAnswers(answersFile) : undefined, redact,
+  { prev, history: historyEntries<HistoryEntry>(readJsonIf<unknown>(opt('--history'))) }, { ai });
+writeFileSync(out, built.html);
+writeFileSync(out.replace(/\.html?$/i, '') + '.ai.md', ai);
 const base = out.replace(/\.html?$/i, '');
 writeFileSync(base + '.result.json', JSON.stringify(withSchema('result', built.res), null, 2) + '\n');
 writeFileSync(base + '.assessment.json', JSON.stringify(built.doc, null, 2) + '\n');

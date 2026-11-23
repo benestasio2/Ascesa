@@ -26,8 +26,9 @@ export const readAnswers =(file: string): Answers | undefined => (existsSync(fil
 export const readJsonIf = <T>(file: string | undefined): T | undefined => (file && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) as T : undefined);
 
 /* redact: personal identifiers replaced by stable placeholders (--redact), in the page and in the model it embeds.
-   ctx: previous scan and history, read from the output folder by the command line. */
-export function buildReport(original: Snapshot, originalAnswers?: Answers, redact?: { salt: string; username?: string }, ctx: Context2 = {}) {
+   ctx: previous scan and history, read from the output folder by the command line.
+   ai: the document for an AI assistant (aiDocument, always redacted), embedded so that the page can save it. */
+export function buildReport(original: Snapshot, originalAnswers?: Answers, redact?: { salt: string; username?: string }, ctx: Context2 = {}, extra: { ai?: string } = {}) {
   const snap = redact ? redactSnapshot(original, redact.salt, redact.username) : original;
   const answers0 = redact ? redactAnswers(originalAnswers, redact.salt) : originalAnswers;
   const catalog = loadCatalog(), rules = loadRules(), controls = loadControls(), questions = loadQuestions();
@@ -43,6 +44,6 @@ export function buildReport(original: Snapshot, originalAnswers?: Answers, redac
   const model = JSON.stringify({ snap, catalog, rules, controls, ...(answers ? { answers } : {}), ...(redact ? { redacted: true } : {}), ...ctx, questions, ...(stale ? { stale } : {}) });
   // Complete export and fingerprints (7.5, 7.10): of the snapshot as collected, before answers and redaction.
   const doc = assessmentOf(original, res, an, rules, controls, questions, originalAnswers, REPORT_VERSION, !!redact);
-  const html = render(declared as never, res, rules, { css: asset('style.css'), js: asset('graph.js') + '\n' + asset('questionnaire.js'), bundle: browserModules(), model, redacted: !!redact, integrity: doc.integrity }, answers, an);
+  const html = render(declared as never, res, rules, { css: asset('style.css'), js: asset('graph.js') + '\n' + asset('questionnaire.js'), bundle: browserModules(), model, redacted: !!redact, integrity: doc.integrity, ...(extra.ai ? { ai: extra.ai } : {}) }, answers, an);
   return { html, res, an, doc };
 }

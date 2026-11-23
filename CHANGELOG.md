@@ -2,10 +2,15 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
-## First real use after the pilot (engine 0.12.1, rules 0.11.1, report 0.14.6, collector 0.9.1)
+## First real use after the pilot (engine 0.12.1, rules 0.11.1, report 0.15.0, collector 0.9.1)
 - A folder named by a configuration but no longer on disk is marked `missing`. A cloud grant left on such a folder
   (R9) is low and explains why it still counts: nothing is exposed today, but whoever recreates the folder gets the
-  grant back. The questionnaire shows it as "(non esiste più)". Notes on a finding are shown as "Da sapere".
+  grant back. The questionnaire keeps the plain folder name: the person may not remember deleting it. Notes on a
+  finding are shown as "Da sapere".
+- "Stampa la sintesi per chi decide" replaced by "Scarica report ottimizzato per AI": the page embeds the redacted
+  document for an AI assistant (the same as per-assistente-ai.md) and saves it as a Markdown file.
+- Controls and norms: by default only the deviations; "Tutto" adds the controls not evaluated and the norms that do
+  not apply. A link to something hidden by the filter shows everything. page-check tests the filter and the button.
 
 ## Simulated pilot, scenarios 04-06 (engine 0.12.0, rules 0.11.0, report 0.14.5, collector 0.9.0)
 Three fictitious users (a vibecoder and an AI engineer on Windows, a legal consultant on macOS); each fix is reproduced

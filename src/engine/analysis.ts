@@ -54,7 +54,8 @@ export function calibration(snap: Snapshot, res: Result, catalog: CatalogEntry[]
   const folders = uniq([...(snap.stores ?? []).map(s => s.location), ...granted]);
   const r9w = (loc: string) => { const st = (snap.stores ?? []).find(s => s.location === loc); const s = worst(res.findings.filter(f => f.rule === 'R9' && st && f.path.includes(st.id))); return s ? WEIGHT[s] : 1; };
   if (folders.length) qs.push({ id: 'grants', text: 'Quali cartelle sono aperte a sessioni remote o routine cloud?', help: 'Permessi concessi dalle impostazioni di una piattaforma.',
-    options: folders.map(l => { const st = (snap.stores ?? []).find(s => s.location === l); return [l, `${st?.label ?? l}${st?.missing ? ' (non esiste più)' : ''}`]; }),
+    // A folder that no longer exists keeps its plain name: whether the person remembers deleting it is part of the answer.
+    options: folders.map(l => [l, (snap.stores ?? []).find(s => s.location === l)?.label ?? l]),
     facts: Object.fromEntries(folders.map(l => [l, granted.has(l)])), exposure: Object.fromEntries(folders.map(l => [l, granted.has(l)])), weight: Object.fromEntries(folders.map(l => [l, r9w(l)])) });
   // Sandbox: asked as "active"; the exposure is a sandbox that does not protect: switched off, or switched on in the
   // settings of native Windows, where it does not run (a common wrong belief).

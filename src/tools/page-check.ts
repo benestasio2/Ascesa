@@ -55,6 +55,18 @@ const IN_PAGE = String(async function () {
   const stat = [...document.querySelectorAll('#tab-sintesi .stat')].find(s => s.textContent!.includes('indice di conoscenza'));
   out.knowledge = stat ? stat.textContent!.replace(/\s+/g, ' ').trim() : 'missing';
   if (/questionario non compilato/.test(out.knowledge)) out.problems.push('the summary says the questionnaire was not filled in');
+  // After the redraw: the button for the AI text is still there and the text is readable; the controls filter toggles.
+  if (!document.querySelector('#tab-sintesi [data-ai-download]')) out.problems.push('the button for the AI text is gone after the redraw');
+  const ai = document.getElementById('ai-doc');
+  if (ai && typeof JSON.parse(ai.textContent!) !== 'string') out.problems.push('the embedded AI text is not a string');
+  const hidden = () => { const r = document.querySelector('#tab-norme .nodev'); return !!r && getComputedStyle(r).display === 'none'; };
+  if (document.querySelector('#tab-norme .nodev')) {
+    if (!hidden()) out.problems.push('controls without deviation shown by default');
+    (document.querySelector('[data-cmpl=all]') as HTMLElement).click(); await wait();
+    if (hidden()) out.problems.push('"everything" does not show the controls without deviation');
+    (document.querySelector('[data-cmpl=dev]') as HTMLElement).click(); await wait();
+    if (!hidden()) out.problems.push('"only the deviations" does not hide them again');
+  }
   return out;
 });
 

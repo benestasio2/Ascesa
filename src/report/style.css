@@ -320,9 +320,11 @@ ol.actions.compact{margin-top:6px}
 .cause dt.decl{color:var(--declared)}.cause dd.decl{border-left:3px dashed var(--declared);padding-left:8px}
 @media print{
   .printbar,.whatif{display:none!important}
-  body.print-exec main>*:not(#tab-sintesi),body.print-exec #tab-sintesi>*:not(#decide){display:none!important}
-  body.print-exec #tab-sintesi::before{content:none}
 }
+/* Controls and norms: only the deviations unless "everything" is chosen (body.cmpl-all). */
+body:not(.cmpl-all) #tab-norme .nodev,body.cmpl-all #tab-norme .devonly{display:none}
+.cfilter{margin:0 0 12px}.cfilter [data-cmpl]{opacity:.7}
+body:not(.cmpl-all) .cfilter [data-cmpl=dev],body.cmpl-all .cfilter [data-cmpl=all]{opacity:1;font-weight:700;text-decoration:none}
 ul.outcomes{list-style:none;padding:0}ul.outcomes li{padding:6px 0;border-bottom:1px solid var(--rule)}
 .glegend[hidden],.glegend span[hidden]{display:none}
 .qlevels{display:flex;flex-wrap:wrap;gap:8px 18px;margin:10px 0}.qlevels label{display:flex;gap:6px;align-items:baseline;cursor:pointer}

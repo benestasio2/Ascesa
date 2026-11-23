@@ -8,11 +8,11 @@ import type { Answers } from '../engine/answers.ts';
 import type { Analysis, Knowledge } from '../engine/analysis.ts';
 import type { Risk } from '../engine/risk.ts';
 import { levelOfScore } from '../engine/risk.ts';
-import { CAP, dateOf, detailIt, EFFORT_IT, GLOSSARY, GRANTEE_IT, inputKind, LEVEL, NOT_COVERED_IT, prepA, SCALE, SEV_LABEL, SEV_PLURAL, STORE_IT } from './glossary.ts';
+import { CAP, dateOf, detailIt, EFFORT_IT, GLOSSARY, GRANTEE_IT, inputKind, LEVEL, NOT_COVERED_IT, prepA, SCALE, SEV_LABEL, SEV_PLURAL, STORE_IT, TOOL_NOTE, groupNotes } from './glossary.ts';
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.15.2';
+export const REPORT_VERSION = '0.15.3';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -244,7 +244,7 @@ ${scenarios.map((sc, i) => `<div class="scenario"><h3>${esc(sc.title)} <span cla
   const OUT_IT: Record<string, [string, string]> = { closed: ['non più presente', 'ok'], partial: ['presente, con valori più bassi', 'med'], open: ['presente come prima', 'crit'] };
   const OUT_ORDER = ['closed', 'partial', 'open'];
   const d = an?.diff;
-  const changes = d ? `<section><h2>Cosa è cambiato</h2><p class="small">Rispetto alla scansione precedente: ${(['new', 'worse', 'better', 'persistent'] as const).map(k => plural(Object.values(d.byCause).filter(v => v === k).length, CH_PL[k][0], CH_PL[k][1])).join(' · ')} · ${plural(d.resolved.length, 'risolta', 'risolte')}.</p>
+  const changes = d ? `<section><h2>Cosa è cambiato</h2><p class="small">Rispetto alla scansione precedente: ${(['new', 'worse', 'better', 'persistent'] as const).map(k => plural(Object.values(d.byCause).filter(v => v === k).length, CH_PL[k][0], CH_PL[k][1])).join(' · ')} · ${plural(d.resolved.length, 'risolta', 'risolte')}.${esc(TOOL_NOTE[d.tool ?? 'same'])}</p>
 ${d.outcomes.length ? `<h3>Cause della scansione precedente</h3><ul class="outcomes">${[...d.outcomes].sort((a, b) => OUT_ORDER.indexOf(a.outcome) - OUT_ORDER.indexOf(b.outcome)).map(o => `<li>${chip(OUT_IT[o.outcome])} <b>${esc(o.cause.rule)} ${esc(t(o.cause.rule).title)}</b>${o.cause.entities?.length ? ` <span class="small">(${esc(list(o.cause.entities.map(name)))})</span>` : ''}</li>`).join('')}</ul>` : ''}${d.risksGone.length ? `<h3>Rischi non più presenti</h3><ul class="outcomes">${d.risksGone.map(r => `<li>${esc(riskTitle(r as never))} <span class="small">(era ${esc(RL_IT[r.level] ?? r.level)}, ${r.score})</span></li>`).join('')}</ul>` : ''}</section>` : '';
   const hist = an?.history ?? [];
   const trend = hist.length > 1 ? `<section><h2>Andamento</h2><div class="tablewrap"><table class="scale"><thead><tr><th>Scansione</th><th>Livello</th><th>Rischi sopra soglia</th><th>Cause aperte</th><th>Indice di conoscenza</th></tr></thead><tbody>${hist.map(h => `<tr><td>${esc(h.at.slice(0, 10))}</td><td>${esc(h.risk ? RL_IT[h.risk] : h.risk === null ? 'Nessun rischio' : h.severity ? LEVEL_IT[h.severity] + (h.tentative ? ' (da confermare)' : '') : h.severity === null ? 'Nessuna esposizione' : h.level ?? '—')}</td><td>${h.above ?? '—'}</td><td>${(['critical', 'high', 'medium'] as Severity[]).map(s => `${h.causes[s] ?? 0} ${SEV_PLURAL[s][(h.causes[s] ?? 0) === 1 ? 0 : 1]}`).join(', ')}</td><td>${h.knowledge ?? '—'}</td></tr>`).join('')}</tbody></table></div></section>` : '';
@@ -304,7 +304,7 @@ ${d.outcomes.length ? `<h3>Cause della scansione precedente</h3><ul class="outco
   ].filter(Boolean).join('');
   const rd = an?.diff;
   const prevLine = rd && an?.risks.length && Object.keys(rd.byRisk).length && (an as { diff?: { byRisk: Record<string, string> } }).diff
-    ? (() => { const v = Object.values(rd.byRisk); return `Rispetto alla scansione precedente: ${plural(v.filter(x => x === 'new').length, 'rischio nuovo', 'rischi nuovi')} · ${v.filter(x => x !== 'new').length} presenti anche prima · ${plural(rd.risksGone.length, 'non più presente', 'non più presenti')}.`; })() : '';
+    ? (() => { const v = Object.values(rd.byRisk); return `Rispetto alla scansione precedente: ${plural(v.filter(x => x === 'new').length, 'rischio nuovo', 'rischi nuovi')} · ${v.filter(x => x !== 'new').length} presenti anche prima · ${plural(rd.risksGone.length, 'non più presente', 'non più presenti')}.${TOOL_NOTE[rd.tool ?? 'same']}`; })() : '';
   const sintesi = !an ? '' : `
 <div class="exec" id="decide">
   <p class="printbar">${assets.redacted ? '' : `<button class="linkbtn" type="button" data-ai-download="ai-doc" title="Testo semplice con i nomi reali di cartelle, progetti e account, da dare al tuo assistente AI per farti spiegare e verificare il report. Nessun valore di password o token: ASCESA non li conserva mai. Contiene le risposte usate nell’ultima scansione.">Scarica report ottimizzato per AI</button> · `}<button class="linkbtn" type="button" data-ai-download="ai-doc-anon" title="Stesso testo con nomi di cartelle, account e percorsi sostituiti da segnaposto: per condividerlo con altre persone. Nessun valore di password o token: ASCESA non li conserva mai.">Scarica versione anonima</button></p>
@@ -521,7 +521,7 @@ ${a.items.map(it => `<tr><td>${esc(it.name)}</td><td>${it.entry ? `<code>${esc(i
     // Uncertain elements once each, with the components they belong to.
     const unc = [...new Map(fs.flatMap(x => x.uncertain).map(u => [`${u.item}|${u.source}`, u])).values()]
       .map(u => ({ ...u, agents: [...new Set(fs.flatMap(x => x.uncertain).filter(v => v.item === u.item && v.source === u.source).map(v => name(v.agent)))] }));
-    const asm = [...new Set(fs.flatMap(x => x.assumptions))];
+    const asm = groupNotes([...new Set(fs.flatMap(x => x.assumptions))]);
     const unverified = [...new Set(fs.flatMap(x => x.unverified ?? []))];
     const ents = c.entities.map(name);
     const pl = parallel(fs[0]);

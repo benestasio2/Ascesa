@@ -29,7 +29,10 @@ export interface CalQuestion { id: string; text: string; help: string; options: 
   exposure: Record<string, boolean>; weight: Record<string, number>;
   /* Per option: a local trace says the element existed once (a connector ever connected). Not a fact: a "no" against
      it is shown as something to check, without counting as a wrong belief. */
-  traces?: Record<string, boolean> }
+  traces?: Record<string, boolean>;
+  /* Per option: a "yes" against a "no" fact is plausible for another reason the scan cannot weigh (the cloud reaching a
+     folder through a repository or a synced drive, not through a permission): not verifiable, not a wrong belief. */
+  plausible?: Record<string, boolean> }
 
 /* Components whose tools are visible from this machine. */
 export const visibleAgent = (a: Result['agents'][0]) => a.items.some(i => i.entry !== 'declared');
@@ -53,10 +56,15 @@ export function calibration(snap: Snapshot, res: Result, catalog: CatalogEntry[]
   const granted = new Set((snap.grants ?? []).filter(g => g.grantee.kind !== 'other').flatMap(g => g.folders));
   const folders = uniq([...(snap.stores ?? []).map(s => s.location), ...granted]);
   const r9w = (loc: string) => { const st = (snap.stores ?? []).find(s => s.location === loc); const s = worst(res.findings.filter(f => f.rule === 'R9' && st && f.path.includes(st.id))); return s ? WEIGHT[s] : 1; };
-  if (folders.length) qs.push({ id: 'grants', text: 'Quali cartelle sono aperte a sessioni remote o routine cloud?', help: 'Permessi concessi dalle impostazioni di una piattaforma.',
+  // The question is about the permission in the settings. The cloud can also reach a folder another way (a repository
+  // on GitHub that routines clone, a synced cloud drive): a "yes" there is not a wrong belief, only not verifiable.
+  const otherWay = (loc: string) => { const st = (snap.stores ?? []).find(s => s.location === loc); return !!st && (!!st.remotes?.length || st.kind === 'cloud-drive'); };
+  if (folders.length) qs.push({ id: 'grants', text: 'Quali cartelle hanno, nelle impostazioni dell’app, un permesso per sessioni remote o routine cloud?',
+    help: 'Conta solo il permesso concesso dall’app (oggi Claude Desktop). Se il cloud raggiunge una cartella per un’altra via, per esempio un repository su GitHub o una cartella sincronizzata, qui rispondi per il solo permesso.',
     // A folder that no longer exists keeps its plain name: whether the person remembers deleting it is part of the answer.
     options: folders.map(l => [l, (snap.stores ?? []).find(s => s.location === l)?.label ?? l]),
-    facts: Object.fromEntries(folders.map(l => [l, granted.has(l)])), exposure: Object.fromEntries(folders.map(l => [l, granted.has(l)])), weight: Object.fromEntries(folders.map(l => [l, r9w(l)])) });
+    facts: Object.fromEntries(folders.map(l => [l, granted.has(l)])), exposure: Object.fromEntries(folders.map(l => [l, granted.has(l)])), weight: Object.fromEntries(folders.map(l => [l, r9w(l)])),
+    plausible: Object.fromEntries(folders.filter(otherWay).map(l => [l, true])) });
   // Sandbox: asked as "active"; the exposure is a sandbox that does not protect: switched off, or switched on in the
   // settings of native Windows, where it does not run (a common wrong belief).
   const sb = snap.clients.filter(c => c.sandbox?.present);
@@ -124,8 +132,10 @@ export function knowledge(qs: CalQuestion[], answers?: Answers, prev?: { knowled
     const actual = q.facts[v], belief = beliefOf(answers, q.id, v);
     const exposure = actual !== null && q.exposure[v];
     const b = belief === 'yes' ? true : belief === 'no' ? false : null;
+    // A "yes" that is plausible another way: also when the person declared that the cloud writes in that space.
+    const otherWay = b === true && actual === false && (q.plausible?.[v] || (q.id === 'grants' && !!answers?.stores?.[v]?.other_writers?.includes('cloud')));
     const quadrant: Quadrant = belief === undefined ? 'unanswered'
-      : actual === null ? (b ? 'unverifiable' : 'neither')
+      : actual === null || otherWay ? (b ? 'unverifiable' : 'neither')
       : b !== null && b !== actual ? 'contradicted'
       : exposure ? (b === actual ? 'confirmed' : 'blind')
       : 'neutral';
@@ -399,7 +409,7 @@ export function impact(snap: Snapshot, res: Result): { byFinding: Record<string,
 
 /* What the next scan needs of this one: the causes (comparison, remedies), the knowledge items and the inventory (3.8). */
 export interface Previous { at?: string; causes: { id: string; rule: string; key: string; severity: Severity; findings: string[]; entities?: string[] }[];
-  knowledge?: PrevKnowledge[]; inventory?: string[];
+  knowledge?: PrevKnowledge[]; inventory?: string[]; versions?: { engine: string; rules: string; catalog: string };
   risks?: { id: string; kind: string; agent: string | null; subject: string; score: number; level: string; likelihood: number; consequence: number }[] }
 /* One line per scan. level: the label of files written before 0.5 (kept readable). */
 export interface HistoryEntry { at: string; severity?: Severity | null; tentative?: boolean; level?: string; causes: Record<string, number>; knowledge: number | null;
@@ -409,9 +419,12 @@ export interface HistoryEntry { at: string; severity?: Severity | null; tentativ
 export type Change = 'new' | 'persistent' | 'worse' | 'better';
 /* Causes and risks compared with the previous scan: nothing more than present before or not, and how the values moved. */
 export interface Diff { byCause: Record<string, Change>; resolved: Previous['causes']; outcomes: { cause: Previous['causes'][0]; outcome: 'closed' | 'partial' | 'open' }[];
-  byRisk: Record<string, Change>; risksGone: NonNullable<Previous['risks']> }
+  byRisk: Record<string, Change>; risksGone: NonNullable<Previous['risks']>;
+  /* ASCESA itself between the two scans: same versions, changed, or unknown (a previous scan that did not record them). */
+  tool?: 'same' | 'changed' | 'unknown' }
 
 export const prevOf = (res: Result, at?: string, an?: Pick<Analysis, 'knowledge' | 'inventory'> & Partial<Pick<Analysis, 'risks'>>): Previous => ({ ...(at ? { at } : {}),
+  versions: { engine: res.meta.engine_version, rules: res.meta.rules_version, catalog: res.meta.catalog_hash },
   causes: res.causes.map(c => ({ id: c.id, rule: c.rule, key: c.key, severity: c.severity, findings: c.findings, entities: c.entities })),
   ...(an ? { knowledge: an.knowledge.items.filter(i => i.belief !== undefined || i.actual !== null).map(i => ({ q: i.q, value: i.value, ...(i.belief ? { belief: i.belief } : {}), actual: i.actual })),
     inventory: Object.keys(an.inventory).sort(),
@@ -437,7 +450,10 @@ export function diff(prev: Previous, res: Result, rs: Risk[] = []): Diff {
   const pr = new Map((prev.risks ?? []).map(r => [r.id, r]));
   const byRisk: Record<string, Change> = Object.fromEntries(rs.map(r => { const p = pr.get(r.id); return [r.id, !p ? 'new' : r.score > p.score ? 'worse' : r.score < p.score ? 'better' : 'persistent'] as [string, Change]; }));
   const risksGone = (prev.risks ?? []).filter(r => !rs.some(x => x.id === r.id));
-  return { byCause, resolved, outcomes, byRisk, risksGone };
+  // A change of engine, rules or catalog changes the result with the same configuration: the comparison says so.
+  const v = prev.versions;
+  const tool = !v ? 'unknown' as const : v.engine === res.meta.engine_version && v.rules === res.meta.rules_version && v.catalog === res.meta.catalog_hash ? 'same' as const : 'changed' as const;
+  return { byCause, resolved, outcomes, byRisk, risksGone, tool };
 }
 
 /* ---------- Level and the whole analysis ---------- */

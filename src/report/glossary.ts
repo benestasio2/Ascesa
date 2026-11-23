@@ -70,6 +70,25 @@ export const detailIt = (s: string) => { for (const [re, to] of DETAIL_IT) if (r
 
 export const GRANTEE_IT: Record<string, [string, string]> = { 'remote-session': ['sessione remota', 'sessioni remote'], routine: ['routine cloud', 'routine cloud'], extension: ['estensione', 'estensioni'], other: ['altri scrittori', 'altri scrittori'] };
 export const EFFORT_IT: Record<string, string> = { low: 'basso', medium: 'medio', high: 'alto' };
+/* The comparison with the previous scan also moves when ASCESA itself changes (new rules, new catalog entries). */
+export const TOOL_NOTE: Record<string, string> = { same: '',
+  changed: ' Attenzione: tra le due scansioni ASCESA è stato aggiornato (motore, regole o catalogo); una parte delle differenze può venire dall’aggiornamento e non da cambiamenti della configurazione.',
+  unknown: ' Attenzione: la scansione precedente non registra la versione di ASCESA; se nel frattempo è stato aggiornato, una parte delle differenze può venire dall’aggiornamento e non dalla configurazione.' };
+/* "A uses the tools of X", "B uses the tools of X"... become one line per platform. */
+const INHERIT = /^(.+) usa gli strumenti di (.+): la sua definizione non li limita\.$/;
+export const groupNotes = (notes: string[]) => {
+  const by = new Map<string, string[]>();
+  for (const n of notes) { const m = INHERIT.exec(n); if (m) by.set(m[2], [...(by.get(m[2]) ?? []), m[1]]); }
+  const grouped = [...by].map(([p, as]) => as.length === 1 ? `${as[0]} usa gli strumenti di ${p}: la sua definizione non li limita.`
+    : `${as.slice(0, -1).join(', ')} e ${as[as.length - 1]} usano gli strumenti di ${p}: le loro definizioni non li limitano.`);
+  return [...grouped, ...notes.filter(n => !INHERIT.test(n))];
+};
+/* A grantee in plain words: "6 sessioni remote" instead of six ids; declared writers by kind. */
+export const granteesIt = (gs: { kind: string; ref: string }[]) => {
+  const by = new Map<string, number>();
+  gs.forEach(g => by.set(g.kind, (by.get(g.kind) ?? 0) + 1));
+  return [...by].map(([k, n]) => k === 'other' ? 'altri scrittori dichiarati nel questionario' : `${n} ${(GRANTEE_IT[k] ?? [k, k])[n === 1 ? 0 : 1]}`).join(', ');
+};
 
 /* Italian helpers for generated texts (1.10). */
 /* "a" before a name, "ad" before a word starting with a: "ad Assistente vendite", "a Claude Code". */

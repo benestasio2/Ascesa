@@ -141,7 +141,8 @@
         "resolved": { "type": "array" },
         "outcomes": { "type": "array", "items": { "type": "object", "required": ["cause", "outcome"], "properties": { "cause": { "type": "object" }, "outcome": { "enum": ["closed", "partial", "open"] } } } },
         "byRisk": { "type": "object", "additionalProperties": { "$ref": "#/$defs/change" } },
-        "risksGone": { "type": "array" }
+        "risksGone": { "type": "array" },
+        "tool": { "description": "ASCESA between the two scans: same engine, rules and catalog, changed, or unknown.", "enum": ["same", "changed", "unknown"] }
       }
     },
     "controlState": { "enum": ["evidence", "declared", "partial", "absent", "not-applicable", "not-evaluated"] },

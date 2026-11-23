@@ -10,6 +10,8 @@
     "$schema": { "const": "https://ascesa.dev/schemas/previous/1.0.0" },
     "schema_version": { "const": "1.0.0" },
     "at": { "type": "string" },
+    "versions": { "description": "Engine, rules and catalog of that scan: a different version changes the result with the same configuration.", "type": "object", "additionalProperties": false, "required": ["engine", "rules", "catalog"],
+      "properties": { "engine": { "type": "string" }, "rules": { "type": "string" }, "catalog": { "type": "string" } } },
     "causes": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "rule", "key", "severity", "findings"],
       "properties": { "id": { "type": "string" }, "rule": { "type": "string" }, "key": { "type": "string" }, "severity": { "enum": ["critical", "high", "medium", "low", "review"] },
         "findings": { "type": "array", "items": { "type": "string" } }, "entities": { "type": "array", "items": { "type": "string" } } } } },

@@ -2,6 +2,17 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Reading the first real report (engine 0.12.2, report 0.15.3)
+- Grants question: it asks about the permission in the app settings. A "yes" on a folder the cloud reaches another
+  way (a repository with a remote, a synced drive, or a space declared written by the cloud) is not verifiable, no
+  longer a wrong belief.
+- Comparison with the previous scan: prev.json records engine, rules and catalog; when they changed, or are unknown,
+  the report says that part of the differences may come from the update and not from the configuration.
+- Text for the assistant: grantees in plain words ("6 sessioni remote", "scrittori dichiarati nel questionario"), not
+  covered areas in Italian, "X uses the tools of Y" notes grouped (also in the report).
+- Two folders of the same remote repository on a path: the finding says they are copies of one repository and how
+  one reaches the other.
+
 ## Fix (report 0.15.2)
 - One click on the AI buttons saved one file per redraw of the page (85 after a questionnaire): the page listeners are
   now added once. page-check counts the files saved by one click.

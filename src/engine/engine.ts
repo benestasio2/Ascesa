@@ -6,7 +6,7 @@
 import type { Cap, CatalogEntry, Check, Client, Predicate, Rule, RuleSet, Severity, Snapshot, Store } from './types.ts';
 import { sha256 } from './sha256.ts';
 
-export const ENGINE_VERSION = '0.12.1';
+export const ENGINE_VERSION = '0.12.2';
 const CAPS: Cap[] = ['U', 'P', 'E', 'W', 'A'];
 const SEVERITY: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
 const IMPLEMENTED: Check[] = ['direct-trifecta', 'indirect-trifecta', 'integrity', 'latent-capability', 'unclassified', 'contaminable-instructions', 'reachable-secret', 'shared-identity', 'folder-grant', 'disabled-sandbox',
@@ -544,7 +544,13 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       });
       x.confidence = strict.has(skey(x)) ? 'confirmed' : 'uncertain';
       const syncedOn = stores.filter(s => synced(s) && (x.path.includes(s.id) || x.evidence.includes(s.id)));
+      // Two folders of the same remote repository next to each other in the path: say why one reaches the other.
+      const storeById = (id: string) => stores.find(s => s.id === id);
+      const viaRepo = x.path.slice(1).map((b, i) => [x.path[i], b]).filter(([a, b]) => sorted.some(e => e.type === 'syncs' && e.from === a && e.to === b))
+        .map(([a, b]) => { const sa = storeById(a)!, sb = storeById(b)!, r = (sa.remotes ?? []).find(u => (sb.remotes ?? []).map(lc).includes(lc(u)));
+          return `${sa.label ?? sa.location} e ${sb.label ?? sb.location} sono copie dello stesso repository${r ? ` (${r})` : ''}: quello che si scrive in una arriva nell’altra con la sincronizzazione (commit, push e pull). Se una delle due non si usa più, scollegala dal repository o cancellala.`; });
       x.assumptions = uniq([...involved.map(inherited).filter((s): s is string => !!s),
+        ...viaRepo,
         ...syncedOn.map(s => `${s.label ?? s.location} è una cartella sincronizzata con un servizio cloud: può scriverci chi la condivide. Va verificato con chi è condivisa, non dato per certo.`),
         ...stores.filter(s => s.missing && (x.path.includes(s.id) || x.evidence.includes(s.id))).map(s => `La cartella ${s.label ?? s.location} non esiste più, ma la configurazione la nomina ancora: oggi non espone niente; se qualcuno crea una cartella con quel nome, il permesso torna valido. Togli il riferimento dalle impostazioni.`)]);
       const unv = uniq(x.evidence.map(id => entryOfItem.get(id)).filter((e): e is string => !!e && !entries.get(e)?.source));

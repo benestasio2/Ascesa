@@ -6,6 +6,7 @@
 import type { Analysis } from '../engine/analysis.ts';
 import type { Result } from '../engine/engine.ts';
 import type { RuleSet, Snapshot } from '../engine/types.ts';
+import { GRANTEE_IT, granteesIt, groupNotes, NOT_COVERED_IT, TOOL_NOTE } from './glossary.ts';
 
 const LV: Record<string, string> = { critical: 'critico', high: 'alto', medium: 'medio', low: 'basso' };
 const PL: Record<number, string> = { 1: 'bassa', 2: 'media', 3: 'alta', 4: 'critica' };
@@ -29,7 +30,11 @@ const uniqB = (a: string[]) => [...new Set(a)];
 const cell = (s: unknown) => String(s ?? '').replace(/\|/g, '/').replace(/\s+/g, ' ').trim();
 
 export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSet, meta: { reportVersion: string; redacted: boolean; profile?: string; level?: string }): string {
-  const name = new Map<string, string>([...res.graph.nodes.map(n => [n.id, n.label] as [string, string]), ...res.agents.map(a => [a.id, a.name] as [string, string])]);
+  // Grantees in plain words: "una sessione remota", "scrittori dichiarati (cloud)", never the raw kind and id.
+  const grantOf = new Map((snap.grants ?? []).map(g => [`grant:${g.id}`, g]));
+  const granteeName = (g: { grantee: { kind: string; ref: string } }) => g.grantee.kind === 'other'
+    ? `scrittori dichiarati nel questionario (${g.grantee.ref.replace(/^declared:\s*/, '')})` : `una ${(GRANTEE_IT[g.grantee.kind] ?? [g.grantee.kind])[0]}`;
+  const name = new Map<string, string>([...res.graph.nodes.map(n => [n.id, grantOf.has(n.id) ? granteeName(grantOf.get(n.id)!) : n.label] as [string, string]), ...res.agents.map(a => [a.id, a.name] as [string, string])]);
   const nm = (id: string | null) => (id ? name.get(id) ?? id : '—');
   const rule = (id: string) => rules.rules.find(r => r.id === id)!;
   const it = (id: string) => rule(id).it ?? { title: rule(id).title, summary: rule(id).summary, remediation: rule(id).remediation };
@@ -79,14 +84,14 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
       const ks = new Set<string>(snap.clients.filter(c => clientsOf.has(c.id) || !clientsOf.size).map(c => c.kind));
       const store = fs.flatMap(f => f.path).find(x => res.graph.nodes.some(n => n.id === x && n.kind === 'store'));
       // R9 and R8 list parallel elements (several grants on one folder, several platforms on one account), not a chain.
-      const pathOf = (f: typeof fs[0]) => f.rule === 'R9' ? `Accesso: ${f.path.slice(0, -1).map(nm).join(', ')} → ${nm(f.path[f.path.length - 1])}`
+      const pathOf = (f: typeof fs[0]) => f.rule === 'R9' ? `Accesso: ${granteesIt(f.path.slice(0, -1).map(id => grantOf.get(id)?.grantee ?? { kind: id, ref: id }))} → ${nm(f.path[f.path.length - 1])}`
         : f.rule === 'R8' ? `Account ${nm(f.path[0])} usato da: ${f.path.slice(1).map(nm).join(', ')}` : `Percorso: ${f.path.map(nm).join(' → ')}`;
       const fixes = (it(rid).fixes ?? []).filter(fx => (!fx.os || fx.os.includes(snap.host.os)) && (!fx.clients || fx.clients.some(k => ks.has(k))));
       p(`### ${i + 1}. ${it(rid).title} (${rid})`, '',
         ...cs.map(c => `- ${c.entities.map(nm).join(', ') || 'Ambiente'}: gravità ${SEV[c.severity]}, ${c.confidence === 'confirmed' ? 'confermata dalla configurazione' : 'incerta (poggia su elementi dedotti, tracce o dichiarazioni)'}${c.basis === 'declared' ? ', esiste per una risposta del questionario' : ''}; il rimedio ${REMEDY[an.remedies[c.id]] ?? REMEDY.manual}.`),
         ...fs.slice(0, 4).map(f => `- ${pathOf(f)}`),
         ...(fs.length > 4 ? [`- (altri ${fs.length - 4} percorsi)`] : []),
-        ...uniqB(fs.flatMap(f => f.assumptions ?? [])).map(a => `- Da sapere: ${a}`),
+        ...groupNotes(uniqB(fs.flatMap(f => f.assumptions ?? []))).map(a => `- Da sapere: ${a}`),
         `- Perché conta: ${it(rid).summary}`,
         `- Cosa fare: ${it(rid).remediation}`);
       for (const fx of fixes) {
@@ -133,7 +138,7 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
 
   if (an.diff) {
     const v = Object.values(an.diff.byRisk);
-    p('## Rispetto alla scansione precedente', '', `Rischi nuovi: ${v.filter(x => x === 'new').length}; presenti anche prima: ${v.filter(x => x !== 'new').length} (peggiorati ${v.filter(x => x === 'worse').length}, migliorati ${v.filter(x => x === 'better').length}); non più presenti: ${an.diff.risksGone.length}.`, '');
+    p('## Rispetto alla scansione precedente', '', `Rischi nuovi: ${v.filter(x => x === 'new').length}; presenti anche prima: ${v.filter(x => x !== 'new').length} (peggiorati ${v.filter(x => x === 'worse').length}, migliorati ${v.filter(x => x === 'better').length}); non più presenti: ${an.diff.risksGone.length}.${TOOL_NOTE[an.diff.tool ?? 'same']}`, '');
   }
 
   const cov = snap.coverage as { searched?: { status: string }[]; not_covered?: { area: string; reason: string }[] };
@@ -141,7 +146,7 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
   p('## Cosa non è stato visto', '',
     `- Controlli tecnici valutati: ${ctl.filter(c => c.outcome === 'passed' || c.outcome === 'failed').length} su ${ctl.filter(c => c.outcome !== 'not-applicable').length}; gli altri non sono visibili dalla configurazione.`,
     `- Posti controllati: ${(cov.searched ?? []).length}, trovati ${(cov.searched ?? []).filter(s => s.status === 'found').length}.`,
-    ...(cov.not_covered ?? []).map(n => `- Non coperto: ${n.area}. ${n.reason}`),
+    ...(cov.not_covered ?? []).map(n => `- Non coperto: ${NOT_COVERED_IT[n.area] ?? `${n.area}. ${n.reason}`}.`),
     ...res.not_evaluated.map(n => `- Regola non valutata: ${n.rule} ${n.title}.`),
     ...res.notes.filter(n => n.includes('non approvato')).map(n => `- ${n}`), '');
 

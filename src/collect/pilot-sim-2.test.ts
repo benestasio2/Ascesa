@@ -201,6 +201,39 @@ test('first real use: the page saves the redacted text for an AI assistant; cont
   } finally { rmSync(h, { recursive: true, force: true }); }
 });
 
+test('first real use: grants question, comparison across versions, readable text for the assistant, two copies of one repository', () => {
+  const { h, snap } = home('windows', (put, h) => {
+    const remote = '[remote "origin"]\n  url = https://github.com/someone/notes.git\n';
+    put('Documents/Old Notes/.git/config', remote); put('Documents/Old Notes/.git/HEAD', 'ref: refs/heads/main\n');
+    put('Desktop/Work/Notes/.git/config', remote); put('Desktop/Work/Notes/.git/HEAD', 'ref: refs/heads/main\n');
+    put('Desktop/Work/Notes/Agents/Helper/Helper.md', '# Helper\nRole: answers questions.\n');
+    put('Desktop/Work/Scratch/x.txt', '');
+    put('Desktop/Work/CLAUDE.md', '# Rules\nThe notes are in `Notes`. Scratch files in `Scratch`.\n');
+    put('.claude.json', { projects: { [join(h, 'Desktop', 'Work')]: {} } });
+    const old = join(h, 'Documents', 'Old Notes');
+    put('AppData/Roaming/Claude/claude_desktop_config.json', { preferences: {
+      remoteSessionFolderGrants: Object.fromEntries(['a1', 'a2', 'a3', 'a4', 'a5', 'a6'].map(s => [`session_${s}`, [old]])),
+      routineFolderGrants: { trig_x: { folders: [old] } } } });
+  });
+  try {
+    const res = assess(snap, catalog, rules), qs = calibration(snap, res, catalog);
+    const q = qs.find(x => x.id === 'grants')!;
+    assert.match(q.text, /nelle impostazioni/);
+    const notes = (snap.stores ?? []).find(s => s.label === 'Notes')!, scratch = (snap.stores ?? []).find(s => s.label === 'Scratch')!;
+    const k = knowledge(qs, { version: 2, calibration: { grants: { [notes.location]: 'yes', [scratch.location]: 'yes' } } });
+    assert.equal(k.items.find(i => i.q === 'grants' && i.value === notes.location)!.quadrant, 'unverifiable', 'a repository the cloud can clone: not a wrong belief');
+    assert.equal(k.items.find(i => i.q === 'grants' && i.value === scratch.location)!.quadrant, 'contradicted');
+    // The two copies of the repository: the finding says why one reaches the other.
+    assert.ok(res.findings.some(f => f.assumptions.some(a => a.includes('copie dello stesso repository'))));
+    const ai = aiDocument(snap, { version: 2, context: { use: 'personal' } }, null, { prev: { causes: [] } });
+    assert.ok(ai.includes('6 sessioni remote') && !ai.includes('session_a1') && !/remote-session|other declared/.test(ai), 'grantees in plain words');
+    assert.ok(ai.includes('Non coperto: Routine cloud e agenti online') && !ai.includes('Seen only through'), 'not covered in Italian');
+    assert.ok(ai.includes('non registra la versione di ASCESA'), 'previous scan without versions');
+    const same = aiDocument(snap, { version: 2, context: { use: 'personal' } }, null, { prev: { causes: [], versions: { engine: res.meta.engine_version, rules: res.meta.rules_version, catalog: res.meta.catalog_hash } } });
+    assert.ok(!same.includes('Attenzione: tra le due scansioni') && !same.includes('non registra la versione'));
+  } finally { rmSync(h, { recursive: true, force: true }); }
+});
+
 test('pilot 04-06: a credential in a file inside a git repository is high; Qdrant is classified', () => {
   const { h, snap } = home('windows', (put, h) => {
     const app = join(h, 'src', 'app');

@@ -59,6 +59,14 @@ const IN_PAGE = String(async function () {
   if (!document.querySelector('#tab-sintesi [data-ai-download]')) out.problems.push('the button for the AI text is gone after the redraw');
   const ai = document.getElementById('ai-doc');
   if (ai && typeof JSON.parse(ai.textContent!) !== 'string') out.problems.push('the embedded AI text is not a string');
+  // One click, one file, however many times the page was drawn again (first real use: 85 files at once).
+  let saved = 0;
+  const realCreate = URL.createObjectURL, realClick = HTMLAnchorElement.prototype.click;
+  URL.createObjectURL = () => { saved++; return 'blob:check'; };
+  HTMLAnchorElement.prototype.click = function () { /* no real download during the check */ };
+  (document.querySelector('#tab-sintesi [data-ai-download]') as HTMLElement | null)?.click(); await wait();
+  URL.createObjectURL = realCreate; HTMLAnchorElement.prototype.click = realClick;
+  if (saved !== 1) out.problems.push(`one click on the AI button saved ${saved} files`);
   const hidden = () => { const r = document.querySelector('#tab-norme .nodev'); return !!r && getComputedStyle(r).display === 'none'; };
   if (document.querySelector('#tab-norme .nodev')) {
     if (!hidden()) out.problems.push('controls without deviation shown by default');

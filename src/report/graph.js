@@ -38,22 +38,26 @@ window.ascesaGraph = function () {
   document.querySelectorAll('[data-expand]').forEach(b => {
     b.onclick = () => b.closest('[role=tabpanel]').querySelectorAll('details').forEach(d => { d.open = b.dataset.expand === 'open'; });
   });
-  // Controls and norms: only the deviations, or everything. The choice sits on the body, so it survives a new render.
-  document.addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('[data-cmpl]');
-    if (b) document.body.classList.toggle('cmpl-all', b.dataset.cmpl === 'all');
-  });
-  // The report for an AI assistant: the redacted text written by the scan, embedded in the page, saved as a file.
-  // Delegated on the document: the summary is rendered again when the questionnaire changes.
-  document.addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('[data-ai-download]');
-    if (!b) return;
-    const id = b.dataset.aiDownload, el = $(id);
-    if (!el) { alert('Questo report non contiene il testo per l’assistente AI: rilancia la scansione con npm run scan.'); return; }
-    const url = URL.createObjectURL(new Blob([JSON.parse(el.textContent)], { type: 'text/markdown;charset=utf-8' }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: id === 'ai-doc-anon' ? 'ascesa-per-assistente-ai-anonimo.md' : 'ascesa-per-assistente-ai.md' });
-    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-  });
+  // Delegated on the document, so they work on the parts drawn again when the questionnaire changes. This function
+  // runs again at every redraw: the listeners are added once only (else one click would act once per redraw).
+  if (!window.ascesaDelegated) {
+    window.ascesaDelegated = true;
+    // Controls and norms: only the deviations, or everything. The choice sits on the body, so it survives a new render.
+    document.addEventListener('click', e => {
+      const b = e.target.closest && e.target.closest('[data-cmpl]');
+      if (b) document.body.classList.toggle('cmpl-all', b.dataset.cmpl === 'all');
+    });
+    // The report for an AI assistant (with the names, or anonymous), embedded in the page, saved as a file.
+    document.addEventListener('click', e => {
+      const b = e.target.closest && e.target.closest('[data-ai-download]');
+      if (!b) return;
+      const id = b.dataset.aiDownload, el = document.getElementById(id);
+      if (!el) { alert('Questo report non contiene il testo per l’assistente AI: rilancia la scansione con npm run scan.'); return; }
+      const url = URL.createObjectURL(new Blob([JSON.parse(el.textContent)], { type: 'text/markdown;charset=utf-8' }));
+      const a = Object.assign(document.createElement('a'), { href: url, download: id === 'ai-doc-anon' ? 'ascesa-per-assistente-ai-anonimo.md' : 'ascesa-per-assistente-ai.md' });
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  }
   // Print: every tab in sequence (style.css), every finding open, the graph still; restored afterwards.
   let closed = [];
   window.onbeforeprint = () => { stopPlay(); $('graph').classList.remove('playing'); closed = [...document.querySelectorAll('details:not([open])')]; closed.forEach(d => { d.open = true; }); };

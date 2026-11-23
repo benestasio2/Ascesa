@@ -2,6 +2,10 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Fix (report 0.15.2)
+- One click on the AI buttons saved one file per redraw of the page (85 after a questionnaire): the page listeners are
+  now added once. page-check counts the files saved by one click.
+
 ## Report for an AI assistant, with names or anonymous (report 0.15.1)
 - Two downloads: "Scarica report ottimizzato per AI" with the real names of folders, projects and accounts, for the
   person's own assistant (per-assistente-ai.md), and "Scarica versione anonima" with placeholders, to share

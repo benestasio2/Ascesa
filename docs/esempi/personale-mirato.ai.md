@@ -1,6 +1,6 @@
 # Assessment degli agenti AI: documento per un assistente
 
-> Per chi lo usa: carica questo file in una chat con il tuo assistente AI e chiedi, per esempio, «Va bene così? Cosa faccio per primo?». Il file è oscurato: non contiene nomi di cartelle, account o percorsi personali.
+> Per chi lo usa: carica questo file in una chat con il tuo assistente AI e chiedi, per esempio, «Va bene così? Cosa faccio per primo?». Il file è oscurato: non contiene nomi di cartelle, account o percorsi personali, e si può condividere. In nessuna delle due versioni ci sono i valori di password o token: ASCESA non li conserva mai.
 
 ## Istruzioni per l’assistente (leggile prima di rispondere)
 
@@ -19,7 +19,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-12 19:30 UTC, sistema macOS.
 - Profilo: uso personale; questionario: mirato.
 - Piattaforme: Assistente blog, Assistente note; agenti costruiti dentro: 0; spazi (cartelle, repository, database): 2.
-- Versioni: motore 0.9.1, regole 0.8.0, report 0.14.1.
+- Versioni: motore 0.13.0, regole 0.12.0, report 0.15.4.
 
 ## Rischio generale
 
@@ -36,7 +36,7 @@ Livello = probabilità × impatto. Probabilità solo dall’esposizione e dalle 
 | critico | critica | critico | Uscita di dati | Assistente note | esposizione diretta +3; approvazione non verificata +0,5; rete non limitata +1 | sì |
 | critico | alta | critico | Istruzioni alterabili | Assistente blog | esposizione indiretta, un passaggio +2; approvazione non verificata +0,5; pacchetti non fissati o vulnerabili +1 | sì |
 | critico | alta | critico | Azioni irreversibili | Assistente note | esposizione diretta +3; approvazione non verificata +0,5 | sì |
-| alto | media | critico | Credenziale in chiaro | Assistente blog | esposizione latente +1; pacchetti non fissati o vulnerabili +1 | sì |
+| alto | media | critico | Credenziali esposte | Assistente blog · ~/.claude.json | esposizione latente +1; pacchetti non fissati o vulnerabili +1 | sì |
 
 ## Cause e rimedi
 
@@ -164,7 +164,7 @@ Interventi ordinati per quanto riducono l’esposizione; ognuno è stato simulat
 Controlli comuni con scostamento rilevato: 6 su 24.
 
 - CC-03 Minimo privilegio degli agenti: parziale.
-- CC-05 Protezione delle istruzioni degli agenti da modifiche non controllate: assente.
+- CC-05 Protezione delle istruzioni degli agenti da modifiche non controllate: parziale.
 - CC-06 Componenti di terzi controllati e aggiornati: parziale.
 - CC-07 Prevenzione dell’uscita non autorizzata di dati: assente.
 - CC-08 Supervisione umana delle azioni degli agenti: parziale.
@@ -184,12 +184,18 @@ Norme (indicatori, non pareri):
 
 Indice di conoscenza 57/100: 5 voci conosciute, 1 punti ciechi («non so»), 1 convinzioni errate.
 
+Convinzioni errate (risposta data contro ciò che la scansione vede):
+
+- Quali possono cancellare, sovrascrivere o pubblicare? Assistente blog: risposta «no», la scansione vede «sì».
+
+Da verificare: la persona ha risposto che non sono collegati, ma sul computer c’è traccia che lo sono stati almeno una volta: Gmail. La traccia non dice se lo sono ancora: va controllato nelle impostazioni dell’account web, non dato per certo.
+
 ## Cosa non è stato visto
 
-- Controlli tecnici valutati: 21 su 27; gli altri non sono visibili dalla configurazione.
+- Controlli tecnici valutati: 25 su 31; gli altri non sono visibili dalla configurazione.
 - Posti controllati: 5, trovati 4.
-- Non coperto: Connectors of web accounts. Not in local configuration: Gmail appears only as a trace of a past connection.
-- Non coperto: Runtime behaviour. Needs red teaming; out of scope.
+- Non coperto: Connettori degli account web.
+- Non coperto: Cosa fanno davvero gli agenti mentre lavorano.
 
 ## Glossario minimo
 

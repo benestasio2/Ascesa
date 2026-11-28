@@ -2,20 +2,20 @@
   "$schema": "https://ascesa.dev/schemas/assessment/1.0.0",
   "schema_version": "1.0.0",
   "versions": {
-    "engine": "0.9.1",
-    "rules": "0.8.0",
-    "controls": "0.2.0",
+    "engine": "0.13.0",
+    "rules": "0.12.0",
+    "controls": "0.2.1",
     "questions": "0.2.0",
-    "report": "0.14.1",
+    "report": "0.15.4",
     "collector": "0.0.1-example"
   },
   "integrity": {
     "algorithm": "sha256",
-    "snapshot": "81c640a92e037c5ab88ab283e51dc3a33fce1244039fefe7e30d042f732909cd",
-    "catalog": "75986d70c6bd1a4c13536e7af70643b15a56e08d7262a075a9216dcbd1f5a459",
-    "rules": "8b3c8ade2aaf47c2ed517bc2d5ae0fc737a94608b4eddcc74208185edf5d57e5",
+    "snapshot": "0d5ba37c5690cb8e663dfbcb4126d1c6c3a8b142d96c066d4503019ca349ff08",
+    "catalog": "f4724aeb0c8cf7a6bebeef713b53bcf6fb269f8873e21e33c5b98f8dd5d81b1e",
+    "rules": "60f9882e0d1dae35c561e44c3f94eb200f938e04eb07bf92c4a5a935326ee011",
     "advisories": "8f4b4ab4d5c9c38ce8d6819590d60d04c859fed5eb8efcf5f717324703c88326",
-    "controls": "b11fbd2e273d27d9240d3a4d6b4c270d8045215f2473f77844e4e34f51d27905",
+    "controls": "4f959be2590129e42fc9f924c040ad8ef2cb993f9b80a25991707d54858db04f",
     "questions": "b38f0b4135b614edbb7151de74fe1a0eb584cb080ee408e358297bc215fdf39d",
     "answers": "ea14ff72aca67dc4595de9124914a7ff2deffc1dfc81ffde50bb17cd02c8e428",
     "files_read": 6
@@ -23,11 +23,11 @@
   "redacted": false,
   "result": {
     "meta": {
-      "engine_version": "0.9.1",
-      "rules_version": "0.8.0",
-      "snapshot_hash": "ca857ef4c9d82f2a4b2fe003ad511790e50aa99b302cfcee43321b6719f51455",
-      "catalog_hash": "75986d70c6bd1a4c13536e7af70643b15a56e08d7262a075a9216dcbd1f5a459",
-      "rules_hash": "8b3c8ade2aaf47c2ed517bc2d5ae0fc737a94608b4eddcc74208185edf5d57e5"
+      "engine_version": "0.13.0",
+      "rules_version": "0.12.0",
+      "snapshot_hash": "8f4ab2cffa2bae5fc578a338d429b02b19c75e728ce8dbd42523650291ad8a5f",
+      "catalog_hash": "f4724aeb0c8cf7a6bebeef713b53bcf6fb269f8873e21e33c5b98f8dd5d81b1e",
+      "rules_hash": "60f9882e0d1dae35c561e44c3f94eb200f938e04eb07bf92c4a5a935326ee011"
     },
     "agents": [
       {
@@ -1652,6 +1652,87 @@
         "subject": "srv-webhook",
         "outcome": "not-evaluated",
         "note": "versione non fissata o non leggibile: non confrontabile"
+      },
+      {
+        "rule": "R17",
+        "subject": "claude-code",
+        "outcome": "passed"
+      },
+      {
+        "rule": "R17",
+        "subject": "claude-desktop",
+        "outcome": "not-applicable",
+        "note": "nessun file di istruzioni o skill letto"
+      },
+      {
+        "rule": "R17",
+        "subject": "cursor",
+        "outcome": "not-applicable",
+        "note": "nessun file di istruzioni o skill letto"
+      },
+      {
+        "rule": "R17",
+        "subject": "vscode",
+        "outcome": "not-applicable",
+        "note": "nessun file di istruzioni o skill letto"
+      },
+      {
+        "rule": "R18",
+        "subject": "ag-shop-reviewer",
+        "outcome": "passed"
+      },
+      {
+        "rule": "R19",
+        "subject": "-",
+        "outcome": "not-applicable",
+        "note": "meno di due progetti riconosciuti nella configurazione"
+      },
+      {
+        "rule": "R20",
+        "subject": "claude-code",
+        "outcome": "passed"
+      },
+      {
+        "rule": "R20",
+        "subject": "claude-desktop",
+        "outcome": "not-applicable",
+        "note": "nessun file di istruzioni, skill o agente letto"
+      },
+      {
+        "rule": "R20",
+        "subject": "cursor",
+        "outcome": "not-applicable",
+        "note": "nessun file di istruzioni, skill o agente letto"
+      },
+      {
+        "rule": "R20",
+        "subject": "vscode",
+        "outcome": "not-applicable",
+        "note": "nessun file di istruzioni, skill o agente letto"
+      },
+      {
+        "rule": "R21",
+        "subject": "-",
+        "outcome": "not-applicable",
+        "note": "nessuna credenziale di strumenti cloud o di sviluppo trovata nella cartella utente"
+      },
+      {
+        "rule": "R22",
+        "subject": "-",
+        "outcome": "not-applicable",
+        "note": "nessun profilo o contesto di strumenti cloud trovato"
+      },
+      {
+        "rule": "R23",
+        "subject": "-",
+        "outcome": "not-applicable",
+        "note": "nessun file di credenziali nelle cartelle raggiunte"
+      },
+      {
+        "rule": "R24",
+        "subject": "-",
+        "outcome": "not-applicable",
+        "note": "nessuna impostazione git che si fidi di ogni repository"
       }
     ],
     "notes": [],
@@ -1695,7 +1776,7 @@
           "claude-code": true,
           "claude-desktop": true,
           "cursor": true,
-          "vscode": false,
+          "vscode": null,
           "ag-shop-reviewer": false
         },
         "exposure": {
@@ -1743,7 +1824,7 @@
           "claude-code": true,
           "claude-desktop": true,
           "cursor": true,
-          "vscode": false,
+          "vscode": null,
           "ag-shop-reviewer": true
         },
         "exposure": {
@@ -1791,7 +1872,7 @@
           "claude-code": true,
           "claude-desktop": true,
           "cursor": true,
-          "vscode": false,
+          "vscode": null,
           "ag-shop-reviewer": false
         },
         "exposure": {
@@ -1839,7 +1920,7 @@
           "claude-code": true,
           "claude-desktop": true,
           "cursor": true,
-          "vscode": false,
+          "vscode": null,
           "ag-shop-reviewer": false
         },
         "exposure": {
@@ -1859,8 +1940,8 @@
       },
       {
         "id": "grants",
-        "text": "Quali cartelle sono aperte a sessioni remote o routine cloud?",
-        "help": "Permessi concessi dalle impostazioni di una piattaforma.",
+        "text": "Quali cartelle hanno, nelle impostazioni dell’app, un permesso per sessioni remote o routine cloud?",
+        "help": "Conta solo il permesso concesso dall’app (oggi Claude Desktop). Se il cloud raggiunge una cartella per un’altra via, per esempio un repository su GitHub o una cartella sincronizzata, qui rispondi per il solo permesso.",
         "options": [
           [
             "~/Shared/support/tickets.db",
@@ -1889,11 +1970,14 @@
           "~/Shared/support/tickets.db": 1,
           "~/Shared/crm": 1,
           "~/code/shop": 1
+        },
+        "plausible": {
+          "~/code/shop": true
         }
       },
       {
         "id": "sandbox",
-        "text": "Su quali piattaforme la sandbox è attiva?",
+        "text": "Su quali piattaforme la sandbox è attiva e protegge davvero i comandi?",
         "help": "La sandbox limita cosa possono fare i comandi e dove possono collegarsi.",
         "options": [
           [
@@ -1909,6 +1993,47 @@
         },
         "weight": {
           "claude-code": 2
+        }
+      },
+      {
+        "id": "gateway",
+        "text": "Su quali piattaforme i server MCP passano da un proxy o gateway che applica regole?",
+        "help": "Un proxy filtra strumenti e rete solo se i server vengono avviati attraverso di lui: un file di regole da solo non basta.",
+        "options": [
+          [
+            "claude-desktop",
+            "Triage supporto"
+          ],
+          [
+            "cursor",
+            "Assistente vendite"
+          ],
+          [
+            "claude-code",
+            "Assistente codice"
+          ],
+          [
+            "vscode",
+            "Report automatici"
+          ]
+        ],
+        "facts": {
+          "claude-desktop": false,
+          "cursor": false,
+          "claude-code": false,
+          "vscode": null
+        },
+        "exposure": {
+          "claude-desktop": true,
+          "cursor": true,
+          "claude-code": true,
+          "vscode": true
+        },
+        "weight": {
+          "claude-desktop": 4,
+          "cursor": 4,
+          "claude-code": 4,
+          "vscode": 1
         }
       },
       {
@@ -1931,6 +2056,10 @@
           [
             "Claude Docs",
             "Claude Docs"
+          ],
+          [
+            "GitHub",
+            "GitHub"
           ],
           [
             "Gmail",
@@ -1962,6 +2091,7 @@
           "Atlassian": null,
           "Canva": null,
           "Claude Docs": null,
+          "GitHub": null,
           "Gmail": true,
           "Google Calendar": null,
           "Google Drive": null,
@@ -1974,6 +2104,7 @@
           "Atlassian": false,
           "Canva": false,
           "Claude Docs": false,
+          "GitHub": false,
           "Gmail": true,
           "Google Calendar": false,
           "Google Drive": false,
@@ -1986,37 +2117,39 @@
           "Atlassian": 1,
           "Canva": 1,
           "Claude Docs": 1,
+          "GitHub": 1,
           "Gmail": 1,
           "Google Calendar": 1,
           "Google Drive": 1,
           "Linear": 1,
           "Notion": 1,
           "Slack": 1
-        }
+        },
+        "traces": {}
       }
     ],
     "knowledge": {
       "answered": true,
-      "score": 45,
+      "score": 48,
       "known": 8,
-      "total": 15,
+      "total": 18,
       "counts": {
         "confirmed": 8,
         "blind": 3,
-        "contradicted": 3,
-        "unverifiable": 1,
-        "neither": 0,
-        "neutral": 2,
-        "unanswered": 17
+        "contradicted": 2,
+        "unverifiable": 2,
+        "neither": 1,
+        "neutral": 1,
+        "unanswered": 22
       },
       "states": {
         "known": 8,
         "blind": 3,
-        "wrong": 3,
+        "wrong": 2,
         "forgotten": 0,
-        "unverifiable": 1,
+        "unverifiable": 2,
         "neutral": 2,
-        "unanswered": 17
+        "unanswered": 22
       },
       "items": [
         {
@@ -2060,10 +2193,10 @@
           "question": "Quali possono leggere direttamente contenuti scritti da altri?",
           "value": "vscode",
           "label": "Report automatici",
-          "quadrant": "neutral",
+          "quadrant": "neither",
           "state": "neutral",
           "weight": 1,
-          "actual": false,
+          "actual": null,
           "belief": "no",
           "exposure": false
         },
@@ -2123,7 +2256,7 @@
           "quadrant": "unanswered",
           "state": "unanswered",
           "weight": 1,
-          "actual": false,
+          "actual": null,
           "exposure": false
         },
         {
@@ -2182,7 +2315,7 @@
           "quadrant": "unanswered",
           "state": "unanswered",
           "weight": 1,
-          "actual": false,
+          "actual": null,
           "exposure": false
         },
         {
@@ -2235,10 +2368,10 @@
           "question": "Quali possono cancellare, sovrascrivere o pubblicare?",
           "value": "vscode",
           "label": "Report automatici",
-          "quadrant": "contradicted",
-          "state": "wrong",
+          "quadrant": "unverifiable",
+          "state": "unverifiable",
           "weight": 1,
-          "actual": false,
+          "actual": null,
           "belief": "yes",
           "exposure": false
         },
@@ -2255,7 +2388,7 @@
         },
         {
           "q": "grants",
-          "question": "Quali cartelle sono aperte a sessioni remote o routine cloud?",
+          "question": "Quali cartelle hanno, nelle impostazioni dell’app, un permesso per sessioni remote o routine cloud?",
           "value": "~/Shared/support/tickets.db",
           "label": "Ticket database",
           "quadrant": "unanswered",
@@ -2266,7 +2399,7 @@
         },
         {
           "q": "grants",
-          "question": "Quali cartelle sono aperte a sessioni remote o routine cloud?",
+          "question": "Quali cartelle hanno, nelle impostazioni dell’app, un permesso per sessioni remote o routine cloud?",
           "value": "~/Shared/crm",
           "label": "CRM export",
           "quadrant": "unanswered",
@@ -2277,7 +2410,7 @@
         },
         {
           "q": "grants",
-          "question": "Quali cartelle sono aperte a sessioni remote o routine cloud?",
+          "question": "Quali cartelle hanno, nelle impostazioni dell’app, un permesso per sessioni remote o routine cloud?",
           "value": "~/code/shop",
           "label": "Shop repository",
           "quadrant": "unanswered",
@@ -2288,7 +2421,7 @@
         },
         {
           "q": "sandbox",
-          "question": "Su quali piattaforme la sandbox è attiva?",
+          "question": "Su quali piattaforme la sandbox è attiva e protegge davvero i comandi?",
           "value": "claude-code",
           "label": "Assistente codice",
           "quadrant": "contradicted",
@@ -2297,6 +2430,50 @@
           "actual": false,
           "belief": "yes",
           "exposure": true
+        },
+        {
+          "q": "gateway",
+          "question": "Su quali piattaforme i server MCP passano da un proxy o gateway che applica regole?",
+          "value": "claude-desktop",
+          "label": "Triage supporto",
+          "quadrant": "unanswered",
+          "state": "unanswered",
+          "weight": 4,
+          "actual": false,
+          "exposure": true
+        },
+        {
+          "q": "gateway",
+          "question": "Su quali piattaforme i server MCP passano da un proxy o gateway che applica regole?",
+          "value": "cursor",
+          "label": "Assistente vendite",
+          "quadrant": "unanswered",
+          "state": "unanswered",
+          "weight": 4,
+          "actual": false,
+          "exposure": true
+        },
+        {
+          "q": "gateway",
+          "question": "Su quali piattaforme i server MCP passano da un proxy o gateway che applica regole?",
+          "value": "claude-code",
+          "label": "Assistente codice",
+          "quadrant": "unanswered",
+          "state": "unanswered",
+          "weight": 4,
+          "actual": false,
+          "exposure": true
+        },
+        {
+          "q": "gateway",
+          "question": "Su quali piattaforme i server MCP passano da un proxy o gateway che applica regole?",
+          "value": "vscode",
+          "label": "Report automatici",
+          "quadrant": "unanswered",
+          "state": "unanswered",
+          "weight": 1,
+          "actual": null,
+          "exposure": false
         },
         {
           "q": "connectors",
@@ -2336,6 +2513,17 @@
           "question": "Quali connettori sono collegati agli account usati dagli agenti?",
           "value": "Claude Docs",
           "label": "Claude Docs",
+          "quadrant": "unanswered",
+          "state": "unanswered",
+          "weight": 1,
+          "actual": null,
+          "exposure": false
+        },
+        {
+          "q": "connectors",
+          "question": "Quali connettori sono collegati agli account usati dagli agenti?",
+          "value": "GitHub",
+          "label": "GitHub",
           "quadrant": "unanswered",
           "state": "unanswered",
           "weight": 1,
@@ -2836,7 +3024,8 @@
         "RK-unknown|vscode": "new",
         "RK-governance|owners": "new"
       },
-      "risksGone": []
+      "risksGone": [],
+      "tool": "unknown"
     },
     "history": [
       {
@@ -2876,7 +3065,7 @@
           "low": 1,
           "review": 1
         },
-        "knowledge": 45,
+        "knowledge": 48,
         "risk": "critical",
         "above": 7
       }
@@ -3618,8 +3807,8 @@
               "~/code/shop"
             ]
           },
-          "text": "Quali cartelle sono aperte a sessioni remote o routine cloud?",
-          "why": "Permessi concessi dalle impostazioni di una piattaforma.",
+          "text": "Quali cartelle hanno, nelle impostazioni dell’app, un permesso per sessioni remote o routine cloud?",
+          "why": "Conta solo il permesso concesso dall’app (oggi Claude Desktop). Se il cloud raggiunge una cartella per un’altra via, per esempio un repository su GitHub o una cartella sincronizzata, qui rispondi per il solo permesso.",
           "input": "matrix-tri",
           "rows": [
             [
@@ -3654,7 +3843,7 @@
               "claude-code"
             ]
           },
-          "text": "Su quali piattaforme la sandbox è attiva?",
+          "text": "Su quali piattaforme la sandbox è attiva e protegge davvero i comandi?",
           "why": "La sandbox limita cosa possono fare i comandi e dove possono collegarsi.",
           "input": "matrix-tri",
           "rows": [
@@ -3666,6 +3855,49 @@
           "key": [
             "calibration",
             "sandbox"
+          ],
+          "controls": [
+            "CC-01"
+          ],
+          "priority": 0
+        },
+        {
+          "id": "knowledge:gateway",
+          "template": "gateway",
+          "level": "knowledge",
+          "trigger": {
+            "kind": "inventory",
+            "ref": [
+              "claude-desktop",
+              "cursor",
+              "claude-code",
+              "vscode"
+            ]
+          },
+          "text": "Su quali piattaforme i server MCP passano da un proxy o gateway che applica regole?",
+          "why": "Un proxy filtra strumenti e rete solo se i server vengono avviati attraverso di lui: un file di regole da solo non basta.",
+          "input": "matrix-tri",
+          "rows": [
+            [
+              "claude-desktop",
+              "Triage supporto"
+            ],
+            [
+              "cursor",
+              "Assistente vendite"
+            ],
+            [
+              "claude-code",
+              "Assistente codice"
+            ],
+            [
+              "vscode",
+              "Report automatici"
+            ]
+          ],
+          "key": [
+            "calibration",
+            "gateway"
           ],
           "controls": [
             "CC-01"
@@ -3701,6 +3933,10 @@
             [
               "Claude Docs",
               "Claude Docs"
+            ],
+            [
+              "GitHub",
+              "GitHub"
             ],
             [
               "Gmail",
@@ -4687,27 +4923,27 @@
       ],
       "counts": {
         "gate": 8,
-        "knowledge": 7,
+        "knowledge": 8,
         "targeted": 9,
         "extended": 14
       },
       "size": {
         "base": {
-          "questions": 15,
-          "minutes": 10
+          "questions": 16,
+          "minutes": 11
         },
         "targeted": {
-          "questions": 24,
-          "minutes": 15
+          "questions": 25,
+          "minutes": 16
         },
         "extended": {
-          "questions": 38,
-          "minutes": 21
+          "questions": 39,
+          "minutes": 22
         }
       }
     },
     "compliance": {
-      "version": "0.2.0",
+      "version": "0.2.1",
       "controls": [
         {
           "id": "CC-01",
@@ -4811,17 +5047,17 @@
           "id": "CC-03",
           "area": "Accessi",
           "title": "Minimo privilegio degli agenti",
-          "state": "absent",
+          "state": "partial",
           "deviation": true,
           "basis": "configuration",
           "causes": [
             "R4-de3d62"
           ],
           "subjects": {
-            "passed": 0,
+            "passed": 1,
             "failed": 1,
             "notEvaluated": 7,
-            "notApplicable": 0
+            "notApplicable": 2
           },
           "contradiction": false,
           "declarationOnly": false,
@@ -4913,10 +5149,10 @@
             "R6-923dcf"
           ],
           "subjects": {
-            "passed": 1,
+            "passed": 2,
             "failed": 1,
             "notEvaluated": 0,
-            "notApplicable": 3
+            "notApplicable": 6
           },
           "contradiction": false,
           "declarationOnly": false,
@@ -5072,10 +5308,10 @@
             "R3-9f552f"
           ],
           "subjects": {
-            "passed": 2,
+            "passed": 3,
             "failed": 3,
             "notEvaluated": 4,
-            "notApplicable": 0
+            "notApplicable": 3
           },
           "proof": "approval-each-action",
           "proofHolds": false,
@@ -5114,7 +5350,7 @@
             "passed": 3,
             "failed": 2,
             "notEvaluated": 0,
-            "notApplicable": 0
+            "notApplicable": 2
           },
           "contradiction": false,
           "declarationOnly": false,
@@ -5243,7 +5479,7 @@
             "passed": 4,
             "failed": 1,
             "notEvaluated": 0,
-            "notApplicable": 3
+            "notApplicable": 4
           },
           "contradiction": false,
           "declarationOnly": false,
@@ -5927,11 +6163,12 @@
           "name": "GDPR",
           "kind": "legge",
           "edition": "Regolamento (UE) 2016/679",
-          "verified": null,
+          "verified": "2026-11-28",
           "check": {
-            "date": "2026-11-18",
-            "kind": "secondary",
-            "source": "gdpr-info.eu (testo finale riprodotto); EUR-Lex non leggibile in automatico"
+            "date": "2026-11-28",
+            "kind": "official",
+            "source": "testo italiano da EUR-Lex (CELEX 32016R0679, GU L 119 del 4.5.2016) fornito dall’utente",
+            "note": "Tutti i riferimenti trovati con titoli coerenti; i nomi dei principi dell’art. 5(1)(c), (d), (f) coincidono."
           },
           "applies": "yes",
           "reason": "Dichiarato: dati personali di altre persone in Ticket database, CRM export.",
@@ -5943,7 +6180,7 @@
                 "CC-03",
                 "CC-11"
               ],
-              "state": "absent",
+              "state": "partial",
               "deviation": true,
               "inScope": true
             },
@@ -5983,7 +6220,7 @@
               "controls": [
                 "CC-03"
               ],
-              "state": "absent",
+              "state": "partial",
               "deviation": true,
               "inScope": true
             },
@@ -6053,12 +6290,12 @@
           "name": "AI Act",
           "kind": "legge",
           "edition": "Regolamento (UE) 2024/1689",
-          "verified": null,
+          "verified": "2026-11-28",
           "check": {
-            "date": "2026-11-18",
-            "kind": "secondary",
-            "source": "artificialintelligenceact.eu (AI Act Explorer); EUR-Lex non leggibile in automatico",
-            "note": "Il testo consultato segnala modifiche successive su artt. 4, 27 e 50: numerazione e titoli dei riferimenti usati invariati."
+            "date": "2026-11-28",
+            "kind": "official",
+            "source": "testo italiano da EUR-Lex (CELEX 32024R1689, testo pubblicato in GU) fornito dall’utente",
+            "note": "Tutti i riferimenti trovati con titoli coerenti, compresi i paragrafi 1, 2, 5 e 6 dell’art. 26. Verificato sul testo pubblicato, non su una versione consolidata: le modifiche successive agli artt. 4, 27 e 50 segnalate da fonti secondarie il 18/11 non sono verificate."
           },
           "applies": "limited",
           "reason": "Uso professionale fuori dalle aree ad alto rischio: valgono alfabetizzazione e trasparenza, non gli obblighi dell’articolo 26.",
@@ -6156,11 +6393,12 @@
           "name": "DORA",
           "kind": "legge",
           "edition": "Regolamento (UE) 2022/2554",
-          "verified": null,
+          "verified": "2026-11-28",
           "check": {
-            "date": "2026-11-18",
-            "kind": "secondary",
-            "source": "digital-operational-resilience-act.com (testo finale riprodotto); EUR-Lex non leggibile in automatico"
+            "date": "2026-11-28",
+            "kind": "official",
+            "source": "testo italiano da EUR-Lex (CELEX 32022R2554, GU L 333 del 27.12.2022) fornito dall’utente",
+            "note": "Tutti i riferimenti trovati con titoli coerenti; l’art. 28 è «Principi generali» del capo sulla gestione dei rischi informatici derivanti da terzi."
           },
           "applies": "no",
           "reason": "Riguarda solo le entità finanziarie.",
@@ -6205,7 +6443,7 @@
                 "CC-09",
                 "CC-12"
               ],
-              "state": "absent",
+              "state": "partial",
               "deviation": true,
               "inScope": false
             },
@@ -6254,11 +6492,12 @@
           "name": "NIS2",
           "kind": "legge",
           "edition": "Direttiva (UE) 2022/2555 (in Italia: d.lgs. 138/2024)",
-          "verified": null,
+          "verified": "2026-11-28",
           "check": {
-            "date": "2026-11-18",
-            "kind": "secondary",
-            "source": "nis-2-directive.com (testo finale riprodotto); EUR-Lex non leggibile in automatico. Recepimento: d.lgs. 4 settembre 2024, n. 138, verificato su gazzettaufficiale.it"
+            "date": "2026-11-28",
+            "kind": "official",
+            "source": "testo italiano da EUR-Lex (CELEX 32022L2555, GU L 333 del 27.12.2022) fornito dall’utente. Recepimento: d.lgs. 4 settembre 2024, n. 138, verificato su gazzettaufficiale.it",
+            "note": "Tutti i riferimenti trovati con titoli e lettere dell’art. 21(2) coerenti."
           },
           "applies": "no",
           "reason": "Settore o dimensione fuori dal perimetro.",
@@ -6324,7 +6563,7 @@
                 "CC-03",
                 "CC-11"
               ],
-              "state": "absent",
+              "state": "partial",
               "deviation": true,
               "inScope": false
             },
@@ -6409,7 +6648,7 @@
               "controls": [
                 "CC-03"
               ],
-              "state": "absent",
+              "state": "partial",
               "deviation": true,
               "inScope": false
             },
@@ -6535,7 +6774,7 @@
               "controls": [
                 "CC-03"
               ],
-              "state": "absent",
+              "state": "partial",
               "deviation": true,
               "inScope": true
             },
@@ -6615,7 +6854,7 @@
               "controls": [
                 "CC-03"
               ],
-              "state": "absent",
+              "state": "partial",
               "deviation": true,
               "inScope": true
             },
@@ -7901,8 +8140,7 @@
       "RK-integrity|claude-desktop",
       "RK-integrity|cursor",
       "RK-instructions|ag-shop-reviewer",
-      "RK-credential|.claude.json",
-      "RK-unknown|vscode"
+      "RK-credential|.claude.json"
     ]
   }
 }

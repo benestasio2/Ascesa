@@ -2,6 +2,11 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Norms verified on the official texts (controls 0.2.1)
+- GDPR, AI Act, DORA and NIS2: every reference checked on the Italian text from EUR-Lex (28/11/2026); all found with
+  consistent titles. The AI Act is checked on the published text, not on a consolidated version. Every norm is now
+  verified on its official text; none is left on a secondary source.
+
 ## Simulated pilot, scenario 07: credentials around the agents (engine 0.13.0, rules 0.12.0, report 0.15.4, collector 0.10.0)
 A fictitious DevOps engineer with production access; each fix is reproduced on fictitious home folders in
 `src/collect/pilot-sim-2.test.ts`, organised differently from the scenario.

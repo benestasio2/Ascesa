@@ -6,14 +6,14 @@
 # refs: every reference of the norm that a common control maps to; for ISO/IEC 42001 the whole Annex A and
 # clauses 4-10, so that the gap analysis can say what is covered and what is not.
 # License: CC BY-SA 4.0.
-version: 0.2.0
+version: 0.2.1
 norms:
   - id: gdpr
     name: GDPR
     kind: legge
     edition: "Regolamento (UE) 2016/679"
-    verified: null
-    check: { date: "2026-11-18", kind: secondary, source: "gdpr-info.eu (testo finale riprodotto); EUR-Lex non leggibile in automatico" }
+    verified: "2026-11-28"
+    check: { date: "2026-11-28", kind: official, source: "testo italiano da EUR-Lex (CELEX 32016R0679, GU L 119 del 4.5.2016) fornito dall’utente", note: "Tutti i riferimenti trovati con titoli coerenti; i nomi dei principi dell’art. 5(1)(c), (d), (f) coincidono." }
     refs:
       - { ref: "Art. 5(1)(c)", title: "Minimizzazione dei dati" }
       - { ref: "Art. 5(1)(d)", title: "Esattezza dei dati" }
@@ -29,8 +29,8 @@ norms:
     name: AI Act
     kind: legge
     edition: "Regolamento (UE) 2024/1689"
-    verified: null
-    check: { date: "2026-11-18", kind: secondary, source: "artificialintelligenceact.eu (AI Act Explorer); EUR-Lex non leggibile in automatico", note: "Il testo consultato segnala modifiche successive su artt. 4, 27 e 50: numerazione e titoli dei riferimenti usati invariati." }
+    verified: "2026-11-28"
+    check: { date: "2026-11-28", kind: official, source: "testo italiano da EUR-Lex (CELEX 32024R1689, testo pubblicato in GU) fornito dall’utente", note: "Tutti i riferimenti trovati con titoli coerenti, compresi i paragrafi 1, 2, 5 e 6 dell’art. 26. Verificato sul testo pubblicato, non su una versione consolidata: le modifiche successive agli artt. 4, 27 e 50 segnalate da fonti secondarie il 18/11 non sono verificate." }
     refs:
       - { ref: "Art. 4", title: "Alfabetizzazione in materia di AI", scope: organisation }
       - { ref: "Art. 26(1)", title: "Uso secondo le istruzioni (utilizzatore di un sistema ad alto rischio)", scope: high-risk }
@@ -43,8 +43,8 @@ norms:
     name: DORA
     kind: legge
     edition: "Regolamento (UE) 2022/2554"
-    verified: null
-    check: { date: "2026-11-18", kind: secondary, source: "digital-operational-resilience-act.com (testo finale riprodotto); EUR-Lex non leggibile in automatico" }
+    verified: "2026-11-28"
+    check: { date: "2026-11-28", kind: official, source: "testo italiano da EUR-Lex (CELEX 32022R2554, GU L 333 del 27.12.2022) fornito dall’utente", note: "Tutti i riferimenti trovati con titoli coerenti; l’art. 28 è «Principi generali» del capo sulla gestione dei rischi informatici derivanti da terzi." }
     refs:
       - { ref: "Art. 5", title: "Governance e organizzazione" }
       - { ref: "Art. 6", title: "Quadro per la gestione dei rischi ICT" }
@@ -57,8 +57,8 @@ norms:
     name: NIS2
     kind: legge
     edition: "Direttiva (UE) 2022/2555 (in Italia: d.lgs. 138/2024)"
-    verified: null
-    check: { date: "2026-11-18", kind: secondary, source: "nis-2-directive.com (testo finale riprodotto); EUR-Lex non leggibile in automatico. Recepimento: d.lgs. 4 settembre 2024, n. 138, verificato su gazzettaufficiale.it" }
+    verified: "2026-11-28"
+    check: { date: "2026-11-28", kind: official, source: "testo italiano da EUR-Lex (CELEX 32022L2555, GU L 333 del 27.12.2022) fornito dall’utente. Recepimento: d.lgs. 4 settembre 2024, n. 138, verificato su gazzettaufficiale.it", note: "Tutti i riferimenti trovati con titoli e lettere dell’art. 21(2) coerenti." }
     refs:
       - { ref: "Art. 20", title: "Governance: responsabilità degli organi di gestione" }
       - { ref: "Art. 21(1)", title: "Misure di gestione dei rischi proporzionate" }

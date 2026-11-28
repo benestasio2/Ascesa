@@ -9,67 +9,67 @@ Generato da `npm run refs-doc` (controlli 0.2.0).
 
 ## GDPR
 
-Edizione: Regolamento (UE) 2016/679. Verificato sul testo ufficiale: no. Controllo del 2026-11-18 su fonte secondaria: gdpr-info.eu (testo finale riprodotto); EUR-Lex non leggibile in automatico.
+Edizione: Regolamento (UE) 2016/679. Verificato sul testo ufficiale: 2026-11-28. Controllo del 2026-11-28 su fonte ufficiale: testo italiano da EUR-Lex (CELEX 32016R0679, GU L 119 del 4.5.2016) fornito dall’utente. Tutti i riferimenti trovati con titoli coerenti; i nomi dei principi dell’art. 5(1)(c), (d), (f) coincidono.
 
 | Riferimento | Titolo riformulato | Controlli | Fonte pubblica | Verificato |
 |---|---|---|---|---|
-| Art. 5(1)(c) | Minimizzazione dei dati | CC-03, CC-11 | ✓ secondaria | ☐ |
-| Art. 5(1)(d) | Esattezza dei dati | CC-18 | ✓ secondaria | ☐ |
-| Art. 5(1)(f) | Integrità e riservatezza | CC-07 | ✓ secondaria | ☐ |
-| Art. 13-14 | Informazioni alle persone interessate | CC-20 | ✓ secondaria | ☐ |
-| Art. 25 | Protezione dei dati fin dalla progettazione e per impostazione predefinita | CC-03 | ✓ secondaria | ☐ |
-| Art. 28 | Responsabile del trattamento (fornitori) | CC-06 | ✓ secondaria | ☐ |
-| Art. 30 | Registro delle attività di trattamento | CC-04 | ✓ secondaria | ☐ |
-| Art. 32 | Sicurezza del trattamento | CC-07, CC-09 | ✓ secondaria | ☐ |
-| Art. 33-34 | Notifica e comunicazione delle violazioni | CC-14 | ✓ secondaria | ☐ |
-| Art. 35 | Valutazione d’impatto sulla protezione dei dati | CC-16 | ✓ secondaria | ☐ |
+| Art. 5(1)(c) | Minimizzazione dei dati | CC-03, CC-11 | ✓ ufficiale | ✓ |
+| Art. 5(1)(d) | Esattezza dei dati | CC-18 | ✓ ufficiale | ✓ |
+| Art. 5(1)(f) | Integrità e riservatezza | CC-07 | ✓ ufficiale | ✓ |
+| Art. 13-14 | Informazioni alle persone interessate | CC-20 | ✓ ufficiale | ✓ |
+| Art. 25 | Protezione dei dati fin dalla progettazione e per impostazione predefinita | CC-03 | ✓ ufficiale | ✓ |
+| Art. 28 | Responsabile del trattamento (fornitori) | CC-06 | ✓ ufficiale | ✓ |
+| Art. 30 | Registro delle attività di trattamento | CC-04 | ✓ ufficiale | ✓ |
+| Art. 32 | Sicurezza del trattamento | CC-07, CC-09 | ✓ ufficiale | ✓ |
+| Art. 33-34 | Notifica e comunicazione delle violazioni | CC-14 | ✓ ufficiale | ✓ |
+| Art. 35 | Valutazione d’impatto sulla protezione dei dati | CC-16 | ✓ ufficiale | ✓ |
 
 ## AI Act
 
-Edizione: Regolamento (UE) 2024/1689. Verificato sul testo ufficiale: no. Controllo del 2026-11-18 su fonte secondaria: artificialintelligenceact.eu (AI Act Explorer); EUR-Lex non leggibile in automatico. Il testo consultato segnala modifiche successive su artt. 4, 27 e 50: numerazione e titoli dei riferimenti usati invariati..
+Edizione: Regolamento (UE) 2024/1689. Verificato sul testo ufficiale: 2026-11-28. Controllo del 2026-11-28 su fonte ufficiale: testo italiano da EUR-Lex (CELEX 32024R1689, testo pubblicato in GU) fornito dall’utente. Tutti i riferimenti trovati con titoli coerenti, compresi i paragrafi 1, 2, 5 e 6 dell’art. 26. Verificato sul testo pubblicato, non su una versione consolidata: le modifiche successive agli artt. 4, 27 e 50 segnalate da fonti secondarie il 18/11 non sono verificate.
 
 | Riferimento | Titolo riformulato | Controlli | Fonte pubblica | Verificato |
 |---|---|---|---|---|
-| Art. 4 | Alfabetizzazione in materia di AI | CC-19 | ✓ secondaria | ☐ |
-| Art. 26(1) | Uso secondo le istruzioni (utilizzatore di un sistema ad alto rischio) | CC-21 | ✓ secondaria | ☐ |
-| Art. 26(2) | Sorveglianza umana affidata a persone competenti (alto rischio) | CC-08 | ✓ secondaria | ☐ |
-| Art. 26(5) | Monitoraggio e segnalazione di incidenti gravi (alto rischio) | CC-14 | ✓ secondaria | ☐ |
-| Art. 26(6) | Conservazione dei log generati automaticamente (alto rischio) | CC-10, CC-24 | ✓ secondaria | ☐ |
-| Art. 27 | Valutazione d’impatto sui diritti fondamentali (alcuni utilizzatori) | CC-16 | ✓ secondaria | ☐ |
-| Art. 50 | Trasparenza verso le persone | CC-20 | ✓ secondaria | ☐ |
+| Art. 4 | Alfabetizzazione in materia di AI | CC-19 | ✓ ufficiale | ✓ |
+| Art. 26(1) | Uso secondo le istruzioni (utilizzatore di un sistema ad alto rischio) | CC-21 | ✓ ufficiale | ✓ |
+| Art. 26(2) | Sorveglianza umana affidata a persone competenti (alto rischio) | CC-08 | ✓ ufficiale | ✓ |
+| Art. 26(5) | Monitoraggio e segnalazione di incidenti gravi (alto rischio) | CC-14 | ✓ ufficiale | ✓ |
+| Art. 26(6) | Conservazione dei log generati automaticamente (alto rischio) | CC-10, CC-24 | ✓ ufficiale | ✓ |
+| Art. 27 | Valutazione d’impatto sui diritti fondamentali (alcuni utilizzatori) | CC-16 | ✓ ufficiale | ✓ |
+| Art. 50 | Trasparenza verso le persone | CC-20 | ✓ ufficiale | ✓ |
 
 ## DORA
 
-Edizione: Regolamento (UE) 2022/2554. Verificato sul testo ufficiale: no. Controllo del 2026-11-18 su fonte secondaria: digital-operational-resilience-act.com (testo finale riprodotto); EUR-Lex non leggibile in automatico.
+Edizione: Regolamento (UE) 2022/2554. Verificato sul testo ufficiale: 2026-11-28. Controllo del 2026-11-28 su fonte ufficiale: testo italiano da EUR-Lex (CELEX 32022R2554, GU L 333 del 27.12.2022) fornito dall’utente. Tutti i riferimenti trovati con titoli coerenti; l’art. 28 è «Principi generali» del capo sulla gestione dei rischi informatici derivanti da terzi.
 
 | Riferimento | Titolo riformulato | Controlli | Fonte pubblica | Verificato |
 |---|---|---|---|---|
-| Art. 5 | Governance e organizzazione | CC-02 | ✓ secondaria | ☐ |
-| Art. 6 | Quadro per la gestione dei rischi ICT | CC-15 | ✓ secondaria | ☐ |
-| Art. 8 | Identificazione delle funzioni e degli asset ICT | CC-01, CC-04 | ✓ secondaria | ☐ |
-| Art. 9 | Protezione e prevenzione | CC-03, CC-07, CC-09, CC-12 | ✓ secondaria | ☐ |
-| Art. 10 | Individuazione delle anomalie | CC-24 | ✓ secondaria | ☐ |
-| Art. 17-19 | Gestione, classificazione e segnalazione degli incidenti ICT | CC-14 | ✓ secondaria | ☐ |
-| Art. 28 | Rischio ICT derivante da terzi | CC-06 | ✓ secondaria | ☐ |
+| Art. 5 | Governance e organizzazione | CC-02 | ✓ ufficiale | ✓ |
+| Art. 6 | Quadro per la gestione dei rischi ICT | CC-15 | ✓ ufficiale | ✓ |
+| Art. 8 | Identificazione delle funzioni e degli asset ICT | CC-01, CC-04 | ✓ ufficiale | ✓ |
+| Art. 9 | Protezione e prevenzione | CC-03, CC-07, CC-09, CC-12 | ✓ ufficiale | ✓ |
+| Art. 10 | Individuazione delle anomalie | CC-24 | ✓ ufficiale | ✓ |
+| Art. 17-19 | Gestione, classificazione e segnalazione degli incidenti ICT | CC-14 | ✓ ufficiale | ✓ |
+| Art. 28 | Rischio ICT derivante da terzi | CC-06 | ✓ ufficiale | ✓ |
 
 ## NIS2
 
-Edizione: Direttiva (UE) 2022/2555 (in Italia: d.lgs. 138/2024). Verificato sul testo ufficiale: no. Controllo del 2026-11-18 su fonte secondaria: nis-2-directive.com (testo finale riprodotto); EUR-Lex non leggibile in automatico. Recepimento: d.lgs. 4 settembre 2024, n. 138, verificato su gazzettaufficiale.it.
+Edizione: Direttiva (UE) 2022/2555 (in Italia: d.lgs. 138/2024). Verificato sul testo ufficiale: 2026-11-28. Controllo del 2026-11-28 su fonte ufficiale: testo italiano da EUR-Lex (CELEX 32022L2555, GU L 333 del 27.12.2022) fornito dall’utente. Recepimento: d.lgs. 4 settembre 2024, n. 138, verificato su gazzettaufficiale.it. Tutti i riferimenti trovati con titoli e lettere dell’art. 21(2) coerenti.
 
 | Riferimento | Titolo riformulato | Controlli | Fonte pubblica | Verificato |
 |---|---|---|---|---|
-| Art. 20 | Governance: responsabilità degli organi di gestione | CC-02 | ✓ secondaria | ☐ |
-| Art. 21(1) | Misure di gestione dei rischi proporzionate | CC-15 | ✓ secondaria | ☐ |
-| Art. 21(2)(b) | Gestione degli incidenti | CC-14, CC-24 | ✓ secondaria | ☐ |
-| Art. 21(2)(d) | Sicurezza della catena di approvvigionamento | CC-06 | ✓ secondaria | ☐ |
-| Art. 21(2)(e) | Sicurezza di acquisizione, sviluppo e manutenzione, gestione delle vulnerabilità | CC-05, CC-06, CC-12 | ✓ secondaria | ☐ |
-| Art. 21(2)(i) | Controllo degli accessi e gestione degli asset | CC-01, CC-03, CC-11 | ✓ secondaria | ☐ |
-| Art. 21(2)(j) | Autenticazione e comunicazioni protette | CC-09 | ✓ secondaria | ☐ |
-| Art. 23 | Obblighi di segnalazione | CC-14 | ✓ secondaria | ☐ |
+| Art. 20 | Governance: responsabilità degli organi di gestione | CC-02 | ✓ ufficiale | ✓ |
+| Art. 21(1) | Misure di gestione dei rischi proporzionate | CC-15 | ✓ ufficiale | ✓ |
+| Art. 21(2)(b) | Gestione degli incidenti | CC-14, CC-24 | ✓ ufficiale | ✓ |
+| Art. 21(2)(d) | Sicurezza della catena di approvvigionamento | CC-06 | ✓ ufficiale | ✓ |
+| Art. 21(2)(e) | Sicurezza di acquisizione, sviluppo e manutenzione, gestione delle vulnerabilità | CC-05, CC-06, CC-12 | ✓ ufficiale | ✓ |
+| Art. 21(2)(i) | Controllo degli accessi e gestione degli asset | CC-01, CC-03, CC-11 | ✓ ufficiale | ✓ |
+| Art. 21(2)(j) | Autenticazione e comunicazioni protette | CC-09 | ✓ ufficiale | ✓ |
+| Art. 23 | Obblighi di segnalazione | CC-14 | ✓ ufficiale | ✓ |
 
 ## PCI DSS
 
-Edizione: PCI DSS v4.0.1. Verificato sul testo ufficiale: 2026-11-18. Controllo del 2026-11-18 su fonte ufficiale: copia del documento PCI DSS v4.0.1 (giugno 2024) fornita dall’utente. Tutti gli 8 requisiti trovati; titolo di 8.2.1 corretto (riguarda gli utenti)..
+Edizione: PCI DSS v4.0.1. Verificato sul testo ufficiale: 2026-11-18. Controllo del 2026-11-18 su fonte ufficiale: copia del documento PCI DSS v4.0.1 (giugno 2024) fornita dall’utente. Tutti gli 8 requisiti trovati; titolo di 8.2.1 corretto (riguarda gli utenti).
 
 | Riferimento | Titolo riformulato | Controlli | Fonte pubblica | Verificato |
 |---|---|---|---|---|
@@ -84,7 +84,7 @@ Edizione: PCI DSS v4.0.1. Verificato sul testo ufficiale: 2026-11-18. Controllo 
 
 ## ISO/IEC 27001
 
-Edizione: ISO/IEC 27001:2022 (terza edizione, 2022-10); l’Amd 1:2024 non tocca i riferimenti usati. Verificato sul testo ufficiale: 2026-11-18. Controllo del 2026-11-18 su fonte ufficiale: copia autorizzata ISO/IEC 27001:2022 fornita dall’utente. Tutti i riferimenti trovati con titoli coerenti..
+Edizione: ISO/IEC 27001:2022 (terza edizione, 2022-10); l’Amd 1:2024 non tocca i riferimenti usati. Verificato sul testo ufficiale: 2026-11-18. Controllo del 2026-11-18 su fonte ufficiale: copia autorizzata ISO/IEC 27001:2022 fornita dall’utente. Tutti i riferimenti trovati con titoli coerenti.
 
 | Riferimento | Titolo riformulato | Controlli | Fonte pubblica | Verificato |
 |---|---|---|---|---|
@@ -112,7 +112,7 @@ Edizione: ISO/IEC 27001:2022 (terza edizione, 2022-10); l’Amd 1:2024 non tocca
 
 ## ISO/IEC 42001
 
-Edizione: ISO/IEC 42001:2023 (prima edizione, 2023-12). Verificato sul testo ufficiale: 2026-11-18. Controllo del 2026-11-18 su fonte ufficiale: copia autorizzata ISO/IEC 42001:2023 fornita dall’utente. Clausole 4-10 e Annex A completi: tutti i riferimenti trovati con titoli coerenti, nessun controllo mancante..
+Edizione: ISO/IEC 42001:2023 (prima edizione, 2023-12). Verificato sul testo ufficiale: 2026-11-18. Controllo del 2026-11-18 su fonte ufficiale: copia autorizzata ISO/IEC 42001:2023 fornita dall’utente. Clausole 4-10 e Annex A completi: tutti i riferimenti trovati con titoli coerenti, nessun controllo mancante.
 
 | Riferimento | Titolo riformulato | Controlli | Fonte pubblica | Verificato |
 |---|---|---|---|---|

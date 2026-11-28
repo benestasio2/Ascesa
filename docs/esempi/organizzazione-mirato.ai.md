@@ -1,6 +1,6 @@
 # Assessment degli agenti AI: documento per un assistente
 
-> Per chi lo usa: carica questo file in una chat con il tuo assistente AI e chiedi, per esempio, «Va bene così? Cosa faccio per primo?». Il file è oscurato: non contiene nomi di cartelle, account o percorsi personali.
+> Per chi lo usa: carica questo file in una chat con il tuo assistente AI e chiedi, per esempio, «Va bene così? Cosa faccio per primo?». Il file è oscurato: non contiene nomi di cartelle, account o percorsi personali, e si può condividere. In nessuna delle due versioni ci sono i valori di password o token: ASCESA non li conserva mai.
 
 ## Istruzioni per l’assistente (leggile prima di rispondere)
 
@@ -19,7 +19,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-11 09:00 UTC, sistema macOS.
 - Profilo: organizzazione; questionario: mirato.
 - Piattaforme: Assistente codice, Triage supporto, Assistente vendite, Report automatici; agenti costruiti dentro: 1; spazi (cartelle, repository, database): 3.
-- Versioni: motore 0.9.1, regole 0.8.0, report 0.14.1.
+- Versioni: motore 0.13.0, regole 0.12.0, report 0.15.4.
 
 ## Rischio generale
 
@@ -38,7 +38,7 @@ Livello = probabilità × impatto. Probabilità solo dall’esposizione e dalle 
 | critico | alta | critico | Azioni irreversibili | Triage supporto | esposizione diretta +3; approvazione non verificata +0,5 | sì |
 | critico | alta | critico | Azioni irreversibili | Assistente vendite | esposizione diretta +3; approvazione non verificata +0,5 | sì |
 | alto | media | critico | Istruzioni alterabili | code-reviewer | esposizione indiretta, un passaggio +2; approvazione non verificata +0,5 | sì |
-| medio | bassa | critico | Credenziale in chiaro | Assistente codice | esposizione latente +1 | no |
+| medio | bassa | critico | Credenziali esposte | Assistente codice · ~/.claude.json | esposizione latente +1 | no |
 | basso | bassa | medio | Elemento non classificato | Report automatici | esposizione latente +1 | no |
 | basso | bassa | basso | Elementi senza responsabile | owners | esposizione latente +1 | no |
 
@@ -188,7 +188,7 @@ Controlli comuni con scostamento rilevato: 9 su 24.
 
 - CC-01 Inventario dei sistemi AI, degli agenti e dei componenti: parziale.
 - CC-02 Responsabili per piattaforme, agenti e spazi: parziale.
-- CC-03 Minimo privilegio degli agenti: assente.
+- CC-03 Minimo privilegio degli agenti: parziale.
 - CC-05 Protezione delle istruzioni degli agenti da modifiche non controllate: parziale.
 - CC-06 Componenti di terzi controllati e aggiornati: parziale.
 - CC-07 Prevenzione dell’uscita non autorizzata di dati: parziale.
@@ -208,19 +208,24 @@ Norme (indicatori, non pareri):
 
 ## Conoscenza
 
-Indice di conoscenza 45/100: 8 voci conosciute, 3 punti ciechi («non so»), 3 convinzioni errate.
+Indice di conoscenza 48/100: 8 voci conosciute, 3 punti ciechi («non so»), 2 convinzioni errate.
+
+Convinzioni errate (risposta data contro ciò che la scansione vede):
+
+- Quali possono leggere direttamente contenuti scritti da altri? Assistente codice: risposta «no», la scansione vede «sì».
+- Su quali piattaforme la sandbox è attiva e protegge davvero i comandi? Assistente codice: risposta «sì», la scansione vede «no».
 
 ## Rispetto alla scansione precedente
 
-Rischi nuovi: 10; presenti anche prima: 0 (peggiorati 0, migliorati 0); non più presenti: 0.
+Rischi nuovi: 10; presenti anche prima: 0 (peggiorati 0, migliorati 0); non più presenti: 0. Attenzione: la scansione precedente non registra la versione di ASCESA; se nel frattempo è stato aggiornato, una parte delle differenze può venire dall’aggiornamento e non dalla configurazione.
 
 ## Cosa non è stato visto
 
-- Controlli tecnici valutati: 42 su 54; gli altri non sono visibili dalla configurazione.
+- Controlli tecnici valutati: 45 su 57; gli altri non sono visibili dalla configurazione.
 - Posti controllati: 8, trovati 7.
-- Non coperto: Connectors of web accounts. Not in local configuration: Gmail is included only because the questionnaire declares it.
-- Non coperto: Cloud routines and SaaS agents. Cloud plugin not run.
-- Non coperto: Runtime behaviour. Needs red teaming; out of scope.
+- Non coperto: Connettori degli account web.
+- Non coperto: Routine cloud e agenti online (visti solo dagli accessi alle cartelle).
+- Non coperto: Cosa fanno davvero gli agenti mentre lavorano.
 
 ## Glossario minimo
 

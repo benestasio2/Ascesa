@@ -2,20 +2,20 @@
   "$schema": "https://ascesa.dev/schemas/assessment/1.0.0",
   "schema_version": "1.0.0",
   "versions": {
-    "engine": "0.9.1",
-    "rules": "0.8.0",
-    "controls": "0.2.0",
+    "engine": "0.13.0",
+    "rules": "0.12.0",
+    "controls": "0.2.1",
     "questions": "0.2.0",
-    "report": "0.14.1",
+    "report": "0.15.4",
     "collector": "0.5.0"
   },
   "integrity": {
     "algorithm": "sha256",
     "snapshot": "3c5bc02f5f28698e7445fea5448d865ac8568d95bf5c679e1dfe09aacfc7f43d",
-    "catalog": "75986d70c6bd1a4c13536e7af70643b15a56e08d7262a075a9216dcbd1f5a459",
-    "rules": "8b3c8ade2aaf47c2ed517bc2d5ae0fc737a94608b4eddcc74208185edf5d57e5",
+    "catalog": "f4724aeb0c8cf7a6bebeef713b53bcf6fb269f8873e21e33c5b98f8dd5d81b1e",
+    "rules": "60f9882e0d1dae35c561e44c3f94eb200f938e04eb07bf92c4a5a935326ee011",
     "advisories": "8f4b4ab4d5c9c38ce8d6819590d60d04c859fed5eb8efcf5f717324703c88326",
-    "controls": "b11fbd2e273d27d9240d3a4d6b4c270d8045215f2473f77844e4e34f51d27905",
+    "controls": "4f959be2590129e42fc9f924c040ad8ef2cb993f9b80a25991707d54858db04f",
     "questions": "b38f0b4135b614edbb7151de74fe1a0eb584cb080ee408e358297bc215fdf39d",
     "answers": "1990fcc9ca9a35df5283a7b2a98b9847cf8c5c3b35cd945131242839cafeeacd",
     "files_read": 4
@@ -23,11 +23,11 @@
   "redacted": false,
   "result": {
     "meta": {
-      "engine_version": "0.9.1",
-      "rules_version": "0.8.0",
+      "engine_version": "0.13.0",
+      "rules_version": "0.12.0",
       "snapshot_hash": "3c5bc02f5f28698e7445fea5448d865ac8568d95bf5c679e1dfe09aacfc7f43d",
-      "catalog_hash": "75986d70c6bd1a4c13536e7af70643b15a56e08d7262a075a9216dcbd1f5a459",
-      "rules_hash": "8b3c8ade2aaf47c2ed517bc2d5ae0fc737a94608b4eddcc74208185edf5d57e5"
+      "catalog_hash": "f4724aeb0c8cf7a6bebeef713b53bcf6fb269f8873e21e33c5b98f8dd5d81b1e",
+      "rules_hash": "60f9882e0d1dae35c561e44c3f94eb200f938e04eb07bf92c4a5a935326ee011"
     },
     "agents": [
       {
@@ -940,6 +940,68 @@
         "rule": "R16",
         "subject": "srv-notes",
         "outcome": "passed"
+      },
+      {
+        "rule": "R17",
+        "subject": "claude-code",
+        "outcome": "passed"
+      },
+      {
+        "rule": "R17",
+        "subject": "claude-desktop",
+        "outcome": "not-applicable",
+        "note": "nessun file di istruzioni o skill letto"
+      },
+      {
+        "rule": "R18",
+        "subject": "-",
+        "outcome": "not-applicable",
+        "note": "nessun agente definito in un file"
+      },
+      {
+        "rule": "R19",
+        "subject": "claude-code",
+        "outcome": "passed"
+      },
+      {
+        "rule": "R19",
+        "subject": "claude-desktop",
+        "outcome": "passed"
+      },
+      {
+        "rule": "R20",
+        "subject": "claude-code",
+        "outcome": "passed"
+      },
+      {
+        "rule": "R20",
+        "subject": "claude-desktop",
+        "outcome": "not-applicable",
+        "note": "nessun file di istruzioni, skill o agente letto"
+      },
+      {
+        "rule": "R21",
+        "subject": "-",
+        "outcome": "not-applicable",
+        "note": "nessuna credenziale di strumenti cloud o di sviluppo trovata nella cartella utente"
+      },
+      {
+        "rule": "R22",
+        "subject": "-",
+        "outcome": "not-applicable",
+        "note": "nessun profilo o contesto di strumenti cloud trovato"
+      },
+      {
+        "rule": "R23",
+        "subject": "-",
+        "outcome": "not-applicable",
+        "note": "nessun file di credenziali nelle cartelle raggiunte"
+      },
+      {
+        "rule": "R24",
+        "subject": "-",
+        "outcome": "not-applicable",
+        "note": "nessuna impostazione git che si fidi di ogni repository"
       }
     ],
     "notes": [],
@@ -1063,8 +1125,8 @@
       },
       {
         "id": "grants",
-        "text": "Quali cartelle sono aperte a sessioni remote o routine cloud?",
-        "help": "Permessi concessi dalle impostazioni di una piattaforma.",
+        "text": "Quali cartelle hanno, nelle impostazioni dell’app, un permesso per sessioni remote o routine cloud?",
+        "help": "Conta solo il permesso concesso dall’app (oggi Claude Desktop). Se il cloud raggiunge una cartella per un’altra via, per esempio un repository su GitHub o una cartella sincronizzata, qui rispondi per il solo permesso.",
         "options": [
           [
             "~/Documents/Notes",
@@ -1086,6 +1148,36 @@
         "weight": {
           "~/Documents/Notes": 1,
           "~/projects/blog": 1
+        },
+        "plausible": {
+          "~/projects/blog": true
+        }
+      },
+      {
+        "id": "gateway",
+        "text": "Su quali piattaforme i server MCP passano da un proxy o gateway che applica regole?",
+        "help": "Un proxy filtra strumenti e rete solo se i server vengono avviati attraverso di lui: un file di regole da solo non basta.",
+        "options": [
+          [
+            "claude-desktop",
+            "Assistente note"
+          ],
+          [
+            "claude-code",
+            "Assistente blog"
+          ]
+        ],
+        "facts": {
+          "claude-desktop": false,
+          "claude-code": false
+        },
+        "exposure": {
+          "claude-desktop": true,
+          "claude-code": true
+        },
+        "weight": {
+          "claude-desktop": 4,
+          "claude-code": 4
         }
       },
       {
@@ -1108,6 +1200,10 @@
           [
             "Claude Docs",
             "Claude Docs"
+          ],
+          [
+            "GitHub",
+            "GitHub"
           ],
           [
             "Gmail",
@@ -1139,6 +1235,7 @@
           "Atlassian": null,
           "Canva": null,
           "Claude Docs": null,
+          "GitHub": null,
           "Gmail": null,
           "Google Calendar": null,
           "Google Drive": null,
@@ -1151,6 +1248,7 @@
           "Atlassian": false,
           "Canva": false,
           "Claude Docs": false,
+          "GitHub": false,
           "Gmail": false,
           "Google Calendar": false,
           "Google Drive": false,
@@ -1163,12 +1261,16 @@
           "Atlassian": 1,
           "Canva": 1,
           "Claude Docs": 1,
+          "GitHub": 1,
           "Gmail": 1,
           "Google Calendar": 1,
           "Google Drive": 1,
           "Linear": 1,
           "Notion": 1,
           "Slack": 1
+        },
+        "traces": {
+          "Gmail": true
         }
       }
     ],
@@ -1176,7 +1278,7 @@
       "answered": true,
       "score": 57,
       "known": 5,
-      "total": 8,
+      "total": 10,
       "counts": {
         "confirmed": 5,
         "blind": 1,
@@ -1184,7 +1286,7 @@
         "unverifiable": 0,
         "neither": 1,
         "neutral": 0,
-        "unanswered": 12
+        "unanswered": 15
       },
       "states": {
         "known": 5,
@@ -1193,7 +1295,7 @@
         "forgotten": 0,
         "unverifiable": 0,
         "neutral": 1,
-        "unanswered": 12
+        "unanswered": 15
       },
       "items": [
         {
@@ -1293,7 +1395,7 @@
         },
         {
           "q": "grants",
-          "question": "Quali cartelle sono aperte a sessioni remote o routine cloud?",
+          "question": "Quali cartelle hanno, nelle impostazioni dell’app, un permesso per sessioni remote o routine cloud?",
           "value": "~/Documents/Notes",
           "label": "Note",
           "quadrant": "unanswered",
@@ -1304,7 +1406,7 @@
         },
         {
           "q": "grants",
-          "question": "Quali cartelle sono aperte a sessioni remote o routine cloud?",
+          "question": "Quali cartelle hanno, nelle impostazioni dell’app, un permesso per sessioni remote o routine cloud?",
           "value": "~/projects/blog",
           "label": "Blog",
           "quadrant": "unanswered",
@@ -1312,6 +1414,28 @@
           "weight": 1,
           "actual": false,
           "exposure": false
+        },
+        {
+          "q": "gateway",
+          "question": "Su quali piattaforme i server MCP passano da un proxy o gateway che applica regole?",
+          "value": "claude-desktop",
+          "label": "Assistente note",
+          "quadrant": "unanswered",
+          "state": "unanswered",
+          "weight": 4,
+          "actual": false,
+          "exposure": true
+        },
+        {
+          "q": "gateway",
+          "question": "Su quali piattaforme i server MCP passano da un proxy o gateway che applica regole?",
+          "value": "claude-code",
+          "label": "Assistente blog",
+          "quadrant": "unanswered",
+          "state": "unanswered",
+          "weight": 4,
+          "actual": false,
+          "exposure": true
         },
         {
           "q": "connectors",
@@ -1360,6 +1484,17 @@
         {
           "q": "connectors",
           "question": "Quali connettori sono collegati agli account usati dagli agenti?",
+          "value": "GitHub",
+          "label": "GitHub",
+          "quadrant": "unanswered",
+          "state": "unanswered",
+          "weight": 1,
+          "actual": null,
+          "exposure": false
+        },
+        {
+          "q": "connectors",
+          "question": "Quali connettori sono collegati agli account usati dagli agenti?",
           "value": "Gmail",
           "label": "Gmail",
           "quadrant": "neither",
@@ -1367,7 +1502,8 @@
           "weight": 1,
           "actual": null,
           "belief": "no",
-          "exposure": false
+          "exposure": false,
+          "check": true
         },
         {
           "q": "connectors",
@@ -2053,8 +2189,8 @@
               "~/projects/blog"
             ]
           },
-          "text": "Quali cartelle sono aperte a sessioni remote o routine cloud?",
-          "why": "Permessi concessi dalle impostazioni di una piattaforma.",
+          "text": "Quali cartelle hanno, nelle impostazioni dell’app, un permesso per sessioni remote o routine cloud?",
+          "why": "Conta solo il permesso concesso dall’app (oggi Claude Desktop). Se il cloud raggiunge una cartella per un’altra via, per esempio un repository su GitHub o una cartella sincronizzata, qui rispondi per il solo permesso.",
           "input": "matrix-tri",
           "rows": [
             [
@@ -2069,6 +2205,39 @@
           "key": [
             "calibration",
             "grants"
+          ],
+          "controls": [
+            "CC-01"
+          ],
+          "priority": 0
+        },
+        {
+          "id": "knowledge:gateway",
+          "template": "gateway",
+          "level": "knowledge",
+          "trigger": {
+            "kind": "inventory",
+            "ref": [
+              "claude-desktop",
+              "claude-code"
+            ]
+          },
+          "text": "Su quali piattaforme i server MCP passano da un proxy o gateway che applica regole?",
+          "why": "Un proxy filtra strumenti e rete solo se i server vengono avviati attraverso di lui: un file di regole da solo non basta.",
+          "input": "matrix-tri",
+          "rows": [
+            [
+              "claude-desktop",
+              "Assistente note"
+            ],
+            [
+              "claude-code",
+              "Assistente blog"
+            ]
+          ],
+          "key": [
+            "calibration",
+            "gateway"
           ],
           "controls": [
             "CC-01"
@@ -2104,6 +2273,10 @@
             [
               "Claude Docs",
               "Claude Docs"
+            ],
+            [
+              "GitHub",
+              "GitHub"
             ],
             [
               "Gmail",
@@ -2507,27 +2680,27 @@
       ],
       "counts": {
         "gate": 4,
-        "knowledge": 6,
+        "knowledge": 7,
         "targeted": 9,
         "extended": 0
       },
       "size": {
         "base": {
-          "questions": 10,
-          "minutes": 6
+          "questions": 11,
+          "minutes": 7
         },
         "targeted": {
-          "questions": 19,
+          "questions": 20,
           "minutes": 11
         },
         "extended": {
-          "questions": 19,
+          "questions": 20,
           "minutes": 11
         }
       }
     },
     "compliance": {
-      "version": "0.2.0",
+      "version": "0.2.1",
       "controls": [
         {
           "id": "CC-01",
@@ -2631,10 +2804,10 @@
           "basis": "none",
           "causes": [],
           "subjects": {
-            "passed": 1,
+            "passed": 3,
             "failed": 0,
             "notEvaluated": 3,
-            "notApplicable": 0
+            "notApplicable": 2
           },
           "contradiction": false,
           "declarationOnly": false,
@@ -2719,17 +2892,17 @@
           "id": "CC-05",
           "area": "Integrità",
           "title": "Protezione delle istruzioni degli agenti da modifiche non controllate",
-          "state": "absent",
+          "state": "partial",
           "deviation": true,
           "basis": "configuration",
           "causes": [
             "R6-911a64"
           ],
           "subjects": {
-            "passed": 0,
+            "passed": 1,
             "failed": 1,
             "notEvaluated": 0,
-            "notApplicable": 1
+            "notApplicable": 2
           },
           "contradiction": false,
           "declarationOnly": false,
@@ -2882,10 +3055,10 @@
             "R3-3f4a6f"
           ],
           "subjects": {
-            "passed": 1,
+            "passed": 2,
             "failed": 2,
             "notEvaluated": 1,
-            "notApplicable": 0
+            "notApplicable": 1
           },
           "proof": "approval-each-action",
           "proofHolds": false,
@@ -2924,7 +3097,7 @@
             "passed": 1,
             "failed": 2,
             "notEvaluated": 0,
-            "notApplicable": 0
+            "notApplicable": 2
           },
           "contradiction": false,
           "declarationOnly": false,
@@ -3051,7 +3224,7 @@
             "passed": 2,
             "failed": 0,
             "notEvaluated": 0,
-            "notApplicable": 2
+            "notApplicable": 3
           },
           "contradiction": false,
           "declarationOnly": false,
@@ -3723,11 +3896,12 @@
           "name": "GDPR",
           "kind": "legge",
           "edition": "Regolamento (UE) 2016/679",
-          "verified": null,
+          "verified": "2026-11-28",
           "check": {
-            "date": "2026-11-18",
-            "kind": "secondary",
-            "source": "gdpr-info.eu (testo finale riprodotto); EUR-Lex non leggibile in automatico"
+            "date": "2026-11-28",
+            "kind": "official",
+            "source": "testo italiano da EUR-Lex (CELEX 32016R0679, GU L 119 del 4.5.2016) fornito dall’utente",
+            "note": "Tutti i riferimenti trovati con titoli coerenti; i nomi dei principi dell’art. 5(1)(c), (d), (f) coincidono."
           },
           "applies": "no",
           "reason": "Uso solo personale: esenzione domestica. Si applica appena gli agenti trattano dati di altre persone per lavoro.",
@@ -3849,12 +4023,12 @@
           "name": "AI Act",
           "kind": "legge",
           "edition": "Regolamento (UE) 2024/1689",
-          "verified": null,
+          "verified": "2026-11-28",
           "check": {
-            "date": "2026-11-18",
-            "kind": "secondary",
-            "source": "artificialintelligenceact.eu (AI Act Explorer); EUR-Lex non leggibile in automatico",
-            "note": "Il testo consultato segnala modifiche successive su artt. 4, 27 e 50: numerazione e titoli dei riferimenti usati invariati."
+            "date": "2026-11-28",
+            "kind": "official",
+            "source": "testo italiano da EUR-Lex (CELEX 32024R1689, testo pubblicato in GU) fornito dall’utente",
+            "note": "Tutti i riferimenti trovati con titoli coerenti, compresi i paragrafi 1, 2, 5 e 6 dell’art. 26. Verificato sul testo pubblicato, non su una versione consolidata: le modifiche successive agli artt. 4, 27 e 50 segnalate da fonti secondarie il 18/11 non sono verificate."
           },
           "applies": "no",
           "reason": "Uso personale e non professionale: gli obblighi dell’utilizzatore non si applicano.",
@@ -3952,11 +4126,12 @@
           "name": "DORA",
           "kind": "legge",
           "edition": "Regolamento (UE) 2022/2554",
-          "verified": null,
+          "verified": "2026-11-28",
           "check": {
-            "date": "2026-11-18",
-            "kind": "secondary",
-            "source": "digital-operational-resilience-act.com (testo finale riprodotto); EUR-Lex non leggibile in automatico"
+            "date": "2026-11-28",
+            "kind": "official",
+            "source": "testo italiano da EUR-Lex (CELEX 32022R2554, GU L 333 del 27.12.2022) fornito dall’utente",
+            "note": "Tutti i riferimenti trovati con titoli coerenti; l’art. 28 è «Principi generali» del capo sulla gestione dei rischi informatici derivanti da terzi."
           },
           "applies": "no",
           "reason": "Riguarda solo le entità finanziarie.",
@@ -4050,11 +4225,12 @@
           "name": "NIS2",
           "kind": "legge",
           "edition": "Direttiva (UE) 2022/2555 (in Italia: d.lgs. 138/2024)",
-          "verified": null,
+          "verified": "2026-11-28",
           "check": {
-            "date": "2026-11-18",
-            "kind": "secondary",
-            "source": "nis-2-directive.com (testo finale riprodotto); EUR-Lex non leggibile in automatico. Recepimento: d.lgs. 4 settembre 2024, n. 138, verificato su gazzettaufficiale.it"
+            "date": "2026-11-28",
+            "kind": "official",
+            "source": "testo italiano da EUR-Lex (CELEX 32022L2555, GU L 333 del 27.12.2022) fornito dall’utente. Recepimento: d.lgs. 4 settembre 2024, n. 138, verificato su gazzettaufficiale.it",
+            "note": "Tutti i riferimenti trovati con titoli e lettere dell’art. 21(2) coerenti."
           },
           "applies": "no",
           "reason": "Settore o dimensione fuori dal perimetro.",
@@ -4108,7 +4284,7 @@
                 "CC-06",
                 "CC-12"
               ],
-              "state": "absent",
+              "state": "partial",
               "deviation": true,
               "inScope": false
             },
@@ -4442,7 +4618,7 @@
                 "CC-05",
                 "CC-12"
               ],
-              "state": "absent",
+              "state": "partial",
               "deviation": true,
               "inScope": true
             },
@@ -4482,7 +4658,7 @@
               "controls": [
                 "CC-05"
               ],
-              "state": "absent",
+              "state": "partial",
               "deviation": true,
               "inScope": true
             }
@@ -5036,7 +5212,7 @@
                 "CC-05",
                 "CC-08"
               ],
-              "state": "absent",
+              "state": "partial",
               "deviation": true,
               "inScope": false
             },

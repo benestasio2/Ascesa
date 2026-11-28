@@ -19,8 +19,8 @@ vogliono le regole del progetto: niente correzioni tarate sul singolo scenario.
 | 04 | vibecoder (Luca) | Windows | 7 su 10 (1 contestato: sandbox di Claude Code su Windows nativo); poi 8,5 su 10. Corretto il perimetro dei server limitati a una sottocartella, credenziale nel repository alta, dati personali nelle istruzioni da verificare |
 | 05 | AI engineer (Elena) | Windows | 6,5 su 11 (1 contestato: Codex senza `[windows] sandbox`); poi 9 su 11. Domanda sul proxy MCP, cartelle dette non fidate, Qdrant nel catalogo |
 | 06 | consulente legale (Marta) | macOS | 10 su 14; poi 14 su 14. R20 (istruzioni che fanno obbedire ai documenti), cartelle sincronizzate (iCloud), risposte sui connettori in ogni grafia, un «no» non cancella una traccia |
-
 | 07 | DevOps engineer con accessi di produzione | Windows | 6,5 su 17 alla cieca (1 contestato: pipeline CI fuori perimetro); poi 12 su 17. R21-R24: credenziali delle CLI cloud usabili dagli agenti, identità di produzione, file di credenziali nei progetti dimenticati, git che si fida di ogni repository |
+| 08 | sperimentatore con agenti locali (Andrea) | Linux | 5 su 12 alla cieca (1 contestabile: codice del server shell; 2 di perimetro: Docker). Non letti: Open Interpreter, agente Python con servizio systemd, docker-compose, `.cursor/mcp.json` di un progetto senza Cursor installato |
 
-Per gli scenari 04-07 le soluzioni sono in `scenario-NN-soluzione.md`. I punteggi «poi» sono misurati sugli stessi
+Per gli scenari 04-08 le soluzioni sono in `scenario-NN-soluzione.md`. I punteggi «poi» sono misurati sugli stessi
 scenari che hanno guidato le correzioni: sono ottimistici; la misura vera è sugli scenari nuovi.

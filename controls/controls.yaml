@@ -8,7 +8,7 @@
 # maps: norm, reference, why the control gives information on that reference.
 # Draft: every mapping is "not validated" until a review sheet (controls/reviews/) is filled in.
 # License: CC BY-SA 4.0.
-version: 0.2.0
+version: 0.2.1
 controls:
   - id: CC-01
     area: "Inventario"

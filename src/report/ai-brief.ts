@@ -6,6 +6,7 @@
 import type { Analysis } from '../engine/analysis.ts';
 import type { Result } from '../engine/engine.ts';
 import type { RuleSet, Snapshot } from '../engine/types.ts';
+import { basisOf, basisParts } from './basis.ts';
 import { GRANTEE_IT, granteesIt, groupNotes, NOT_COVERED_IT, TOOL_NOTE } from './glossary.ts';
 
 const LV: Record<string, string> = { critical: 'critico', high: 'alto', medium: 'medio', low: 'basso' };
@@ -63,10 +64,9 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
     `- Piattaforme: ${res.agents.filter(a => !a.parent).map(a => a.name).join(', ') || 'nessuna'}; agenti costruiti dentro: ${res.agents.filter(a => a.parent).length}; spazi (cartelle, repository, database): ${(snap.stores ?? []).length}.`,
     `- Versioni: motore ${res.meta.engine_version}, regole ${res.meta.rules_version}, report ${meta.reportVersion}.`, '');
 
-  // What an uncertain cause rests on, by source: an assistant read "incerta" as doubt on what was actually found.
-  const SRC: Record<string, string> = { catalog: 'capacità dedotte dal catalogo, perché la configurazione non elenca gli strumenti integrati', trace: 'visti solo come traccia', declared: 'dichiarati nel questionario' };
-  const uncertainOf = (ids: string[]) => { const us = res.findings.filter(f => ids.includes(f.id)).flatMap(f => f.uncertain ?? []);
-    return Object.entries(SRC).map(([s, l]) => [l, [...new Set(us.filter(u => u.source === s).map(u => u.item))]] as [string, string[]]).filter(([, xs]) => xs.length).map(([l, xs]) => `${xs.join(', ')} (${l})`).join('; ') + '; il resto è letto nella configurazione'; };
+  // What each cause rests on, in four kinds: an assistant read "incerta" as doubt on what was actually found.
+  const basisName = (id: string) => { const g = grantOf.get(id); return g ? (g.grantee.kind === 'other' ? 'altri scrittori dichiarati nel questionario' : `permessi a ${(GRANTEE_IT[g.grantee.kind] ?? [g.grantee.kind, g.grantee.kind])[1]}`) : nm(id); };
+  const basisMd = (ids: string[]) => basisParts(basisOf(res, res.findings.filter(f => ids.includes(f.id)), basisName), 10).map(([k, v]) => `${k.toLowerCase()}: ${v}`).join('; ');
   const above = an.risks.filter(r => r.above);
   p('## Rischio generale', '',
     `**${an.risk.level ? LV[an.risk.level] : 'nessun rischio rilevato'}**${an.risk.tentative ? ' (da confermare: il rischio peggiore poggia su elementi incerti)' : ''}. Rischi sopra la soglia (${LV[an.threshold]}): ${above.length} su ${an.risks.length}.`, '',
@@ -92,7 +92,7 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
         : f.rule === 'R8' ? `Account ${nm(f.path[0])} usato da: ${f.path.slice(1).map(nm).join(', ')}` : `Percorso: ${f.path.map(nm).join(' → ')}`;
       const fixes = (it(rid).fixes ?? []).filter(fx => (!fx.os || fx.os.includes(snap.host.os)) && (!fx.clients || fx.clients.some(k => ks.has(k))));
       p(`### ${i + 1}. ${it(rid).title} (${rid})`, '',
-        ...cs.map(c => `- ${c.entities.map(nm).join(', ') || 'Ambiente'}: gravità ${SEV[c.severity]}, ${c.confidence === 'confirmed' ? 'confermata dalla configurazione' : `incerta solo per: ${uncertainOf(c.findings)}`}${c.basis === 'declared' ? ', esiste per una risposta del questionario' : ''}; il rimedio ${REMEDY[an.remedies[c.id]] ?? REMEDY.manual}.`),
+        ...cs.map(c => `- ${c.entities.map(nm).join(', ') || 'Ambiente'}: gravità ${SEV[c.severity]}, ${c.confidence === 'confirmed' ? 'confermata dalla configurazione' : 'incerta'}${c.basis === 'declared' ? ', esiste per una risposta del questionario' : ''}; poggia su ${basisMd(c.findings)}; il rimedio ${REMEDY[an.remedies[c.id]] ?? REMEDY.manual}.`),
         ...fs.slice(0, 4).map(f => `- ${pathOf(f)}`),
         ...(fs.length > 4 ? [`- (altri ${fs.length - 4} percorsi)`] : []),
         ...groupNotes(uniqB(fs.flatMap(f => f.assumptions ?? []))).map(a => `- Da sapere: ${a}`),

@@ -25,7 +25,7 @@ Ogni componente ha una versione propria, scritta nel report e in `assessment.jso
 | Catalogo | `catalog/` (una voce per file, con data di revisione) | per voce |
 | Controlli comuni e norme | `controls/` | 0.4.0 |
 | Domande | `questions/triggers.yaml` | 0.2.0 |
-| Report | `src/report/render.ts` (`REPORT_VERSION`) | 0.16.8 |
+| Report | `src/report/render.ts` (`REPORT_VERSION`) | 0.16.9 |
 | Schemi dei file | `schemas/` | 1.0.0 (snapshot 0.1.0) |
 
 ### Politica di versione

@@ -19,7 +19,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-12 19:30 UTC, sistema macOS.
 - Profilo: uso personale; questionario: base.
 - Piattaforme: Assistente blog, Assistente note; agenti costruiti dentro: 0; spazi (cartelle, repository, database): 2.
-- Versioni: motore 0.14.1, regole 0.12.0, report 0.16.8.
+- Versioni: motore 0.14.1, regole 0.12.0, report 0.16.9.
 
 ## Rischio generale
 
@@ -44,8 +44,8 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 1. Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (R1)
 
-- Assistente blog: gravità critica, confermata dalla configurazione; il rimedio chiude la causa (verificato dal motore).
-- Assistente note: gravità critica, incerta solo per: Gmail (visti solo come traccia); il resto è letto nella configurazione; il rimedio chiude la causa (verificato dal motore).
+- Assistente blog: gravità critica, confermata dalla configurazione; poggia su evidenza: Claude Code file tools, Claude Code shell (Bash, PowerShell), Claude Code web tools, github; il rimedio chiude la causa (verificato dal motore).
+- Assistente note: gravità critica, incerta; poggia su evidenza: web_search, notes; inferenza: Gmail (visti solo come traccia); il rimedio chiude la causa (verificato dal motore).
 - Percorso: Assistente blog → Internet
 - Percorso: Assistente note → Internet
 - Perché conta: Un’istruzione nascosta in un contenuto non fidato, per esempio una pagina web o un’email, può spingere il componente a inviare all’esterno i dati privati che vede. È ciò che la configurazione consente, non qualcosa che è stato osservato.
@@ -64,8 +64,8 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 2. Contenuti non fidati arrivano attraverso un altro componente (R2)
 
-- Assistente blog: gravità critica, confermata dalla configurazione; il rimedio chiude la causa (verificato dal motore).
-- Assistente note: gravità critica, incerta solo per: Gmail (visti solo come traccia); il resto è letto nella configurazione; il rimedio chiude la causa (verificato dal motore).
+- Assistente blog: gravità critica, confermata dalla configurazione; poggia su evidenza: cartella-c69f85, Claude Code file tools, Claude Code shell (Bash, PowerShell), Claude Code web tools, github; inferenza: Gmail (visti solo come traccia); il rimedio chiude la causa (verificato dal motore).
+- Assistente note: gravità critica, incerta; poggia su evidenza: cartella-c69f85, notes; inferenza: Gmail (visti solo come traccia); il rimedio chiude la causa (verificato dal motore).
 - Percorso: Assistente blog → cartella-c69f85 → Assistente note → Internet
 - Percorso: Assistente note → cartella-c69f85 → Assistente blog → Internet
 - Perché conta: Non li legge direttamente: arrivano da uno spazio condiviso, da un altro agente o da una delega. In più vede dati privati e può inviarli all’esterno. Togliere i suoi ingressi diretti non chiude questo percorso.
@@ -84,8 +84,8 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 3. Contenuti non fidati possono far compiere azioni irreversibili (R3)
 
-- Assistente note: gravità alta, incerta solo per: Gmail (visti solo come traccia); il resto è letto nella configurazione; il rimedio chiude la causa (verificato dal motore).
-- Assistente blog: gravità alta, confermata dalla configurazione; il rimedio la riduce, non la chiude.
+- Assistente note: gravità alta, incerta; poggia su inferenza: Gmail (visti solo come traccia); il rimedio chiude la causa (verificato dal motore).
+- Assistente blog: gravità alta, confermata dalla configurazione; poggia su evidenza: Claude Code shell (Bash, PowerShell), github; il rimedio la riduce, non la chiude.
 - Percorso: Assistente blog
 - Percorso: Assistente note
 - Perché conta: Un contenuto non fidato manipolato può spingere il componente a cancellare, sovrascrivere o pubblicare, se nessuno conferma l’azione prima.
@@ -106,7 +106,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 4. Istruzioni modificabili da un componente esposto (R6)
 
-- Assistente blog: gravità alta, confermata dalla configurazione; il rimedio da solo non basta.
+- Assistente blog: gravità alta, confermata dalla configurazione; poggia su evidenza: cartella-c69f85; inferenza: Gmail (visti solo come traccia); il rimedio da solo non basta.
 - Percorso: Assistente note → cartella-c69f85 → Assistente blog
 - Perché conta: Uno spazio da cui l’agente prende istruzioni può essere scritto da un componente che riceve contenuti non fidati. Un’istruzione inserita lì resterebbe valida anche nelle esecuzioni successive.
 - Cosa fare: Tieni le istruzioni in uno spazio in cui scrivi solo tu, o rendilo di sola lettura per gli altri componenti.
@@ -114,7 +114,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 5. Credenziale raggiungibile da un componente esposto (R7)
 
-- Assistente blog: gravità alta, confermata dalla configurazione; il rimedio chiude la causa (verificato dal motore).
+- Assistente blog: gravità alta, confermata dalla configurazione; poggia su evidenza: impostazioni di Assistente blog; il rimedio chiude la causa (verificato dal motore).
 - Percorso: Assistente blog → sec-github
 - Perché conta: Un componente che riceve contenuti non fidati può usare o leggere una credenziale (token, chiave).
 - Cosa fare: Dai la credenziale solo a un componente senza contenuti non fidati, riducine i permessi o spostala in un gestore di credenziali.
@@ -127,7 +127,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 6. Pacchetto MCP avviato senza versione fissata (R11)
 
-- Assistente blog: gravità media, confermata dalla configurazione; il rimedio chiude la causa (verificato dal motore).
+- Assistente blog: gravità media, confermata dalla configurazione; poggia su evidenza: impostazioni di Assistente blog; il rimedio chiude la causa (verificato dal motore).
 - Percorso: Assistente blog → srv-github
 - Perché conta: Il server viene scaricato a ogni avvio nella versione più recente: un aggiornamento malevolo o difettoso entrerebbe in funzione senza che nessuno lo abbia scelto.
 - Cosa fare: Fissa la versione nel comando di avvio e aggiornala quando lo decidi tu.
@@ -135,7 +135,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 7. Credenziale scritta in chiaro in un file di configurazione (R12)
 
-- Assistente blog: gravità media, confermata dalla configurazione; il rimedio chiude la causa (verificato dal motore).
+- Assistente blog: gravità media, confermata dalla configurazione; poggia su evidenza: impostazioni di Assistente blog; il rimedio chiude la causa (verificato dal motore).
 - Percorso: Assistente blog → sec-github
 - Perché conta: Il file contiene il valore di una credenziale: chi legge il file, un backup o una copia sincronizzata la ottiene, qualunque sia l’esposizione della piattaforma. ASCESA ne registra solo il nome.
 - Cosa fare: Sposta il valore in un gestore di credenziali o in una variabile d’ambiente del sistema e lascia nel file solo il riferimento.

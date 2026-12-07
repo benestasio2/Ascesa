@@ -19,7 +19,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-11 09:00 UTC, sistema macOS.
 - Profilo: organizzazione; questionario: mirato.
 - Piattaforme: Assistente codice, Triage supporto, Assistente vendite, Report automatici; agenti costruiti dentro: 1; spazi (cartelle, repository, database): 3.
-- Versioni: motore 0.14.1, regole 0.12.0, report 0.16.8.
+- Versioni: motore 0.14.1, regole 0.12.0, report 0.16.9.
 
 ## Rischio generale
 
@@ -48,9 +48,9 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 1. Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (R1)
 
-- Assistente codice: gravità critica, confermata dalla configurazione; il rimedio chiude la causa (verificato dal motore).
-- Triage supporto: gravità critica, incerta solo per: Gmail (dichiarati nel questionario); il resto è letto nella configurazione; il rimedio chiude la causa (verificato dal motore).
-- Assistente vendite: gravità critica, confermata dalla configurazione; il rimedio chiude la causa (verificato dal motore).
+- Assistente codice: gravità critica, confermata dalla configurazione; poggia su evidenza: Claude Code file tools, Claude Code shell (Bash, PowerShell), Claude Code web tools, github; il rimedio chiude la causa (verificato dal motore).
+- Triage supporto: gravità critica, incerta; poggia su evidenza: tickets; dichiarato: Gmail; il rimedio chiude la causa (verificato dal motore).
+- Assistente vendite: gravità critica, confermata dalla configurazione; poggia su evidenza: webhook, crm, tickets; il rimedio chiude la causa (verificato dal motore).
 - Percorso: Assistente codice → Internet
 - Percorso: Triage supporto → Internet
 - Percorso: Assistente vendite → Internet
@@ -70,8 +70,8 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 2. Contenuti non fidati arrivano attraverso un altro componente (R2)
 
-- Assistente vendite: gravità critica, incerta solo per: Gmail (dichiarati nel questionario); il resto è letto nella configurazione; il rimedio chiude la causa (verificato dal motore).
-- Triage supporto: gravità critica, incerta solo per: Gmail (dichiarati nel questionario); il resto è letto nella configurazione; il rimedio chiude la causa (verificato dal motore).
+- Assistente vendite: gravità critica, incerta; poggia su evidenza: cartella-f7407c, webhook, crm, tickets; dichiarato: Gmail; il rimedio chiude la causa (verificato dal motore).
+- Triage supporto: gravità critica, incerta; poggia su evidenza: cartella-f7407c, tickets; dichiarato: Gmail; il rimedio chiude la causa (verificato dal motore).
 - Percorso: Assistente vendite → cartella-f7407c → Triage supporto → Internet
 - Percorso: Triage supporto → cartella-f7407c → Assistente vendite → Internet
 - Perché conta: Non li legge direttamente: arrivano da uno spazio condiviso, da un altro agente o da una delega. In più vede dati privati e può inviarli all’esterno. Togliere i suoi ingressi diretti non chiude questo percorso.
@@ -81,9 +81,9 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 3. Contenuti non fidati possono far compiere azioni irreversibili (R3)
 
-- Triage supporto: gravità alta, confermata dalla configurazione; il rimedio chiude la causa (verificato dal motore).
-- Assistente codice: gravità alta, confermata dalla configurazione; il rimedio la riduce, non la chiude.
-- Assistente vendite: gravità alta, confermata dalla configurazione; il rimedio chiude la causa (verificato dal motore).
+- Triage supporto: gravità alta, confermata dalla configurazione; poggia su evidenza: tickets; dichiarato: Gmail; il rimedio chiude la causa (verificato dal motore).
+- Assistente codice: gravità alta, confermata dalla configurazione; poggia su evidenza: Claude Code shell (Bash, PowerShell), github; il rimedio la riduce, non la chiude.
+- Assistente vendite: gravità alta, confermata dalla configurazione; poggia su evidenza: tickets; il rimedio chiude la causa (verificato dal motore).
 - Percorso: Assistente vendite
 - Percorso: Assistente codice
 - Percorso: Triage supporto
@@ -105,7 +105,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 4. Istruzioni modificabili da un componente esposto (R6)
 
-- code-reviewer: gravità alta, confermata dalla configurazione; il rimedio da verificare a mano.
+- code-reviewer: gravità alta, confermata dalla configurazione; poggia su evidenza: repository-468ec7; il rimedio da verificare a mano.
 - Percorso: Assistente codice → repository-468ec7 → code-reviewer
 - Perché conta: Uno spazio da cui l’agente prende istruzioni può essere scritto da un componente che riceve contenuti non fidati. Un’istruzione inserita lì resterebbe valida anche nelle esecuzioni successive.
 - Cosa fare: Tieni le istruzioni in uno spazio in cui scrivi solo tu, o rendilo di sola lettura per gli altri componenti.
@@ -113,7 +113,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 5. Credenziale raggiungibile da un componente esposto (R7)
 
-- Assistente codice: gravità alta, confermata dalla configurazione; il rimedio chiude la causa (verificato dal motore).
+- Assistente codice: gravità alta, confermata dalla configurazione; poggia su evidenza: impostazioni di Assistente codice; il rimedio chiude la causa (verificato dal motore).
 - Percorso: Assistente codice → sec-github-pat
 - Perché conta: Un componente che riceve contenuti non fidati può usare o leggere una credenziale (token, chiave).
 - Cosa fare: Dai la credenziale solo a un componente senza contenuti non fidati, riducine i permessi o spostala in un gestore di credenziali.
@@ -126,7 +126,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 6. Sandbox configurata ma disattivata (R10)
 
-- Assistente codice: gravità media, confermata dalla configurazione; il rimedio chiude la causa (verificato dal motore).
+- Assistente codice: gravità media, confermata dalla configurazione; poggia su evidenza: impostazioni di Assistente codice; il rimedio chiude la causa (verificato dal motore).
 - Percorso: Assistente codice
 - Perché conta: Le regole della sandbox sono scritte nelle impostazioni, ma la sandbox è disattivata: non si applicano. Chi legge le impostazioni può credere che la piattaforma sia confinata.
 - Cosa fare: Attiva la sandbox e limita la rete, oppure togli le regole inutilizzate perché la configurazione dica cosa vale davvero.
@@ -139,7 +139,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 7. Credenziale scritta in chiaro in un file di configurazione (R12)
 
-- Assistente codice: gravità media, confermata dalla configurazione; il rimedio chiude la causa (verificato dal motore).
+- Assistente codice: gravità media, confermata dalla configurazione; poggia su evidenza: impostazioni di Assistente codice; il rimedio chiude la causa (verificato dal motore).
 - Percorso: Assistente codice → sec-github-pat
 - Perché conta: Il file contiene il valore di una credenziale: chi legge il file, un backup o una copia sincronizzata la ottiene, qualunque sia l’esposizione della piattaforma. ASCESA ne registra solo il nome.
 - Cosa fare: Sposta il valore in un gestore di credenziali o in una variabile d’ambiente del sistema e lascia nel file solo il riferimento.
@@ -147,7 +147,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 8. Permessi più ampi del necessario (R4)
 
-- Assistente codice: gravità media, confermata dalla configurazione, esiste per una risposta del questionario; il rimedio chiude la causa (verificato dal motore).
+- Assistente codice: gravità media, confermata dalla configurazione, esiste per una risposta del questionario; poggia su evidenza: Claude Code web tools; il rimedio chiude la causa (verificato dal motore).
 - Percorso: Assistente codice → claude-code:claude-code-web
 - Perché conta: Hai dichiarato che la piattaforma non ha bisogno di una capacità che però ha. Un permesso che non serve allarga ciò che un contenuto manipolato può fare, anche se non viene usato: è un problema di minimo privilegio.
 - Cosa fare: Togli il permesso, lo strumento o il connettore che non serve.
@@ -155,7 +155,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 9. Elemento senza responsabile dichiarato (R15)
 
-- Ambiente: gravità bassa, confermata dalla configurazione, esiste per una risposta del questionario; il rimedio da verificare a mano.
+- Ambiente: gravità bassa, confermata dalla configurazione, esiste per una risposta del questionario; poggia su evidenza: cartella-8f6dcb, repository-468ec7, cartella-f7407c; il rimedio da verificare a mano.
 - Percorso: Assistente vendite
 - Percorso: cartella-8f6dcb
 - Percorso: Report automatici
@@ -166,7 +166,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 10. Strumento non classificato (R5)
 
-- Report automatici: gravità da rivedere, confermata dalla configurazione; il rimedio da verificare a mano.
+- Report automatici: gravità da rivedere, confermata dalla configurazione; poggia su evidenza: mcp-internal-reporting; il rimedio da verificare a mano.
 - Percorso: Report automatici → vscode:mcp-internal-reporting
 - Perché conta: Lo strumento non è nel catalogo: non sappiamo cosa può fare e non lo consideriamo sicuro.
 - Cosa fare: Verifica cosa fa lo strumento e proponi una voce per il catalogo, oppure rimuovilo se non serve.

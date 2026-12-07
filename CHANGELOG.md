@@ -2,6 +2,14 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Evidence, inference, declared, not available (report 0.16.9)
+Every cause card has one line "Su cosa poggia" that replaces "Incerto": what was read in the configuration
+(Evidenza), what is deduced from the catalog or seen only as a trace (Inferenza), what comes from the questionnaire
+and is not verified (Dichiarato), and what cannot be seen from the computer (Non disponibile). Empty kinds are left
+out; the same line for a later cause becomes "gli stessi elementi della causa sopra". Declared items moved there
+from "Dalle tue risposte". The text for an AI assistant says the same for each cause. One function
+(`src/report/basis.ts`) for both.
+
 ## Controls counted per control, uncertainty spelled out (report 0.16.8)
 From an assistant reading the report: "36 of 64 controls" counted elements, not controls, and "incerta" was read as
 doubt on what had been found.

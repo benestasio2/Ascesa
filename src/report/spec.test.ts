@@ -147,3 +147,18 @@ test('regression: answers without the knowledge block are not "questionario non 
   const s = html.slice(html.indexOf('id="tab-sintesi"'), html.indexOf('id="tab-stato"'));
   assert.ok(s.includes('senza risposte') && !s.includes('questionario non compilato'));
 });
+
+test('every cause says what it rests on: evidence, inference, declared, not available', async () => {
+  const { basisOf, basisParts } = await import('./basis.ts');
+  const snap = loadSnapshot(join(root, 'examples', 'personale.snapshot.json')), answers = ex('personale.mirato.answers.json');
+  const { html, res } = buildReport(snap, answers);
+  const tab = html.slice(html.indexOf('id="tab-rilievi"'), html.indexOf('id="tab-norme"'));
+  assert.equal((tab.match(/<dt>Su cosa poggia<\/dt>/g) ?? []).length, res.causes.length);
+  for (const c of res.causes) {
+    const b = basisOf(res, res.findings.filter(f => c.findings.includes(f.id)), id => id);
+    assert.ok(basisParts(b).length, `${c.id} rests on something`);
+    // Uncertain elements are never shown as evidence.
+    for (const u of res.findings.filter(f => c.findings.includes(f.id)).flatMap(f => f.uncertain)) assert.ok(!b.evidence.includes(u.item), u.item);
+    if (c.confidence === 'uncertain') assert.ok(b.inference.length || b.declared.length || b.unavailable.length, c.id);
+  }
+});

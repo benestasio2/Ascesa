@@ -9,10 +9,11 @@ import type { Analysis, Knowledge } from '../engine/analysis.ts';
 import type { Risk } from '../engine/risk.ts';
 import { levelOfScore } from '../engine/risk.ts';
 import { CAP, dateOf, detailIt, EFFORT_IT, GLOSSARY, GRANTEE_IT, inputKind, LEVEL, NOT_COVERED_IT, prepA, SCALE, SEV_LABEL, SEV_PLURAL, STORE_IT, TOOL_NOTE, groupNotes } from './glossary.ts';
+import { basisOf, basisParts } from './basis.ts';
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.16.8';
+export const REPORT_VERSION = '0.16.9';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -532,16 +533,13 @@ ${own.map(it => `<tr><td>${esc(it.name)}</td><td>${it.entry ? `<code>${esc(it.en
   const saidOnce = new Set<string>();
   const ruleFirst = new Map<string, [string, string]>();
   const once = (s: string) => { if (!saidOnce.has(s)) { saidOnce.add(s); return s; } return / con /.test(s) ? s.replace(/ con .*?(?= e può |\.$)/g, '').replace(/\.$/, ' (strumenti elencati sopra).') : s; };
-  // What an uncertain cause rests on, by source; the rest of the cause is read in the configuration.
-  const UNC_SRC: Record<string, string> = { catalog: 'capacità dedotte dal catalogo, perché la configurazione non elenca gli strumenti integrati', trace: 'visti solo come traccia', declared: 'dichiarati nel questionario' };
-  const uncertainText = (us: { item: string; source: string }[]) => Object.entries(UNC_SRC).map(([s, l]) => [l, [...new Set(us.filter(u => u.source === s).map(u => u.item))]] as [string, string[]])
-    .filter(([, xs]) => xs.length).map(([l, xs]) => `${list(xs)} (${l})`).join('; ') + '. Il resto è letto nella configurazione.';
+  // What every cause rests on: evidence, inference, declared, not available. Grants by kind, not one by one.
+  const basisName = (id: string) => { const g = grants.get(id); return g ? (g.grantee.kind === 'other' ? 'altri scrittori dichiarati nel questionario' : `permessi a ${(GRANTEE_IT[g.grantee.kind] ?? [g.grantee.kind, g.grantee.kind])[1]}`) : name(id); };
+  const basisLine = (fs: Finding[]) => { const html = basisParts(basisOf(res, fs, basisName)).map(([k, v]) => `<b>${k}:</b> ${esc(v)}`).join('<br>');
+    if (saidOnce.has(html)) return 'Gli stessi elementi della causa sopra.'; saidOnce.add(html); return html; };
   const confChip = (c: string) => c === 'confirmed' ? '<span class="chip observed" title="Regge con i soli elementi rilevati nella configurazione">confermato</span>' : '<span class="chip deduced" title="Senza gli elementi incerti il rilievo non regge">dipende da elementi incerti</span>';
   const findings = res.causes.map(c => {
     const fs = f.filter(x => c.findings.includes(x.id));
-    // Uncertain elements once each, with the components they belong to.
-    const unc = [...new Map(fs.flatMap(x => x.uncertain).map(u => [`${u.item}|${u.source}`, u])).values()]
-      .map(u => ({ ...u, agents: [...new Set(fs.flatMap(x => x.uncertain).filter(v => v.item === u.item && v.source === u.source).map(v => name(v.agent)))] }));
     const asm = groupNotes([...new Set(fs.flatMap(x => x.assumptions))]);
     const ents = c.entities.map(name);
     const pl = parallel(fs[0]);
@@ -556,8 +554,8 @@ ${own.map(it => `<tr><td>${esc(it.name)}</td><td>${it.entry ? `<code>${esc(it.en
     const restates = (c.rule === 'R1' || c.rule === 'R2') && !!storyOrWhy;
     const IMP_IT: Record<string, [string, string]> = { high: ['impatto alto: dati sensibili', 'high'], low: ['impatto basso: nessun dato sensibile', 'ok'] };
     // What rests on the answers (M2): declared items, declared writers, the effect of a declaration on a space.
-    const decl = [...unc.filter(u => u.source === 'declared').map(u => `${esc(u.item)} (${esc(list(u.agents))})`),
-      ...[...new Set(fs.flatMap(x => x.path))].filter(id => grants.get(id)?.grantee.kind === 'other').map(id => esc(name(id))),
+    // Declared items are in "Su cosa poggia": here only declared writers and the effect of a declaration.
+    const decl = [...[...new Set(fs.flatMap(x => x.path))].filter(id => grants.get(id)?.grantee.kind === 'other').map(id => esc(name(id))),
       ...fs.filter(x => x.declared).slice(0, 1).map(x => x.declared!.effect === 'lowered'
         ? `Hai dichiarato che in ${esc(name(x.declared!.store))} scrivi solo tu e la configurazione non mostra altri scrittori esposti: gravità abbassata da ${esc(SEV_IT[x.base_severity].toLowerCase())} a ${esc(SEV_IT[x.severity].toLowerCase())}.`
         : `Hai dichiarato che in ${esc(name(x.declared!.store))} scrivi solo tu, ma la configurazione mostra che ci possono scrivere ${esc(list(x.declared!.writers.map(name)))}: la gravità resta.`)];
@@ -567,7 +565,7 @@ ${own.map(it => `<tr><td>${esc(it.name)}</td><td>${it.entry ? `<code>${esc(it.en
 <dt>Cosa significa</dt><dd>${again ? `<span class="small">Come per ${again}.</span>` : esc(t(c.rule).summary)}</dd>
 <dt>${fs.length > 1 ? 'Componenti coinvolti' : pl ? 'Accessi' : 'Percorso'}</dt><dd>${fs.length > 1 ? `<ul class="ents">${fs.map(x => `<li><b>${esc(name(x.agent))}</b>: ${pathView(x)}</li>`).join('')}</ul>` : pathView(fs[0])}</dd>
 ${storyOrWhy}
-${c.confidence === 'confirmed' ? '' : `<dt>Incerto</dt><dd class="small">${(() => { const u = uncertainText(unc); if (saidOnce.has(u)) return 'Gli stessi elementi indicati sopra. Il resto è letto nella configurazione.'; saidOnce.add(u); return esc(u); })()}</dd>`}
+<dt>Su cosa poggia</dt><dd class="small">${basisLine(fs)}</dd>
 ${restates ? '' : `<dt class="obs">Dalla scansione</dt><dd class="obs">${c.rule === 'R6' ? evidenceIt(fs[0], fs.map(x => name(x.agent))) : fs.map(x => evidenceIt(x)).join('<br>')}</dd>`}
 ${asm.length ? `<dt>Da sapere</dt><dd>${asm.map(esc).join('<br>')}</dd>` : ''}
 ${decl.length ? `<dt class="decl">Dalle tue risposte</dt><dd class="decl">${decl.join('<br>')}</dd>` : ''}

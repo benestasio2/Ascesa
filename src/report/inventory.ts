@@ -74,10 +74,10 @@ export function inventory(snap: R, res: Result): string {
   const total = sections.reduce((n, s) => n + s[3].length, 0);
   const knownN = sections.reduce((n, s) => n + s[3].filter(r => r.state === 'declared').length, 0);
   return `
-<p class="lead">Cosa abbiamo trovato, per categoria del NIST CSF 2.0: inventario (Identify, ID.AM) e identità e credenziali (Protect, PR.AA). ${total - knownN} elementi <b>rilevati</b> dalla configurazione${knownN ? `, ${knownN} <b>conosciuti</b> dalle tue risposte` : ''}. Lo stato dice quanto ne siamo sicuri.</p>
+<p class="lead">Cosa abbiamo trovato, per categoria. ${total - knownN} elementi <b>rilevati</b> dalla configurazione${knownN ? `, ${knownN} <b>conosciuti</b> dalle tue risposte` : ''}. Lo stato dice quanto ne siamo sicuri.</p>
 <div class="facts">${sections.slice(0, 6).map(([, t, , rows]) => `<div><b>${rows.length}</b><span>${esc(t.toLowerCase())}</span></div>`).join('')}</div>
-${sections.filter(s => s[3].length).map(([ref, title, lead, rows]) => `
-<section><h2>${esc(title)} <span class="small">${esc(ref)}</span></h2><p class="small">${esc(lead)}</p>
+${sections.filter(s => s[3].length).map(([, title, lead, rows]) => `
+<section><h2>${esc(title)}</h2><p class="small">${esc(lead)}</p>
 <div class="tablewrap"><table class="inv"><thead><tr><th>Elemento</th><th>Dove e cosa</th><th>Stato</th></tr></thead><tbody>
 ${rows.map(r => `<tr><td><b>${esc(r.item)}</b></td><td class="small">${esc(r.detail)}</td><td>${chip(r.state)}</td></tr>`).join('')}
 </tbody></table></div></section>`).join('')}`;

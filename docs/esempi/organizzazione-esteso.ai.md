@@ -19,7 +19,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-11 09:00 UTC, sistema macOS.
 - Profilo: organizzazione; questionario: esteso.
 - Piattaforme: Assistente codice, Triage supporto, Assistente vendite, Report automatici; agenti costruiti dentro: 1; spazi (cartelle, repository, database): 3.
-- Versioni: motore 0.14.1, regole 0.12.0, report 0.16.5.
+- Versioni: motore 0.14.1, regole 0.12.0, report 0.16.6.
 
 ## Rischio generale
 
@@ -31,13 +31,13 @@ Livello = probabilità × impatto. Probabilità solo dall’esposizione e dalle 
 
 | Livello | Probabilità | Impatto | Scenario | Dove | Fattori della probabilità | Sopra soglia |
 |---|---|---|---|---|---|---|
-| critico | critica | critico | Uscita di dati | Assistente codice | esposizione diretta +3; approvazione non verificata +0,5; rete non limitata +1 | sì |
-| critico (da confermare) | critica | critico | Uscita di dati | Triage supporto | esposizione diretta +3; approvazione non verificata +0,5; rete non limitata +1 | sì |
-| critico | critica | critico | Uscita di dati | Assistente vendite | esposizione diretta +3; approvazione non verificata +0,5; rete non limitata +1 | sì |
-| critico | alta | critico | Azioni irreversibili | Assistente codice | esposizione diretta +3; approvazione non verificata +0,5 | sì |
-| critico | alta | critico | Azioni irreversibili | Triage supporto | esposizione diretta +3; approvazione non verificata +0,5 | sì |
-| critico | alta | critico | Azioni irreversibili | Assistente vendite | esposizione diretta +3; approvazione non verificata +0,5 | sì |
-| alto | media | critico | Istruzioni alterabili | code-reviewer | esposizione indiretta, un passaggio +2; approvazione non verificata +0,5 | sì |
+| critico | critica | critico | Uscita di dati | Assistente codice | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5; rete non limitata +1 | sì |
+| critico (da confermare) | critica | critico | Uscita di dati | Triage supporto | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5; rete non limitata +1 | sì |
+| critico | critica | critico | Uscita di dati | Assistente vendite | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5; rete non limitata +1 | sì |
+| critico | alta | critico | Azioni irreversibili | Assistente codice | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | sì |
+| critico | alta | critico | Azioni irreversibili | Triage supporto | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | sì |
+| critico | alta | critico | Azioni irreversibili | Assistente vendite | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | sì |
+| alto | media | critico | Istruzioni alterabili | code-reviewer | esposizione indiretta, un passaggio +2; nessuna conferma obbligatoria per ogni azione +0,5 | sì |
 | medio | bassa | critico | Credenziali esposte | Assistente codice · ~/.claude.json | esposizione latente +1 | no |
 | basso | bassa | medio | Elemento non classificato | Report automatici | esposizione latente +1 | no |
 | basso | bassa | basso | Elementi senza responsabile | owners | esposizione latente +1 | no |

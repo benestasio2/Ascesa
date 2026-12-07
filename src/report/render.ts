@@ -12,7 +12,7 @@ import { CAP, dateOf, detailIt, EFFORT_IT, GLOSSARY, GRANTEE_IT, inputKind, LEVE
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.16.5';
+export const REPORT_VERSION = '0.16.6';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -353,7 +353,7 @@ ${an?.interventions.length ? `<details class="plain whatif" id="whatif"><summary
   // ---- Rischi (Tappa 4): register, matrix, method.
   const FACT_IT: Record<string, string> = { 'exposure-direct': 'contenuti non fidati letti direttamente', 'exposure-indirect-1': 'contenuti non fidati attraverso un passaggio',
     'exposure-indirect-2': 'contenuti non fidati attraverso due o più passaggi', 'exposure-cloud': 'accesso dal cloud', 'exposure-latent': 'esposizione latente',
-    'approval-no': 'nessuna approvazione (provata)', 'approval-unverified': 'approvazione non verificata', 'approval-yes': 'approvazione di ogni azione (provata)',
+    'approval-no': 'nessuna approvazione (provata)', 'approval-unverified': 'nessuna conferma obbligatoria per ogni azione', 'approval-yes': 'approvazione di ogni azione (provata)',
     'no-network-sandbox': 'invio all’esterno senza sandbox di rete', 'network-restricted': 'rete limitata (provata)', 'auto-mcp': 'strumenti MCP approvati automaticamente',
     supply: 'pacchetti senza versione fissata o con vulnerabilità note' };
   const DATA_IT: Record<string, string> = { credentials: 'credenziali', third: 'dati personali di altre persone', economic: 'dati economici', personal: 'dati personali propri', none: 'nessun dato sensibile' };
@@ -452,7 +452,7 @@ ${cmpl.norms.filter(n => n.applies !== 'no').map(normSection).join('')}`;
     switch (x.rule) {
       case 'R1': return `Contenuti non fidati: ${esc(list(withCap(a, 'U')) || '—')}; ${legsOf(a)}.`;
       case 'R2': return `Contenuti non fidati attraverso ${pathText(a?.indirect_path.slice(0, -1) ?? [])}; ${legsOf(a)}.`;
-      case 'R3': return `Azioni irreversibili: ${esc(list(withCap(a, 'A')))}; ${a?.approval.status === 'yes' ? 'approvazione di ogni azione presente' : 'approvazione non verificata'}.`;
+      case 'R3': return `Azioni irreversibili: ${esc(list(withCap(a, 'A')))}; ${a?.approval.status === 'yes' ? 'approvazione di ogni azione presente' : 'nessuna conferma obbligatoria per ogni azione nella configurazione'}.`;
       case 'R5': return `“${esc(name(x.evidence[0]))}” non è nel catalogo.`;
       case 'R6': {
         const s = x.evidence[0], hop = x.path[x.path.indexOf(s) - 1], sync = hop && edgeOf(hop, s)?.type === 'syncs';
@@ -510,10 +510,10 @@ ${t(rid).effort ? `<dt>Sforzo</dt><dd>${EFFORT_IT[t(rid).effort!]}</dd>` : ''}`;
   };
   const SOURCE_IT: Record<string, [string, string]> = { config: ['rilevato', 'observed'], catalog: ['dedotto dal catalogo', 'deduced'], trace: ['solo traccia', 'deduced'], declared: ['conosciuto', 'known'] };
   const srcChip = (s: string) => `<span class="chip ${SOURCE_IT[s][1]}">${SOURCE_IT[s][0]}</span>`;
-  const APPROVAL_IT: Record<string, string> = { yes: 'approvi ogni azione', no: 'azioni senza approvazione', partial: 'modifiche ai file senza approvazione', unverified: 'approvazione non verificata' };
+  const APPROVAL_IT: Record<string, string> = { yes: 'approvi ogni azione', no: 'azioni senza approvazione', partial: 'modifiche ai file senza approvazione', unverified: 'nessuna conferma obbligatoria per ogni azione' };
   const approvalProof = (a: Agent) => a.approval.evidence.length
     ? `<p class="small">Approvazione: ${a.approval.evidence.map(e => `<code>${esc(e.file)}</code> → <code>${esc(e.key)}</code> = <code>${esc(e.value)}</code>`).join('; ')}</p>`
-    : `<p class="small">Approvazione non verificata: nessun file di configurazione la imposta${a.parent ? '' : ' (la modalità può cambiare in ogni sessione)'}.</p>`;
+    : '';
   const agents = res.agents.map(a => {
     const par = a.inherits && a.parent ? byId.get(a.parent) : undefined;
     const own = par ? a.items.filter(it => !par.items.some(p => p.name === it.name && p.source === it.source)) : a.items;
@@ -658,7 +658,7 @@ ${controlsBox}
 ${res.possible_agents.length ? `<section><h2>Possibili agenti</h2><p class="lead">Un solo segnale: non li abbiamo valutati. Se sono agenti, confermalo nel questionario.</p><ul>${res.possible_agents.map(pa => `<li><b>${esc(pa.name)}</b> <code>${esc(pa.path)}</code> <span class="small">${esc(pa.evidence.map(e => SIGNAL_IT[e] ?? e).join(', '))}</span></li>`).join('')}</ul></section>` : ''}
 ${res.notes.length ? `<section><h2>Note</h2><ul>${res.notes.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}`;
   const stato = `${tilesBox}
-<section id="componenti"><h2>Strumenti di ogni componente</h2><p class="lead">Gli strumenti da cui vengono le capacità mostrate nelle schede qui sopra: configurati o dedotti dal catalogo.</p>${agents}</section>
+<section id="componenti"><h2>Strumenti di ogni componente</h2><p class="lead">Gli strumenti da cui vengono le capacità mostrate nelle schede qui sopra: configurati o dedotti dal catalogo.</p>${res.agents.some(a => a.approval.status === 'unverified') ? '<p class="small"><b>Nessuna conferma obbligatoria per ogni azione</b>: nessuna impostazione obbliga a confermare ogni azione prima che venga eseguita, quindi la modalità può cambiare da una sessione all’altra (in modalità automatica non chiede nulla). È un dato della tua configurazione, non un limite dell’assessment: finché manca, la gravità dei rilievi non si riduce.</p>' : ''}${agents}</section>
 <section id="grafo"><h2>Grafo dei flussi</h2>${grafo}</section>
 <section id="inventario"><h2>Inventario</h2>${inventory(snap as never, res)}</section>`;
   const conoscenza = `<div id="conoscenza">${knowledgeBox}</div>

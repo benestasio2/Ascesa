@@ -2,6 +2,12 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Clearer approval, inventory without framework codes (report 0.16.6)
+- "Approvazione non verificata" is now "nessuna conferma obbligatoria per ogni azione", explained once above the tools
+  of each component: no setting forces a confirmation before each action, so the mode can change between sessions;
+  it is a fact of the configuration, not a limit of the assessment, and until it is there severities are not lowered.
+- Inventory: no NIST CSF categories and codes in the text and the headings.
+
 ## Controls and norms, leaner (report 0.16.5)
 - The note and the explanation are one block across the full width. Standards are not explained: no "volontaria",
   no edition, no "vincolante solo se..."; whether a norm applies is shown only for laws and contracts, where it is a

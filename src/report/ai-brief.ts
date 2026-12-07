@@ -21,7 +21,7 @@ const PROFILE: Record<string, string> = { personal: 'uso personale', organisatio
 const OS: Record<string, string> = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
 const LEVEL: Record<string, string> = { base: 'base', targeted: 'mirato', extended: 'esteso' };
 const FACTOR: Record<string, string> = { 'exposure-direct': 'esposizione diretta', 'exposure-indirect-1': 'esposizione indiretta, un passaggio', 'exposure-indirect-2': 'esposizione indiretta, più passaggi',
-  'exposure-cloud': 'accesso dal cloud', 'exposure-latent': 'esposizione latente', 'approval-no': 'nessuna approvazione', 'approval-unverified': 'approvazione non verificata', 'approval-yes': 'approvazione di ogni azione',
+  'exposure-cloud': 'accesso dal cloud', 'exposure-latent': 'esposizione latente', 'approval-no': 'nessuna approvazione', 'approval-unverified': 'nessuna conferma obbligatoria per ogni azione', 'approval-yes': 'approvazione di ogni azione',
   'no-network-sandbox': 'rete non limitata', 'network-restricted': 'rete limitata', 'auto-mcp': 'server MCP approvati in automatico', supply: 'pacchetti non fissati o vulnerabili' };
 const PRODUCT: Record<string, string> = { 'claude-code': 'Claude Code', 'claude-desktop': 'Claude Desktop', vscode: 'VS Code', cursor: 'Cursor', windsurf: 'Windsurf', cline: 'Cline' };
 const NL = String.fromCharCode(10), BT = String.fromCharCode(96);

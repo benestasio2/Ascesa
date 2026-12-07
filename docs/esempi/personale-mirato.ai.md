@@ -19,7 +19,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-12 19:30 UTC, sistema macOS.
 - Profilo: uso personale; questionario: mirato.
 - Piattaforme: Assistente blog, Assistente note; agenti costruiti dentro: 0; spazi (cartelle, repository, database): 2.
-- Versioni: motore 0.14.1, regole 0.12.0, report 0.16.5.
+- Versioni: motore 0.14.1, regole 0.12.0, report 0.16.6.
 
 ## Rischio generale
 
@@ -31,11 +31,11 @@ Livello = probabilità × impatto. Probabilità solo dall’esposizione e dalle 
 
 | Livello | Probabilità | Impatto | Scenario | Dove | Fattori della probabilità | Sopra soglia |
 |---|---|---|---|---|---|---|
-| critico | critica | critico | Azioni irreversibili | Assistente blog | esposizione diretta +3; approvazione non verificata +0,5; pacchetti non fissati o vulnerabili +1 | sì |
-| critico | critica | critico | Uscita di dati | Assistente blog | esposizione diretta +3; approvazione non verificata +0,5; rete non limitata +1; pacchetti non fissati o vulnerabili +1 | sì |
-| critico | critica | critico | Uscita di dati | Assistente note | esposizione diretta +3; approvazione non verificata +0,5; rete non limitata +1 | sì |
-| critico | alta | critico | Istruzioni alterabili | Assistente blog | esposizione indiretta, un passaggio +2; approvazione non verificata +0,5; pacchetti non fissati o vulnerabili +1 | sì |
-| critico | alta | critico | Azioni irreversibili | Assistente note | esposizione diretta +3; approvazione non verificata +0,5 | sì |
+| critico | critica | critico | Azioni irreversibili | Assistente blog | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5; pacchetti non fissati o vulnerabili +1 | sì |
+| critico | critica | critico | Uscita di dati | Assistente blog | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5; rete non limitata +1; pacchetti non fissati o vulnerabili +1 | sì |
+| critico | critica | critico | Uscita di dati | Assistente note | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5; rete non limitata +1 | sì |
+| critico | alta | critico | Istruzioni alterabili | Assistente blog | esposizione indiretta, un passaggio +2; nessuna conferma obbligatoria per ogni azione +0,5; pacchetti non fissati o vulnerabili +1 | sì |
+| critico | alta | critico | Azioni irreversibili | Assistente note | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | sì |
 | alto | media | critico | Credenziali esposte | Assistente blog · ~/.claude.json | esposizione latente +1; pacchetti non fissati o vulnerabili +1 | sì |
 
 ## Cause e rimedi

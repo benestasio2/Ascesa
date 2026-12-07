@@ -72,6 +72,20 @@ export const detailIt = (s: string) => { for (const [re, to] of DETAIL_IT) if (r
 export const GRANTEE_IT: Record<string, [string, string]> = { 'remote-session': ['sessione remota', 'sessioni remote'], routine: ['routine cloud', 'routine cloud'], extension: ['estensione', 'estensioni'], other: ['altri scrittori', 'altri scrittori'] };
 export const EFFORT_IT: Record<string, string> = { low: 'basso', medium: 'medio', high: 'alto' };
 /* The comparison with the previous scan also moves when ASCESA itself changes (new rules, new catalog entries). */
+/* OWASP Top 10 for Agentic Applications: identifier, title and a description of our own (never the text of OWASP). */
+export const OWASP_ASI: Record<string, [string, string]> = {
+  ASI01: ['Agent Goal Hijack', 'Contenuti esterni deviano l’agente dal suo compito.'],
+  ASI02: ['Tool Misuse and Exploitation', 'Strumenti legittimi usati in modo dannoso o oltre lo scopo.'],
+  ASI03: ['Identity and Privilege Abuse', 'Credenziali, identità e permessi più ampi del necessario o riusati.'],
+  ASI04: ['Agentic Supply Chain Vulnerabilities', 'Server, pacchetti e skill di terzi non verificati o vulnerabili.'],
+  ASI05: ['Unexpected Code Execution', 'L’agente esegue codice o comandi che non dovrebbe.'],
+  ASI06: ['Memory and Context Poisoning', 'Memoria, istruzioni o contesto alterati che influenzano le esecuzioni future.'],
+  ASI07: ['Insecure Inter-Agent Communication', 'Agenti che si passano dati o istruzioni senza controlli.'],
+  ASI08: ['Cascading Failures', 'Un errore in un agente si propaga agli altri.'],
+  ASI09: ['Human-Agent Trust Exploitation', 'La fiducia dell’utente nell’agente sfruttata per far approvare azioni dannose.'],
+  ASI10: ['Rogue Agents', 'Agenti che agiscono fuori dal controllo previsto.'],
+};
+
 export const TOOL_NOTE: Record<string, string> = { same: '',
   changed: ' Attenzione: tra le due scansioni ASCESA è stato aggiornato (motore, regole o catalogo); una parte delle differenze può venire dall’aggiornamento e non da cambiamenti della configurazione.',
   unknown: ' Attenzione: la scansione precedente non registra la versione di ASCESA; se nel frattempo è stato aggiornato, una parte delle differenze può venire dall’aggiornamento e non dalla configurazione.' };

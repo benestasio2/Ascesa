@@ -8,12 +8,12 @@ import type { Answers } from '../engine/answers.ts';
 import type { Analysis, Knowledge } from '../engine/analysis.ts';
 import type { Risk } from '../engine/risk.ts';
 import { levelOfScore } from '../engine/risk.ts';
-import { CAP, dateOf, detailIt, EFFORT_IT, GLOSSARY, GRANTEE_IT, inputKind, LEVEL, NOT_COVERED_IT, prepA, SCALE, SEV_LABEL, SEV_PLURAL, STORE_IT, TOOL_NOTE, groupNotes } from './glossary.ts';
+import { CAP, dateOf, detailIt, EFFORT_IT, GLOSSARY, GRANTEE_IT, inputKind, LEVEL, NOT_COVERED_IT, OWASP_ASI, prepA, SCALE, SEV_LABEL, SEV_PLURAL, STORE_IT, TOOL_NOTE, groupNotes } from './glossary.ts';
 import { basisOf, basisParts } from './basis.ts';
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.16.9';
+export const REPORT_VERSION = '0.16.10';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -424,12 +424,17 @@ ${gap || `<details class="plain nodev"><summary>Tutti i riferimenti mappati (${s
   };
   // Filter (first real use): by default only the deviations; "everything" adds what was not evaluated or does not apply.
   const devs = cmpl ? cmpl.controls.filter(c => c.deviation).length : 0;
+  // OWASP references hit by the causes: one cause counts once per reference.
+  const asiHits = [...new Set(C.flatMap(c => (rules.rules.find(r => r.id === c.rule)?.refs ?? []).filter(x => x.startsWith('OWASP ASI')).map(x => x.slice(6))))].sort()
+    .map(id => [id, C.filter(c => (rules.rules.find(r => r.id === c.rule)?.refs ?? []).includes('OWASP ' + id)).length] as [string, number]);
+  const owasp = asiHits.length ? `<section id="owasp"><h2>OWASP Top 10 for Agentic Applications</h2><div class="tablewrap"><table class="inv"><thead><tr><th>Riferimento</th><th>Descrizione</th><th>Riscontri unici</th></tr></thead><tbody>${asiHits.map(([id, n]) => `<tr><td class="nowrap"><b>OWASP ${esc(id)}</b></td><td>${OWASP_ASI[id] ? `${esc(OWASP_ASI[id][0])}<br><span class="small">${esc(OWASP_ASI[id][1])}</span>` : '—'}</td><td>${n}</td></tr>`).join('')}</tbody></table></div><p class="small">Un riscontro è una causa da correggere; una causa conta una volta per ogni riferimento.</p></section>` : '';
   const compliance = !cmpl ? '' : `
 <p class="cfilter" role="group" aria-label="Cosa mostrare"><span class="small">Mostra:</span> <button type="button" class="linkbtn" data-cmpl="dev">Solo gli scostamenti (${devs})</button> · <button type="button" class="linkbtn" data-cmpl="all">Tutto, anche i controlli non valutati e le norme che non si applicano</button></p>
 ${devs ? '' : '<p class="note devonly">Nessuno scostamento rilevato sui controlli valutati. Scegli “Tutto” per vedere anche ciò che non è stato valutato o non si applica.</p>'}
 <div class="note wide"><p><b>Solo a titolo informativo.</b> È un self-assessment: indica dove guardare, non è una verifica di conformità né un parere legale. Per una valutazione ufficiale serve un auditor.</p><p>I controlli comuni sono valutati una volta e collegati alle norme. Un controllo è “attuato” solo con una prova nella configurazione; un rilievo su un controllo è uno <b>scostamento rilevato</b>.</p></div>
 ${cmpl.norms.some(x => x.applies === 'unknown') ? '<p class="note">Senza le risposte sul contesto alcune norme restano “da determinare”. <a href="#questionario" data-goto="questionario">Rispondi al questionario</a>.</p>' : ''}
 <div class="tablewrap"><table class="inv"><thead><tr><th>Norma</th><th>Controlli</th></tr></thead><tbody>${cmpl.norms.map(normRow).join('')}</tbody></table></div>
+${owasp}
 <section id="controlli-comuni"><h2>Controlli comuni</h2><p class="small">Valutati ${cmpl.controls.filter(c => ['evidence', 'declared', 'partial', 'absent'].includes(c.state)).length} controlli su ${cmpl.controls.filter(c => c.state !== 'not-applicable').length} applicabili; ${cmpl.controls.filter(c => c.deviation).length} con scostamento rilevato.</p>
 <div class="tablewrap"><table class="ctab"><thead><tr><th>Controllo</th><th>Stato</th><th>Su cosa si basa</th><th>Norme toccate</th></tr></thead><tbody>${cmpl.controls.map(ctlRow).join('')}</tbody></table></div></section>
 ${cmpl.norms.filter(n => n.applies !== 'no').map(normSection).join('')}`;

@@ -162,3 +162,17 @@ test('every cause says what it rests on: evidence, inference, declared, not avai
     if (c.confidence === 'uncertain') assert.ok(b.inference.length || b.declared.length || b.unavailable.length, c.id);
   }
 });
+
+test('OWASP table in Controlli e norme: only the references hit, with the number of unique causes', async () => {
+  const snap = loadSnapshot(join(root, 'examples', 'mockup.snapshot.json'));
+  const { html, res } = buildReport(snap, ex('mockup.answers.json'));
+  const { loadRules } = await import('../engine/load.ts');
+  const refsOf = (rule: string) => loadRules().rules.find(r => r.id === rule)?.refs ?? [];
+  const sec = html.match(/<section id="owasp">.*?<\/section>/s)![0];
+  const hit = [...new Set(res.causes.flatMap(c => refsOf(c.rule)).filter(x => x.startsWith('OWASP ASI')))];
+  assert.ok(hit.length);
+  for (let i = 1; i <= 10; i++) { const id = `OWASP ASI${String(i).padStart(2, '0')}`; assert.equal(sec.includes(`<b>${id}</b>`), hit.includes(id), id); }
+  // Each row: reference, description, number of causes whose rule cites it.
+  const rows = [...sec.matchAll(/<b>(OWASP ASI\d\d)<\/b><\/td><td>.*?<\/td><td>(\d+)<\/td>/g)].map(m => [m[1], Number(m[2])]);
+  assert.deepEqual(rows, hit.sort().map(id => [id, res.causes.filter(c => refsOf(c.rule).includes(id)).length]));
+});

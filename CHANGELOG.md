@@ -2,6 +2,11 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## OWASP references in Controlli e norme (report 0.16.10)
+A table "OWASP Top 10 for Agentic Applications" after the table of the norms: only the references cited by the rules
+of the causes found, with title, a description of our own and the number of unique causes (one cause counts once per
+reference).
+
 ## Evidence, inference, declared, not available (report 0.16.9)
 Every cause card has one line "Su cosa poggia" that replaces "Incerto": what was read in the configuration
 (Evidenza), what is deduced from the catalog or seen only as a trace (Inferenza), what comes from the questionnaire

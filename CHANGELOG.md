@@ -2,6 +2,11 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Controls and norms, leaner (report 0.16.5)
+- The note and the explanation are one block across the full width. Standards are not explained: no "volontaria",
+  no edition, no "vincolante solo se..."; whether a norm applies is shown only for laws and contracts, where it is a
+  real question. "Obblighi toccati" is now "Riferimenti con scostamento".
+
 ## Self-assessment, for information only (report 0.16.4)
 - Controls and norms: one note says that this is a self-assessment for information only, not a conformity check or a
   legal opinion, and that an official assessment needs a qualified auditor. The "mappatura non validata" labels and

@@ -111,13 +111,13 @@ test('7.13: the version table of the specification is the one of the code', asyn
     assert.ok(rows.some(r => r.startsWith(`| ${what} |`) && r.endsWith(`| ${v} |`)), `${what}: ${v} not in the version table`);
 });
 
-test('references of the norms: verified on the official text only where it was read; otherwise the check on public sources is shown', () => {
+test('references of the norms: all verified on the official texts; the report does not explain the standards', async () => {
   const { html } = buildReport(loadSnapshot(join(root, 'examples', 'mockup.snapshot.json')), ex('mockup.esteso.answers.json'));
   const tab = html.slice(html.indexOf('id="tab-norme"'), html.indexOf('id="tab-conoscenza"'));
-  // Every norm is now verified on its official text: ISO/IEC 27001, 42001 and PCI DSS on 18/11, the EU acts on 28/11.
-  assert.ok(/ISO\/IEC 42001[\s\S]*?riferimenti verificati il 2026-11-18/.test(tab), 'ISO/IEC 42001 verified');
-  assert.ok(/GDPR[\s\S]*?riferimenti verificati il 2026-11-28/.test(tab), 'GDPR verified');
-  assert.ok(!tab.includes('su fonte secondaria'), 'no norm left on a secondary source');
+  // Every norm is verified on its official text (the list is in docs/riferimenti-da-verificare.md), not in the page.
+  const { loadControls } = await import('../engine/load.ts');
+  assert.ok(loadControls().norms.every(n => n.verified));
+  assert.ok(!tab.includes('Edizione:') && !tab.includes('vincolante solo se') && tab.includes('Solo a titolo informativo'));
 });
 
 test('document for an AI assistant: redacted, with the rules for the assistant, the overall risk and every cause', async () => {

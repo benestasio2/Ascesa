@@ -2,6 +2,10 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Clearer label for remedies that cannot be simulated (report 0.16.11)
+"non simulabile: lo verifica la prossima scansione" becomes "effetto non calcolabile in anticipo: applica il rimedio e
+rilancia la scansione per verificarlo".
+
 ## OWASP references in Controlli e norme (report 0.16.10)
 A table "OWASP Top 10 for Agentic Applications" after the table of the norms: only the references cited by the rules
 of the causes found, with title, a description of our own and the number of unique causes (one cause counts once per

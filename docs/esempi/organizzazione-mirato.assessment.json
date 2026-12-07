@@ -6,7 +6,7 @@
     "rules": "0.12.0",
     "controls": "0.4.0",
     "questions": "0.2.0",
-    "report": "0.16.10",
+    "report": "0.16.11",
     "collector": "0.0.1-example"
   },
   "integrity": {

@@ -13,7 +13,7 @@ import { basisOf, basisParts } from './basis.ts';
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.16.10';
+export const REPORT_VERSION = '0.16.11';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -494,7 +494,7 @@ ${cmpl.norms.filter(n => n.applies !== 'no').map(normSection).join('')}`;
   const fileFor = (file: string, kinds: string[] | undefined) => snap.clients.filter(c => !kinds || kinds.includes(c.kind)).flatMap(c => (clients.get(c.id)?.config_files ?? [])).find(p => p.endsWith(file)) ?? file;
   // The remedy checked by the engine on a copy of the snapshot (1.3).
   const REMEDY_IT: Record<string, [string, string]> = { closes: ['rimedio verificato: chiude la causa', 'ok'], partial: ['parziale: riduce, non chiude', 'med'],
-    none: ['non chiude nella simulazione: va completato', 'crit'], manual: ['non simulabile: lo verifica la prossima scansione', 'info'] };
+    none: ['non chiude nella simulazione: va completato', 'crit'], manual: ['effetto non calcolabile in anticipo: applica il rimedio e rilancia la scansione per verificarlo', 'info'] };
   const shownFix = new Map<string, [string, string]>();
   const remedy = (rid: string, fs: Finding[], cid: string, again = '') => {
     const kinds = new Set(fs.flatMap(x => [x.agent, ...x.path, ...x.evidence]).map(kindOf).filter((k): k is string => !!k));

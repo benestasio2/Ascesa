@@ -46,6 +46,10 @@ window.ascesaGraph = function () {
     document.addEventListener('click', e => {
       const b = e.target.closest && e.target.closest('[data-cmpl]');
       if (b) document.body.classList.toggle('cmpl-all', b.dataset.cmpl === 'all');
+      // OWASP table: a reference opens the list of its causes below its row.
+      const o = e.target.closest && e.target.closest('[data-asi]');
+      const row = o && document.getElementById('asi-' + o.dataset.asi);
+      if (row) { row.hidden = !row.hidden; o.setAttribute('aria-expanded', String(!row.hidden)); }
     });
     // The report for an AI assistant (anonymous in a page built to be shared), embedded in the page, saved as a file.
     document.addEventListener('click', e => {

@@ -173,6 +173,11 @@ test('OWASP table in Controlli e norme: only the references hit, with the number
   assert.ok(hit.length);
   for (let i = 1; i <= 10; i++) { const id = `OWASP ASI${String(i).padStart(2, '0')}`; assert.equal(sec.includes(`<b>${id}</b>`), hit.includes(id), id); }
   // Each row: reference, description, number of causes whose rule cites it.
-  const rows = [...sec.matchAll(/<b>(OWASP ASI\d\d)<\/b><\/td><td>.*?<\/td><td>(\d+)<\/td>/g)].map(m => [m[1], Number(m[2])]);
+  const rows = [...sec.matchAll(/<b>(OWASP ASI\d\d)<\/b><\/button><\/td><td>.*?<\/td><td>(\d+)<\/td>/g)].map(m => [m[1], Number(m[2])]);
   assert.deepEqual(rows, hit.sort().map(id => [id, res.causes.filter(c => refsOf(c.rule).includes(id)).length]));
+  // A click on the reference opens, below its row, the list of its causes, each a link to its card.
+  for (const [id, n] of rows) {
+    const list = sec.match(new RegExp(`<tr id="asi-${String(id).slice(6)}" hidden>.*?</tr>`, 's'))![0];
+    assert.equal((list.match(/data-scroll="causa-/g) ?? []).length, n, String(id));
+  }
 });

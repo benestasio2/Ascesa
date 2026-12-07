@@ -2,6 +2,10 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## OWASP references open their causes (report 0.16.12)
+In the OWASP table a click on a reference opens, below its row, the list of its causes with severity, each a link to
+its card.
+
 ## Clearer label for remedies that cannot be simulated (report 0.16.11)
 "non simulabile: lo verifica la prossima scansione" becomes "effetto non calcolabile in anticipo: applica il rimedio e
 rilancia la scansione per verificarlo".

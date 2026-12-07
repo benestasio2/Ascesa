@@ -131,11 +131,15 @@ test('1.12 regression: legend items carry their kind, so the page shows only the
   assert.ok(html.includes('.glegend [data-k]'), 'the graph script filters the legend');
 });
 
+const rulesCov = (cs: { rule: string; outcome: string }[]) => { const rs = [...new Set(cs.filter(c => c.outcome !== 'not-applicable').map(c => c.rule))];
+  const ev = (r: string) => cs.filter(c => c.rule === r && (c.outcome === 'passed' || c.outcome === 'failed')).length, n = (r: string) => cs.filter(c => c.rule === r && c.outcome !== 'not-applicable').length;
+  return { all: rs.length, full: rs.filter(r => ev(r) === n(r)).length, part: rs.filter(r => ev(r) && ev(r) < n(r)).length, none: rs.filter(r => !ev(r)).length }; };
 /* Tappa 2: what the page shows of the vulnerability assessment. */
 test('2.1 regression: the page lists the checks run and declares how many were evaluated', () => {
   const { html, res } = buildReport(mock(), { version: 1, context: { use: 'personal' } });
-  const ev = res.controls.filter(c => c.outcome === 'passed' || c.outcome === 'failed').length, ap = res.controls.filter(c => c.outcome !== 'not-applicable').length;
-  assert.ok(html.includes(`Valutati ${ev} controlli su ${ap} applicabili`));
+  // A control is a rule and counts once, not once per element (first real use: 36 of 64 elements read as 36 of 64 controls).
+  const k = rulesCov(res.controls);
+  assert.ok(html.includes(`${k.all} controlli applicabili: ${k.full} valutati per intero, ${k.part} in parte, ${k.none} non valutati.`));
   const box = html.slice(html.indexOf('id="controlli"'), html.indexOf('id="copertura"'));
   for (const r of loadRules().rules) assert.ok(box.includes(`<b>${r.id}</b>`), r.id);
   assert.ok(box.includes('non valutato') && box.includes('superato') && box.includes('fallito'));

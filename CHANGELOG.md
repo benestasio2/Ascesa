@@ -2,6 +2,16 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Controls counted per control, uncertainty spelled out (report 0.16.8)
+From an assistant reading the report: "36 of 64 controls" counted elements, not controls, and "incerta" was read as
+doubt on what had been found.
+- A control is a rule and counts once: "17 controlli applicabili: 11 valutati per intero, 4 in parte, 2 non
+  valutati", with where the evaluation is missing and why (not visible from the computer, no answer, no setting).
+  Summary: "15 su 17 controlli tecnici valutati".
+- An uncertain cause says what it rests on: which elements come from the catalog or are only a trace; the rest is
+  read in the configuration. In the cause cards (once, then "gli stessi elementi indicati sopra") and in the text for
+  the assistant ("incerta solo per: ...").
+
 ## Stato attuale, cleaner (report 0.16.7)
 - Approval without a forced confirmation is a plain line inside each platform ("Conferma di ogni azione: nessuna
   impostazione la rende obbligatoria..."), no longer a label on every row; agents follow their platform.

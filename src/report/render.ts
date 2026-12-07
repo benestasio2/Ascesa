@@ -12,7 +12,7 @@ import { CAP, dateOf, detailIt, EFFORT_IT, GLOSSARY, GRANTEE_IT, inputKind, LEVE
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.16.7';
+export const REPORT_VERSION = '0.16.8';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -178,8 +178,13 @@ export function render(snap: Snap, res: Result, rules: RuleSet,
   const OUTC: Record<string, [string, string]> = { passed: ['superato', 'ok'], failed: ['fallito', 'crit'], 'not-applicable': ['non applicabile', 'info'], 'not-evaluated': ['non valutato', 'med'] };
   const ctl = res.controls ?? [];
   const cnt = (rid: string | null, o: string) => ctl.filter(k => (!rid || k.rule === rid) && k.outcome === o).length;
-  const evaluated = cnt(null, 'passed') + cnt(null, 'failed'), applicable = ctl.length - cnt(null, 'not-applicable');
-  const coverageLine = `Valutati ${evaluated} controlli su ${applicable} applicabili: ${cnt(null, 'failed')} falliti, ${cnt(null, 'passed')} superati, ${cnt(null, 'not-evaluated')} non valutati.`;
+  // Coverage of the controls (first real use): a control is a rule and counts once, not once per element. It is
+  // evaluated in full when every element is, in part when some elements are not visible or have no answer.
+  const ctlRules = rules.rules.map(r => { const ks = ctl.filter(k => k.rule === r.id && k.outcome !== 'not-applicable');
+    return { id: r.id, n: ks.length, ev: ks.filter(k => k.outcome === 'passed' || k.outcome === 'failed').length, notes: [...new Set(ks.filter(k => k.outcome === 'not-evaluated').map(k => k.note ?? 'nessuna prova'))] }; }).filter(r => r.n);
+  const fullR = ctlRules.filter(r => r.ev === r.n), partR = ctlRules.filter(r => r.ev && r.ev < r.n), noneR = ctlRules.filter(r => !r.ev);
+  const whyNot = [...ctlRules.reduce((m, r) => { r.notes.forEach(n => m.set(n, [...(m.get(n) ?? []), r.id])); return m; }, new Map<string, string[]>())].map(([n, ids]) => `${n} (${ids.join(', ')})`);
+  const coverageLine = `${plural(ctlRules.length, 'controllo applicabile', 'controlli applicabili')}: ${fullR.length} valutati per intero, ${partR.length} in parte, ${noneR.length} non valutati.${whyNot.length ? ` Dove manca la valutazione: ${esc(whyNot.join('; '))}.` : ''}`;
   const EFF_CLASS: Record<string, string> = { low: 'ok', medium: 'med', high: 'high' };
   const causeTitle = (id: string) => { const c = C.find(x => x.id === id)!; return `${c.rule} ${t(c.rule).title} (${list(c.entities.map(name))})`; };
   // Each step says what it closes by itself and what only together with the steps before it (1.2).
@@ -317,7 +322,7 @@ ${d.outcomes.length ? `<h3>Cause della scansione precedente</h3><ul class="outco
     ${stat(`${above.length}<small> su ${an.risks.length}</small>`, 'rischi sopra la soglia', `soglia: ${THR_IT[an.threshold]}`, above.length ? 'crit' : '')}
     ${stat(String(lvN('critical')), lvN('critical') === 1 ? 'rischio critico' : 'rischi critici', (['high', 'medium', 'low'] as const).map(l => `${lvN(l)} ${LV_PL[l][lvN(l) === 1 ? 0 : 1]}`).join(' · '), lvN('critical') ? 'crit' : '')}
     ${stat(`${exposedPlatforms}<small> su ${platforms.length}</small>`, 'piattaforme con rischi sopra soglia', plural(subagents.length, 'agente in tutto', 'agenti in tutto'))}
-    ${stat(`${evaluated}<small> su ${applicable}</small>`, 'controlli tecnici valutati', 'gli altri non sono visibili dalla configurazione')}
+    ${stat(`${fullR.length + partR.length}<small> su ${ctlRules.length}</small>`, 'controlli tecnici valutati', partR.length || noneR.length ? `${partR.length} solo in parte, ${noneR.length} non valutati: elementi non visibili o domande senza risposta` : 'tutti per intero')}
     ${stat(String(ctlEval), ctlEval === 1 ? 'controllo con scostamento' : 'controlli con scostamento', normsTouched.join(', '))}
     ${stat(K?.answered ? `${K.score ?? '—'}<small>/100</small>` : '—', 'indice di conoscenza', K?.answered ? plural(K.counts.contradicted, 'convinzione da correggere', 'convinzioni da correggere') : answers && Object.keys(answers).some(k => k !== 'version' && k !== 'meta') ? 'blocco «Quanto conosci i tuoi agenti» senza risposte' : 'questionario non compilato')}
   </div>
@@ -527,6 +532,10 @@ ${own.map(it => `<tr><td>${esc(it.name)}</td><td>${it.entry ? `<code>${esc(it.en
   const saidOnce = new Set<string>();
   const ruleFirst = new Map<string, [string, string]>();
   const once = (s: string) => { if (!saidOnce.has(s)) { saidOnce.add(s); return s; } return / con /.test(s) ? s.replace(/ con .*?(?= e può |\.$)/g, '').replace(/\.$/, ' (strumenti elencati sopra).') : s; };
+  // What an uncertain cause rests on, by source; the rest of the cause is read in the configuration.
+  const UNC_SRC: Record<string, string> = { catalog: 'capacità dedotte dal catalogo, perché la configurazione non elenca gli strumenti integrati', trace: 'visti solo come traccia', declared: 'dichiarati nel questionario' };
+  const uncertainText = (us: { item: string; source: string }[]) => Object.entries(UNC_SRC).map(([s, l]) => [l, [...new Set(us.filter(u => u.source === s).map(u => u.item))]] as [string, string[]])
+    .filter(([, xs]) => xs.length).map(([l, xs]) => `${list(xs)} (${l})`).join('; ') + '. Il resto è letto nella configurazione.';
   const confChip = (c: string) => c === 'confirmed' ? '<span class="chip observed" title="Regge con i soli elementi rilevati nella configurazione">confermato</span>' : '<span class="chip deduced" title="Senza gli elementi incerti il rilievo non regge">dipende da elementi incerti</span>';
   const findings = res.causes.map(c => {
     const fs = f.filter(x => c.findings.includes(x.id));
@@ -558,6 +567,7 @@ ${own.map(it => `<tr><td>${esc(it.name)}</td><td>${it.entry ? `<code>${esc(it.en
 <dt>Cosa significa</dt><dd>${again ? `<span class="small">Come per ${again}.</span>` : esc(t(c.rule).summary)}</dd>
 <dt>${fs.length > 1 ? 'Componenti coinvolti' : pl ? 'Accessi' : 'Percorso'}</dt><dd>${fs.length > 1 ? `<ul class="ents">${fs.map(x => `<li><b>${esc(name(x.agent))}</b>: ${pathView(x)}</li>`).join('')}</ul>` : pathView(fs[0])}</dd>
 ${storyOrWhy}
+${c.confidence === 'confirmed' ? '' : `<dt>Incerto</dt><dd class="small">${(() => { const u = uncertainText(unc); if (saidOnce.has(u)) return 'Gli stessi elementi indicati sopra. Il resto è letto nella configurazione.'; saidOnce.add(u); return esc(u); })()}</dd>`}
 ${restates ? '' : `<dt class="obs">Dalla scansione</dt><dd class="obs">${c.rule === 'R6' ? evidenceIt(fs[0], fs.map(x => name(x.agent))) : fs.map(x => evidenceIt(x)).join('<br>')}</dd>`}
 ${asm.length ? `<dt>Da sapere</dt><dd>${asm.map(esc).join('<br>')}</dd>` : ''}
 ${decl.length ? `<dt class="decl">Dalle tue risposte</dt><dd class="decl">${decl.join('<br>')}</dd>` : ''}

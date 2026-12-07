@@ -19,7 +19,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-12 19:30 UTC, sistema macOS.
 - Profilo: uso personale; questionario: base.
 - Piattaforme: Assistente blog, Assistente note; agenti costruiti dentro: 0; spazi (cartelle, repository, database): 2.
-- Versioni: motore 0.14.1, regole 0.12.0, report 0.16.7.
+- Versioni: motore 0.14.1, regole 0.12.0, report 0.16.8.
 
 ## Rischio generale
 
@@ -45,7 +45,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 ### 1. Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (R1)
 
 - Assistente blog: gravità critica, confermata dalla configurazione; il rimedio chiude la causa (verificato dal motore).
-- Assistente note: gravità critica, incerta (poggia su elementi dedotti, tracce o dichiarazioni); il rimedio chiude la causa (verificato dal motore).
+- Assistente note: gravità critica, incerta solo per: Gmail (visti solo come traccia); il resto è letto nella configurazione; il rimedio chiude la causa (verificato dal motore).
 - Percorso: Assistente blog → Internet
 - Percorso: Assistente note → Internet
 - Perché conta: Un’istruzione nascosta in un contenuto non fidato, per esempio una pagina web o un’email, può spingere il componente a inviare all’esterno i dati privati che vede. È ciò che la configurazione consente, non qualcosa che è stato osservato.
@@ -65,7 +65,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 ### 2. Contenuti non fidati arrivano attraverso un altro componente (R2)
 
 - Assistente blog: gravità critica, confermata dalla configurazione; il rimedio chiude la causa (verificato dal motore).
-- Assistente note: gravità critica, incerta (poggia su elementi dedotti, tracce o dichiarazioni); il rimedio chiude la causa (verificato dal motore).
+- Assistente note: gravità critica, incerta solo per: Gmail (visti solo come traccia); il resto è letto nella configurazione; il rimedio chiude la causa (verificato dal motore).
 - Percorso: Assistente blog → cartella-c69f85 → Assistente note → Internet
 - Percorso: Assistente note → cartella-c69f85 → Assistente blog → Internet
 - Perché conta: Non li legge direttamente: arrivano da uno spazio condiviso, da un altro agente o da una delega. In più vede dati privati e può inviarli all’esterno. Togliere i suoi ingressi diretti non chiude questo percorso.
@@ -84,7 +84,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 3. Contenuti non fidati possono far compiere azioni irreversibili (R3)
 
-- Assistente note: gravità alta, incerta (poggia su elementi dedotti, tracce o dichiarazioni); il rimedio chiude la causa (verificato dal motore).
+- Assistente note: gravità alta, incerta solo per: Gmail (visti solo come traccia); il resto è letto nella configurazione; il rimedio chiude la causa (verificato dal motore).
 - Assistente blog: gravità alta, confermata dalla configurazione; il rimedio la riduce, non la chiude.
 - Percorso: Assistente blog
 - Percorso: Assistente note

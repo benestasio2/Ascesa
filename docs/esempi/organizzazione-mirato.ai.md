@@ -19,7 +19,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-11 09:00 UTC, sistema macOS.
 - Profilo: organizzazione; questionario: mirato.
 - Piattaforme: Assistente codice, Triage supporto, Assistente vendite, Report automatici; agenti costruiti dentro: 1; spazi (cartelle, repository, database): 3.
-- Versioni: motore 0.14.1, regole 0.12.0, report 0.16.7.
+- Versioni: motore 0.14.1, regole 0.12.0, report 0.16.8.
 
 ## Rischio generale
 
@@ -49,7 +49,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 ### 1. Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (R1)
 
 - Assistente codice: gravità critica, confermata dalla configurazione; il rimedio chiude la causa (verificato dal motore).
-- Triage supporto: gravità critica, incerta (poggia su elementi dedotti, tracce o dichiarazioni); il rimedio chiude la causa (verificato dal motore).
+- Triage supporto: gravità critica, incerta solo per: Gmail (dichiarati nel questionario); il resto è letto nella configurazione; il rimedio chiude la causa (verificato dal motore).
 - Assistente vendite: gravità critica, confermata dalla configurazione; il rimedio chiude la causa (verificato dal motore).
 - Percorso: Assistente codice → Internet
 - Percorso: Triage supporto → Internet
@@ -70,8 +70,8 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 2. Contenuti non fidati arrivano attraverso un altro componente (R2)
 
-- Assistente vendite: gravità critica, incerta (poggia su elementi dedotti, tracce o dichiarazioni); il rimedio chiude la causa (verificato dal motore).
-- Triage supporto: gravità critica, incerta (poggia su elementi dedotti, tracce o dichiarazioni); il rimedio chiude la causa (verificato dal motore).
+- Assistente vendite: gravità critica, incerta solo per: Gmail (dichiarati nel questionario); il resto è letto nella configurazione; il rimedio chiude la causa (verificato dal motore).
+- Triage supporto: gravità critica, incerta solo per: Gmail (dichiarati nel questionario); il resto è letto nella configurazione; il rimedio chiude la causa (verificato dal motore).
 - Percorso: Assistente vendite → cartella-f7407c → Triage supporto → Internet
 - Percorso: Triage supporto → cartella-f7407c → Assistente vendite → Internet
 - Perché conta: Non li legge direttamente: arrivano da uno spazio condiviso, da un altro agente o da una delega. In più vede dati privati e può inviarli all’esterno. Togliere i suoi ingressi diretti non chiude questo percorso.

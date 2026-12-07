@@ -104,7 +104,9 @@ test('7.7 coherence: every number in the summary of the report is the one in ass
   assert.ok(get('critic').sub.startsWith(`${lv('high')} alt`) && get('critic').sub.includes(`${lv('medium')} medi`) && get('critic').sub.includes(`${lv('low')} bass`));
   const plat = res.agents.filter(a => !a.parent);
   assert.equal(get('piattaforme').n, `${plat.filter(p => an.risks.some(r => r.above && r.client === p.id)).length} su ${plat.length}`);
-  assert.equal(get('controlli tecnici').n, `${res.controls.filter(c => c.outcome === 'passed' || c.outcome === 'failed').length} su ${res.controls.filter(c => c.outcome !== 'not-applicable').length}`);
+  // A control is a rule: evaluated (in full or in part) over the rules that apply.
+  { const rs = [...new Set(res.controls.filter(c => c.outcome !== 'not-applicable').map(c => c.rule))];
+    assert.equal(get('controlli tecnici').n, `${rs.filter(r => res.controls.some(c => c.rule === r && (c.outcome === 'passed' || c.outcome === 'failed'))).length} su ${rs.length}`); }
   assert.equal(get('scostamento').n, String(an.compliance!.controls.filter(c => c.deviation).length));
   assert.equal(get('conoscenza').n, `${an.knowledge.score}/100`);
   // The level in words is the one of the worst risk.

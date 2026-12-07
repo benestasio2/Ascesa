@@ -162,6 +162,11 @@ details.taint{border-left-color:var(--u)}
 .level{font-family:var(--serif);font-size:clamp(2.4rem,9vw,4rem);line-height:1;font-weight:600}
 .level.crit{color:var(--crit)}.level.high{color:var(--high)}.level.med{color:var(--med)}.level.info{color:var(--info)}
 .exec{margin-top:28px;padding:24px;background:var(--surface);border:1px solid var(--rule);border-radius:10px}
+.aibox{float:right;max-width:340px;margin:0 0 12px 16px;padding:12px 14px;border:1px solid var(--observed);border-radius:8px}
+.aibox p{margin:6px 0 0}
+.aibtn{font:inherit;font-weight:600;color:var(--surface);background:var(--observed);border:0;border-radius:6px;padding:8px 14px;cursor:pointer}
+.aibtn:hover{filter:brightness(1.1)}
+@media (max-width:700px){.aibox{float:none;max-width:none;margin:0 0 14px}}
 .exec .label{font-size:.95rem;color:var(--ink-2);display:block;margin-bottom:6px}
 .exec .verdict{border-top:1px solid var(--rule);padding-top:14px;margin-top:14px}
 .exec .verdict p:last-child{margin-bottom:0}
@@ -319,7 +324,7 @@ ol.actions.compact{margin-top:6px}
 .cause dt.obs{color:var(--observed)}.cause dd.obs{border-left:3px solid var(--observed);padding-left:8px}
 .cause dt.decl{color:var(--declared)}.cause dd.decl{border-left:3px dashed var(--declared);padding-left:8px}
 @media print{
-  .printbar,.whatif{display:none!important}
+  .printbar,.aibox,.whatif{display:none!important}
 }
 /* Controls and norms: only the deviations unless "everything" is chosen (body.cmpl-all). */
 body:not(.cmpl-all) #tab-norme .nodev,body.cmpl-all #tab-norme .devonly{display:none}

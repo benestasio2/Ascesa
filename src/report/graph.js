@@ -47,14 +47,14 @@ window.ascesaGraph = function () {
       const b = e.target.closest && e.target.closest('[data-cmpl]');
       if (b) document.body.classList.toggle('cmpl-all', b.dataset.cmpl === 'all');
     });
-    // The report for an AI assistant (with the names, or anonymous), embedded in the page, saved as a file.
+    // The report for an AI assistant (anonymous in a page built to be shared), embedded in the page, saved as a file.
     document.addEventListener('click', e => {
       const b = e.target.closest && e.target.closest('[data-ai-download]');
       if (!b) return;
       const id = b.dataset.aiDownload, el = document.getElementById(id);
       if (!el) { alert('Questo report non contiene il testo per l’assistente AI: rilancia la scansione con npm run scan.'); return; }
       const url = URL.createObjectURL(new Blob([JSON.parse(el.textContent)], { type: 'text/markdown;charset=utf-8' }));
-      const a = Object.assign(document.createElement('a'), { href: url, download: id === 'ai-doc-anon' ? 'ascesa-per-assistente-ai-anonimo.md' : 'ascesa-per-assistente-ai.md' });
+      const a = Object.assign(document.createElement('a'), { href: url, download: 'ascesa-per-assistente-ai.md' });
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
   }

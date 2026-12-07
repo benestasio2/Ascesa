@@ -47,6 +47,6 @@ export function buildReport(original: Snapshot, originalAnswers?: Answers, redac
   const model = JSON.stringify({ snap, catalog, rules, controls, ...(answers ? { answers } : {}), ...(redact ? { redacted: true } : {}), ...ctx, questions, ...(stale ? { stale } : {}) });
   // Complete export and fingerprints (7.5, 7.10): of the snapshot as collected, before answers and redaction.
   const doc = assessmentOf(original, res, an, rules, controls, questions, originalAnswers, REPORT_VERSION, !!redact);
-  const html = render(declared as never, res, rules, { css: asset('style.css'), js: asset('graph.js') + '\n' + asset('questionnaire.js'), bundle: browserModules(), model, redacted: !!redact, integrity: doc.integrity, ...(extra.ai && !redact ? { ai: extra.ai } : {}), ...(extra.aiAnon ? { aiAnon: extra.aiAnon } : {}) }, answers, an);
+  const html = render(declared as never, res, rules, { css: asset('style.css'), js: asset('graph.js') + '\n' + asset('questionnaire.js'), bundle: browserModules(), model, redacted: !!redact, integrity: doc.integrity, ...((redact ? extra.aiAnon : extra.ai) ? { ai: redact ? extra.aiAnon : extra.ai } : {}) }, answers, an);
   return { html, res, an, doc };
 }

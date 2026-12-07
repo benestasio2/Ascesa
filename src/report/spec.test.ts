@@ -105,8 +105,10 @@ test('7.13: the version table of the specification is the one of the code', asyn
   const { ENGINE_VERSION } = await import('../engine/engine.ts');
   const { REPORT_VERSION } = await import('./render.ts');
   const { loadControls, loadQuestions, loadRules } = await import('../engine/load.ts');
+  // Plain text search: a regular expression built from a template string lost its escapes and matched anything.
+  const rows = spec.split(/\r?\n/);
   for (const [what, v] of [['Motore', ENGINE_VERSION], ['Regole', loadRules().version], ['Report', REPORT_VERSION], ['Controlli comuni e norme', loadControls().version], ['Domande', loadQuestions().version]] as const)
-    assert.match(spec, new RegExp(`\| ${what} \|[^\n]*\| ${v.replace(/\./g, '\.')} \|`), what);
+    assert.ok(rows.some(r => r.startsWith(`| ${what} |`) && r.endsWith(`| ${v} |`)), `${what}: ${v} not in the version table`);
 });
 
 test('references of the norms: verified on the official text only where it was read; otherwise the check on public sources is shown', () => {

@@ -2,6 +2,13 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## One download for the assistant (report 0.15.5)
+- The report has one visible button, "Scarica il report ottimizzato per AI", with a short note: plain text written
+  for an assistant, about 15 KB instead of the 700 KB page. A page built with --redact embeds the anonymous text;
+  per-assistente-ai-anonimo.md is still written by the scan, for sharing.
+- The version table of the specification was out of date (engine, rules, report) and its test matched anything:
+  fixed both.
+
 ## Norms verified on the official texts (controls 0.2.1)
 - GDPR, AI Act, DORA and NIS2: every reference checked on the Italian text from EUR-Lex (28/11/2026); all found with
   consistent titles. The AI Act is checked on the published text, not on a consolidated version. Every norm is now

@@ -45,7 +45,7 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
   p('# Assessment degli agenti AI: documento per un assistente', '',
     '> Per chi lo usa: carica questo file in una chat con il tuo assistente AI e chiedi, per esempio, «Va bene così? Cosa faccio per primo?».' + (meta.redacted
       ? ' Il file è oscurato: non contiene nomi di cartelle, account o percorsi personali, e si può condividere.'
-      : ' Questo file contiene nomi reali di cartelle, progetti e account: dallo solo a un assistente di cui ti fidi; per condividerlo con altre persone usa la versione anonima.')
+      : ' Questo file contiene nomi reali di cartelle, progetti e account: dallo solo a un assistente di cui ti fidi; per condividerlo con altre persone usa per-assistente-ai-anonimo.md, nella cartella ascesa-report.')
       + ' In nessuna delle due versioni ci sono i valori di password o token: ASCESA non li conserva mai.', '');
   p('## Istruzioni per l’assistente (leggile prima di rispondere)', '',
     'Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato sulla configurazione degli agenti AI di un computer. La persona che te lo passa vuole capire se la situazione va bene e cosa fare per primo.', '',

@@ -2,7 +2,7 @@
 
 Thank you for helping. Catalog, rules, controls, questions, schemas and specification are licensed CC BY-SA 4.0; code is Apache 2.0. By contributing you agree that your contribution is released under the license of the part you change.
 
-Ground rules (from `CLAUDE.md`, non-negotiable): deterministic, offline, read-only; never a secret in a file, a test or a log; fictitious data only in fixtures and cases; no rule or heuristic tuned on one person's computer.
+Ground rules (non-negotiable): deterministic, offline, read-only; never a secret in a file, a test or a log; fictitious data only in fixtures and cases; no rule or heuristic tuned on one person's computer.
 
 ## Propose a catalog entry
 

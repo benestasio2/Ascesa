@@ -1,7 +1,7 @@
 /* Report: one self-contained HTML page, offline (nothing loaded from the network; a CSP forbids it).
    Tabs: Questionario, Sintesi (plain Italian, graphic, for readers outside the field), Grafo (with Play), Inventario,
    Compliance, Dettagli (findings by cause, components, coverage, method and scope).
-   Style from docs/mockup/report-assessment-agenti.html; the graph script is src/report/graph.js. */
+   Style from the original report mockup (not published); the graph script is src/report/graph.js. */
 import type { Finding, Result } from '../engine/engine.ts';
 import type { Cap, RuleSet, Severity, Snapshot } from '../engine/types.ts';
 import type { Answers } from '../engine/answers.ts';

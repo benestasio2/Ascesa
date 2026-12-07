@@ -9,3 +9,6 @@ examples/report/
 *.key.pem
 MANIFEST.json
 *.sig.json
+# Local working brief and material kept outside the public repository (../ascesa-lavoro/).
+CLAUDE.md
+pilota-simulato/

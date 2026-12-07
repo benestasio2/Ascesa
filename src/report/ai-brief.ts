@@ -115,7 +115,7 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
     p('## Controlli comuni e norme', '', `Controlli comuni con scostamento rilevato: ${dev.length} su ${an.compliance.controls.length}.`, '');
     for (const c of dev) p(`- ${c.id} ${c.title}: ${STATE[c.state]}${c.contradiction ? '; la dichiarazione è contraddetta da un rilievo' : ''}.`);
     p('', 'Norme (indicatori, non pareri):', '');
-    for (const n of an.compliance.norms) p(`- ${n.name}: ${APPLIES[n.applies]}${n.applies === 'no' ? '' : `; riferimenti con scostamento: ${n.counts.deviations}`}; mappatura ${n.review.status === 'not-validated' ? 'non ancora validata da un revisore' : 'rivista'}.`);
+    for (const n of an.compliance.norms) p(`- ${n.name}: ${APPLIES[n.applies]}${n.applies === 'no' ? '' : `; riferimenti con scostamento: ${n.counts.deviations}`}.`);
     p('');
   }
 

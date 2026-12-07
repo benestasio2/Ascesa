@@ -19,7 +19,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-11 09:00 UTC, sistema macOS.
 - Profilo: organizzazione; questionario: mirato.
 - Piattaforme: Assistente codice, Triage supporto, Assistente vendite, Report automatici; agenti costruiti dentro: 1; spazi (cartelle, repository, database): 3.
-- Versioni: motore 0.14.1, regole 0.12.0, report 0.16.3.
+- Versioni: motore 0.14.1, regole 0.12.0, report 0.16.4.
 
 ## Rischio generale
 
@@ -198,13 +198,13 @@ Controlli comuni con scostamento rilevato: 9 su 24.
 
 Norme (indicatori, non pareri):
 
-- ISO/IEC 42001: volontaria; riferimenti con scostamento: 5; mappatura non ancora validata da un revisore.
-- GDPR: si applica; riferimenti con scostamento: 4; mappatura non ancora validata da un revisore.
-- AI Act: obblighi limitati; riferimenti con scostamento: 0; mappatura non ancora validata da un revisore.
-- DORA: non si applica; mappatura non ancora validata da un revisore.
-- NIS2: non si applica; mappatura non ancora validata da un revisore.
-- PCI DSS: non si applica; mappatura non ancora validata da un revisore.
-- ISO/IEC 27001: volontaria; riferimenti con scostamento: 8; mappatura non ancora validata da un revisore.
+- ISO/IEC 42001: volontaria; riferimenti con scostamento: 5.
+- GDPR: si applica; riferimenti con scostamento: 4.
+- AI Act: obblighi limitati; riferimenti con scostamento: 0.
+- DORA: non si applica.
+- NIS2: non si applica.
+- PCI DSS: non si applica.
+- ISO/IEC 27001: volontaria; riferimenti con scostamento: 8.
 
 ## Conoscenza
 

@@ -2,6 +2,11 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Self-assessment, for information only (report 0.16.4)
+- Controls and norms: one note says that this is a self-assessment for information only, not a conformity check or a
+  legal opinion, and that an official assessment needs a qualified auditor. The "mappatura non validata" labels and
+  the review details on every norm are gone, from the page and from the text for the assistant.
+
 ## ISO/IEC 27001 in full (engine 0.14.1, controls 0.4.0, report 0.16.3)
 - ISO/IEC 27001 is used in full, like ISO/IEC 42001: clauses 4-10 one by one and the 93 controls of Annex A, titles
   reformulated in Italian, numbering taken from the licensed copy (07/12/2026). Gap analysis for both norms: targeted

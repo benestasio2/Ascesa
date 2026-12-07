@@ -12,7 +12,7 @@ import { CAP, dateOf, detailIt, EFFORT_IT, GLOSSARY, GRANTEE_IT, inputKind, LEVE
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.16.3';
+export const REPORT_VERSION = '0.16.4';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -388,7 +388,6 @@ ${matrix}
   const DEC_IT: Record<string, string> = { yes: 'sì, attuato', partial: 'in parte', no: 'no', unknown: 'non so' };
   const cmpl = an?.compliance;
   const normName = (id: string) => cmpl?.norms.find(n => n.id === id)?.name ?? id;
-  const reviewChip = (r: NonNullable<typeof cmpl>['norms'][0]['review']) => chip(r.status === 'not-validated' ? ['mappatura non validata', 'med'] : r.status === 'lawyer' ? ['rivista da giurista', 'ok'] : ['rivista da auditor', 'ok']);
   const ctlRow = (c: NonNullable<typeof cmpl>['controls'][0]) => {
     // Norms in the order of the report (ISO/IEC 42001 first); a reference outside the scope of its norm is not listed.
     const inScope = (nid: string, ref: string) => !!cmpl!.norms.find(n => n.id === nid)?.refs.find(r => r.ref === ref)?.inScope;
@@ -405,17 +404,16 @@ ${matrix}
   const normRow = (n: NonNullable<typeof cmpl>['norms'][0]) => {
     const touched = n.refs.filter(r => r.inScope && r.deviation);
     return `<tr${touched.length ? '' : ' class="nodev"'}><td><a href="#norma-${n.id}" data-scroll="norma-${n.id}"><b>${esc(n.name)}</b></a><br><span class="small">${esc(n.edition)}</span></td><td>${chip(APPLIES_IT[n.applies])}<br><span class="small">${esc(n.reason)}</span></td>
-<td class="small">${n.applies === 'no' ? '—' : `Valutati ${n.counts.evaluated} controlli su ${n.counts.controls}${touched.length ? `<br><b>Scostamento rilevato</b> su: ${esc(touched.map(r => r.ref).join(', '))}` : ''}`}</td><td>${reviewChip(n.review)}</td></tr>`;
+<td class="small">${n.applies === 'no' ? '—' : `Valutati ${n.counts.evaluated} controlli su ${n.counts.controls}${touched.length ? `<br><b>Scostamento rilevato</b> su: ${esc(touched.map(r => r.ref).join(', '))}` : ''}`}</td></tr>`;
   };
   const normSection = (n: NonNullable<typeof cmpl>['norms'][0]) => {
     const scope = n.refs.filter(r => r.inScope), touched = scope.filter(r => r.deviation);
-    const legal = n.kind === 'legge';
     const areas = [...new Set(scope.map(r => r.area ?? ''))];
     const gap = n.gap ? `<div class="nodev"><h3>${n.gap === 'full' ? 'Gap analysis' : 'Gap analysis mirata'} ${esc(n.name)}</h3><p class="small">${n.gap === 'full' ? 'Tutti i controlli dell’Allegato A e le clausole 4-10, con la dichiarazione di applicabilità che deriva dal profilo.' : 'Valutati solo i controlli con un innesco nella scansione o una risposta. Per la gap analysis completa compila il livello Esteso del questionario.'} Copertura: ${scope.filter(r => ['evidence', 'declared', 'partial', 'absent'].includes(r.state)).length} riferimenti valutati su ${scope.length}.</p>
 ${areas.map(ar => `<details class="plain"${scope.some(r => (r.area ?? '') === ar && r.deviation) ? ' open' : ''}><summary>${esc(ar || 'Riferimenti')} · ${scope.filter(r => (r.area ?? '') === ar && ['evidence', 'declared', 'partial', 'absent'].includes(r.state)).length} su ${scope.filter(r => (r.area ?? '') === ar).length} valutati</summary><table class="scale"><tbody>${scope.filter(r => (r.area ?? '') === ar).map(r => `<tr><td><b>${esc(r.ref)}</b> ${esc(r.title)}</td><td>${chip(CS_IT[r.state])}${r.deviation ? ' <span class="small"><b>scostamento rilevato</b></span>' : ''}</td><td class="small">${r.controls.map(id => goto('ctl-' + id, 'compliance', esc(id))).join(', ') || '—'}</td></tr>`).join('')}</tbody></table></details>`).join('')}</div>` : '';
     return `<section class="fwsec${touched.length ? '' : ' nodev'}" id="norma-${n.id}"><h2>${esc(n.name)} <span class="small">${esc(n.kind)}</span></h2>
-<p class="chips">${chip(APPLIES_IT[n.applies])} ${reviewChip(n.review)}</p>
-<p class="small">${esc(n.reason)} Edizione: ${esc(n.edition)}${n.verified ? `, riferimenti verificati il ${esc(n.verified)}` : ', riferimenti non ancora verificati sul testo ufficiale della norma'}${!n.verified && n.check ? (n.check.kind === 'none' ? `; controllo automatico del ${esc(n.check.date)} non riuscito: ${esc(n.check.source)}` : `; numerazione e titoli controllati il ${esc(n.check.date)} su fonte ${n.check.kind === 'official' ? 'ufficiale' : 'secondaria'} (${esc(n.check.source)})${n.check.unchecked === 'clauses' ? ', escluse le clausole 4-10' : ''}${n.check.note ? `. ${esc(n.check.note)}` : ''}`) : ''}.${n.review.status !== 'not-validated' ? ` Mappatura rivista da ${esc(n.review.reviewer ?? '')}${n.review.qualification ? ` (${esc(n.review.qualification)})` : ''}${n.review.date ? ` il ${esc(n.review.date)}` : ''}${legal && n.review.status === 'auditor' ? ': lettura tecnica di un auditor' : ''}${n.review.authorOfTool ? '; il revisore è anche l’autore dello strumento' : ''}${n.review.second ? '; con seconda firma indipendente' : '; senza seconda firma indipendente'}.` : ''}</p>
+<p class="chips">${chip(APPLIES_IT[n.applies])}</p>
+<p class="small">${esc(n.reason)} Edizione: ${esc(n.edition)}${n.verified ? `, riferimenti verificati il ${esc(n.verified)}` : ', riferimenti non ancora verificati sul testo ufficiale della norma'}${!n.verified && n.check ? (n.check.kind === 'none' ? `; controllo automatico del ${esc(n.check.date)} non riuscito: ${esc(n.check.source)}` : `; numerazione e titoli controllati il ${esc(n.check.date)} su fonte ${n.check.kind === 'official' ? 'ufficiale' : 'secondaria'} (${esc(n.check.source)})${n.check.unchecked === 'clauses' ? ', escluse le clausole 4-10' : ''}${n.check.note ? `. ${esc(n.check.note)}` : ''}`) : ''}.</p>
 ${touched.length ? `<h3>Obblighi toccati</h3><ul class="outcomes">${touched.map(r => `<li><b>${esc(r.ref)}</b> ${esc(r.title)}: <b>scostamento rilevato</b> <span class="small">(${r.controls.filter(id => cmpl!.controls.find(c => c.id === id)?.deviation).map(id => goto('ctl-' + id, 'compliance', esc(id))).join(', ')})</span></li>`).join('')}</ul>` : '<p class="small">Nessuno scostamento rilevato sui controlli valutati.</p>'}
 ${gap || `<details class="plain nodev"><summary>Tutti i riferimenti mappati (${scope.length})</summary><table class="scale"><tbody>${scope.map(r => `<tr><td><b>${esc(r.ref)}</b> ${esc(r.title)}</td><td>${chip(CS_IT[r.state])}</td><td class="small">${r.controls.map(id => goto('ctl-' + id, 'compliance', esc(id))).join(', ')}</td></tr>`).join('')}</tbody></table></details>`}
 </section>`;
@@ -425,9 +423,10 @@ ${gap || `<details class="plain nodev"><summary>Tutti i riferimenti mappati (${s
   const compliance = !cmpl ? '' : `
 <p class="cfilter" role="group" aria-label="Cosa mostrare"><span class="small">Mostra:</span> <button type="button" class="linkbtn" data-cmpl="dev">Solo gli scostamenti (${devs})</button> · <button type="button" class="linkbtn" data-cmpl="all">Tutto, anche i controlli non valutati e le norme che non si applicano</button></p>
 ${devs ? '' : '<p class="note devonly">Nessuno scostamento rilevato sui controlli valutati. Scegli “Tutto” per vedere anche ciò che non è stato valutato o non si applica.</p>'}
+<p class="note"><b>Solo a titolo informativo.</b> È un self-assessment: controlli, mappature sulle norme e scostamenti indicano dove guardare, non sono una verifica di conformità né un parere legale. Per una valutazione ufficiale serve un auditor o un revisore qualificato.</p>
 <p class="lead">Un solo insieme di controlli comuni, valutati una volta e mappati su tutte le norme. Un controllo è “attuato con evidenza” solo con una prova nella configurazione; senza prova e senza risposta è “non valutato”. Un rilievo su un controllo è uno <b>scostamento rilevato</b>.</p>
 ${cmpl.norms.some(x => x.applies === 'unknown') ? '<p class="note">Senza le risposte sul contesto alcune norme restano “da determinare”. <a href="#questionario" data-goto="questionario">Rispondi al questionario</a>.</p>' : ''}
-<div class="tablewrap"><table class="inv"><thead><tr><th>Norma</th><th>Si applica</th><th>Controlli</th><th>Mappatura</th></tr></thead><tbody>${cmpl.norms.map(normRow).join('')}</tbody></table></div>
+<div class="tablewrap"><table class="inv"><thead><tr><th>Norma</th><th>Si applica</th><th>Controlli</th></tr></thead><tbody>${cmpl.norms.map(normRow).join('')}</tbody></table></div>
 <section id="controlli-comuni"><h2>Controlli comuni</h2><p class="small">Valutati ${cmpl.controls.filter(c => ['evidence', 'declared', 'partial', 'absent'].includes(c.state)).length} controlli su ${cmpl.controls.filter(c => c.state !== 'not-applicable').length} applicabili; ${cmpl.controls.filter(c => c.deviation).length} con scostamento rilevato.</p>
 <div class="tablewrap"><table class="ctab"><thead><tr><th>Controllo</th><th>Stato</th><th>Su cosa si basa</th><th>Norme toccate</th></tr></thead><tbody>${cmpl.controls.map(ctlRow).join('')}</tbody></table></div></section>
 ${cmpl.norms.filter(n => n.applies !== 'no').map(normSection).join('')}`;

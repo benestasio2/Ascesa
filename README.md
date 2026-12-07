@@ -4,7 +4,7 @@
 
 It is read-only and offline: it starts nothing, changes nothing, sends nothing.
 
-> Beta. Windows is tested; macOS and Linux paths are in place but not yet verified.
+> First version (0.1). Windows is tested; macOS paths are in place but not yet verified on a real machine; Linux is not supported yet. Release notes: [`RELEASE-NOTES.md`](RELEASE-NOTES.md); full history: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## What you get
 
@@ -28,8 +28,10 @@ The report is in Italian; data keys, schemas and rule texts are in English.
 Requirements: [Node.js](https://nodejs.org) 22.18 or newer.
 
 ```
-npx ascesa
+npx github:benestasio2/ascesa
 ```
+
+ASCESA is not published on npm: `npx` downloads it from this repository, builds it and runs it. From a clone: `npm install`, then `npm run scan`.
 
 The report opens in your browser. Files are written to `./ascesa-report`:
 
@@ -41,11 +43,11 @@ The report opens in your browser. Files are written to `./ascesa-report`:
 | `assessment.json` | everything the report shows, with versions and SHA-256 fingerprints of every input (`schemas/assessment.schema.json`) |
 | `result.json` | the result of the engine (`schemas/result.schema.json`) |
 | `findings.sarif` | the findings in SARIF 2.1.0, for other tools |
-| `summary.json` | only with `--summary`: an anonymous summary (scores, counts, dates, profile; no names or paths) that `npx ascesa aggregate` joins with others |
+| `summary.json` | only with `--summary`: an anonymous summary (scores, counts, dates, profile; no names or paths) that `ascesa aggregate` joins with others |
 | `answers.json` | your questionnaire answers: download them from the report and run the scan again, it takes the newest `answers.json` from your downloads folder and copies it here (or pass `--answers <file>`) |
 | `prev.json`, `history.json` | causes, risks and knowledge of the last scan, and one line per scan: the next report shows what is present again, new or gone, and the trend |
 
-Options: `--out <folder>`, `--no-open`, `--redact` (the report hides user name, folder and repository names, session ids and personal paths behind stable placeholders). `npx ascesa report <snapshot.json> [<out.html>]` builds a report from a saved snapshot, with `--answers`, `--prev`, `--history` and `--redact`. `npx ascesa --help` for the rest.
+Options: `--out <folder>`, `--no-open`, `--redact` (the report hides user name, folder and repository names, session ids and personal paths behind stable placeholders). `npx github:benestasio2/ascesa report <snapshot.json> [<out.html>]` builds a report from a saved snapshot, with `--answers`, `--prev`, `--history` and `--redact`. `--help` for the rest.
 
 ## What it reads, and what it never keeps
 
@@ -77,9 +79,21 @@ ASCESA writes only in its output folder; the rest of the computer is only read. 
 ## Specification, conformance, signatures
 
 - `spec/`: the rules in normative form, the method (risk, level, knowledge index) with worked examples, the threat model and limits, the file formats, what is out of 1.0, version policy and how to cite.
-- `conformance/`: 56 synthetic cases with intent and expected result, to check this or another implementation (`npm run conformance`).
-- `npx ascesa sign keygen|manifest|sign|verify`: optional Ed25519 signatures of a report or of the release manifest.
-- `docs/esempi/`: the public example reports (fictitious data) in the three questionnaire levels and the two profiles; regenerate them with `npm run examples -- --out docs/esempi`.
+- `conformance/`: 82 synthetic cases with intent and expected result, to check this or another implementation (`npm run conformance`).
+- `ascesa sign keygen|manifest|sign|verify`: optional Ed25519 signatures of a report or of the release manifest.
+
+## Examples
+
+Four complete reports built from fictitious environments, no real data: open [`docs/esempi/index.html`](docs/esempi/index.html) after downloading the repository, or any of the files below. Each report is a single file that loads nothing from the network.
+
+| Report | Profile | Questionnaire |
+|---|---|---|
+| [`personale-base.html`](docs/esempi/personale-base.html) | personal use | base |
+| [`personale-mirato.html`](docs/esempi/personale-mirato.html) | personal use | targeted |
+| [`organizzazione-mirato.html`](docs/esempi/organizzazione-mirato.html) | organisation | targeted |
+| [`organizzazione-esteso.html`](docs/esempi/organizzazione-esteso.html) | organisation | extended |
+
+Next to each report: its `assessment.json` and the short version for an AI assistant (`.ai.md`). Regenerate them with `npm run examples -- --out docs/esempi`.
 
 ## Contributing
 

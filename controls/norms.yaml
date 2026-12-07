@@ -6,7 +6,7 @@
 # refs: every reference of the norm that a common control maps to; for ISO/IEC 42001 the whole Annex A and
 # clauses 4-10, so that the gap analysis can say what is covered and what is not.
 # License: CC BY-SA 4.0.
-version: 0.2.1
+version: 0.3.0
 norms:
   - id: gdpr
     name: GDPR
@@ -117,7 +117,6 @@ norms:
     edition: "ISO/IEC 42001:2023 (prima edizione, 2023-12)"
     verified: "2026-11-18"
     check: { date: "2026-11-18", kind: official, source: "copia autorizzata ISO/IEC 42001:2023 fornita dall’utente", note: "Clausole 4-10 e Annex A completi: tutti i riferimenti trovati con titoli coerenti, nessun controllo mancante." }
-    profile: organisation
     refs:
       # Clauses 4-10
       - { ref: "4.1", title: "Comprendere l’organizzazione e il suo contesto", area: "Clausole 4-10" }

@@ -20,12 +20,12 @@ Ogni componente ha una versione propria, scritta nel report e in `assessment.jso
 | Componente | Dove | Versione attuale |
 |---|---|---|
 | Specifica | `spec/` | 1.0 |
-| Motore | `src/engine/engine.ts` (`ENGINE_VERSION`) | 0.13.0 |
+| Motore | `src/engine/engine.ts` (`ENGINE_VERSION`) | 0.14.0 |
 | Regole | `rules/rules.yaml` | 0.12.0 |
 | Catalogo | `catalog/` (una voce per file, con data di revisione) | per voce |
-| Controlli comuni e norme | `controls/` | 0.2.1 |
+| Controlli comuni e norme | `controls/` | 0.3.0 |
 | Domande | `questions/triggers.yaml` | 0.2.0 |
-| Report | `src/report/render.ts` (`REPORT_VERSION`) | 0.16.1 |
+| Report | `src/report/render.ts` (`REPORT_VERSION`) | 0.16.2 |
 | Schemi dei file | `schemas/` | 1.0.0 (snapshot 0.1.0) |
 
 ### Politica di versione

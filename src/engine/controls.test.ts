@@ -51,7 +51,13 @@ test('5.4: gap analysis "targeted" until the extended level is answered; "full" 
 
 test('5.6: gates decide applicability; obligations of the AI Act deployer only for high-risk uses', () => {
   const personal = run(mock(), { version: 2, context: { use: 'personal' } }).norms;
-  for (const id of ['gdpr', 'aiact', 'dora', 'nis2', 'iso42001']) assert.equal(personal.find(n => n.id === id)!.applies, 'no', id);
+  for (const id of ['gdpr', 'aiact', 'dora', 'nis2']) assert.equal(personal.find(n => n.id === id)!.applies, 'no', id);
+  // ISO/IEC 42001 is the reference for the management of AI in every profile, and comes first.
+  assert.equal(personal[0].id, 'iso42001');
+  assert.equal(personal.find(n => n.id === 'iso42001')!.applies, 'voluntary');
+  // ISO/IEC 27001 only for the controls the accesses of the agents touch, seen in the configuration.
+  const i27 = personal.find(n => n.id === 'iso27001')!;
+  assert.ok(i27.refs.some(r => r.inScope) && i27.refs.some(r => !r.inScope) && i27.refs.filter(r => r.inScope).every(r => r.state === 'evidence' || r.state === 'partial' || r.state === 'absent'));
   const limited = run(mock(), { version: 2, context: { use: 'organisation', high_risk_area: 'no' } }).norms.find(n => n.id === 'aiact')!;
   assert.equal(limited.applies, 'limited');
   assert.ok(limited.refs.filter(r => r.scope === 'high-risk').every(r => !r.inScope));

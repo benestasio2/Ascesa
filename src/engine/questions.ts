@@ -41,10 +41,11 @@ const TRI: [string, string][] = [['yes', 'Sì'], ['no', 'No'], ['unknown', 'Non 
 const DECLARED: [string, string][] = [['yes', 'Sì, attuato'], ['partial', 'In parte'], ['no', 'No'], ['unknown', 'Non so']];
 const RANK: Record<TriggerKind, number> = { finding: 3, novelty: 3, uncertainty: 2, asset: 1, gate: 0, inventory: 0 };
 
-/* Norms the gates switch off. Personal use: no organisational norm. Organisation: by sector, size and data. */
+/* Norms the gates switch off. Personal use: no organisational law (ISO/IEC 42001 stays: it is the reference of ASCESA
+   for the management of AI). Organisation: by sector, size and data. */
 export function normsOff(ctx: Answers['context'] = {}): string[] {
   const off = new Set<string>();
-  if (ctx.use === 'personal') ['gdpr', 'aiact', 'iso42001', 'dora', 'nis2'].forEach(n => off.add(n));
+  if (ctx.use === 'personal') ['gdpr', 'aiact', 'dora', 'nis2'].forEach(n => off.add(n));
   if (ctx.personal_data === 'no') off.add('gdpr');
   if (ctx.card_data === 'no' || (ctx.use === 'personal' && ctx.card_data !== 'yes')) off.add('pci');
   if (ctx.sector && ctx.sector !== 'finance' && ctx.sector !== 'unknown') off.add('dora');

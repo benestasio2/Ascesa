@@ -2,6 +2,13 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## ISO/IEC 42001 as the reference norm (engine 0.14.0, controls 0.3.0, report 0.16.2)
+- ISO/IEC 42001 applies in every profile, personal included, and comes first in the report, in the summary and in
+  assessment.json. Its declaration-only questions (extended level) are asked in every profile.
+- ISO/IEC 27001 enters only where the accesses of the agents fall in its perimeter: the references whose controls
+  are seen in the configuration (with evidence, partial or absent). Otherwise it does not apply. A control lists only
+  the references in the scope of their norm.
+
 ## One home for each piece of information (report 0.16.0)
 From the first real report: the same facts were written up to six times. Now each one is said once, elsewhere a pointer.
 - Cause cards: one explanation. The short story ("Come potrebbe succedere", with the button to play it on the graph)

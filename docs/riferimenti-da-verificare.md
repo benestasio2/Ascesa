@@ -5,7 +5,7 @@ Da verificare su una copia autorizzata di ciascuna norma: numerazione, edizione 
 Il testo delle norme non è riprodotto. «Fonte pubblica»: controllo automatico di numerazione e titoli (campo `check` in `controls/norms.yaml`), che non sostituisce la verifica sul testo ufficiale. Quando un riferimento è verificato, aggiorna `verified` in `controls/norms.yaml`
 e compila la scheda di revisione in `controls/reviews/`.
 
-Generato da `npm run refs-doc` (controlli 0.2.0).
+Generato da `npm run refs-doc` (controlli 0.3.0).
 
 ## GDPR
 

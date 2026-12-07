@@ -2,11 +2,11 @@
   "$schema": "https://ascesa.dev/schemas/assessment/1.0.0",
   "schema_version": "1.0.0",
   "versions": {
-    "engine": "0.13.0",
+    "engine": "0.14.0",
     "rules": "0.12.0",
-    "controls": "0.2.1",
+    "controls": "0.3.0",
     "questions": "0.2.0",
-    "report": "0.16.1",
+    "report": "0.16.2",
     "collector": "0.5.0"
   },
   "integrity": {
@@ -15,7 +15,7 @@
     "catalog": "f4724aeb0c8cf7a6bebeef713b53bcf6fb269f8873e21e33c5b98f8dd5d81b1e",
     "rules": "60f9882e0d1dae35c561e44c3f94eb200f938e04eb07bf92c4a5a935326ee011",
     "advisories": "8f4b4ab4d5c9c38ce8d6819590d60d04c859fed5eb8efcf5f717324703c88326",
-    "controls": "4f959be2590129e42fc9f924c040ad8ef2cb993f9b80a25991707d54858db04f",
+    "controls": "6c0587dc4ff9b087404ade3c291ff63d8d76960192a3f520ff0e0bda70449c7d",
     "questions": "b38f0b4135b614edbb7151de74fe1a0eb584cb080ee408e358297bc215fdf39d",
     "answers": "1e55fd6fe7cd6c93cf29f063030e911723136a294f40d8233b02c344423b18fd",
     "files_read": 4
@@ -23,7 +23,7 @@
   "redacted": false,
   "result": {
     "meta": {
-      "engine_version": "0.13.0",
+      "engine_version": "0.14.0",
       "rules_version": "0.12.0",
       "snapshot_hash": "b04e72701cbee1c792948e426096f327ceab229cf8508c03488b2333b96289a5",
       "catalog_hash": "f4724aeb0c8cf7a6bebeef713b53bcf6fb269f8873e21e33c5b98f8dd5d81b1e",
@@ -2010,7 +2010,6 @@
         "aiact",
         "dora",
         "gdpr",
-        "iso42001",
         "nis2",
         "pci"
       ],
@@ -2768,13 +2767,573 @@
             "CC-04"
           ],
           "priority": 1
+        },
+        {
+          "id": "control:CC-01",
+          "template": "control",
+          "level": "extended",
+          "area": "Inventario",
+          "trigger": {
+            "kind": "gate",
+            "ref": []
+          },
+          "text": "Esiste un inventario aggiornato dei sistemi AI, degli agenti e dei componenti che usano (server, connettori, estensioni)?",
+          "why": "Perché il controllo CC-01 (Inventario dei sistemi AI, degli agenti e dei componenti) non si vede dalla configurazione e riguarda norme attive.",
+          "effect": "La risposta valuta il controllo per dichiarazione; se la scansione mostra uno scostamento, prevale lo scostamento e la contraddizione si vede.",
+          "input": "declared",
+          "options": [
+            [
+              "yes",
+              "Sì, attuato"
+            ],
+            [
+              "partial",
+              "In parte"
+            ],
+            [
+              "no",
+              "No"
+            ],
+            [
+              "unknown",
+              "Non so"
+            ]
+          ],
+          "key": [
+            "declared_controls",
+            "CC-01"
+          ],
+          "controls": [
+            "CC-01"
+          ],
+          "priority": 0
+        },
+        {
+          "id": "control:CC-06",
+          "template": "control",
+          "level": "extended",
+          "area": "Fornitori",
+          "trigger": {
+            "kind": "gate",
+            "ref": []
+          },
+          "text": "I fornitori delle piattaforme AI, dei connettori e dei server sono valutati e regolati da accordi su sicurezza e dati?",
+          "why": "Perché il controllo CC-06 (Componenti di terzi controllati e aggiornati) non si vede dalla configurazione e riguarda norme attive.",
+          "effect": "La risposta valuta il controllo per dichiarazione; se la scansione mostra uno scostamento, prevale lo scostamento e la contraddizione si vede.",
+          "input": "declared",
+          "options": [
+            [
+              "yes",
+              "Sì, attuato"
+            ],
+            [
+              "partial",
+              "In parte"
+            ],
+            [
+              "no",
+              "No"
+            ],
+            [
+              "unknown",
+              "Non so"
+            ]
+          ],
+          "key": [
+            "declared_controls",
+            "CC-06"
+          ],
+          "controls": [
+            "CC-06"
+          ],
+          "priority": 0
+        },
+        {
+          "id": "control:CC-13",
+          "template": "control",
+          "level": "extended",
+          "area": "Governo dell’AI",
+          "trigger": {
+            "kind": "gate",
+            "ref": []
+          },
+          "text": "Esiste una politica scritta sull’uso dei sistemi AI, coerente con le altre politiche e riesaminata?",
+          "why": "Perché il controllo CC-13 (Politica sull’uso dell’AI) non si vede dalla configurazione e riguarda norme attive.",
+          "effect": "La risposta valuta il controllo per dichiarazione; se la scansione mostra uno scostamento, prevale lo scostamento e la contraddizione si vede.",
+          "input": "declared",
+          "options": [
+            [
+              "yes",
+              "Sì, attuato"
+            ],
+            [
+              "partial",
+              "In parte"
+            ],
+            [
+              "no",
+              "No"
+            ],
+            [
+              "unknown",
+              "Non so"
+            ]
+          ],
+          "key": [
+            "declared_controls",
+            "CC-13"
+          ],
+          "controls": [
+            "CC-13"
+          ],
+          "priority": 0
+        },
+        {
+          "id": "control:CC-14",
+          "template": "control",
+          "level": "extended",
+          "area": "Incidenti",
+          "trigger": {
+            "kind": "gate",
+            "ref": []
+          },
+          "text": "Esiste una procedura per gestire, comunicare e segnalare un incidente che coinvolge un agente AI?",
+          "why": "Perché il controllo CC-14 (Gestione e segnalazione degli incidenti che coinvolgono agenti) non si vede dalla configurazione e riguarda norme attive.",
+          "effect": "La risposta valuta il controllo per dichiarazione; se la scansione mostra uno scostamento, prevale lo scostamento e la contraddizione si vede.",
+          "input": "declared",
+          "options": [
+            [
+              "yes",
+              "Sì, attuato"
+            ],
+            [
+              "partial",
+              "In parte"
+            ],
+            [
+              "no",
+              "No"
+            ],
+            [
+              "unknown",
+              "Non so"
+            ]
+          ],
+          "key": [
+            "declared_controls",
+            "CC-14"
+          ],
+          "controls": [
+            "CC-14"
+          ],
+          "priority": 0
+        },
+        {
+          "id": "control:CC-15",
+          "template": "control",
+          "level": "extended",
+          "area": "Rischio",
+          "trigger": {
+            "kind": "gate",
+            "ref": []
+          },
+          "text": "Il rischio legato ai sistemi AI è valutato con un metodo documentato e a intervalli definiti?",
+          "why": "Perché il controllo CC-15 (Valutazione periodica del rischio AI) non si vede dalla configurazione e riguarda norme attive.",
+          "effect": "La risposta valuta il controllo per dichiarazione; se la scansione mostra uno scostamento, prevale lo scostamento e la contraddizione si vede.",
+          "input": "declared",
+          "options": [
+            [
+              "yes",
+              "Sì, attuato"
+            ],
+            [
+              "partial",
+              "In parte"
+            ],
+            [
+              "no",
+              "No"
+            ],
+            [
+              "unknown",
+              "Non so"
+            ]
+          ],
+          "key": [
+            "declared_controls",
+            "CC-15"
+          ],
+          "controls": [
+            "CC-15"
+          ],
+          "priority": 0
+        },
+        {
+          "id": "control:CC-16",
+          "template": "control",
+          "level": "extended",
+          "area": "Impatti",
+          "trigger": {
+            "kind": "gate",
+            "ref": []
+          },
+          "text": "Gli impatti dei sistemi AI su persone, gruppi e società sono valutati e documentati?",
+          "why": "Perché il controllo CC-16 (Valutazione d’impatto dei sistemi AI) non si vede dalla configurazione e riguarda norme attive.",
+          "effect": "La risposta valuta il controllo per dichiarazione; se la scansione mostra uno scostamento, prevale lo scostamento e la contraddizione si vede.",
+          "input": "declared",
+          "options": [
+            [
+              "yes",
+              "Sì, attuato"
+            ],
+            [
+              "partial",
+              "In parte"
+            ],
+            [
+              "no",
+              "No"
+            ],
+            [
+              "unknown",
+              "Non so"
+            ]
+          ],
+          "key": [
+            "declared_controls",
+            "CC-16"
+          ],
+          "controls": [
+            "CC-16"
+          ],
+          "priority": 0
+        },
+        {
+          "id": "control:CC-17",
+          "template": "control",
+          "level": "extended",
+          "area": "Ciclo di vita",
+          "trigger": {
+            "kind": "gate",
+            "ref": []
+          },
+          "text": "Per gli agenti costruiti dall’organizzazione esistono requisiti, verifiche prima del rilascio e documentazione tecnica?",
+          "why": "Perché il controllo CC-17 (Ciclo di vita dei sistemi AI: requisiti, verifica, rilascio, documentazione) non si vede dalla configurazione e riguarda una norma attiva.",
+          "effect": "La risposta valuta il controllo per dichiarazione; se la scansione mostra uno scostamento, prevale lo scostamento e la contraddizione si vede.",
+          "input": "declared",
+          "options": [
+            [
+              "yes",
+              "Sì, attuato"
+            ],
+            [
+              "partial",
+              "In parte"
+            ],
+            [
+              "no",
+              "No"
+            ],
+            [
+              "unknown",
+              "Non so"
+            ]
+          ],
+          "key": [
+            "declared_controls",
+            "CC-17"
+          ],
+          "controls": [
+            "CC-17"
+          ],
+          "priority": 0
+        },
+        {
+          "id": "control:CC-18",
+          "template": "control",
+          "level": "extended",
+          "area": "Dati per l’AI",
+          "trigger": {
+            "kind": "gate",
+            "ref": []
+          },
+          "text": "Per i dati con cui gli agenti lavorano o vengono migliorati sono note provenienza, qualità e modalità di preparazione?",
+          "why": "Perché il controllo CC-18 (Dati usati dai sistemi AI: acquisizione, qualità, provenienza, preparazione) non si vede dalla configurazione e riguarda norme attive.",
+          "effect": "La risposta valuta il controllo per dichiarazione; se la scansione mostra uno scostamento, prevale lo scostamento e la contraddizione si vede.",
+          "input": "declared",
+          "options": [
+            [
+              "yes",
+              "Sì, attuato"
+            ],
+            [
+              "partial",
+              "In parte"
+            ],
+            [
+              "no",
+              "No"
+            ],
+            [
+              "unknown",
+              "Non so"
+            ]
+          ],
+          "key": [
+            "declared_controls",
+            "CC-18"
+          ],
+          "controls": [
+            "CC-18"
+          ],
+          "priority": 0
+        },
+        {
+          "id": "control:CC-19",
+          "template": "control",
+          "level": "extended",
+          "area": "Risorse e competenze",
+          "trigger": {
+            "kind": "gate",
+            "ref": []
+          },
+          "text": "Chi usa gli agenti ha formazione e competenze adeguate, e le risorse di calcolo e personale sono definite?",
+          "why": "Perché il controllo CC-19 (Risorse e competenze per l’uso dei sistemi AI) non si vede dalla configurazione e riguarda norme attive.",
+          "effect": "La risposta valuta il controllo per dichiarazione; se la scansione mostra uno scostamento, prevale lo scostamento e la contraddizione si vede.",
+          "input": "declared",
+          "options": [
+            [
+              "yes",
+              "Sì, attuato"
+            ],
+            [
+              "partial",
+              "In parte"
+            ],
+            [
+              "no",
+              "No"
+            ],
+            [
+              "unknown",
+              "Non so"
+            ]
+          ],
+          "key": [
+            "declared_controls",
+            "CC-19"
+          ],
+          "controls": [
+            "CC-19"
+          ],
+          "priority": 0
+        },
+        {
+          "id": "control:CC-20",
+          "template": "control",
+          "level": "extended",
+          "area": "Informazioni",
+          "trigger": {
+            "kind": "gate",
+            "ref": []
+          },
+          "text": "Le persone che interagiscono con gli agenti o ne subiscono gli effetti ricevono informazioni chiare?",
+          "why": "Perché il controllo CC-20 (Informazioni per utenti e parti interessate) non si vede dalla configurazione e riguarda norme attive.",
+          "effect": "La risposta valuta il controllo per dichiarazione; se la scansione mostra uno scostamento, prevale lo scostamento e la contraddizione si vede.",
+          "input": "declared",
+          "options": [
+            [
+              "yes",
+              "Sì, attuato"
+            ],
+            [
+              "partial",
+              "In parte"
+            ],
+            [
+              "no",
+              "No"
+            ],
+            [
+              "unknown",
+              "Non so"
+            ]
+          ],
+          "key": [
+            "declared_controls",
+            "CC-20"
+          ],
+          "controls": [
+            "CC-20"
+          ],
+          "priority": 0
+        },
+        {
+          "id": "control:CC-21",
+          "template": "control",
+          "level": "extended",
+          "area": "Uso",
+          "trigger": {
+            "kind": "gate",
+            "ref": []
+          },
+          "text": "Per ogni agente sono definiti l’uso previsto e i limiti di uso?",
+          "why": "Perché il controllo CC-21 (Uso previsto e obiettivi di uso responsabile) non si vede dalla configurazione e riguarda norme attive.",
+          "effect": "La risposta valuta il controllo per dichiarazione; se la scansione mostra uno scostamento, prevale lo scostamento e la contraddizione si vede.",
+          "input": "declared",
+          "options": [
+            [
+              "yes",
+              "Sì, attuato"
+            ],
+            [
+              "partial",
+              "In parte"
+            ],
+            [
+              "no",
+              "No"
+            ],
+            [
+              "unknown",
+              "Non so"
+            ]
+          ],
+          "key": [
+            "declared_controls",
+            "CC-21"
+          ],
+          "controls": [
+            "CC-21"
+          ],
+          "priority": 0
+        },
+        {
+          "id": "control:CC-22",
+          "template": "control",
+          "level": "extended",
+          "area": "Terze parti",
+          "trigger": {
+            "kind": "gate",
+            "ref": []
+          },
+          "text": "Sono ripartite per iscritto le responsabilità sui sistemi AI con fornitori, partner e clienti?",
+          "why": "Perché il controllo CC-22 (Responsabilità con terze parti e clienti) non si vede dalla configurazione e riguarda una norma attiva.",
+          "effect": "La risposta valuta il controllo per dichiarazione; se la scansione mostra uno scostamento, prevale lo scostamento e la contraddizione si vede.",
+          "input": "declared",
+          "options": [
+            [
+              "yes",
+              "Sì, attuato"
+            ],
+            [
+              "partial",
+              "In parte"
+            ],
+            [
+              "no",
+              "No"
+            ],
+            [
+              "unknown",
+              "Non so"
+            ]
+          ],
+          "key": [
+            "declared_controls",
+            "CC-22"
+          ],
+          "controls": [
+            "CC-22"
+          ],
+          "priority": 0
+        },
+        {
+          "id": "control:CC-23",
+          "template": "control",
+          "level": "extended",
+          "area": "Sistema di gestione",
+          "trigger": {
+            "kind": "gate",
+            "ref": []
+          },
+          "text": "Esiste un sistema di gestione che copre i sistemi AI, con perimetro, obiettivi, audit interni e riesami?",
+          "why": "Perché il controllo CC-23 (Sistema di gestione: contesto, perimetro, obiettivi, audit, riesame, miglioramento) non si vede dalla configurazione e riguarda norme attive.",
+          "effect": "La risposta valuta il controllo per dichiarazione; se la scansione mostra uno scostamento, prevale lo scostamento e la contraddizione si vede.",
+          "input": "declared",
+          "options": [
+            [
+              "yes",
+              "Sì, attuato"
+            ],
+            [
+              "partial",
+              "In parte"
+            ],
+            [
+              "no",
+              "No"
+            ],
+            [
+              "unknown",
+              "Non so"
+            ]
+          ],
+          "key": [
+            "declared_controls",
+            "CC-23"
+          ],
+          "controls": [
+            "CC-23"
+          ],
+          "priority": 0
+        },
+        {
+          "id": "control:CC-24",
+          "template": "control",
+          "level": "extended",
+          "area": "Tracciabilità",
+          "trigger": {
+            "kind": "gate",
+            "ref": []
+          },
+          "text": "Le azioni degli agenti sono registrate in log conservati e controllati?",
+          "why": "Perché il controllo CC-24 (Registrazione e monitoraggio delle attività degli agenti) non si vede dalla configurazione e riguarda norme attive.",
+          "effect": "La risposta valuta il controllo per dichiarazione; se la scansione mostra uno scostamento, prevale lo scostamento e la contraddizione si vede.",
+          "input": "declared",
+          "options": [
+            [
+              "yes",
+              "Sì, attuato"
+            ],
+            [
+              "partial",
+              "In parte"
+            ],
+            [
+              "no",
+              "No"
+            ],
+            [
+              "unknown",
+              "Non so"
+            ]
+          ],
+          "key": [
+            "declared_controls",
+            "CC-24"
+          ],
+          "controls": [
+            "CC-24"
+          ],
+          "priority": 0
         }
       ],
       "counts": {
         "gate": 4,
         "knowledge": 7,
         "targeted": 9,
-        "extended": 0
+        "extended": 14
       },
       "size": {
         "base": {
@@ -2786,13 +3345,13 @@
           "minutes": 11
         },
         "extended": {
-          "questions": 20,
-          "minutes": 11
+          "questions": 34,
+          "minutes": 17
         }
       }
     },
     "compliance": {
-      "version": "0.2.1",
+      "version": "0.3.0",
       "controls": [
         {
           "id": "CC-01",
@@ -3986,6 +4545,749 @@
       ],
       "norms": [
         {
+          "id": "iso42001",
+          "name": "ISO/IEC 42001",
+          "kind": "norma volontaria",
+          "edition": "ISO/IEC 42001:2023 (prima edizione, 2023-12)",
+          "verified": "2026-11-18",
+          "check": {
+            "date": "2026-11-18",
+            "kind": "official",
+            "source": "copia autorizzata ISO/IEC 42001:2023 fornita dall’utente",
+            "note": "Clausole 4-10 e Annex A completi: tutti i riferimenti trovati con titoli coerenti, nessun controllo mancante."
+          },
+          "applies": "voluntary",
+          "reason": "Norma di riferimento di ASCESA per la gestione dell’AI. Volontaria: vincolante solo se sei certificato o vuoi certificarti.",
+          "refs": [
+            {
+              "ref": "4.1",
+              "title": "Comprendere l’organizzazione e il suo contesto",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "4.2",
+              "title": "Esigenze e aspettative delle parti interessate",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "4.3",
+              "title": "Campo di applicazione del sistema di gestione dell’AI",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "4.4",
+              "title": "Sistema di gestione dell’AI",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "5.1",
+              "title": "Leadership e impegno",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "5.2",
+              "title": "Politica sull’AI",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-13"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "5.3",
+              "title": "Ruoli, responsabilità e autorità",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-02"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "6.1.1",
+              "title": "Azioni per affrontare rischi e opportunità: generalità",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-15"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "6.1.2",
+              "title": "Valutazione del rischio AI",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-15"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "6.1.3",
+              "title": "Trattamento del rischio AI",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "6.1.4",
+              "title": "Valutazione d’impatto dei sistemi AI",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-16"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "6.2",
+              "title": "Obiettivi per l’AI e pianificazione per raggiungerli",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "6.3",
+              "title": "Pianificazione dei cambiamenti",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "7.1",
+              "title": "Risorse",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-19"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "7.2",
+              "title": "Competenza",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-19"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "7.3",
+              "title": "Consapevolezza",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "7.4",
+              "title": "Comunicazione",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "7.5",
+              "title": "Informazioni documentate",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "8.1",
+              "title": "Pianificazione e controllo operativi",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "8.2",
+              "title": "Valutazione del rischio AI (esecuzione)",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-15"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "8.3",
+              "title": "Trattamento del rischio AI (esecuzione)",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "8.4",
+              "title": "Valutazione d’impatto dei sistemi AI (esecuzione)",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-16"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "9.1",
+              "title": "Monitoraggio, misurazione, analisi e valutazione",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "9.2",
+              "title": "Audit interno",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "9.3",
+              "title": "Riesame della direzione",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "10.1",
+              "title": "Miglioramento continuo",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "10.2",
+              "title": "Non conformità e azioni correttive",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.2.2",
+              "title": "Politica sull’AI",
+              "area": "A.2 Politiche sull’AI",
+              "controls": [
+                "CC-13"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.2.3",
+              "title": "Coerenza con le altre politiche dell’organizzazione",
+              "area": "A.2 Politiche sull’AI",
+              "controls": [
+                "CC-13"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.2.4",
+              "title": "Riesame della politica sull’AI",
+              "area": "A.2 Politiche sull’AI",
+              "controls": [
+                "CC-13"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.3.2",
+              "title": "Ruoli e responsabilità per l’AI",
+              "area": "A.3 Organizzazione interna",
+              "controls": [
+                "CC-02"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.3.3",
+              "title": "Segnalazione di criticità",
+              "area": "A.3 Organizzazione interna",
+              "controls": [
+                "CC-14"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.4.2",
+              "title": "Documentazione delle risorse",
+              "area": "A.4 Risorse per i sistemi AI",
+              "controls": [
+                "CC-01"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.4.3",
+              "title": "Risorse di dati",
+              "area": "A.4 Risorse per i sistemi AI",
+              "controls": [
+                "CC-04"
+              ],
+              "state": "declared",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.4.4",
+              "title": "Risorse di strumenti",
+              "area": "A.4 Risorse per i sistemi AI",
+              "controls": [
+                "CC-01"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.4.5",
+              "title": "Risorse di sistema e di calcolo",
+              "area": "A.4 Risorse per i sistemi AI",
+              "controls": [
+                "CC-19"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.4.6",
+              "title": "Risorse umane",
+              "area": "A.4 Risorse per i sistemi AI",
+              "controls": [
+                "CC-19"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.2",
+              "title": "Processo di valutazione d’impatto dei sistemi AI",
+              "area": "A.5 Valutazione degli impatti",
+              "controls": [
+                "CC-16"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.3",
+              "title": "Documentazione delle valutazioni d’impatto",
+              "area": "A.5 Valutazione degli impatti",
+              "controls": [
+                "CC-16"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.4",
+              "title": "Impatto su persone o gruppi di persone",
+              "area": "A.5 Valutazione degli impatti",
+              "controls": [
+                "CC-16"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.5",
+              "title": "Impatti sulla società",
+              "area": "A.5 Valutazione degli impatti",
+              "controls": [
+                "CC-16"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.6.1.2",
+              "title": "Obiettivi per lo sviluppo responsabile",
+              "area": "A.6 Ciclo di vita",
+              "controls": [
+                "CC-17"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.6.1.3",
+              "title": "Processi per progettazione e sviluppo responsabili",
+              "area": "A.6 Ciclo di vita",
+              "controls": [
+                "CC-17"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.6.2.2",
+              "title": "Requisiti e specifiche del sistema AI",
+              "area": "A.6 Ciclo di vita",
+              "controls": [
+                "CC-17"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.6.2.3",
+              "title": "Documentazione di progettazione e sviluppo",
+              "area": "A.6 Ciclo di vita",
+              "controls": [
+                "CC-17"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.6.2.4",
+              "title": "Verifica e validazione",
+              "area": "A.6 Ciclo di vita",
+              "controls": [
+                "CC-17"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.6.2.5",
+              "title": "Messa in esercizio",
+              "area": "A.6 Ciclo di vita",
+              "controls": [
+                "CC-17"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.6.2.6",
+              "title": "Funzionamento e monitoraggio",
+              "area": "A.6 Ciclo di vita",
+              "controls": [
+                "CC-05",
+                "CC-08"
+              ],
+              "state": "partial",
+              "deviation": true,
+              "inScope": true
+            },
+            {
+              "ref": "A.6.2.7",
+              "title": "Documentazione tecnica",
+              "area": "A.6 Ciclo di vita",
+              "controls": [
+                "CC-17"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.6.2.8",
+              "title": "Registrazione degli eventi",
+              "area": "A.6 Ciclo di vita",
+              "controls": [
+                "CC-10",
+                "CC-24"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.7.2",
+              "title": "Dati per sviluppo e miglioramento",
+              "area": "A.7 Dati per i sistemi AI",
+              "controls": [
+                "CC-18"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.7.3",
+              "title": "Acquisizione dei dati",
+              "area": "A.7 Dati per i sistemi AI",
+              "controls": [
+                "CC-18"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.7.4",
+              "title": "Qualità dei dati",
+              "area": "A.7 Dati per i sistemi AI",
+              "controls": [
+                "CC-18"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.7.5",
+              "title": "Provenienza dei dati",
+              "area": "A.7 Dati per i sistemi AI",
+              "controls": [
+                "CC-18"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.7.6",
+              "title": "Preparazione dei dati",
+              "area": "A.7 Dati per i sistemi AI",
+              "controls": [
+                "CC-18"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.2",
+              "title": "Documentazione e informazioni per gli utenti",
+              "area": "A.8 Informazioni per le parti interessate",
+              "controls": [
+                "CC-20"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.3",
+              "title": "Comunicazioni verso l’esterno",
+              "area": "A.8 Informazioni per le parti interessate",
+              "controls": [
+                "CC-20"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.4",
+              "title": "Comunicazione degli incidenti",
+              "area": "A.8 Informazioni per le parti interessate",
+              "controls": [
+                "CC-14"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.5",
+              "title": "Informazioni per le parti interessate",
+              "area": "A.8 Informazioni per le parti interessate",
+              "controls": [
+                "CC-20"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.9.2",
+              "title": "Processi per l’uso responsabile",
+              "area": "A.9 Uso dei sistemi AI",
+              "controls": [
+                "CC-08"
+              ],
+              "state": "partial",
+              "deviation": true,
+              "inScope": true
+            },
+            {
+              "ref": "A.9.3",
+              "title": "Obiettivi per l’uso responsabile",
+              "area": "A.9 Uso dei sistemi AI",
+              "controls": [
+                "CC-21"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.9.4",
+              "title": "Uso previsto del sistema AI",
+              "area": "A.9 Uso dei sistemi AI",
+              "controls": [
+                "CC-21"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.10.2",
+              "title": "Ripartizione delle responsabilità",
+              "area": "A.10 Terze parti e clienti",
+              "controls": [
+                "CC-22"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.10.3",
+              "title": "Fornitori",
+              "area": "A.10 Terze parti e clienti",
+              "controls": [
+                "CC-06"
+              ],
+              "state": "partial",
+              "deviation": true,
+              "inScope": true
+            },
+            {
+              "ref": "A.10.4",
+              "title": "Clienti",
+              "area": "A.10 Terze parti e clienti",
+              "controls": [
+                "CC-22"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            }
+          ],
+          "counts": {
+            "controls": 19,
+            "evaluated": 4,
+            "deviations": 3
+          },
+          "review": {
+            "status": "not-validated"
+          },
+          "gap": "targeted"
+        },
+        {
           "id": "gdpr",
           "name": "GDPR",
           "kind": "legge",
@@ -4542,7 +5844,7 @@
             "note": "Tutti i riferimenti trovati con titoli coerenti."
           },
           "applies": "voluntary",
-          "reason": "Norma volontaria: vincolante solo se sei certificato o vuoi certificarti.",
+          "reason": "Entra solo per i controlli toccati dagli accessi degli agenti: 9 riferimenti su 21. Volontaria: vincolante solo se sei certificato o vuoi certificarti.",
           "refs": [
             {
               "ref": "Clausole 4-10",
@@ -4553,7 +5855,7 @@
               ],
               "state": "not-evaluated",
               "deviation": false,
-              "inScope": true
+              "inScope": false
             },
             {
               "ref": "A.5.1",
@@ -4563,7 +5865,7 @@
               ],
               "state": "not-evaluated",
               "deviation": false,
-              "inScope": true
+              "inScope": false
             },
             {
               "ref": "A.5.2",
@@ -4573,7 +5875,7 @@
               ],
               "state": "not-evaluated",
               "deviation": false,
-              "inScope": true
+              "inScope": false
             },
             {
               "ref": "A.5.9",
@@ -4583,7 +5885,7 @@
               ],
               "state": "not-evaluated",
               "deviation": false,
-              "inScope": true
+              "inScope": false
             },
             {
               "ref": "A.5.12",
@@ -4593,7 +5895,7 @@
               ],
               "state": "declared",
               "deviation": false,
-              "inScope": true
+              "inScope": false
             },
             {
               "ref": "A.5.15",
@@ -4613,7 +5915,7 @@
               ],
               "state": "not-applicable",
               "deviation": false,
-              "inScope": true
+              "inScope": false
             },
             {
               "ref": "A.5.17",
@@ -4633,7 +5935,7 @@
               ],
               "state": "not-evaluated",
               "deviation": false,
-              "inScope": true
+              "inScope": false
             },
             {
               "ref": "A.5.19-A.5.22",
@@ -4653,7 +5955,7 @@
               ],
               "state": "not-evaluated",
               "deviation": false,
-              "inScope": true
+              "inScope": false
             },
             {
               "ref": "A.6.3",
@@ -4663,7 +5965,7 @@
               ],
               "state": "not-evaluated",
               "deviation": false,
-              "inScope": true
+              "inScope": false
             },
             {
               "ref": "A.6.7",
@@ -4673,7 +5975,7 @@
               ],
               "state": "not-evaluated",
               "deviation": false,
-              "inScope": true
+              "inScope": false
             },
             {
               "ref": "A.8.2",
@@ -4734,7 +6036,7 @@
               ],
               "state": "not-evaluated",
               "deviation": false,
-              "inScope": true
+              "inScope": false
             },
             {
               "ref": "A.8.16",
@@ -4744,7 +6046,7 @@
               ],
               "state": "not-evaluated",
               "deviation": false,
-              "inScope": true
+              "inScope": false
             },
             {
               "ref": "A.8.32",
@@ -4758,756 +6060,13 @@
             }
           ],
           "counts": {
-            "controls": 17,
-            "evaluated": 6,
+            "controls": 6,
+            "evaluated": 5,
             "deviations": 5
           },
           "review": {
             "status": "not-validated"
           }
-        },
-        {
-          "id": "iso42001",
-          "name": "ISO/IEC 42001",
-          "kind": "norma volontaria",
-          "edition": "ISO/IEC 42001:2023 (prima edizione, 2023-12)",
-          "verified": "2026-11-18",
-          "check": {
-            "date": "2026-11-18",
-            "kind": "official",
-            "source": "copia autorizzata ISO/IEC 42001:2023 fornita dall’utente",
-            "note": "Clausole 4-10 e Annex A completi: tutti i riferimenti trovati con titoli coerenti, nessun controllo mancante."
-          },
-          "applies": "no",
-          "reason": "Norma per organizzazioni: fuori dal profilo personale.",
-          "refs": [
-            {
-              "ref": "4.1",
-              "title": "Comprendere l’organizzazione e il suo contesto",
-              "area": "Clausole 4-10",
-              "controls": [
-                "CC-23"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "4.2",
-              "title": "Esigenze e aspettative delle parti interessate",
-              "area": "Clausole 4-10",
-              "controls": [
-                "CC-23"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "4.3",
-              "title": "Campo di applicazione del sistema di gestione dell’AI",
-              "area": "Clausole 4-10",
-              "controls": [
-                "CC-23"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "4.4",
-              "title": "Sistema di gestione dell’AI",
-              "area": "Clausole 4-10",
-              "controls": [
-                "CC-23"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "5.1",
-              "title": "Leadership e impegno",
-              "area": "Clausole 4-10",
-              "controls": [
-                "CC-23"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "5.2",
-              "title": "Politica sull’AI",
-              "area": "Clausole 4-10",
-              "controls": [
-                "CC-13"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "5.3",
-              "title": "Ruoli, responsabilità e autorità",
-              "area": "Clausole 4-10",
-              "controls": [
-                "CC-02"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "6.1.1",
-              "title": "Azioni per affrontare rischi e opportunità: generalità",
-              "area": "Clausole 4-10",
-              "controls": [
-                "CC-15"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "6.1.2",
-              "title": "Valutazione del rischio AI",
-              "area": "Clausole 4-10",
-              "controls": [
-                "CC-15"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "6.1.3",
-              "title": "Trattamento del rischio AI",
-              "area": "Clausole 4-10",
-              "controls": [
-                "CC-23"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "6.1.4",
-              "title": "Valutazione d’impatto dei sistemi AI",
-              "area": "Clausole 4-10",
-              "controls": [
-                "CC-16"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "6.2",
-              "title": "Obiettivi per l’AI e pianificazione per raggiungerli",
-              "area": "Clausole 4-10",
-              "controls": [
-                "CC-23"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "6.3",
-              "title": "Pianificazione dei cambiamenti",
-              "area": "Clausole 4-10",
-              "controls": [
-                "CC-23"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "7.1",
-              "title": "Risorse",
-              "area": "Clausole 4-10",
-              "controls": [
-                "CC-19"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "7.2",
-              "title": "Competenza",
-              "area": "Clausole 4-10",
-              "controls": [
-                "CC-19"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "7.3",
-              "title": "Consapevolezza",
-              "area": "Clausole 4-10",
-              "controls": [
-                "CC-23"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "7.4",
-              "title": "Comunicazione",
-              "area": "Clausole 4-10",
-              "controls": [
-                "CC-23"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "7.5",
-              "title": "Informazioni documentate",
-              "area": "Clausole 4-10",
-              "controls": [
-                "CC-23"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "8.1",
-              "title": "Pianificazione e controllo operativi",
-              "area": "Clausole 4-10",
-              "controls": [
-                "CC-23"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "8.2",
-              "title": "Valutazione del rischio AI (esecuzione)",
-              "area": "Clausole 4-10",
-              "controls": [
-                "CC-15"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "8.3",
-              "title": "Trattamento del rischio AI (esecuzione)",
-              "area": "Clausole 4-10",
-              "controls": [
-                "CC-23"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "8.4",
-              "title": "Valutazione d’impatto dei sistemi AI (esecuzione)",
-              "area": "Clausole 4-10",
-              "controls": [
-                "CC-16"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "9.1",
-              "title": "Monitoraggio, misurazione, analisi e valutazione",
-              "area": "Clausole 4-10",
-              "controls": [
-                "CC-23"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "9.2",
-              "title": "Audit interno",
-              "area": "Clausole 4-10",
-              "controls": [
-                "CC-23"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "9.3",
-              "title": "Riesame della direzione",
-              "area": "Clausole 4-10",
-              "controls": [
-                "CC-23"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "10.1",
-              "title": "Miglioramento continuo",
-              "area": "Clausole 4-10",
-              "controls": [
-                "CC-23"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "10.2",
-              "title": "Non conformità e azioni correttive",
-              "area": "Clausole 4-10",
-              "controls": [
-                "CC-23"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.2.2",
-              "title": "Politica sull’AI",
-              "area": "A.2 Politiche sull’AI",
-              "controls": [
-                "CC-13"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.2.3",
-              "title": "Coerenza con le altre politiche dell’organizzazione",
-              "area": "A.2 Politiche sull’AI",
-              "controls": [
-                "CC-13"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.2.4",
-              "title": "Riesame della politica sull’AI",
-              "area": "A.2 Politiche sull’AI",
-              "controls": [
-                "CC-13"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.3.2",
-              "title": "Ruoli e responsabilità per l’AI",
-              "area": "A.3 Organizzazione interna",
-              "controls": [
-                "CC-02"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.3.3",
-              "title": "Segnalazione di criticità",
-              "area": "A.3 Organizzazione interna",
-              "controls": [
-                "CC-14"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.4.2",
-              "title": "Documentazione delle risorse",
-              "area": "A.4 Risorse per i sistemi AI",
-              "controls": [
-                "CC-01"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.4.3",
-              "title": "Risorse di dati",
-              "area": "A.4 Risorse per i sistemi AI",
-              "controls": [
-                "CC-04"
-              ],
-              "state": "declared",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.4.4",
-              "title": "Risorse di strumenti",
-              "area": "A.4 Risorse per i sistemi AI",
-              "controls": [
-                "CC-01"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.4.5",
-              "title": "Risorse di sistema e di calcolo",
-              "area": "A.4 Risorse per i sistemi AI",
-              "controls": [
-                "CC-19"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.4.6",
-              "title": "Risorse umane",
-              "area": "A.4 Risorse per i sistemi AI",
-              "controls": [
-                "CC-19"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.5.2",
-              "title": "Processo di valutazione d’impatto dei sistemi AI",
-              "area": "A.5 Valutazione degli impatti",
-              "controls": [
-                "CC-16"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.5.3",
-              "title": "Documentazione delle valutazioni d’impatto",
-              "area": "A.5 Valutazione degli impatti",
-              "controls": [
-                "CC-16"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.5.4",
-              "title": "Impatto su persone o gruppi di persone",
-              "area": "A.5 Valutazione degli impatti",
-              "controls": [
-                "CC-16"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.5.5",
-              "title": "Impatti sulla società",
-              "area": "A.5 Valutazione degli impatti",
-              "controls": [
-                "CC-16"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.6.1.2",
-              "title": "Obiettivi per lo sviluppo responsabile",
-              "area": "A.6 Ciclo di vita",
-              "controls": [
-                "CC-17"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.6.1.3",
-              "title": "Processi per progettazione e sviluppo responsabili",
-              "area": "A.6 Ciclo di vita",
-              "controls": [
-                "CC-17"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.6.2.2",
-              "title": "Requisiti e specifiche del sistema AI",
-              "area": "A.6 Ciclo di vita",
-              "controls": [
-                "CC-17"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.6.2.3",
-              "title": "Documentazione di progettazione e sviluppo",
-              "area": "A.6 Ciclo di vita",
-              "controls": [
-                "CC-17"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.6.2.4",
-              "title": "Verifica e validazione",
-              "area": "A.6 Ciclo di vita",
-              "controls": [
-                "CC-17"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.6.2.5",
-              "title": "Messa in esercizio",
-              "area": "A.6 Ciclo di vita",
-              "controls": [
-                "CC-17"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.6.2.6",
-              "title": "Funzionamento e monitoraggio",
-              "area": "A.6 Ciclo di vita",
-              "controls": [
-                "CC-05",
-                "CC-08"
-              ],
-              "state": "partial",
-              "deviation": true,
-              "inScope": false
-            },
-            {
-              "ref": "A.6.2.7",
-              "title": "Documentazione tecnica",
-              "area": "A.6 Ciclo di vita",
-              "controls": [
-                "CC-17"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.6.2.8",
-              "title": "Registrazione degli eventi",
-              "area": "A.6 Ciclo di vita",
-              "controls": [
-                "CC-10",
-                "CC-24"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.7.2",
-              "title": "Dati per sviluppo e miglioramento",
-              "area": "A.7 Dati per i sistemi AI",
-              "controls": [
-                "CC-18"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.7.3",
-              "title": "Acquisizione dei dati",
-              "area": "A.7 Dati per i sistemi AI",
-              "controls": [
-                "CC-18"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.7.4",
-              "title": "Qualità dei dati",
-              "area": "A.7 Dati per i sistemi AI",
-              "controls": [
-                "CC-18"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.7.5",
-              "title": "Provenienza dei dati",
-              "area": "A.7 Dati per i sistemi AI",
-              "controls": [
-                "CC-18"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.7.6",
-              "title": "Preparazione dei dati",
-              "area": "A.7 Dati per i sistemi AI",
-              "controls": [
-                "CC-18"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.8.2",
-              "title": "Documentazione e informazioni per gli utenti",
-              "area": "A.8 Informazioni per le parti interessate",
-              "controls": [
-                "CC-20"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.8.3",
-              "title": "Comunicazioni verso l’esterno",
-              "area": "A.8 Informazioni per le parti interessate",
-              "controls": [
-                "CC-20"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.8.4",
-              "title": "Comunicazione degli incidenti",
-              "area": "A.8 Informazioni per le parti interessate",
-              "controls": [
-                "CC-14"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.8.5",
-              "title": "Informazioni per le parti interessate",
-              "area": "A.8 Informazioni per le parti interessate",
-              "controls": [
-                "CC-20"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.9.2",
-              "title": "Processi per l’uso responsabile",
-              "area": "A.9 Uso dei sistemi AI",
-              "controls": [
-                "CC-08"
-              ],
-              "state": "partial",
-              "deviation": true,
-              "inScope": false
-            },
-            {
-              "ref": "A.9.3",
-              "title": "Obiettivi per l’uso responsabile",
-              "area": "A.9 Uso dei sistemi AI",
-              "controls": [
-                "CC-21"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.9.4",
-              "title": "Uso previsto del sistema AI",
-              "area": "A.9 Uso dei sistemi AI",
-              "controls": [
-                "CC-21"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.10.2",
-              "title": "Ripartizione delle responsabilità",
-              "area": "A.10 Terze parti e clienti",
-              "controls": [
-                "CC-22"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            },
-            {
-              "ref": "A.10.3",
-              "title": "Fornitori",
-              "area": "A.10 Terze parti e clienti",
-              "controls": [
-                "CC-06"
-              ],
-              "state": "partial",
-              "deviation": true,
-              "inScope": false
-            },
-            {
-              "ref": "A.10.4",
-              "title": "Clienti",
-              "area": "A.10 Terze parti e clienti",
-              "controls": [
-                "CC-22"
-              ],
-              "state": "not-evaluated",
-              "deviation": false,
-              "inScope": false
-            }
-          ],
-          "counts": {
-            "controls": 0,
-            "evaluated": 0,
-            "deviations": 0
-          },
-          "review": {
-            "status": "not-validated"
-          },
-          "gap": "targeted"
         }
       ]
     },

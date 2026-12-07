@@ -19,7 +19,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-12 19:30 UTC, sistema macOS.
 - Profilo: uso personale; questionario: base.
 - Piattaforme: Assistente blog, Assistente note; agenti costruiti dentro: 0; spazi (cartelle, repository, database): 2.
-- Versioni: motore 0.13.0, regole 0.12.0, report 0.16.1.
+- Versioni: motore 0.14.0, regole 0.12.0, report 0.16.2.
 
 ## Rischio generale
 
@@ -163,13 +163,13 @@ Controlli comuni con scostamento rilevato: 5 su 24.
 
 Norme (indicatori, non pareri):
 
+- ISO/IEC 42001: volontaria; riferimenti con scostamento: 3; mappatura non ancora validata da un revisore.
 - GDPR: non si applica; mappatura non ancora validata da un revisore.
 - AI Act: non si applica; mappatura non ancora validata da un revisore.
 - DORA: non si applica; mappatura non ancora validata da un revisore.
 - NIS2: non si applica; mappatura non ancora validata da un revisore.
 - PCI DSS: non si applica; mappatura non ancora validata da un revisore.
 - ISO/IEC 27001: volontaria; riferimenti con scostamento: 4; mappatura non ancora validata da un revisore.
-- ISO/IEC 42001: non si applica; mappatura non ancora validata da un revisore.
 
 ## Conoscenza
 

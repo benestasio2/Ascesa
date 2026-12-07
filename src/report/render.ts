@@ -12,7 +12,7 @@ import { CAP, dateOf, detailIt, EFFORT_IT, GLOSSARY, GRANTEE_IT, inputKind, LEVE
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.16.1';
+export const REPORT_VERSION = '0.16.2';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -390,7 +390,9 @@ ${matrix}
   const normName = (id: string) => cmpl?.norms.find(n => n.id === id)?.name ?? id;
   const reviewChip = (r: NonNullable<typeof cmpl>['norms'][0]['review']) => chip(r.status === 'not-validated' ? ['mappatura non validata', 'med'] : r.status === 'lawyer' ? ['rivista da giurista', 'ok'] : ['rivista da auditor', 'ok']);
   const ctlRow = (c: NonNullable<typeof cmpl>['controls'][0]) => {
-    const byNorm = [...new Set(c.refs.map(m => m.norm))].filter(nid => cmpl!.norms.find(n => n.id === nid)?.applies !== 'no');
+    // Norms in the order of the report (ISO/IEC 42001 first); a reference outside the scope of its norm is not listed.
+    const inScope = (nid: string, ref: string) => !!cmpl!.norms.find(n => n.id === nid)?.refs.find(r => r.ref === ref)?.inScope;
+    const byNorm = cmpl!.norms.map(n => n.id).filter(nid => c.refs.some(m => m.norm === nid && inScope(nid, m.ref)));
     const basisText = [
       c.causes.length ? `Rilievi: ${c.causes.map(id => goto('causa-' + id, 'dettagli', esc(C.find(x => x.id === id)?.rule ?? id))).join(', ')}` : '',
       c.proof ? `Prova cercata: ${esc(PROOF_IT[c.proof])} (${c.proofHolds ? 'presente' : 'assente'})` : '',
@@ -398,7 +400,7 @@ ${matrix}
       c.declared ? `Dichiarato: ${esc(DEC_IT[c.declared] ?? c.declared)}` : '',
       c.subjects.passed + c.subjects.failed + c.subjects.notEvaluated ? `Elementi: ${c.subjects.failed} falliti, ${c.subjects.passed} superati, ${c.subjects.notEvaluated} non valutati` : '',
     ].filter(Boolean).join('<br>');
-    return `<tr id="ctl-${esc(c.id)}"${c.deviation ? '' : ' class="nodev"'}><td><b>${esc(c.id)}</b> ${esc(c.title)}<br><span class="small">${esc(c.area)}</span></td><td>${chip(CS_IT[c.state])}${c.deviation ? '<br><span class="small"><b>scostamento rilevato</b></span>' : ''}${c.contradiction ? '<br><span class="chip crit">dichiarato attuato, ma la scansione mostra uno scostamento</span>' : ''}</td><td class="small">${basisText || '—'}</td><td class="small">${byNorm.map(nid => `<b>${esc(normName(nid))}</b> ${esc(c.refs.filter(m => m.norm === nid).map(m => m.ref).join(', '))}`).join('<br>') || '—'}</td></tr>`;
+    return `<tr id="ctl-${esc(c.id)}"${c.deviation ? '' : ' class="nodev"'}><td><b>${esc(c.id)}</b> ${esc(c.title)}<br><span class="small">${esc(c.area)}</span></td><td>${chip(CS_IT[c.state])}${c.deviation ? '<br><span class="small"><b>scostamento rilevato</b></span>' : ''}${c.contradiction ? '<br><span class="chip crit">dichiarato attuato, ma la scansione mostra uno scostamento</span>' : ''}</td><td class="small">${basisText || '—'}</td><td class="small">${byNorm.map(nid => `<b>${esc(normName(nid))}</b> ${esc(c.refs.filter(m => m.norm === nid && inScope(nid, m.ref)).map(m => m.ref).join(', '))}`).join('<br>') || '—'}</td></tr>`;
   };
   const normRow = (n: NonNullable<typeof cmpl>['norms'][0]) => {
     const touched = n.refs.filter(r => r.inScope && r.deviation);

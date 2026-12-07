@@ -126,6 +126,8 @@ export function assessControls(snap: Snapshot, res: Result, set: ControlSet, ans
         if (ctx.card_data === true) return ['yes', 'Dichiarato: dati di carte di pagamento raggiungibili dagli agenti.'];
         if (ctx.card_data === false) return ['no', 'Dichiarato: nessun dato di carte di pagamento raggiungibile.'];
         return ['unknown', 'Si applica se gli agenti raggiungono dati di carte di pagamento.'];
+      case 'iso42001':
+        return ['voluntary', 'Norma di riferimento di ASCESA per la gestione dell’AI. Volontaria: vincolante solo se sei certificato o vuoi certificarti.'];
       default:
         if (n.profile === 'organisation' && personal) return ['no', 'Norma per organizzazioni: fuori dal profilo personale.'];
         return ['voluntary', 'Norma volontaria: vincolante solo se sei certificato o vuoi certificarti.'];
@@ -136,27 +138,35 @@ export function assessControls(snap: Snapshot, res: Result, set: ControlSet, ans
     const [ap, reason] = applies(n);
     const refs = n.refs.map(r => {
       const cs = controls.filter(c => c.refs.some(m => m.norm === n.id && m.ref === r.ref));
-      const inScope = ap !== 'no' && (r.scope !== 'high-risk' || ap === 'yes');
+      const touched = cs.some(c => c.state === 'evidence' || c.state === 'partial' || c.state === 'absent');
+      const inScope = ap !== 'no' && (r.scope !== 'high-risk' || ap === 'yes') && (n.id !== 'iso27001' || touched);
       const states: CState[] = cs.map(c => c.state).filter(s => s !== 'not-applicable');
       const state: CState | 'uncovered' = !cs.length ? 'uncovered' : !states.length ? 'not-applicable' : ORDER.find(o => states.includes(o))!;
       return { ...r, controls: cs.map(c => c.id), state, deviation: cs.some(c => c.deviation), inScope };
     });
     const mine = controls.filter(c => c.refs.some(m => m.norm === n.id && refs.find(r => r.ref === m.ref)?.inScope));
+    // ISO/IEC 27001 enters only where the accesses of the agents fall in its perimeter (access, identity, logging...).
+    const [ap2, reason2] = n.id !== 'iso27001' || ap === 'no' ? [ap, reason] as [Applies, string]
+      : refs.some(r => r.inScope) ? [ap, `Entra solo per i controlli toccati dagli accessi degli agenti: ${refs.filter(r => r.inScope).length} riferimenti su ${refs.length}. Volontaria: vincolante solo se sei certificato o vuoi certificarti.`] as [Applies, string]
+      : ['no', 'Gli accessi degli agenti non toccano controlli di questa norma visibili dalla configurazione.'] as [Applies, string];
     const rv = set.reviews.find(x => x.norm === n.id);
     const ok = rv?.outcome === 'approved' || rv?.outcome === 'approved-with-notes';
-    return { id: n.id, name: n.name, kind: n.kind, edition: n.edition, verified: n.verified, ...(n.check ? { check: n.check } : {}), applies: ap, reason, refs,
+    return { id: n.id, name: n.name, kind: n.kind, edition: n.edition, verified: n.verified, ...(n.check ? { check: n.check } : {}), applies: ap2, reason: reason2, refs,
       counts: { controls: mine.length, evaluated: mine.filter(c => (['evidence', 'declared', 'partial', 'absent'] as CState[]).includes(c.state)).length, deviations: mine.filter(c => c.deviation).length },
       review: ok ? { status: rv!.kind === 'lawyer' ? 'lawyer' : 'auditor', ...(rv!.reviewer ? { reviewer: rv!.reviewer } : {}), ...(rv!.qualification ? { qualification: rv!.qualification } : {}),
         ...(rv!.date ? { date: rv!.date } : {}), authorOfTool: !!rv!.author_of_tool, second: !!rv!.second?.outcome, ...(rv!.edition ? { edition: rv!.edition } : {}) } : { status: 'not-validated' },
       ...(n.id === 'iso42001' ? { gap: full ? 'full' as const : 'targeted' as const } : {}) };
   });
+  // ISO/IEC 42001 first: the norm of reference for the management of AI.
+  norms.sort((a, b) => Number(b.id === 'iso42001') - Number(a.id === 'iso42001'));
   return { version: set.version, controls, norms };
 }
 
 /* Questions of the extended level for the controls that rest on a declaration (5.3): only for norms not switched off,
    and only in the organisation profile. */
-export function controlQuestions(set: ControlSet, off: string[], profile: string) {
-  if (profile !== 'organisation') return [];
+/* Declaration-only controls, asked in the extended level. In every profile: ISO/IEC 42001 is the reference for the
+   management of AI also for one person; the gates have already switched off the laws that do not apply. */
+export function controlQuestions(set: ControlSet, off: string[], _profile: string) {
   return set.controls.filter(c => c.question && c.maps.some(m => !off.includes(m.norm)))
     .map(c => ({ id: c.id, area: c.area, text: c.question!, title: c.title, norms: [...new Set(c.maps.map(m => m.norm))] }));
 }

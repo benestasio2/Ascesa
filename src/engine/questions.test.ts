@@ -46,8 +46,8 @@ test('3.9: a norm switched off by a gate generates no questions', () => {
   const org = qnOf(s, { version: 2, context: { use: 'organisation' } });
   assert.ok(org.questions.some(q => q.id === 'control:CC-13'), 'organisation: the 42001 question is there');
   const personal = qnOf(s, { version: 2, context: { use: 'personal' } });
-  assert.ok(personal.norms_off.includes('iso42001') && personal.norms_off.includes('nis2') && personal.norms_off.includes('dora'));
-  assert.ok(!personal.questions.some(q => q.template === 'control'), 'personal profile: no 42001, DORA, NIS2 questions');
+  assert.ok(!personal.norms_off.includes('iso42001') && personal.norms_off.includes('nis2') && personal.norms_off.includes('dora'));
+  assert.ok(personal.questions.some(q => q.id === 'control:CC-13'), 'personal profile: ISO/IEC 42001 is the reference, its questions stay');
   assert.ok(!personal.questions.some(q => q.template === 'sector'), 'organisation gates are not asked');
   assert.deepEqual(normsOff({ use: 'organisation', sector: 'other' }).filter(n => n === 'dora' || n === 'nis2'), ['dora', 'nis2']);
 });

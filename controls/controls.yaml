@@ -8,7 +8,7 @@
 # maps: norm, reference, why the control gives information on that reference.
 # Draft: every mapping is "not validated" until a review sheet (controls/reviews/) is filled in.
 # License: CC BY-SA 4.0.
-version: 0.3.0
+version: 0.4.0
 controls:
   - id: CC-01
     area: "Inventario"
@@ -71,7 +71,10 @@ controls:
     proof: packages-pinned
     question: "I fornitori delle piattaforme AI, dei connettori e dei server sono valutati e regolati da accordi su sicurezza e dati?"
     maps:
-      - { norm: iso27001, ref: "A.5.19-A.5.22", why: "Server e connettori sono forniture da governare." }
+      - { norm: iso27001, ref: "A.5.19", why: "Server e connettori sono forniture da governare." }
+      - { norm: iso27001, ref: "A.5.20", why: "Accordi con i fornitori di server e connettori." }
+      - { norm: iso27001, ref: "A.5.21", why: "Catena di fornitura dei pacchetti." }
+      - { norm: iso27001, ref: "A.5.22", why: "Cambiamenti dei servizi dei fornitori." }
       - { norm: iso27001, ref: "A.8.8", why: "Versioni con vulnerabilità note sono vulnerabilità tecniche." }
       - { norm: iso42001, ref: "A.10.3", why: "I fornitori di componenti AI vanno valutati." }
       - { norm: nis2, ref: "Art. 21(2)(d)", why: "Sicurezza della catena di approvvigionamento." }
@@ -154,7 +157,9 @@ controls:
     rules: []
     question: "Esiste una procedura per gestire, comunicare e segnalare un incidente che coinvolge un agente AI?"
     maps:
-      - { norm: iso27001, ref: "A.5.24-A.5.26", why: "Gestione degli incidenti." }
+      - { norm: iso27001, ref: "A.5.24", why: "Preparazione alla gestione degli incidenti." }
+      - { norm: iso27001, ref: "A.5.25", why: "Valutazione degli eventi." }
+      - { norm: iso27001, ref: "A.5.26", why: "Risposta agli incidenti." }
       - { norm: iso42001, ref: "A.3.3", why: "Segnalazione di criticità." }
       - { norm: iso42001, ref: "A.8.4", why: "Comunicazione degli incidenti." }
       - { norm: nis2, ref: "Art. 23", why: "Obblighi di segnalazione." }
@@ -171,7 +176,8 @@ controls:
       - { norm: iso42001, ref: "6.1.1", why: "Rischi e opportunità." }
       - { norm: iso42001, ref: "6.1.2", why: "Valutazione del rischio AI." }
       - { norm: iso42001, ref: "8.2", why: "Esecuzione della valutazione." }
-      - { norm: iso27001, ref: "Clausole 4-10", why: "Valutazione del rischio del sistema di gestione." }
+      - { norm: iso27001, ref: "6.1.2", why: "Valutazione del rischio." }
+      - { norm: iso27001, ref: "8.2", why: "Esecuzione della valutazione." }
       - { norm: nis2, ref: "Art. 21(1)", why: "Misure basate sul rischio." }
       - { norm: dora, ref: "Art. 6", why: "Quadro di gestione dei rischi ICT." }
   - id: CC-16
@@ -277,7 +283,29 @@ controls:
       - { norm: iso42001, ref: "9.3", why: "Riesame della direzione." }
       - { norm: iso42001, ref: "10.1", why: "Miglioramento continuo." }
       - { norm: iso42001, ref: "10.2", why: "Azioni correttive." }
-      - { norm: iso27001, ref: "Clausole 4-10", why: "Sistema di gestione." }
+      - { norm: iso27001, ref: "4.1", why: "Sistema di gestione." }
+      - { norm: iso27001, ref: "4.2", why: "Sistema di gestione." }
+      - { norm: iso27001, ref: "4.3", why: "Sistema di gestione." }
+      - { norm: iso27001, ref: "4.4", why: "Sistema di gestione." }
+      - { norm: iso27001, ref: "5.1", why: "Sistema di gestione." }
+      - { norm: iso27001, ref: "5.2", why: "Sistema di gestione." }
+      - { norm: iso27001, ref: "5.3", why: "Sistema di gestione." }
+      - { norm: iso27001, ref: "6.1.1", why: "Sistema di gestione." }
+      - { norm: iso27001, ref: "6.1.3", why: "Sistema di gestione." }
+      - { norm: iso27001, ref: "6.2", why: "Sistema di gestione." }
+      - { norm: iso27001, ref: "6.3", why: "Sistema di gestione." }
+      - { norm: iso27001, ref: "7.1", why: "Sistema di gestione." }
+      - { norm: iso27001, ref: "7.2", why: "Sistema di gestione." }
+      - { norm: iso27001, ref: "7.3", why: "Sistema di gestione." }
+      - { norm: iso27001, ref: "7.4", why: "Sistema di gestione." }
+      - { norm: iso27001, ref: "7.5", why: "Sistema di gestione." }
+      - { norm: iso27001, ref: "8.1", why: "Sistema di gestione." }
+      - { norm: iso27001, ref: "8.3", why: "Sistema di gestione." }
+      - { norm: iso27001, ref: "9.1", why: "Sistema di gestione." }
+      - { norm: iso27001, ref: "9.2", why: "Sistema di gestione." }
+      - { norm: iso27001, ref: "9.3", why: "Sistema di gestione." }
+      - { norm: iso27001, ref: "10.1", why: "Sistema di gestione." }
+      - { norm: iso27001, ref: "10.2", why: "Sistema di gestione." }
   - id: CC-24
     area: "Tracciabilità"
     title: "Registrazione e monitoraggio delle attività degli agenti"

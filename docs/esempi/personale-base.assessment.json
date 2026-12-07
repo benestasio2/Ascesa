@@ -2,11 +2,11 @@
   "$schema": "https://ascesa.dev/schemas/assessment/1.0.0",
   "schema_version": "1.0.0",
   "versions": {
-    "engine": "0.14.0",
+    "engine": "0.14.1",
     "rules": "0.12.0",
-    "controls": "0.3.0",
+    "controls": "0.4.0",
     "questions": "0.2.0",
-    "report": "0.16.2",
+    "report": "0.16.3",
     "collector": "0.5.0"
   },
   "integrity": {
@@ -15,7 +15,7 @@
     "catalog": "f4724aeb0c8cf7a6bebeef713b53bcf6fb269f8873e21e33c5b98f8dd5d81b1e",
     "rules": "60f9882e0d1dae35c561e44c3f94eb200f938e04eb07bf92c4a5a935326ee011",
     "advisories": "8f4b4ab4d5c9c38ce8d6819590d60d04c859fed5eb8efcf5f717324703c88326",
-    "controls": "6c0587dc4ff9b087404ade3c291ff63d8d76960192a3f520ff0e0bda70449c7d",
+    "controls": "425f21766e9fa01220894a328f150afb199e49d415e7e04d82594478150cf9f2",
     "questions": "b38f0b4135b614edbb7151de74fe1a0eb584cb080ee408e358297bc215fdf39d",
     "answers": "1990fcc9ca9a35df5283a7b2a98b9847cf8c5c3b35cd945131242839cafeeacd",
     "files_read": 4
@@ -23,7 +23,7 @@
   "redacted": false,
   "result": {
     "meta": {
-      "engine_version": "0.14.0",
+      "engine_version": "0.14.1",
       "rules_version": "0.12.0",
       "snapshot_hash": "3c5bc02f5f28698e7445fea5448d865ac8568d95bf5c679e1dfe09aacfc7f43d",
       "catalog_hash": "f4724aeb0c8cf7a6bebeef713b53bcf6fb269f8873e21e33c5b98f8dd5d81b1e",
@@ -3259,7 +3259,7 @@
       }
     },
     "compliance": {
-      "version": "0.3.0",
+      "version": "0.4.0",
       "controls": [
         {
           "id": "CC-01",
@@ -3511,8 +3511,23 @@
           "refs": [
             {
               "norm": "iso27001",
-              "ref": "A.5.19-A.5.22",
+              "ref": "A.5.19",
               "why": "Server e connettori sono forniture da governare."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "A.5.20",
+              "why": "Accordi con i fornitori di server e connettori."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "A.5.21",
+              "why": "Catena di fornitura dei pacchetti."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "A.5.22",
+              "why": "Cambiamenti dei servizi dei fornitori."
             },
             {
               "norm": "iso27001",
@@ -3873,8 +3888,18 @@
           "refs": [
             {
               "norm": "iso27001",
-              "ref": "A.5.24-A.5.26",
-              "why": "Gestione degli incidenti."
+              "ref": "A.5.24",
+              "why": "Preparazione alla gestione degli incidenti."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "A.5.25",
+              "why": "Valutazione degli eventi."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "A.5.26",
+              "why": "Risposta agli incidenti."
             },
             {
               "norm": "iso42001",
@@ -3947,8 +3972,13 @@
             },
             {
               "norm": "iso27001",
-              "ref": "Clausole 4-10",
-              "why": "Valutazione del rischio del sistema di gestione."
+              "ref": "6.1.2",
+              "why": "Valutazione del rischio."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "8.2",
+              "why": "Esecuzione della valutazione."
             },
             {
               "norm": "nis2",
@@ -4389,7 +4419,117 @@
             },
             {
               "norm": "iso27001",
-              "ref": "Clausole 4-10",
+              "ref": "4.1",
+              "why": "Sistema di gestione."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "4.2",
+              "why": "Sistema di gestione."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "4.3",
+              "why": "Sistema di gestione."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "4.4",
+              "why": "Sistema di gestione."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "5.1",
+              "why": "Sistema di gestione."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "5.2",
+              "why": "Sistema di gestione."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "5.3",
+              "why": "Sistema di gestione."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "6.1.1",
+              "why": "Sistema di gestione."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "6.1.3",
+              "why": "Sistema di gestione."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "6.2",
+              "why": "Sistema di gestione."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "6.3",
+              "why": "Sistema di gestione."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "7.1",
+              "why": "Sistema di gestione."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "7.2",
+              "why": "Sistema di gestione."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "7.3",
+              "why": "Sistema di gestione."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "7.4",
+              "why": "Sistema di gestione."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "7.5",
+              "why": "Sistema di gestione."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "8.1",
+              "why": "Sistema di gestione."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "8.3",
+              "why": "Sistema di gestione."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "9.1",
+              "why": "Sistema di gestione."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "9.2",
+              "why": "Sistema di gestione."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "9.3",
+              "why": "Sistema di gestione."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "10.1",
+              "why": "Sistema di gestione."
+            },
+            {
+              "norm": "iso27001",
+              "ref": "10.2",
               "why": "Sistema di gestione."
             }
           ]
@@ -5742,90 +5882,451 @@
           "name": "ISO/IEC 27001",
           "kind": "norma volontaria",
           "edition": "ISO/IEC 27001:2022 (terza edizione, 2022-10); l’Amd 1:2024 non tocca i riferimenti usati",
-          "verified": "2026-11-18",
+          "verified": "2026-12-07",
           "check": {
-            "date": "2026-11-18",
+            "date": "2026-12-07",
             "kind": "official",
             "source": "copia autorizzata ISO/IEC 27001:2022 fornita dall’utente",
-            "note": "Tutti i riferimenti trovati con titoli coerenti."
+            "note": "Clausole 4-10 e Allegato A completi (93 controlli): numerazione presa dalla copia autorizzata il 2026-12-07, titoli riformulati."
           },
           "applies": "voluntary",
-          "reason": "Entra solo per i controlli toccati dagli accessi degli agenti: 7 riferimenti su 21. Volontaria: vincolante solo se sei certificato o vuoi certificarti.",
+          "reason": "Norma volontaria: vincolante solo se sei certificato o vuoi certificarti.",
           "refs": [
             {
-              "ref": "Clausole 4-10",
-              "title": "Sistema di gestione per la sicurezza delle informazioni",
+              "ref": "4.1",
+              "title": "Comprendere l’organizzazione e il suo contesto",
+              "area": "Clausole 4-10",
               "controls": [
-                "CC-15",
                 "CC-23"
               ],
               "state": "not-evaluated",
               "deviation": false,
-              "inScope": false
+              "inScope": true
+            },
+            {
+              "ref": "4.2",
+              "title": "Esigenze e aspettative delle parti interessate",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "4.3",
+              "title": "Campo di applicazione del sistema di gestione per la sicurezza delle informazioni",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "4.4",
+              "title": "Sistema di gestione per la sicurezza delle informazioni",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "5.1",
+              "title": "Leadership e impegno",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "5.2",
+              "title": "Politica per la sicurezza delle informazioni",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "5.3",
+              "title": "Ruoli, responsabilità e autorità",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "6.1.1",
+              "title": "Azioni per affrontare rischi e opportunità: generalità",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "6.1.2",
+              "title": "Valutazione del rischio per la sicurezza delle informazioni",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-15"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "6.1.3",
+              "title": "Trattamento del rischio per la sicurezza delle informazioni",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "6.2",
+              "title": "Obiettivi per la sicurezza delle informazioni e pianificazione per raggiungerli",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "6.3",
+              "title": "Pianificazione dei cambiamenti",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "7.1",
+              "title": "Risorse",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "7.2",
+              "title": "Competenza",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "7.3",
+              "title": "Consapevolezza",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "7.4",
+              "title": "Comunicazione",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "7.5",
+              "title": "Informazioni documentate",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "8.1",
+              "title": "Pianificazione e controllo operativi",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "8.2",
+              "title": "Valutazione del rischio (esecuzione)",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-15"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "8.3",
+              "title": "Trattamento del rischio (esecuzione)",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "9.1",
+              "title": "Monitoraggio, misurazione, analisi e valutazione",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "9.2",
+              "title": "Audit interno",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "9.3",
+              "title": "Riesame della direzione",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "10.1",
+              "title": "Miglioramento continuo",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "10.2",
+              "title": "Non conformità e azioni correttive",
+              "area": "Clausole 4-10",
+              "controls": [
+                "CC-23"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
             },
             {
               "ref": "A.5.1",
               "title": "Politiche per la sicurezza delle informazioni",
+              "area": "A.5 Controlli organizzativi",
               "controls": [
                 "CC-13"
               ],
               "state": "not-evaluated",
               "deviation": false,
-              "inScope": false
+              "inScope": true
             },
             {
               "ref": "A.5.2",
               "title": "Ruoli e responsabilità",
+              "area": "A.5 Controlli organizzativi",
               "controls": [
                 "CC-02"
               ],
               "state": "not-evaluated",
               "deviation": false,
-              "inScope": false
+              "inScope": true
+            },
+            {
+              "ref": "A.5.3",
+              "title": "Separazione dei compiti",
+              "area": "A.5 Controlli organizzativi",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.4",
+              "title": "Responsabilità della direzione",
+              "area": "A.5 Controlli organizzativi",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.5",
+              "title": "Contatti con le autorità",
+              "area": "A.5 Controlli organizzativi",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.6",
+              "title": "Contatti con gruppi di interesse specifici",
+              "area": "A.5 Controlli organizzativi",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.7",
+              "title": "Intelligence sulle minacce",
+              "area": "A.5 Controlli organizzativi",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.8",
+              "title": "Sicurezza delle informazioni nella gestione dei progetti",
+              "area": "A.5 Controlli organizzativi",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
             },
             {
               "ref": "A.5.9",
               "title": "Inventario delle informazioni e degli asset",
+              "area": "A.5 Controlli organizzativi",
               "controls": [
                 "CC-01"
               ],
               "state": "not-evaluated",
               "deviation": false,
-              "inScope": false
+              "inScope": true
+            },
+            {
+              "ref": "A.5.10",
+              "title": "Uso accettabile delle informazioni e degli asset",
+              "area": "A.5 Controlli organizzativi",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.11",
+              "title": "Restituzione degli asset",
+              "area": "A.5 Controlli organizzativi",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
             },
             {
               "ref": "A.5.12",
               "title": "Classificazione delle informazioni",
+              "area": "A.5 Controlli organizzativi",
               "controls": [
                 "CC-04"
               ],
               "state": "not-evaluated",
               "deviation": false,
-              "inScope": false
+              "inScope": true
+            },
+            {
+              "ref": "A.5.13",
+              "title": "Etichettatura delle informazioni",
+              "area": "A.5 Controlli organizzativi",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.14",
+              "title": "Trasferimento delle informazioni",
+              "area": "A.5 Controlli organizzativi",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
             },
             {
               "ref": "A.5.15",
               "title": "Controllo degli accessi",
+              "area": "A.5 Controlli organizzativi",
               "controls": [
                 "CC-03"
               ],
               "state": "not-evaluated",
               "deviation": false,
-              "inScope": false
+              "inScope": true
             },
             {
               "ref": "A.5.16",
               "title": "Gestione delle identità",
+              "area": "A.5 Controlli organizzativi",
               "controls": [
                 "CC-10"
               ],
               "state": "not-applicable",
               "deviation": false,
-              "inScope": false
+              "inScope": true
             },
             {
               "ref": "A.5.17",
               "title": "Informazioni di autenticazione",
+              "area": "A.5 Controlli organizzativi",
               "controls": [
                 "CC-09"
               ],
@@ -5836,16 +6337,18 @@
             {
               "ref": "A.5.18",
               "title": "Diritti di accesso",
+              "area": "A.5 Controlli organizzativi",
               "controls": [
                 "CC-11"
               ],
               "state": "not-evaluated",
               "deviation": false,
-              "inScope": false
+              "inScope": true
             },
             {
-              "ref": "A.5.19-A.5.22",
+              "ref": "A.5.19",
               "title": "Sicurezza nei rapporti con i fornitori",
+              "area": "A.5 Controlli organizzativi",
               "controls": [
                 "CC-06"
               ],
@@ -5854,48 +6357,423 @@
               "inScope": true
             },
             {
-              "ref": "A.5.24-A.5.26",
-              "title": "Gestione degli incidenti",
+              "ref": "A.5.20",
+              "title": "Sicurezza negli accordi con i fornitori",
+              "area": "A.5 Controlli organizzativi",
+              "controls": [
+                "CC-06"
+              ],
+              "state": "partial",
+              "deviation": true,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.21",
+              "title": "Sicurezza nella catena di fornitura ICT",
+              "area": "A.5 Controlli organizzativi",
+              "controls": [
+                "CC-06"
+              ],
+              "state": "partial",
+              "deviation": true,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.22",
+              "title": "Monitoraggio, riesame e cambiamenti dei servizi dei fornitori",
+              "area": "A.5 Controlli organizzativi",
+              "controls": [
+                "CC-06"
+              ],
+              "state": "partial",
+              "deviation": true,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.23",
+              "title": "Sicurezza nell’uso dei servizi cloud",
+              "area": "A.5 Controlli organizzativi",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.24",
+              "title": "Pianificazione e preparazione della gestione degli incidenti",
+              "area": "A.5 Controlli organizzativi",
               "controls": [
                 "CC-14"
               ],
               "state": "not-evaluated",
               "deviation": false,
-              "inScope": false
+              "inScope": true
+            },
+            {
+              "ref": "A.5.25",
+              "title": "Valutazione e decisione sugli eventi di sicurezza",
+              "area": "A.5 Controlli organizzativi",
+              "controls": [
+                "CC-14"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.26",
+              "title": "Risposta agli incidenti",
+              "area": "A.5 Controlli organizzativi",
+              "controls": [
+                "CC-14"
+              ],
+              "state": "not-evaluated",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.27",
+              "title": "Apprendere dagli incidenti",
+              "area": "A.5 Controlli organizzativi",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.28",
+              "title": "Raccolta delle evidenze",
+              "area": "A.5 Controlli organizzativi",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.29",
+              "title": "Sicurezza durante un’interruzione",
+              "area": "A.5 Controlli organizzativi",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.30",
+              "title": "Prontezza ICT per la continuità operativa",
+              "area": "A.5 Controlli organizzativi",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.31",
+              "title": "Requisiti legali, normativi, regolamentari e contrattuali",
+              "area": "A.5 Controlli organizzativi",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.32",
+              "title": "Diritti di proprietà intellettuale",
+              "area": "A.5 Controlli organizzativi",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.33",
+              "title": "Protezione delle registrazioni",
+              "area": "A.5 Controlli organizzativi",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.34",
+              "title": "Privacy e protezione dei dati personali",
+              "area": "A.5 Controlli organizzativi",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.35",
+              "title": "Riesame indipendente della sicurezza delle informazioni",
+              "area": "A.5 Controlli organizzativi",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.36",
+              "title": "Conformità a politiche, regole e standard",
+              "area": "A.5 Controlli organizzativi",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.5.37",
+              "title": "Procedure operative documentate",
+              "area": "A.5 Controlli organizzativi",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.6.1",
+              "title": "Screening",
+              "area": "A.6 Controlli sulle persone",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.6.2",
+              "title": "Termini e condizioni di impiego",
+              "area": "A.6 Controlli sulle persone",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
             },
             {
               "ref": "A.6.3",
               "title": "Consapevolezza, istruzione e formazione",
+              "area": "A.6 Controlli sulle persone",
               "controls": [
                 "CC-19"
               ],
               "state": "not-evaluated",
               "deviation": false,
-              "inScope": false
+              "inScope": true
+            },
+            {
+              "ref": "A.6.4",
+              "title": "Processo disciplinare",
+              "area": "A.6 Controlli sulle persone",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.6.5",
+              "title": "Responsabilità dopo la cessazione o il cambio di impiego",
+              "area": "A.6 Controlli sulle persone",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.6.6",
+              "title": "Accordi di riservatezza",
+              "area": "A.6 Controlli sulle persone",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
             },
             {
               "ref": "A.6.7",
               "title": "Lavoro da remoto",
+              "area": "A.6 Controlli sulle persone",
               "controls": [
                 "CC-11"
               ],
               "state": "not-evaluated",
               "deviation": false,
-              "inScope": false
+              "inScope": true
+            },
+            {
+              "ref": "A.6.8",
+              "title": "Segnalazione degli eventi di sicurezza",
+              "area": "A.6 Controlli sulle persone",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.7.1",
+              "title": "Perimetri di sicurezza fisica",
+              "area": "A.7 Controlli fisici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.7.2",
+              "title": "Controlli di accesso fisico",
+              "area": "A.7 Controlli fisici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.7.3",
+              "title": "Sicurezza di uffici, locali e strutture",
+              "area": "A.7 Controlli fisici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.7.4",
+              "title": "Monitoraggio della sicurezza fisica",
+              "area": "A.7 Controlli fisici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.7.5",
+              "title": "Protezione dalle minacce fisiche e ambientali",
+              "area": "A.7 Controlli fisici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.7.6",
+              "title": "Lavoro in aree sicure",
+              "area": "A.7 Controlli fisici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.7.7",
+              "title": "Scrivania e schermo puliti",
+              "area": "A.7 Controlli fisici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.7.8",
+              "title": "Collocazione e protezione delle apparecchiature",
+              "area": "A.7 Controlli fisici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.7.9",
+              "title": "Sicurezza degli asset fuori sede",
+              "area": "A.7 Controlli fisici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.7.10",
+              "title": "Supporti di memorizzazione",
+              "area": "A.7 Controlli fisici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.7.11",
+              "title": "Servizi di supporto",
+              "area": "A.7 Controlli fisici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.7.12",
+              "title": "Sicurezza dei cablaggi",
+              "area": "A.7 Controlli fisici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.7.13",
+              "title": "Manutenzione delle apparecchiature",
+              "area": "A.7 Controlli fisici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.7.14",
+              "title": "Dismissione o riuso sicuro delle apparecchiature",
+              "area": "A.7 Controlli fisici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.1",
+              "title": "Dispositivi degli utenti",
+              "area": "A.8 Controlli tecnologici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
             },
             {
               "ref": "A.8.2",
               "title": "Diritti di accesso privilegiati",
+              "area": "A.8 Controlli tecnologici",
               "controls": [
                 "CC-03"
               ],
               "state": "not-evaluated",
               "deviation": false,
-              "inScope": false
+              "inScope": true
+            },
+            {
+              "ref": "A.8.3",
+              "title": "Limitazione dell’accesso alle informazioni",
+              "area": "A.8 Controlli tecnologici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.4",
+              "title": "Accesso al codice sorgente",
+              "area": "A.8 Controlli tecnologici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
             },
             {
               "ref": "A.8.5",
               "title": "Autenticazione sicura",
+              "area": "A.8 Controlli tecnologici",
               "controls": [
                 "CC-09"
               ],
@@ -5904,8 +6782,27 @@
               "inScope": true
             },
             {
+              "ref": "A.8.6",
+              "title": "Gestione della capacità",
+              "area": "A.8 Controlli tecnologici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.7",
+              "title": "Protezione dal malware",
+              "area": "A.8 Controlli tecnologici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
               "ref": "A.8.8",
               "title": "Gestione delle vulnerabilità tecniche",
+              "area": "A.8 Controlli tecnologici",
               "controls": [
                 "CC-06"
               ],
@@ -5916,6 +6813,7 @@
             {
               "ref": "A.8.9",
               "title": "Gestione della configurazione",
+              "area": "A.8 Controlli tecnologici",
               "controls": [
                 "CC-05",
                 "CC-12"
@@ -5925,8 +6823,27 @@
               "inScope": true
             },
             {
+              "ref": "A.8.10",
+              "title": "Cancellazione delle informazioni",
+              "area": "A.8 Controlli tecnologici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.11",
+              "title": "Mascheramento dei dati",
+              "area": "A.8 Controlli tecnologici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
               "ref": "A.8.12",
               "title": "Prevenzione della fuga di dati",
+              "area": "A.8 Controlli tecnologici",
               "controls": [
                 "CC-07"
               ],
@@ -5935,44 +6852,219 @@
               "inScope": true
             },
             {
+              "ref": "A.8.13",
+              "title": "Backup delle informazioni",
+              "area": "A.8 Controlli tecnologici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.14",
+              "title": "Ridondanza delle strutture di elaborazione",
+              "area": "A.8 Controlli tecnologici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
               "ref": "A.8.15",
               "title": "Registrazione degli eventi",
+              "area": "A.8 Controlli tecnologici",
               "controls": [
                 "CC-24"
               ],
               "state": "not-evaluated",
               "deviation": false,
-              "inScope": false
+              "inScope": true
             },
             {
               "ref": "A.8.16",
               "title": "Monitoraggio delle attività",
+              "area": "A.8 Controlli tecnologici",
               "controls": [
                 "CC-24"
               ],
               "state": "not-evaluated",
               "deviation": false,
-              "inScope": false
+              "inScope": true
+            },
+            {
+              "ref": "A.8.17",
+              "title": "Sincronizzazione degli orologi",
+              "area": "A.8 Controlli tecnologici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.18",
+              "title": "Uso di programmi di utilità privilegiati",
+              "area": "A.8 Controlli tecnologici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.19",
+              "title": "Installazione di software sui sistemi in esercizio",
+              "area": "A.8 Controlli tecnologici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.20",
+              "title": "Sicurezza delle reti",
+              "area": "A.8 Controlli tecnologici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.21",
+              "title": "Sicurezza dei servizi di rete",
+              "area": "A.8 Controlli tecnologici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.22",
+              "title": "Separazione delle reti",
+              "area": "A.8 Controlli tecnologici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.23",
+              "title": "Filtraggio web",
+              "area": "A.8 Controlli tecnologici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.24",
+              "title": "Uso della crittografia",
+              "area": "A.8 Controlli tecnologici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.25",
+              "title": "Ciclo di vita dello sviluppo sicuro",
+              "area": "A.8 Controlli tecnologici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.26",
+              "title": "Requisiti di sicurezza delle applicazioni",
+              "area": "A.8 Controlli tecnologici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.27",
+              "title": "Architettura e principi di ingegneria dei sistemi sicuri",
+              "area": "A.8 Controlli tecnologici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.28",
+              "title": "Programmazione sicura",
+              "area": "A.8 Controlli tecnologici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.29",
+              "title": "Test di sicurezza nello sviluppo e nell’accettazione",
+              "area": "A.8 Controlli tecnologici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.30",
+              "title": "Sviluppo affidato a terzi",
+              "area": "A.8 Controlli tecnologici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.31",
+              "title": "Separazione degli ambienti di sviluppo, test e produzione",
+              "area": "A.8 Controlli tecnologici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
             },
             {
               "ref": "A.8.32",
               "title": "Gestione dei cambiamenti",
+              "area": "A.8 Controlli tecnologici",
               "controls": [
                 "CC-05"
               ],
               "state": "partial",
               "deviation": true,
               "inScope": true
+            },
+            {
+              "ref": "A.8.33",
+              "title": "Informazioni di test",
+              "area": "A.8 Controlli tecnologici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
+            },
+            {
+              "ref": "A.8.34",
+              "title": "Protezione dei sistemi durante i test di audit",
+              "area": "A.8 Controlli tecnologici",
+              "controls": [],
+              "state": "uncovered",
+              "deviation": false,
+              "inScope": true
             }
           ],
           "counts": {
-            "controls": 5,
+            "controls": 17,
             "evaluated": 4,
             "deviations": 4
           },
           "review": {
             "status": "not-validated"
-          }
+          },
+          "gap": "targeted"
         }
       ]
     },

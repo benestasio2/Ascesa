@@ -17,7 +17,7 @@ A single HTML report, opened in your browser:
 | Stato attuale | anyone | platforms and agents, the graph of who reads and writes what (**Play** follows one agent), the inventory |
 | Rilievi | whoever fixes things | findings grouped by cause with path, evidence and remedy; recommendations by effect; every check run |
 | Rischi | risk, GRC | the register: scenarios with likelihood, impact and level, above or below your threshold; comparison with the previous scan |
-| Controlli e norme | compliance | 24 common controls (deviations found, declarations), ISO/IEC 42001 as the reference norm with its gap analysis, ISO/IEC 27001 only for the controls the agents touch, indicators for GDPR, AI Act, DORA, NIS2, PCI DSS (not legal advice) |
+| Controlli e norme | compliance | 24 common controls (deviations found, declarations), ISO/IEC 42001 (reference norm) and ISO/IEC 27001 in full, each with its gap analysis, indicators for GDPR, AI Act, DORA, NIS2, PCI DSS (not legal advice) |
 | Conoscenza | you | what you knew against what the scan saw, and the trend |
 | Metodo | anyone | method, what was not seen, coverage, the files read with their SHA-256 |
 

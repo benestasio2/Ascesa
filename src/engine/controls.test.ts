@@ -55,9 +55,10 @@ test('5.6: gates decide applicability; obligations of the AI Act deployer only f
   // ISO/IEC 42001 is the reference for the management of AI in every profile, and comes first.
   assert.equal(personal[0].id, 'iso42001');
   assert.equal(personal.find(n => n.id === 'iso42001')!.applies, 'voluntary');
-  // ISO/IEC 27001 only for the controls the accesses of the agents touch, seen in the configuration.
+  // ISO/IEC 42001 and 27001 in full: every clause 4-10 and every control of Annex A (93 for 27001), with a gap analysis.
   const i27 = personal.find(n => n.id === 'iso27001')!;
-  assert.ok(i27.refs.some(r => r.inScope) && i27.refs.some(r => !r.inScope) && i27.refs.filter(r => r.inScope).every(r => r.state === 'evidence' || r.state === 'partial' || r.state === 'absent'));
+  assert.equal(i27.refs.filter(r => r.ref.startsWith('A.')).length, 93);
+  assert.ok(i27.refs.every(r => r.inScope) && i27.gap === 'targeted' && personal.find(n => n.id === 'iso42001')!.gap === 'targeted');
   const limited = run(mock(), { version: 2, context: { use: 'organisation', high_risk_area: 'no' } }).norms.find(n => n.id === 'aiact')!;
   assert.equal(limited.applies, 'limited');
   assert.ok(limited.refs.filter(r => r.scope === 'high-risk').every(r => !r.inScope));

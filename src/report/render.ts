@@ -12,7 +12,7 @@ import { CAP, dateOf, detailIt, EFFORT_IT, GLOSSARY, GRANTEE_IT, inputKind, LEVE
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.16.2';
+export const REPORT_VERSION = '0.16.3';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -411,7 +411,7 @@ ${matrix}
     const scope = n.refs.filter(r => r.inScope), touched = scope.filter(r => r.deviation);
     const legal = n.kind === 'legge';
     const areas = [...new Set(scope.map(r => r.area ?? ''))];
-    const gap = n.gap ? `<div class="nodev"><h3>${n.gap === 'full' ? 'Gap analysis' : 'Gap analysis mirata'} ISO/IEC 42001</h3><p class="small">${n.gap === 'full' ? 'Tutti i controlli dell’Allegato A e le clausole 4-10, con la dichiarazione di applicabilità che deriva dal profilo.' : 'Valutati solo i controlli con un innesco nella scansione o una risposta. Per la gap analysis completa compila il livello Esteso del questionario.'} Copertura: ${scope.filter(r => ['evidence', 'declared', 'partial', 'absent'].includes(r.state)).length} riferimenti valutati su ${scope.length}.</p>
+    const gap = n.gap ? `<div class="nodev"><h3>${n.gap === 'full' ? 'Gap analysis' : 'Gap analysis mirata'} ${esc(n.name)}</h3><p class="small">${n.gap === 'full' ? 'Tutti i controlli dell’Allegato A e le clausole 4-10, con la dichiarazione di applicabilità che deriva dal profilo.' : 'Valutati solo i controlli con un innesco nella scansione o una risposta. Per la gap analysis completa compila il livello Esteso del questionario.'} Copertura: ${scope.filter(r => ['evidence', 'declared', 'partial', 'absent'].includes(r.state)).length} riferimenti valutati su ${scope.length}.</p>
 ${areas.map(ar => `<details class="plain"${scope.some(r => (r.area ?? '') === ar && r.deviation) ? ' open' : ''}><summary>${esc(ar || 'Riferimenti')} · ${scope.filter(r => (r.area ?? '') === ar && ['evidence', 'declared', 'partial', 'absent'].includes(r.state)).length} su ${scope.filter(r => (r.area ?? '') === ar).length} valutati</summary><table class="scale"><tbody>${scope.filter(r => (r.area ?? '') === ar).map(r => `<tr><td><b>${esc(r.ref)}</b> ${esc(r.title)}</td><td>${chip(CS_IT[r.state])}${r.deviation ? ' <span class="small"><b>scostamento rilevato</b></span>' : ''}</td><td class="small">${r.controls.map(id => goto('ctl-' + id, 'compliance', esc(id))).join(', ') || '—'}</td></tr>`).join('')}</tbody></table></details>`).join('')}</div>` : '';
     return `<section class="fwsec${touched.length ? '' : ' nodev'}" id="norma-${n.id}"><h2>${esc(n.name)} <span class="small">${esc(n.kind)}</span></h2>
 <p class="chips">${chip(APPLIES_IT[n.applies])} ${reviewChip(n.review)}</p>

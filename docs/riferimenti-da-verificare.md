@@ -5,7 +5,7 @@ Da verificare su una copia autorizzata di ciascuna norma: numerazione, edizione 
 Il testo delle norme non è riprodotto. «Fonte pubblica»: controllo automatico di numerazione e titoli (campo `check` in `controls/norms.yaml`), che non sostituisce la verifica sul testo ufficiale. Quando un riferimento è verificato, aggiorna `verified` in `controls/norms.yaml`
 e compila la scheda di revisione in `controls/reviews/`.
 
-Generato da `npm run refs-doc` (controlli 0.3.0).
+Generato da `npm run refs-doc` (controlli 0.4.0).
 
 ## GDPR
 
@@ -84,31 +84,128 @@ Edizione: PCI DSS v4.0.1. Verificato sul testo ufficiale: 2026-11-18. Controllo 
 
 ## ISO/IEC 27001
 
-Edizione: ISO/IEC 27001:2022 (terza edizione, 2022-10); l’Amd 1:2024 non tocca i riferimenti usati. Verificato sul testo ufficiale: 2026-11-18. Controllo del 2026-11-18 su fonte ufficiale: copia autorizzata ISO/IEC 27001:2022 fornita dall’utente. Tutti i riferimenti trovati con titoli coerenti.
+Edizione: ISO/IEC 27001:2022 (terza edizione, 2022-10); l’Amd 1:2024 non tocca i riferimenti usati. Verificato sul testo ufficiale: 2026-12-07. Controllo del 2026-12-07 su fonte ufficiale: copia autorizzata ISO/IEC 27001:2022 fornita dall’utente. Clausole 4-10 e Allegato A completi (93 controlli): numerazione presa dalla copia autorizzata il 2026-12-07, titoli riformulati.
 
 | Riferimento | Titolo riformulato | Controlli | Fonte pubblica | Verificato |
 |---|---|---|---|---|
-| Clausole 4-10 | Sistema di gestione per la sicurezza delle informazioni | CC-15, CC-23 | ✓ ufficiale | ✓ |
-| A.5.1 | Politiche per la sicurezza delle informazioni | CC-13 | ✓ ufficiale | ✓ |
-| A.5.2 | Ruoli e responsabilità | CC-02 | ✓ ufficiale | ✓ |
-| A.5.9 | Inventario delle informazioni e degli asset | CC-01 | ✓ ufficiale | ✓ |
-| A.5.12 | Classificazione delle informazioni | CC-04 | ✓ ufficiale | ✓ |
-| A.5.15 | Controllo degli accessi | CC-03 | ✓ ufficiale | ✓ |
-| A.5.16 | Gestione delle identità | CC-10 | ✓ ufficiale | ✓ |
-| A.5.17 | Informazioni di autenticazione | CC-09 | ✓ ufficiale | ✓ |
-| A.5.18 | Diritti di accesso | CC-11 | ✓ ufficiale | ✓ |
-| A.5.19-A.5.22 | Sicurezza nei rapporti con i fornitori | CC-06 | ✓ ufficiale | ✓ |
-| A.5.24-A.5.26 | Gestione degli incidenti | CC-14 | ✓ ufficiale | ✓ |
-| A.6.3 | Consapevolezza, istruzione e formazione | CC-19 | ✓ ufficiale | ✓ |
-| A.6.7 | Lavoro da remoto | CC-11 | ✓ ufficiale | ✓ |
-| A.8.2 | Diritti di accesso privilegiati | CC-03 | ✓ ufficiale | ✓ |
-| A.8.5 | Autenticazione sicura | CC-09 | ✓ ufficiale | ✓ |
-| A.8.8 | Gestione delle vulnerabilità tecniche | CC-06 | ✓ ufficiale | ✓ |
-| A.8.9 | Gestione della configurazione | CC-05, CC-12 | ✓ ufficiale | ✓ |
-| A.8.12 | Prevenzione della fuga di dati | CC-07 | ✓ ufficiale | ✓ |
-| A.8.15 | Registrazione degli eventi | CC-24 | ✓ ufficiale | ✓ |
-| A.8.16 | Monitoraggio delle attività | CC-24 | ✓ ufficiale | ✓ |
-| A.8.32 | Gestione dei cambiamenti | CC-05 | ✓ ufficiale | ✓ |
+| 4.1 | Comprendere l’organizzazione e il suo contesto (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 4.2 | Esigenze e aspettative delle parti interessate (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 4.3 | Campo di applicazione del sistema di gestione per la sicurezza delle informazioni (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 4.4 | Sistema di gestione per la sicurezza delle informazioni (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 5.1 | Leadership e impegno (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 5.2 | Politica per la sicurezza delle informazioni (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 5.3 | Ruoli, responsabilità e autorità (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 6.1.1 | Azioni per affrontare rischi e opportunità: generalità (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 6.1.2 | Valutazione del rischio per la sicurezza delle informazioni (Clausole 4-10) | CC-15 | ✓ ufficiale | ✓ |
+| 6.1.3 | Trattamento del rischio per la sicurezza delle informazioni (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 6.2 | Obiettivi per la sicurezza delle informazioni e pianificazione per raggiungerli (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 6.3 | Pianificazione dei cambiamenti (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 7.1 | Risorse (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 7.2 | Competenza (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 7.3 | Consapevolezza (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 7.4 | Comunicazione (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 7.5 | Informazioni documentate (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 8.1 | Pianificazione e controllo operativi (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 8.2 | Valutazione del rischio (esecuzione) (Clausole 4-10) | CC-15 | ✓ ufficiale | ✓ |
+| 8.3 | Trattamento del rischio (esecuzione) (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 9.1 | Monitoraggio, misurazione, analisi e valutazione (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 9.2 | Audit interno (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 9.3 | Riesame della direzione (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 10.1 | Miglioramento continuo (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| 10.2 | Non conformità e azioni correttive (Clausole 4-10) | CC-23 | ✓ ufficiale | ✓ |
+| A.5.1 | Politiche per la sicurezza delle informazioni (A.5 Controlli organizzativi) | CC-13 | ✓ ufficiale | ✓ |
+| A.5.2 | Ruoli e responsabilità (A.5 Controlli organizzativi) | CC-02 | ✓ ufficiale | ✓ |
+| A.5.3 | Separazione dei compiti (A.5 Controlli organizzativi) | — | ✓ ufficiale | ✓ |
+| A.5.4 | Responsabilità della direzione (A.5 Controlli organizzativi) | — | ✓ ufficiale | ✓ |
+| A.5.5 | Contatti con le autorità (A.5 Controlli organizzativi) | — | ✓ ufficiale | ✓ |
+| A.5.6 | Contatti con gruppi di interesse specifici (A.5 Controlli organizzativi) | — | ✓ ufficiale | ✓ |
+| A.5.7 | Intelligence sulle minacce (A.5 Controlli organizzativi) | — | ✓ ufficiale | ✓ |
+| A.5.8 | Sicurezza delle informazioni nella gestione dei progetti (A.5 Controlli organizzativi) | — | ✓ ufficiale | ✓ |
+| A.5.9 | Inventario delle informazioni e degli asset (A.5 Controlli organizzativi) | CC-01 | ✓ ufficiale | ✓ |
+| A.5.10 | Uso accettabile delle informazioni e degli asset (A.5 Controlli organizzativi) | — | ✓ ufficiale | ✓ |
+| A.5.11 | Restituzione degli asset (A.5 Controlli organizzativi) | — | ✓ ufficiale | ✓ |
+| A.5.12 | Classificazione delle informazioni (A.5 Controlli organizzativi) | CC-04 | ✓ ufficiale | ✓ |
+| A.5.13 | Etichettatura delle informazioni (A.5 Controlli organizzativi) | — | ✓ ufficiale | ✓ |
+| A.5.14 | Trasferimento delle informazioni (A.5 Controlli organizzativi) | — | ✓ ufficiale | ✓ |
+| A.5.15 | Controllo degli accessi (A.5 Controlli organizzativi) | CC-03 | ✓ ufficiale | ✓ |
+| A.5.16 | Gestione delle identità (A.5 Controlli organizzativi) | CC-10 | ✓ ufficiale | ✓ |
+| A.5.17 | Informazioni di autenticazione (A.5 Controlli organizzativi) | CC-09 | ✓ ufficiale | ✓ |
+| A.5.18 | Diritti di accesso (A.5 Controlli organizzativi) | CC-11 | ✓ ufficiale | ✓ |
+| A.5.19 | Sicurezza nei rapporti con i fornitori (A.5 Controlli organizzativi) | CC-06 | ✓ ufficiale | ✓ |
+| A.5.20 | Sicurezza negli accordi con i fornitori (A.5 Controlli organizzativi) | CC-06 | ✓ ufficiale | ✓ |
+| A.5.21 | Sicurezza nella catena di fornitura ICT (A.5 Controlli organizzativi) | CC-06 | ✓ ufficiale | ✓ |
+| A.5.22 | Monitoraggio, riesame e cambiamenti dei servizi dei fornitori (A.5 Controlli organizzativi) | CC-06 | ✓ ufficiale | ✓ |
+| A.5.23 | Sicurezza nell’uso dei servizi cloud (A.5 Controlli organizzativi) | — | ✓ ufficiale | ✓ |
+| A.5.24 | Pianificazione e preparazione della gestione degli incidenti (A.5 Controlli organizzativi) | CC-14 | ✓ ufficiale | ✓ |
+| A.5.25 | Valutazione e decisione sugli eventi di sicurezza (A.5 Controlli organizzativi) | CC-14 | ✓ ufficiale | ✓ |
+| A.5.26 | Risposta agli incidenti (A.5 Controlli organizzativi) | CC-14 | ✓ ufficiale | ✓ |
+| A.5.27 | Apprendere dagli incidenti (A.5 Controlli organizzativi) | — | ✓ ufficiale | ✓ |
+| A.5.28 | Raccolta delle evidenze (A.5 Controlli organizzativi) | — | ✓ ufficiale | ✓ |
+| A.5.29 | Sicurezza durante un’interruzione (A.5 Controlli organizzativi) | — | ✓ ufficiale | ✓ |
+| A.5.30 | Prontezza ICT per la continuità operativa (A.5 Controlli organizzativi) | — | ✓ ufficiale | ✓ |
+| A.5.31 | Requisiti legali, normativi, regolamentari e contrattuali (A.5 Controlli organizzativi) | — | ✓ ufficiale | ✓ |
+| A.5.32 | Diritti di proprietà intellettuale (A.5 Controlli organizzativi) | — | ✓ ufficiale | ✓ |
+| A.5.33 | Protezione delle registrazioni (A.5 Controlli organizzativi) | — | ✓ ufficiale | ✓ |
+| A.5.34 | Privacy e protezione dei dati personali (A.5 Controlli organizzativi) | — | ✓ ufficiale | ✓ |
+| A.5.35 | Riesame indipendente della sicurezza delle informazioni (A.5 Controlli organizzativi) | — | ✓ ufficiale | ✓ |
+| A.5.36 | Conformità a politiche, regole e standard (A.5 Controlli organizzativi) | — | ✓ ufficiale | ✓ |
+| A.5.37 | Procedure operative documentate (A.5 Controlli organizzativi) | — | ✓ ufficiale | ✓ |
+| A.6.1 | Screening (A.6 Controlli sulle persone) | — | ✓ ufficiale | ✓ |
+| A.6.2 | Termini e condizioni di impiego (A.6 Controlli sulle persone) | — | ✓ ufficiale | ✓ |
+| A.6.3 | Consapevolezza, istruzione e formazione (A.6 Controlli sulle persone) | CC-19 | ✓ ufficiale | ✓ |
+| A.6.4 | Processo disciplinare (A.6 Controlli sulle persone) | — | ✓ ufficiale | ✓ |
+| A.6.5 | Responsabilità dopo la cessazione o il cambio di impiego (A.6 Controlli sulle persone) | — | ✓ ufficiale | ✓ |
+| A.6.6 | Accordi di riservatezza (A.6 Controlli sulle persone) | — | ✓ ufficiale | ✓ |
+| A.6.7 | Lavoro da remoto (A.6 Controlli sulle persone) | CC-11 | ✓ ufficiale | ✓ |
+| A.6.8 | Segnalazione degli eventi di sicurezza (A.6 Controlli sulle persone) | — | ✓ ufficiale | ✓ |
+| A.7.1 | Perimetri di sicurezza fisica (A.7 Controlli fisici) | — | ✓ ufficiale | ✓ |
+| A.7.2 | Controlli di accesso fisico (A.7 Controlli fisici) | — | ✓ ufficiale | ✓ |
+| A.7.3 | Sicurezza di uffici, locali e strutture (A.7 Controlli fisici) | — | ✓ ufficiale | ✓ |
+| A.7.4 | Monitoraggio della sicurezza fisica (A.7 Controlli fisici) | — | ✓ ufficiale | ✓ |
+| A.7.5 | Protezione dalle minacce fisiche e ambientali (A.7 Controlli fisici) | — | ✓ ufficiale | ✓ |
+| A.7.6 | Lavoro in aree sicure (A.7 Controlli fisici) | — | ✓ ufficiale | ✓ |
+| A.7.7 | Scrivania e schermo puliti (A.7 Controlli fisici) | — | ✓ ufficiale | ✓ |
+| A.7.8 | Collocazione e protezione delle apparecchiature (A.7 Controlli fisici) | — | ✓ ufficiale | ✓ |
+| A.7.9 | Sicurezza degli asset fuori sede (A.7 Controlli fisici) | — | ✓ ufficiale | ✓ |
+| A.7.10 | Supporti di memorizzazione (A.7 Controlli fisici) | — | ✓ ufficiale | ✓ |
+| A.7.11 | Servizi di supporto (A.7 Controlli fisici) | — | ✓ ufficiale | ✓ |
+| A.7.12 | Sicurezza dei cablaggi (A.7 Controlli fisici) | — | ✓ ufficiale | ✓ |
+| A.7.13 | Manutenzione delle apparecchiature (A.7 Controlli fisici) | — | ✓ ufficiale | ✓ |
+| A.7.14 | Dismissione o riuso sicuro delle apparecchiature (A.7 Controlli fisici) | — | ✓ ufficiale | ✓ |
+| A.8.1 | Dispositivi degli utenti (A.8 Controlli tecnologici) | — | ✓ ufficiale | ✓ |
+| A.8.2 | Diritti di accesso privilegiati (A.8 Controlli tecnologici) | CC-03 | ✓ ufficiale | ✓ |
+| A.8.3 | Limitazione dell’accesso alle informazioni (A.8 Controlli tecnologici) | — | ✓ ufficiale | ✓ |
+| A.8.4 | Accesso al codice sorgente (A.8 Controlli tecnologici) | — | ✓ ufficiale | ✓ |
+| A.8.5 | Autenticazione sicura (A.8 Controlli tecnologici) | CC-09 | ✓ ufficiale | ✓ |
+| A.8.6 | Gestione della capacità (A.8 Controlli tecnologici) | — | ✓ ufficiale | ✓ |
+| A.8.7 | Protezione dal malware (A.8 Controlli tecnologici) | — | ✓ ufficiale | ✓ |
+| A.8.8 | Gestione delle vulnerabilità tecniche (A.8 Controlli tecnologici) | CC-06 | ✓ ufficiale | ✓ |
+| A.8.9 | Gestione della configurazione (A.8 Controlli tecnologici) | CC-05, CC-12 | ✓ ufficiale | ✓ |
+| A.8.10 | Cancellazione delle informazioni (A.8 Controlli tecnologici) | — | ✓ ufficiale | ✓ |
+| A.8.11 | Mascheramento dei dati (A.8 Controlli tecnologici) | — | ✓ ufficiale | ✓ |
+| A.8.12 | Prevenzione della fuga di dati (A.8 Controlli tecnologici) | CC-07 | ✓ ufficiale | ✓ |
+| A.8.13 | Backup delle informazioni (A.8 Controlli tecnologici) | — | ✓ ufficiale | ✓ |
+| A.8.14 | Ridondanza delle strutture di elaborazione (A.8 Controlli tecnologici) | — | ✓ ufficiale | ✓ |
+| A.8.15 | Registrazione degli eventi (A.8 Controlli tecnologici) | CC-24 | ✓ ufficiale | ✓ |
+| A.8.16 | Monitoraggio delle attività (A.8 Controlli tecnologici) | CC-24 | ✓ ufficiale | ✓ |
+| A.8.17 | Sincronizzazione degli orologi (A.8 Controlli tecnologici) | — | ✓ ufficiale | ✓ |
+| A.8.18 | Uso di programmi di utilità privilegiati (A.8 Controlli tecnologici) | — | ✓ ufficiale | ✓ |
+| A.8.19 | Installazione di software sui sistemi in esercizio (A.8 Controlli tecnologici) | — | ✓ ufficiale | ✓ |
+| A.8.20 | Sicurezza delle reti (A.8 Controlli tecnologici) | — | ✓ ufficiale | ✓ |
+| A.8.21 | Sicurezza dei servizi di rete (A.8 Controlli tecnologici) | — | ✓ ufficiale | ✓ |
+| A.8.22 | Separazione delle reti (A.8 Controlli tecnologici) | — | ✓ ufficiale | ✓ |
+| A.8.23 | Filtraggio web (A.8 Controlli tecnologici) | — | ✓ ufficiale | ✓ |
+| A.8.24 | Uso della crittografia (A.8 Controlli tecnologici) | — | ✓ ufficiale | ✓ |
+| A.8.25 | Ciclo di vita dello sviluppo sicuro (A.8 Controlli tecnologici) | — | ✓ ufficiale | ✓ |
+| A.8.26 | Requisiti di sicurezza delle applicazioni (A.8 Controlli tecnologici) | — | ✓ ufficiale | ✓ |
+| A.8.27 | Architettura e principi di ingegneria dei sistemi sicuri (A.8 Controlli tecnologici) | — | ✓ ufficiale | ✓ |
+| A.8.28 | Programmazione sicura (A.8 Controlli tecnologici) | — | ✓ ufficiale | ✓ |
+| A.8.29 | Test di sicurezza nello sviluppo e nell’accettazione (A.8 Controlli tecnologici) | — | ✓ ufficiale | ✓ |
+| A.8.30 | Sviluppo affidato a terzi (A.8 Controlli tecnologici) | — | ✓ ufficiale | ✓ |
+| A.8.31 | Separazione degli ambienti di sviluppo, test e produzione (A.8 Controlli tecnologici) | — | ✓ ufficiale | ✓ |
+| A.8.32 | Gestione dei cambiamenti (A.8 Controlli tecnologici) | CC-05 | ✓ ufficiale | ✓ |
+| A.8.33 | Informazioni di test (A.8 Controlli tecnologici) | — | ✓ ufficiale | ✓ |
+| A.8.34 | Protezione dei sistemi durante i test di audit (A.8 Controlli tecnologici) | — | ✓ ufficiale | ✓ |
 
 ## ISO/IEC 42001
 

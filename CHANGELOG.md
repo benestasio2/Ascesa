@@ -2,6 +2,12 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## ISO/IEC 27001 in full (engine 0.14.1, controls 0.4.0, report 0.16.3)
+- ISO/IEC 27001 is used in full, like ISO/IEC 42001: clauses 4-10 one by one and the 93 controls of Annex A, titles
+  reformulated in Italian, numbering taken from the licensed copy (07/12/2026). Gap analysis for both norms: targeted
+  until the extended level is answered, full after. This replaces the 27001 limited to the controls the agents touch.
+- Mappings: the ranges A.5.19-A.5.22 and A.5.24-A.5.26 and the block "Clausole 4-10" are split into single references.
+
 ## ISO/IEC 42001 as the reference norm (engine 0.14.0, controls 0.3.0, report 0.16.2)
 - ISO/IEC 42001 applies in every profile, personal included, and comes first in the report, in the summary and in
   assessment.json. Its declaration-only questions (extended level) are asked in every profile.

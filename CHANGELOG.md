@@ -2,6 +2,13 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Stato attuale, cleaner (report 0.16.7)
+- Approval without a forced confirmation is a plain line inside each platform ("Conferma di ogni azione: nessuna
+  impostazione la rende obbligatoria..."), no longer a label on every row; agents follow their platform.
+- Legend of the capabilities (U, P, E, W, A) above the tools of each component.
+- Text uses the full width of the page, like tables and boxes.
+- Removed "E se... prova una modifica" and "I collegamenti in forma di testo" (the actions stay in the recommendations).
+
 ## Clearer approval, inventory without framework codes (report 0.16.6)
 - "Approvazione non verificata" is now "nessuna conferma obbligatoria per ogni azione", explained once above the tools
   of each component: no setting forces a confirmation before each action, so the mode can change between sessions;

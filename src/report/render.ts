@@ -12,7 +12,7 @@ import { CAP, dateOf, detailIt, EFFORT_IT, GLOSSARY, GRANTEE_IT, inputKind, LEVE
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.16.6';
+export const REPORT_VERSION = '0.16.7';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -347,8 +347,7 @@ ${deducedOn.length ? `<p class="small basis deduced-note">Le capacità di ${esc(
 <figure class="graph"><svg id="graph" role="img" aria-label="Grafo dei flussi tra agenti, spazi di lavoro e Internet"></svg><figcaption id="gcap" class="small"></figcaption></figure>
 <div class="legend glegend"><span data-k="unt">${sample('unt')}contenuti non fidati (puntinato)</span><span data-k="ins">${sample('ins')}istruzioni (tratteggiato)</span><span data-k="egr">${sample('egr')}invio all’esterno (continuo spesso)</span><span data-k="dat">${sample('dat')}lettura e scrittura (continuo sottile)</span></div>
 <p class="small" id="gisol"></p>
-${an?.interventions.length ? `<details class="plain whatif" id="whatif"><summary>E se… prova una modifica</summary><p class="small">Scegli una o più modifiche: grafo, conteggi e livello vengono ricalcolati su una copia della configurazione. Sul PC non cambia nulla.</p><div class="opts">${an.interventions.map(iv => `<label><input type="checkbox" data-iv="${esc(iv.id)}"> ${esc(iv.label)} <span class="small">(sforzo ${EFFORT_IT[iv.effort]})</span></label>`).join('')}</div><p class="small" id="wiout" aria-live="polite"></p></details>` : ''}
-<details class="plain" id="gtext"><summary>I collegamenti in forma di testo</summary><ul class="small gpaths" id="gpaths"></ul></details>`;
+`;
 
   // ---- Rischi (Tappa 4): register, matrix, method.
   const FACT_IT: Record<string, string> = { 'exposure-direct': 'contenuti non fidati letti direttamente', 'exposure-indirect-1': 'contenuti non fidati attraverso un passaggio',
@@ -513,13 +512,13 @@ ${t(rid).effort ? `<dt>Sforzo</dt><dd>${EFFORT_IT[t(rid).effort!]}</dd>` : ''}`;
   const APPROVAL_IT: Record<string, string> = { yes: 'approvi ogni azione', no: 'azioni senza approvazione', partial: 'modifiche ai file senza approvazione', unverified: 'nessuna conferma obbligatoria per ogni azione' };
   const approvalProof = (a: Agent) => a.approval.evidence.length
     ? `<p class="small">Approvazione: ${a.approval.evidence.map(e => `<code>${esc(e.file)}</code> → <code>${esc(e.key)}</code> = <code>${esc(e.value)}</code>`).join('; ')}</p>`
-    : '';
+    : a.parent ? '' : '<p class="small">Conferma di ogni azione: nessuna impostazione la rende obbligatoria, quindi la modalità può cambiare tra una sessione e l’altra.</p>';
   const agents = res.agents.map(a => {
     const par = a.inherits && a.parent ? byId.get(a.parent) : undefined;
     const own = par ? a.items.filter(it => !par.items.some(p => p.name === it.name && p.source === it.source)) : a.items;
     const why = a.ingress === 'indirect' && !par ? reasoning(a.taint_path) : [];
     return `
-<details class="ag${a.ingress !== 'none' ? ' taint' : ''}"><summary><span class="nm">${esc(a.name)}${productLine(a) ? ` <span class="small">${esc(productLine(a))}</span>` : ''}${a.parent ? ` <span class="small">agente su ${esc(name(a.parent))}${a.origin ? `, costruito da ${esc(ORIGIN_IT[a.origin] ?? a.origin)}` : ''}</span>` : ''}</span><span class="st ${a.approval.status === 'yes' ? 'yes' : a.approval.status === 'unverified' ? 'unk' : 'no'}">${esc(APPROVAL_IT[a.approval.status])}</span></summary>
+<details class="ag${a.ingress !== 'none' ? ' taint' : ''}"><summary><span class="nm">${esc(a.name)}${productLine(a) ? ` <span class="small">${esc(productLine(a))}</span>` : ''}${a.parent ? ` <span class="small">agente su ${esc(name(a.parent))}${a.origin ? `, costruito da ${esc(ORIGIN_IT[a.origin] ?? a.origin)}` : ''}</span>` : ''}</span>${a.approval.status === 'unverified' ? '' : `<span class="st ${a.approval.status === 'yes' ? 'yes' : 'no'}">${esc(APPROVAL_IT[a.approval.status])}</span>`}</summary>
 <div class="body">${par ? '' : approvalProof(a)}${why.length ? `<p class="small"><b>Perché:</b> ${esc(why.join(' '))}</p>` : ''}${par ? `<p class="small assume"><b>Assunzione:</b> usa gli strumenti di ${esc(par.name)}, elencati sopra, perché la sua definizione non li limita.${own.length ? ' In più:' : ''}</p>` : ''}${own.length ? `<table class="items"><thead><tr><th>Strumento</th><th>Voce del catalogo</th><th>Capacità</th><th>Origine</th></tr></thead><tbody>
 ${own.map(it => `<tr><td>${esc(it.name)}</td><td>${it.entry ? `<code>${esc(it.entry)}</code>` : '<b>non classificato</b>'}</td><td>${esc(it.caps.join(' ') || '—')}</td><td>${srcChip(it.source)}</td></tr>`).join('')}
 </tbody></table>` : ''}${hooksOf(a.id)}${a.indirect_path.length ? `<p class="small">Percorso indiretto: ${pathText(a.indirect_path)}</p>` : ''}</div></details>`;
@@ -658,7 +657,7 @@ ${controlsBox}
 ${res.possible_agents.length ? `<section><h2>Possibili agenti</h2><p class="lead">Un solo segnale: non li abbiamo valutati. Se sono agenti, confermalo nel questionario.</p><ul>${res.possible_agents.map(pa => `<li><b>${esc(pa.name)}</b> <code>${esc(pa.path)}</code> <span class="small">${esc(pa.evidence.map(e => SIGNAL_IT[e] ?? e).join(', '))}</span></li>`).join('')}</ul></section>` : ''}
 ${res.notes.length ? `<section><h2>Note</h2><ul>${res.notes.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}`;
   const stato = `${tilesBox}
-<section id="componenti"><h2>Strumenti di ogni componente</h2><p class="lead">Gli strumenti da cui vengono le capacità mostrate nelle schede qui sopra: configurati o dedotti dal catalogo.</p>${res.agents.some(a => a.approval.status === 'unverified') ? '<p class="small"><b>Nessuna conferma obbligatoria per ogni azione</b>: nessuna impostazione obbliga a confermare ogni azione prima che venga eseguita, quindi la modalità può cambiare da una sessione all’altra (in modalità automatica non chiede nulla). È un dato della tua configurazione, non un limite dell’assessment: finché manca, la gravità dei rilievi non si riduce.</p>' : ''}${agents}</section>
+<section id="componenti"><h2>Strumenti di ogni componente</h2><p class="lead">Gli strumenti da cui vengono le capacità mostrate nelle schede qui sopra: configurati o dedotti dal catalogo.</p><p class="small">Capacità: ${(['U', 'P', 'E', 'W', 'A'] as Cap[]).map(k => `<b>${k}</b> ${esc(CAP_IT[k])}`).join(' · ')}.</p>${agents}</section>
 <section id="grafo"><h2>Grafo dei flussi</h2>${grafo}</section>
 <section id="inventario"><h2>Inventario</h2>${inventory(snap as never, res)}</section>`;
   const conoscenza = `<div id="conoscenza">${knowledgeBox}</div>

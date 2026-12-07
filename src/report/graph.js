@@ -245,8 +245,8 @@ window.ascesaGraph = function () {
       el('title', {}, g, n.kind === 'grantee' ? n.label + ': ' + n.refs.join(', ') : n.label);
       if (A[n.id]) { g.style.cursor = 'pointer'; g.onclick = () => { setView(n.id); pick(); draw(); }; }
     });
-    svg.setAttribute('aria-label', `Grafo: ${Object.keys(pos).length} elementi e ${items.length} collegamenti. L’elenco in forma di testo è sotto il grafo.`);
-    const ul = $('gpaths'); ul.replaceChildren();
+    svg.setAttribute('aria-label', `Grafo: ${Object.keys(pos).length} elementi e ${items.length} collegamenti.`);
+    const ul = $('gpaths') || document.createElement('ul'); ul.replaceChildren();
     const KIND = { unt: 'contenuti non fidati', ins: 'istruzioni', egr: 'invio all’esterno', dat: 'lettura e scrittura' };
     items.forEach(it => {
       const li = document.createElement('li'); li.tabIndex = 0; li.textContent = `${it.txt} (${KIND[it.kind]})`;

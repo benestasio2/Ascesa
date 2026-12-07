@@ -162,6 +162,8 @@ details.taint{border-left-color:var(--u)}
 .level{font-family:var(--serif);font-size:clamp(2.4rem,9vw,4rem);line-height:1;font-weight:600}
 .level.crit{color:var(--crit)}.level.high{color:var(--high)}.level.med{color:var(--med)}.level.info{color:var(--info)}
 .exec{margin-top:28px;padding:24px;background:var(--surface);border:1px solid var(--rule);border-radius:10px}
+.printonly{display:none}
+.story{margin:0 0 8px;padding-left:20px}
 .aibox{float:right;max-width:340px;margin:0 0 12px 16px;padding:12px 14px;border:1px solid var(--observed);border-radius:8px}
 .aibox p{margin:6px 0 0}
 .aibtn{font:inherit;font-weight:600;color:var(--surface);background:var(--observed);border:0;border-radius:6px;padding:8px 14px;cursor:pointer}
@@ -325,6 +327,7 @@ ol.actions.compact{margin-top:6px}
 .cause dt.decl{color:var(--declared)}.cause dd.decl{border-left:3px dashed var(--declared);padding-left:8px}
 @media print{
   .printbar,.aibox,.whatif{display:none!important}
+  .printonly{display:block!important}
 }
 /* Controls and norms: only the deviations unless "everything" is chosen (body.cmpl-all). */
 body:not(.cmpl-all) #tab-norme .nodev,body.cmpl-all #tab-norme .devonly{display:none}

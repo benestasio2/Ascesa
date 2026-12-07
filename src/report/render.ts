@@ -12,7 +12,7 @@ import { CAP, dateOf, detailIt, EFFORT_IT, GLOSSARY, GRANTEE_IT, inputKind, LEVE
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.15.5';
+export const REPORT_VERSION = '0.16.0';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -238,8 +238,7 @@ ${K.items.some(i => i.change) ? `<p class="small">Cosa è cambiato: ${K.items.fi
   // One scenario per kind of cause (1.9): direct, indirect, instructions; then the others. The worst open cause of each kind.
   const scenarios = [['R1'], ['R2'], ['R6'], ['R3', 'R7']].map(rs => OPEN.filter(c => rs.includes(c.rule)).map(scenarioOf).find(x => !!x))
     .filter((x): x is NonNullable<ReturnType<typeof scenarioOf>> => !!x).slice(0, 3);
-  const scenarioBox = scenarios.length ? `<section><h2>Come potrebbe succedere</h2><p class="lead">Le cause più gravi raccontate in pochi passi.</p>
-${scenarios.map((sc, i) => `<div class="scenario"><h3>${esc(sc.title)} <span class="small">${esc(name(sc.agent))}</span></h3><ol>${sc.steps.map(st => `<li>${esc(st.t)}</li>`).join('')}</ol><p><a class="btn" href="#grafo" data-goto="stato" data-agent="${esc(sc.agent)}" data-scenario="${i}">▶ Guarda nel grafo</a></p></div>`).join('')}</section>` : '';
+  const scenarioIdx = new Map(scenarios.map((s, i) => [s.cause, i] as [string, number]));
   // A cause is feminine: nuova, peggiorata, migliorata (1.10).
   const CH_IT: Record<string, [string, string]> = { new: ['nuova', 'crit'], worse: ['peggiorata', 'high'], persistent: ['persistente', 'info'], better: ['migliorata', 'ok'] };
   const CH_PL: Record<string, [string, string]> = { new: ['nuova', 'nuove'], worse: ['peggiorata', 'peggiorate'], persistent: ['persistente', 'persistenti'], better: ['migliorata', 'migliorate'] };
@@ -306,7 +305,7 @@ ${d.outcomes.length ? `<h3>Cause della scansione precedente</h3><ul class="outco
   ].filter(Boolean).join('');
   const rd = an?.diff;
   const prevLine = rd && an?.risks.length && Object.keys(rd.byRisk).length && (an as { diff?: { byRisk: Record<string, string> } }).diff
-    ? (() => { const v = Object.values(rd.byRisk); return `Rispetto alla scansione precedente: ${plural(v.filter(x => x === 'new').length, 'rischio nuovo', 'rischi nuovi')} · ${v.filter(x => x !== 'new').length} presenti anche prima · ${plural(rd.risksGone.length, 'non più presente', 'non più presenti')}.${TOOL_NOTE[rd.tool ?? 'same']}`; })() : '';
+    ? (() => { const v = Object.values(rd.byRisk); return `Rispetto alla scansione precedente: ${plural(v.filter(x => x === 'new').length, 'rischio nuovo', 'rischi nuovi')} · ${v.filter(x => x !== 'new').length} presenti anche prima · ${plural(rd.risksGone.length, 'non più presente', 'non più presenti')}.`; })() : '';
   const sintesi = !an ? '' : `
 <div class="exec" id="decide">
   <div class="aibox"><button class="aibtn" type="button" data-ai-download="ai-doc">Scarica il report ottimizzato per AI</button>
@@ -361,17 +360,19 @@ ${an?.interventions.length ? `<details class="plain whatif" id="whatif"><summary
   const pts = (n: number) => (n > 0 ? `+${String(n).replace('.', ',')}` : String(n).replace('.', ','));
   const rsk = an?.risks ?? [];
   // Comparison with the previous scan (a picture of each moment): present before or new, and how the values moved.
-  const RISK_CH: Record<string, string> = { new: 'nuovo rispetto alla scansione precedente', persistent: 'presente anche nella scansione precedente, con gli stessi valori',
+  const RISK_CH: Record<string, string> = { new: 'nuovo rispetto alla scansione precedente', persistent: '',
     better: 'presente anche nella scansione precedente, con valori più bassi', worse: 'presente anche nella scansione precedente, con valori più alti' };
   const matrix = `<div class="tablewrap">${matrixOf(rsk)}</div>`;
+  const chs = [...new Set(rsk.map(r => d?.byRisk[r.id]).filter(Boolean))], sameCh = rsk.length > 1 && chs.length === 1 && rsk.every(r => d?.byRisk[r.id]) ? chs[0] : '';
   const rischi = !an ? '' : `
 <p class="lead">Rischi possibili, ciascuno con i rilievi che lo causano, analizzati e confrontati con la tua soglia di accettazione. La gestione del rischio resta a te: la prossima scansione mostrerà se si è ridotto.</p>
+${d ? `<p class="small">${sameCh === 'new' ? 'Tutti i rischi sono nuovi rispetto alla scansione precedente.' : sameCh === 'persistent' ? 'Tutti i rischi sono presenti come nella scansione precedente, con gli stessi valori.' : 'Rispetto alla scansione precedente sono segnati solo i rischi nuovi o con valori cambiati; gli altri sono presenti come prima.'}</p>` : ''}
 <p class="small"><b>Soglia di accettazione:</b> ${THR_IT[an.threshold]}${answers?.risk_threshold ? ' (dalle tue risposte)' : ' (predefinita)'}. ${plural(rk?.above ?? 0, 'rischio è', 'rischi sono')} sopra la soglia.</p>
 ${matrix}
 <div class="tablewrap"><table class="ctab risks"><thead><tr><th>Rischio</th><th>Probabilità e impatto</th><th>Livello</th></tr></thead><tbody>${rsk.map(r => `
 <tr id="rischio-${esc(r.id)}"><td><b>${esc(riskTitle(r))}</b><br><span class="small">${esc(riskStory(r))}</span><br><span class="small">Cause: ${r.causes.map(id => goto('causa-' + id, 'dettagli', esc(C.find(c => c.id === id)!.rule))).join(', ')}${r.assets.length ? ` · Beni: ${esc(list(r.assets.map(name)))}` : ''}</span>${an.blindRisks.includes(r.id) ? '<br><span class="chip deduced">angolo cieco o convinzione errata su questo componente</span>' : ''}</td>
 <td class="small"><b>Probabilità ${PL_IT[r.likelihood.value]}</b>: ${r.likelihood.factors.map(x => `${esc(FACT_IT[x.code] ?? x.code)} ${pts(x.points)}`).join('; ')}${r.likelihood.cap && r.likelihood.points > r.likelihood.cap ? ` (al massimo ${r.likelihood.cap}: esposizione indiretta)` : ''}<br><b>Impatto ${IL_IT[r.consequence.value]}</b>: ${r.consequence.data.length ? esc(list(r.consequence.data.map(d => DATA_IT[d] ?? d))) : r.kind === 'credential' ? 'credenziale' : 'dati non dichiarati'}${r.consequence.irreversible ? ', azioni irreversibili possibili' : ''}</td>
-<td>${chip([`${RL_IT[r.level]} (${r.score})`, RL_CLASS[r.level]])}${r.above ? '<br><span class="small">sopra la soglia</span>' : ''}${r.tentative ? '<br><span class="chip deduced">da confermare</span>' : ''}${d?.byRisk[r.id] ? `<br><span class="small">${esc(RISK_CH[d.byRisk[r.id]])}</span>` : ''}</td></tr>`).join('')}
+<td>${chip([`${RL_IT[r.level]} (${r.score})`, RL_CLASS[r.level]])}${r.above ? '<br><span class="small">sopra la soglia</span>' : ''}${r.tentative ? '<br><span class="chip deduced">da confermare</span>' : ''}${!sameCh && d?.byRisk[r.id] && RISK_CH[d.byRisk[r.id]] ? `<br><span class="small">${esc(RISK_CH[d.byRisk[r.id]])}</span>` : ''}</td></tr>`).join('')}
 </tbody></table></div>
 <details class="plain"><summary>Metodo di rischio</summary><div class="small">
 <p>Valutazione del rischio secondo la ISO 31000: contesto (questionario), identificazione (scenari dai rilievi), analisi (probabilità e impatto), ponderazione (soglia di accettazione). Il trattamento non è compito di ASCESA: lo decide chi usa lo strumento, e la scansione successiva ne misura l’effetto. ISO 31000 non prescrive un metodo: questo è il metodo di ASCESA. Attività corrispondenti nel NIST AI RMF: GOVERN 1.3, MAP 5.1, MEASURE 2.7. Etichette dei livelli sul modello del NIST SP 800-30.</p>
@@ -430,8 +431,6 @@ ${cmpl.norms.some(x => x.applies === 'unknown') ? '<p class="note">Senza le risp
 ${cmpl.norms.filter(n => n.applies !== 'no').map(normSection).join('')}`;
 
   // ---- Dettagli
-  const capChips = (caps: Cap[]) => caps.map(c => `<span class="cap ${c.toLowerCase()}">${c} ${esc(CAP_IT[c])}</span>`).join('') || '<span class="cap x">nessuna capacità rilevante</span>';
-  const ingressIt = (a: Agent) => a.ingress === 'direct' ? 'legge direttamente contenuti non fidati' : a.ingress === 'indirect' ? 'riceve contenuti non fidati tramite ' + a.taint_path.slice(0, -1).map(name).join(' → ') : 'nessun contenuto non fidato';
   // Parallel accesses (C5): several sources on one destination are a list, not a chain.
   const parallel = (x: Finding): [string[], string] | null => x.rule === 'R9' ? [x.path.slice(0, -1), x.path[x.path.length - 1]] : x.rule === 'R8' ? [x.path.slice(1), x.path[0]] : null;
   const pathView = (x: Finding) => {
@@ -487,15 +486,21 @@ ${cmpl.norms.filter(n => n.applies !== 'no').map(normSection).join('')}`;
   // The remedy checked by the engine on a copy of the snapshot (1.3).
   const REMEDY_IT: Record<string, [string, string]> = { closes: ['rimedio verificato: chiude la causa', 'ok'], partial: ['parziale: riduce, non chiude', 'med'],
     none: ['non chiude nella simulazione: va completato', 'crit'], manual: ['non simulabile: lo verifica la prossima scansione', 'info'] };
-  const remedy = (rid: string, fs: Finding[], cid: string) => {
+  const shownFix = new Map<string, [string, string]>();
+  const remedy = (rid: string, fs: Finding[], cid: string, again = '') => {
     const kinds = new Set(fs.flatMap(x => [x.agent, ...x.path, ...x.evidence]).map(kindOf).filter((k): k is string => !!k));
     const rs = an?.remedies[cid];
     const all = t(rid).fixes ?? [];
     const fixes = all.filter(fx => (!fx.os || fx.os.includes(snap.host.os)) && (!fx.clients || fx.clients.some(k => kinds.has(k))));
-    const docs = (fx: (typeof all)[0]) => !fx.key ? '' : fx.docs ? ` <span class="small">(chiave verificata sulla documentazione il ${esc(fx.docs.checked)}: ${esc(fx.docs.source)})</span>` : ' <span class="small">(chiave non verificata sulla documentazione del produttore)</span>';
+    const docs = (fx: (typeof all)[0]) => !fx.key ? '' : fx.docs ? ` <span class="small" title="${esc(fx.docs.source)}">(verificata sulla documentazione il ${esc(fx.docs.checked)})</span>` : ' <span class="small">(non verificata sulla documentazione)</span>';
     const space = spaceOf(fs[0]);
     const note = (s: string) => esc(s).replace(/\{spazio\}/g, space ? `<b>${esc(name(space))}</b>` : 'lo spazio indicato');
-    return `<dt>Cosa fare</dt><dd>${rs ? `${chip(REMEDY_IT[rs])} ` : ''}${esc(t(rid).remediation)}${fixes.length ? `<ul class="fixes">${fixes.map(fx => `<li>${fx.file ? `File <code>${esc(fileFor(fx.file, fx.clients))}</code>` : ''}${fx.key ? `${fx.file ? ' · ' : ''}chiave <code>${esc(fx.key)}</code>` : ''}${fx.value ? ` = <code>${esc(fx.value)}</code>` : ''}${docs(fx)}${fx.file || fx.key ? '<br>' : ''}${note(fx.note)}${fx.block ? `<pre class="block"><code>${esc(fx.block.trimEnd())}</code></pre>` : ''}</li>`).join('')}</ul>` : ''}</dd>
+    return `<dt>Cosa fare</dt><dd>${rs ? `${chip(REMEDY_IT[rs])} ` : ''}${again ? `Come per ${again}.` : esc(t(rid).remediation)}${fixes.length ? `<ul class="fixes">${[...new Set(fixes.map(fx => { const sig = [fx.file, fx.key, fx.value, fx.note, fx.block].join('|'), seen = shownFix.get(sig);
+      // Only a change with a file, a key or a block is pointed to; a one-line advice is shorter than the pointer.
+      // A cause of a rule met again already points to the first one: its one-line advice is not repeated.
+      if (seen && again && !fx.key && !fx.block) return '';
+      if (seen && (fx.key || fx.block)) return `<li class="small">Stessa modifica descritta in ${goto('causa-' + seen[1], 'rilievi', seen[0])}${fx.key ? `: chiave <code>${esc(fx.key)}</code>` : ''}.</li>`;
+      if (!seen) shownFix.set(sig, [`${rid} (${list([...new Set(fs.map(x => name(x.agent)))])})`, cid]); return `<li>${fx.file ? `File <code>${esc(fileFor(fx.file, fx.clients))}</code>` : ''}${fx.key ? `${fx.file ? ' · ' : ''}chiave <code>${esc(fx.key)}</code>` : ''}${fx.value ? ` = <code>${esc(fx.value)}</code>` : ''}${docs(fx)}${fx.file || fx.key ? '<br>' : ''}${note(fx.note)}${fx.block ? `<pre class="block"><code>${esc(fx.block.trimEnd())}</code></pre>` : ''}</li>`; }))].join('')}</ul>` : ''}</dd>
 ${space ? `<dt>Spazio coinvolto</dt><dd><b>${esc(name(space))}</b> <code>${esc(storeOf(space)?.location ?? '')}</code></dd>` : ''}
 ${t(rid).effort ? `<dt>Sforzo</dt><dd>${EFFORT_IT[t(rid).effort!]}</dd>` : ''}`;
   };
@@ -511,13 +516,19 @@ ${t(rid).effort ? `<dt>Sforzo</dt><dd>${EFFORT_IT[t(rid).effort!]}</dd>` : ''}`;
     ? `<p class="small">Approvazione: ${a.approval.evidence.map(e => `<code>${esc(e.file)}</code> → <code>${esc(e.key)}</code> = <code>${esc(e.value)}</code>`).join('; ')}</p>`
     : `<p class="small">Approvazione non verificata: nessun file di configurazione la imposta${a.parent ? '' : ' (la modalità può cambiare in ogni sessione)'}.</p>`;
   const agents = res.agents.map(a => {
-    const why = a.ingress === 'indirect' ? reasoning(a.taint_path) : [];
+    const par = a.inherits && a.parent ? byId.get(a.parent) : undefined;
+    const own = par ? a.items.filter(it => !par.items.some(p => p.name === it.name && p.source === it.source)) : a.items;
+    const why = a.ingress === 'indirect' && !par ? reasoning(a.taint_path) : [];
     return `
-<details class="ag${a.ingress !== 'none' ? ' taint' : ''}"><summary><span class="nm">${esc(a.name)}${productLine(a) ? ` <span class="small">${esc(productLine(a))}</span>` : ''}${a.parent ? ` <span class="small">agente su ${esc(name(a.parent))}${a.origin ? `, costruito da ${esc(ORIGIN_IT[a.origin] ?? a.origin)}` : ''}</span>` : ''}</span><span class="st ${a.approval.status === 'yes' ? 'yes' : a.approval.status === 'unverified' ? 'unk' : 'no'}">${esc(APPROVAL_IT[a.approval.status])}</span><div class="caps">${capChips(a.caps)}<span class="fc">${esc(ingressIt(a))}</span></div></summary>
-<div class="body">${approvalProof(a)}${why.length ? `<p class="small"><b>Perché:</b> ${esc(why.join(' '))}</p>` : ''}${a.inherits && a.parent ? `<p class="small assume"><b>Assunzione:</b> usa gli strumenti di ${esc(name(a.parent))}, perché la sua definizione non li limita.</p>` : ''}<table class="items"><thead><tr><th>Strumento</th><th>Voce del catalogo</th><th>Capacità</th><th>Origine</th></tr></thead><tbody>
-${a.items.map(it => `<tr><td>${esc(it.name)}</td><td>${it.entry ? `<code>${esc(it.entry)}</code>` : '<b>non classificato</b>'}</td><td>${esc(it.caps.join(' ') || '—')}</td><td>${srcChip(it.source)}</td></tr>`).join('')}
-</tbody></table>${hooksOf(a.id)}${a.indirect_path.length ? `<p class="small">Percorso indiretto: ${pathText(a.indirect_path)}</p>` : ''}</div></details>`;
+<details class="ag${a.ingress !== 'none' ? ' taint' : ''}"><summary><span class="nm">${esc(a.name)}${productLine(a) ? ` <span class="small">${esc(productLine(a))}</span>` : ''}${a.parent ? ` <span class="small">agente su ${esc(name(a.parent))}${a.origin ? `, costruito da ${esc(ORIGIN_IT[a.origin] ?? a.origin)}` : ''}</span>` : ''}</span><span class="st ${a.approval.status === 'yes' ? 'yes' : a.approval.status === 'unverified' ? 'unk' : 'no'}">${esc(APPROVAL_IT[a.approval.status])}</span></summary>
+<div class="body">${par ? '' : approvalProof(a)}${why.length ? `<p class="small"><b>Perché:</b> ${esc(why.join(' '))}</p>` : ''}${par ? `<p class="small assume"><b>Assunzione:</b> usa gli strumenti di ${esc(par.name)}, elencati sopra, perché la sua definizione non li limita.${own.length ? ' In più:' : ''}</p>` : ''}${own.length ? `<table class="items"><thead><tr><th>Strumento</th><th>Voce del catalogo</th><th>Capacità</th><th>Origine</th></tr></thead><tbody>
+${own.map(it => `<tr><td>${esc(it.name)}</td><td>${it.entry ? `<code>${esc(it.entry)}</code>` : '<b>non classificato</b>'}</td><td>${esc(it.caps.join(' ') || '—')}</td><td>${srcChip(it.source)}</td></tr>`).join('')}
+</tbody></table>` : ''}${hooksOf(a.id)}${a.indirect_path.length ? `<p class="small">Percorso indiretto: ${pathText(a.indirect_path)}</p>` : ''}</div></details>`;
   }).join('');
+  // Each list of tools is spelled out once in the tab, the first time (the worst cause); later sentences point back to it.
+  const saidOnce = new Set<string>();
+  const ruleFirst = new Map<string, [string, string]>();
+  const once = (s: string) => { if (!saidOnce.has(s)) { saidOnce.add(s); return s; } return / con /.test(s) ? s.replace(/ con .*?(?= e può |\.$)/g, '').replace(/\.$/, ' (strumenti elencati sopra).') : s; };
   const confChip = (c: string) => c === 'confirmed' ? '<span class="chip observed" title="Regge con i soli elementi rilevati nella configurazione">confermato</span>' : '<span class="chip deduced" title="Senza gli elementi incerti il rilievo non regge">dipende da elementi incerti</span>';
   const findings = res.causes.map(c => {
     const fs = f.filter(x => c.findings.includes(x.id));
@@ -525,13 +536,17 @@ ${a.items.map(it => `<tr><td>${esc(it.name)}</td><td>${it.entry ? `<code>${esc(i
     const unc = [...new Map(fs.flatMap(x => x.uncertain).map(u => [`${u.item}|${u.source}`, u])).values()]
       .map(u => ({ ...u, agents: [...new Set(fs.flatMap(x => x.uncertain).filter(v => v.item === u.item && v.source === u.source).map(v => name(v.agent)))] }));
     const asm = groupNotes([...new Set(fs.flatMap(x => x.assumptions))]);
-    const unverified = [...new Set(fs.flatMap(x => x.unverified ?? []))];
     const ents = c.entities.map(name);
     const pl = parallel(fs[0]);
     const who = (GRANTEE_IT[grants.get(fs[0].path[0])?.grantee.kind ?? ''] ?? ['', 'sessioni remote e routine cloud'])[1];
     const why = fs[0].rule === 'R9' && pl ? [`Le ${who} ricevono richieste da fuori, che da questo PC non si vedono: per questo sono trattate come ingresso di contenuti non fidati. ${name(pl[1])} è raggiungibile perché il permesso consente loro di lavorarci.`]
       : pl ? [] : reasoning(fs[0].path);
-    const ch = d?.byCause[c.id], imp = an?.impact.byCause[c.id];
+    const ch = d?.byCause[c.id], imp = an?.impact.byCause[c.id], sc = scenarioIdx.get(c.id);
+    const first = ruleFirst.get(c.rule), again = first ? goto('causa-' + first[1], 'rilievi', first[0]) : '';
+    if (!first) ruleFirst.set(c.rule, [`${c.rule} (${list(ents)})`, c.id]);
+    const storyOrWhy = sc !== undefined ? `<dt>Come potrebbe succedere</dt><dd><ol class="story">${scenarios[sc].steps.map(st => `<li>${esc(once(st.t))}</li>`).join('')}</ol><a class="btn" href="#grafo" data-goto="stato" data-agent="${esc(scenarios[sc].agent)}" data-scenario="${sc}">▶ Guarda nel grafo</a></dd>`
+      : why.length ? `<dt>Perché</dt><dd>${esc(why.map(once).join(' '))}</dd>` : '';
+    const restates = (c.rule === 'R1' || c.rule === 'R2') && !!storyOrWhy;
     const IMP_IT: Record<string, [string, string]> = { high: ['impatto alto: dati sensibili', 'high'], low: ['impatto basso: nessun dato sensibile', 'ok'] };
     // What rests on the answers (M2): declared items, declared writers, the effect of a declaration on a space.
     const decl = [...unc.filter(u => u.source === 'declared').map(u => `${esc(u.item)} (${esc(list(u.agents))})`),
@@ -542,28 +557,28 @@ ${a.items.map(it => `<tr><td>${esc(it.name)}</td><td>${it.entry ? `<code>${esc(i
     return `
 <details class="${SEV_CLASS[c.severity]} cause" id="causa-${esc(c.id)}"><summary><span class="sev ${SEV_CLASS[c.severity]}">${SEV_IT[c.severity]}</span><span class="title">${esc(t(c.rule).title)} ${confChip(c.confidence)}${c.basis === 'declared' ? ' <span class="chip known" title="Esiste solo per le tue risposte al questionario">conosciuto</span>' : ''}</span><span class="rule">${esc(c.rule)} · ${ents.length > 1 ? `${ents.length} componenti: ` : ''}${esc(list(ents))}${ch ? ` ${chip(CH_IT[ch])}` : ''}${imp && IMP_IT[imp] ? ` ${chip(IMP_IT[imp])}` : ''}</span></summary>
 <div class="body"><dl>
-<dt>Cosa significa</dt><dd>${esc(t(c.rule).summary)}</dd>
+<dt>Cosa significa</dt><dd>${again ? `<span class="small">Come per ${again}.</span>` : esc(t(c.rule).summary)}</dd>
 <dt>${fs.length > 1 ? 'Componenti coinvolti' : pl ? 'Accessi' : 'Percorso'}</dt><dd>${fs.length > 1 ? `<ul class="ents">${fs.map(x => `<li><b>${esc(name(x.agent))}</b>: ${pathView(x)}</li>`).join('')}</ul>` : pathView(fs[0])}</dd>
-${why.length ? `<dt>Perché</dt><dd>${esc(why.join(' '))}</dd>` : ''}
-<dt class="obs">Dalla scansione</dt><dd class="obs">${c.rule === 'R6' ? evidenceIt(fs[0], fs.map(x => name(x.agent))) : fs.map(x => evidenceIt(x)).join('<br>')}</dd>
-${unc.length ? `<dt>Elementi incerti</dt><dd>${unc.map(u => `${esc(u.item)} <span class="small">(${esc(list(u.agents))})</span> ${srcChip(u.source)}`).join('<br>')}<br><span class="small">${c.confidence === 'confirmed' ? 'Il rilievo regge anche senza questi elementi.' : 'Senza questi elementi il rilievo non regge: va confermato.'}</span></dd>` : ''}
+${storyOrWhy}
+${restates ? '' : `<dt class="obs">Dalla scansione</dt><dd class="obs">${c.rule === 'R6' ? evidenceIt(fs[0], fs.map(x => name(x.agent))) : fs.map(x => evidenceIt(x)).join('<br>')}</dd>`}
 ${asm.length ? `<dt>Da sapere</dt><dd>${asm.map(esc).join('<br>')}</dd>` : ''}
-${unverified.length ? `<dt>Catalogo</dt><dd><span class="chip deduced">voci non verificate</span> Le capacità di ${unverified.map(e => `<code>${esc(e)}</code>`).join(', ')} vengono da voci del catalogo senza fonte dichiarata: vanno confermate sulla documentazione dello strumento.</dd>` : ''}
-${decl.length ? `<dt class="decl">Dalle tue risposte</dt><dd class="decl">${decl.join('<br>')}<br><span class="small">Le dichiarazioni affiancano le evidenze: non ne alzano la confidenza.</span></dd>` : ''}
-${remedy(c.rule, fs, c.id)}
-${t(c.rule).check ? `<dt>Quando non è più presente</dt><dd class="small">${esc(t(c.rule).check!)}</dd>` : ''}
+${decl.length ? `<dt class="decl">Dalle tue risposte</dt><dd class="decl">${decl.join('<br>')}</dd>` : ''}
+${remedy(c.rule, fs, c.id, again)}
+${t(c.rule).check && !again ? `<dt>Quando non è più presente</dt><dd class="small">${esc(t(c.rule).check!)}</dd>` : ''}
 ${fs.some(x => x.severity !== x.base_severity) ? `<dt>Gravità</dt><dd>ridotta da ${SEV_IT[fs[0].base_severity].toLowerCase()} perché approvi ogni azione</dd>` : ''}
 <dt>Riferimenti</dt><dd>${esc(fs[0].refs.join(', '))}</dd>
-</dl><details class="plain tech"><summary>Identificativi tecnici</summary><p class="small">Causa <code>${esc(c.id)}</code> · regola ${esc(c.rule)} · rilievi ${fs.map(x => `<code>${esc(x.id)}</code>`).join(', ')}<br>Componenti: ${[...new Set(fs.flatMap(x => [...(x.agent ? [x.agent] : []), ...x.path]))].map(id => `<code>${esc(id)}</code>`).join(' ')}<br>Dettaglio del motore: ${fs.map(x => `<code>${esc(x.detail)}</code>`).join('<br>')}</p></details></div></details>`;
+</dl><details class="plain tech"><summary>Identificativi tecnici</summary><p class="small">Causa <code>${esc(c.id)}</code> · regola ${esc(c.rule)} · rilievi ${fs.map(x => `<code>${esc(x.id)}</code>`).join(', ')}<br>Componenti: ${[...new Set(fs.flatMap(x => [...(x.agent ? [x.agent] : []), ...x.path]))].map(id => `<code>${esc(id)}</code>`).join(' ')}</p></details></div></details>`;
   }).join('');
   // Controls run (2.1): every rule with the outcome on each subject. No findings means something only next to this list.
   const adv = rules.advisories;
-  const controlsBox = `<section id="controlli"><h2>Controlli eseguiti</h2><p class="lead">${coverageLine} “Superato” vale solo per ciò che la configurazione mostra; un componente non visibile dal computer è “non valutato”, mai superato.</p>
+  const controlsBox = `<section id="controlli"><h2>Controlli eseguiti</h2><p class="lead">${coverageLine} I controlli falliti sono le cause elencate sopra. “Superato” vale solo per ciò che la configurazione mostra; un componente non visibile dal computer è “non valutato”, mai superato.</p>
 <p class="small">${adv ? `Vulnerabilità note: archivio ${esc(adv.source)}, aggiornato al ${esc(adv.updated)}, ${plural(adv.advisories.length, 'avviso', 'avvisi')} per ${plural(adv.packages_checked.length, 'pacchetto', 'pacchetti')} del catalogo. Un avviso pubblicato dopo quella data non è nel confronto.` : 'Archivio delle vulnerabilità note non disponibile: il confronto delle versioni non è stato fatto.'}</p>
-<div class="tablewrap"><table class="scale"><thead><tr><th>Regola</th><th>Controllo</th><th>Esito per elemento</th></tr></thead><tbody>${rules.rules.map(r => {
+<details class="plain"><summary>Esito di ogni controllo</summary><div class="tablewrap"><table class="scale"><thead><tr><th>Regola</th><th>Controllo</th><th>Esito per elemento</th></tr></thead><tbody>${rules.rules.map(r => {
     const mine = ctl.filter(k => k.rule === r.id);
-    return `<tr><td><b>${esc(r.id)}</b></td><td class="small">${esc(t(r.id).title)}<br>${(['failed', 'passed', 'not-evaluated', 'not-applicable'] as const).filter(o => cnt(r.id, o)).map(o => `${cnt(r.id, o)} ${OUTC[o][0]}`).join(' · ')}</td><td class="small">${mine.map(k => `${chip(OUTC[k.outcome])} ${k.subject === '-' ? '' : esc(name(k.subject))}${k.note ? ` <span class="small">(${esc(k.note)})</span>` : ''}`).join('<br>')}</td></tr>`;
-  }).join('')}</tbody></table></div></section>`;
+    const groups = new Map<string, { o: string; note?: string; subs: string[] }>();
+    for (const k of mine) { const key = `${k.outcome}|${k.note ?? ''}`, g = groups.get(key) ?? { o: k.outcome, note: k.note, subs: [] }; if (k.subject !== '-') g.subs.push(name(k.subject)); groups.set(key, g); }
+    return `<tr><td><b>${esc(r.id)}</b></td><td class="small">${esc(t(r.id).title)}<br>${(['failed', 'passed', 'not-evaluated', 'not-applicable'] as const).filter(o => cnt(r.id, o)).map(o => `${cnt(r.id, o)} ${OUTC[o][0]}`).join(' · ')}</td><td class="small">${[...groups.values()].map(g => `${chip(OUTC[g.o])} ${esc(list(g.subs))}${g.note ? ` <span class="small">(${esc(g.note)})</span>` : ''}`).join('<br>')}</td></tr>`;
+  }).join('')}</tbody></table></div></details></section>`;
   // Coverage (C8): one row per place, with the instruction files and the spaces the findings rest on.
   const rows = new Map<string, { source: string; location: string; status: string; details: string[] }>();
   const addRow = (source: string, location: string, status: string, detail?: string) => {
@@ -591,7 +606,7 @@ ${[...rows.values()].map(s => `<tr><td>${esc(s.source)}</td><td><code>${esc(s.lo
 <dt>Data e ora</dt><dd>${esc(when)}</dd>
 <dt>Eseguita da</dt><dd>Utente locale (nome non registrato), con ASCESA in sola lettura: nessun file del computer è stato modificato e nessun dato è stato inviato.</dd>
 <dt>Fonti lette</dt><dd>${plural(found, 'posizione letta', 'posizioni lette')}: file di configurazione delle piattaforme, file di istruzioni, definizioni degli agenti e spazi. Elenco completo nella ${goto('copertura', 'dettagli', 'copertura')}.</dd>
-<dt>Cosa è escluso</dt><dd>${esc(unseen.join(' · '))}.</dd>
+<dt>Cosa è escluso</dt><dd>Elencato più sotto, in «Cosa non abbiamo visto».</dd>
 <dt>Avvertenza</dt><dd>${esc(DISCLAIMER)}</dd>
 <dt>Limiti noti</dt><dd><ul class="small"><li>Legge la configurazione, non osserva cosa fanno gli agenti: ogni rilievo dice cosa la configurazione consente.</li><li>Quando la configurazione non elenca gli strumenti integrati, le capacità vengono dal catalogo e possono essere incomplete per le versioni più recenti.</li><li>Gli agenti nel cloud e i connettori degli account si vedono solo in parte dal computer.</li><li>Gli accessi concessi a sessioni e routine restano finché non vengono revocati: dal computer non si vede se sono ancora usati.</li><li>Il risultato vale alla data della scansione.</li></ul></dd>
 </dl>
@@ -625,19 +640,26 @@ ${[...rows.values()].map(s => `<tr><td>${esc(s.source)}</td><td><code>${esc(s.lo
     ...Object.entries(answers.agents ?? {}).flatMap(([n, x]) => Object.entries(x).map(([k, y]) => [`${n}: ${k === 'sources' ? 'da dove legge' : k === 'writes' ? 'dove scrive' : k}`, v(y)] as [string, string])),
     ...Object.entries(answers.connectors ?? {}).map(([n, x]) => [`${n}: ancora collegato`, v(x)] as [string, string]),
   ];
-  const annex = `<section id="allegato"><h2>Allegato: risposte al questionario</h2>
-<h3>Risposte al questionario</h3>${ans.length ? `<div class="tablewrap"><table class="scale"><thead><tr><th>Domanda</th><th>Risposta</th></tr></thead><tbody>${ans.map(([q, a]) => `<tr><td class="small">${esc(q)}</td><td class="small">${esc(a)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="small">Nessuna risposta: il report si basa solo sulla scansione.</p>'}
+  const annex = `<section id="allegato" class="printonly"><h2>Allegato: risposte al questionario</h2>${ans.length ? `<div class="tablewrap"><table class="scale"><thead><tr><th>Domanda</th><th>Risposta</th></tr></thead><tbody>${ans.map(([q, a]) => `<tr><td class="small">${esc(q)}</td><td class="small">${esc(a)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="small">Nessuna risposta: il report si basa solo sulla scansione.</p>'}
 </section>`;
+  // Said once for all the causes: uncertain elements, catalog entries without a source, how declarations count.
+  const allUnc = [...new Map(f.flatMap(x => x.uncertain).filter(u => u.source !== 'declared').map(u => [`${u.item}|${u.source}`, u] as [string, typeof u])).values()];
+  const allUnver = [...new Set(f.flatMap(x => x.unverified ?? []))];
+  const uncBy = (s: string) => allUnc.filter(u => u.source === s).map(u => u.item);
+  const onceNote0 = [allUnc.length ? `<b>Elementi incerti</b>, da cui dipendono le cause marcate così: ${[['catalog', 'dedotti dal catalogo'], ['trace', 'visti solo come traccia'], ['config', 'rilevati']].filter(([s]) => uncBy(s).length).map(([s, l]) => `${l}: ${esc(list(uncBy(s)))}`).join('; ')}.` : '',
+    allUnver.length ? `<b>Voci del catalogo senza fonte dichiarata</b>, da confermare sulla documentazione dello strumento: ${allUnver.map(e => `<code>${esc(e)}</code>`).join(', ')}.` : '',
+    f.some(x => x.uncertain.some(u => u.source === 'declared') || x.declared) || [...grants.values()].some(g => g.grantee.kind === 'other') ? 'Le tue risposte al questionario affiancano le evidenze: non ne alzano la confidenza.' : '']
+    .filter(Boolean).map(s => `<p class="small">${s}</p>`).join('');
+  const onceNote = onceNote0 ? `<details class="plain"><summary>Elementi incerti e voci da confermare</summary>${onceNote0}</details>` : '';
   const expand = '<p class="expand"><button class="btn" type="button" data-expand="open">Espandi tutti</button> <button class="btn" type="button" data-expand="close">Comprimi tutti</button></p>';
   const rilievi = `
-<section id="rilievi-cause"><h2>Rilievi</h2><p class="lead">${plural(res.causes.length, 'causa', 'cause')} (${plural(f.length, 'rilievo', 'rilievi')}), dalla più grave. I rilievi con la stessa causa sono raggruppati; gli identificativi sono in fondo a ogni causa.</p>${severityBox}${expand}${findings || '<p>Nessuno.</p>'}</section>
+<section id="rilievi-cause"><h2>Rilievi</h2><p class="lead">${plural(res.causes.length, 'causa', 'cause')} (${plural(f.length, 'rilievo', 'rilievi')}), dalla più grave. I rilievi con la stessa causa sono raggruppati; gli identificativi sono in fondo a ogni causa.</p>${severityBox}${onceNote}${expand}${findings || '<p>Nessuno.</p>'}</section>
 ${recommendations}
-${scenarioBox}
 ${controlsBox}
-<section><h2>Piattaforme e agenti nel dettaglio</h2><p class="lead">Cosa può fare ogni componente, dagli strumenti configurati e dal catalogo.</p>${agents}</section>
 ${res.possible_agents.length ? `<section><h2>Possibili agenti</h2><p class="lead">Un solo segnale: non li abbiamo valutati. Se sono agenti, confermalo nel questionario.</p><ul>${res.possible_agents.map(pa => `<li><b>${esc(pa.name)}</b> <code>${esc(pa.path)}</code> <span class="small">${esc(pa.evidence.map(e => SIGNAL_IT[e] ?? e).join(', '))}</span></li>`).join('')}</ul></section>` : ''}
 ${res.notes.length ? `<section><h2>Note</h2><ul>${res.notes.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}`;
   const stato = `${tilesBox}
+<section id="componenti"><h2>Strumenti di ogni componente</h2><p class="lead">Gli strumenti da cui vengono le capacità mostrate nelle schede qui sopra: configurati o dedotti dal catalogo.</p>${agents}</section>
 <section id="grafo"><h2>Grafo dei flussi</h2>${grafo}</section>
 <section id="inventario"><h2>Inventario</h2>${inventory(snap as never, res)}</section>`;
   const conoscenza = `<div id="conoscenza">${knowledgeBox}</div>
@@ -646,7 +668,7 @@ ${changes}
 ${trend}`;
   const metodoTab = `${metodo}
 ${unseenBox}
-<section id="copertura"><h2>Copertura</h2><p class="lead">Ogni posizione controllata e il suo esito. Non coperto: ${esc(unseen.join(' · '))}.</p>${coverage}</section>
+<section id="copertura"><h2>Copertura</h2><p class="lead">Ogni posizione controllata e il suo esito.</p>${coverage}</section>
 ${appendix}
 ${annex}`;
 

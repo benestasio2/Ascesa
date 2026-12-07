@@ -2,6 +2,23 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## One home for each piece of information (report 0.16.0)
+From the first real report: the same facts were written up to six times. Now each one is said once, elsewhere a pointer.
+- Cause cards: one explanation. The short story ("Come potrebbe succedere", with the button to play it on the graph)
+  replaces "Perché" in the card of its cause, no longer a section of its own; the scan evidence is not repeated when
+  it says the same; the engine detail in English is gone (it stays in assessment.json).
+- A list of tools is spelled out once; later sentences say "(strumenti elencati sopra)". A second cause of the same
+  rule points to the first for its meaning, general remedy and closing condition. A fix with a file, key or block
+  already shown points to the cause that shows it.
+- Uncertain elements, catalog entries without a source and how declarations count: said once above the causes, in a
+  closed block. The documentation check of a key in short, with the source on hover.
+- Controls run: the outcomes grouped (one line per outcome and reason) and closed by default; the failed ones are the
+  causes above.
+- Tools of each component moved to Stato attuale; an agent that uses the tools of its platform says so in one line.
+- Inventory: sessions and routines with the same reach are one row. Risks: only the ones that changed since the
+  previous scan are labelled. Method: what was not seen is listed once; the annex of the answers is printed only.
+- Rilievi of the first real report: from about 52,000 to 28,000 characters, with nothing lost.
+
 ## One download for the assistant (report 0.15.5)
 - The report has one visible button, "Scarica il report ottimizzato per AI", with a short note: plain text written
   for an assistant, about 15 KB instead of the 700 KB page. A page built with --redact embeds the anonymous text;

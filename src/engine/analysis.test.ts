@@ -153,5 +153,6 @@ test('an assessment is a picture: no accepted risks; a risk found again is "pres
   const res2 = assess(fixed, catalog, rules), an2 = analyse(fixed, catalog, rules, res2, undefined, { prev });
   assert.ok(Object.values(an2.diff!.byRisk).some(v => v === 'better') || an2.diff!.risksGone.length > 0);
   const html = render(snap as never, res, rules, { css: '', js: '' }, undefined, an);
-  assert.ok(html.includes('presente anche nella scansione precedente') && !html.includes('accettat'));
+  // Unchanged risks are not labelled one by one: one sentence says the rest is as before.
+  assert.ok(html.includes('Tutti i rischi sono presenti come nella scansione precedente') && !html.includes('presente anche nella scansione precedente, con gli stessi valori') && !html.includes('accettat'));
 });

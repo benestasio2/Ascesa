@@ -41,9 +41,11 @@ export function inventory(snap: R, res: Result): string {
   const external: Row[] = [
     ...clients.flatMap(c => arr(c.account_connectors).map(k => ({ item: String(k.name), detail: `connettore dell’account, visto da ${name.get(String(c.id)) ?? c.id}`,
       state: (k.evidence === 'trace' ? 'trace' : k.evidence === 'declared' ? 'declared' : 'found') as Row['state'] }))),
-    ...arr(snap.grants).map(g => (g.grantee as R).kind === 'other'
-      ? { item: 'altri scrittori', detail: `${String((g.grantee as R).ref).replace(/^declared: /, '').replace('people', 'altre persone').replace('cloud', 'routine o automazioni nel cloud')} scrivono in ${(g.folders as string[]).join(', ')}`, state: 'declared' as const }
-      : { item: `${(GRANTEE_IT[String((g.grantee as R).kind)] ?? [String((g.grantee as R).kind)])[0]} ${(g.grantee as R).ref}`, detail: `il permesso consente di lavorare su ${(g.folders as string[]).join(', ')}; se sia ancora usato non si vede dal PC`, state: 'active' as const }),
+    ...arr(snap.grants).filter(g => (g.grantee as R).kind === 'other').map(g => ({ item: 'altri scrittori', detail: `${String((g.grantee as R).ref).replace(/^declared: /, '').replace('people', 'altre persone').replace('cloud', 'routine o automazioni nel cloud')} scrivono in ${(g.folders as string[]).join(', ')}`, state: 'declared' as const })),
+    // Sessions and routines with the same kind and the same folders: one row, with their references.
+    ...[...arr(snap.grants).filter(g => (g.grantee as R).kind !== 'other').reduce((m, g) => { const k = `${(g.grantee as R).kind}|${(g.folders as string[]).join(', ')}`; m.set(k, [...(m.get(k) ?? []), g]); return m; }, new Map<string, R[]>()).values()]
+      .map(gs => { const kind = String((gs[0].grantee as R).kind), lab = GRANTEE_IT[kind] ?? [kind, kind];
+        return { item: gs.length === 1 ? `${lab[0]} ${(gs[0].grantee as R).ref}` : `${gs.length} ${lab[1]}`, detail: `il permesso consente di lavorare su ${(gs[0].folders as string[]).join(', ')}; se sia ancora usato non si vede dal PC${gs.length > 1 ? ` (${gs.map(g => (g.grantee as R).ref).join(', ')})` : ''}`, state: 'active' as const }; }),
   ];
   const touched = (id: string) => new Set(res.graph.edges.filter(e => (e.from === id || e.to === id) && e.type !== 'egress').map(e => (e.from === id ? e.to : e.from))).size;
   const data: Row[] = arr(snap.stores).map(s => ({ item: String(s.label ?? s.location),

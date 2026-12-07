@@ -92,11 +92,13 @@ test('1.8 regression: every platform shows its product next to its name', () => 
 
 test('1.9 regression: one scenario per kind of cause, citing only the inputs the component has', () => {
   const sintesi = section(buildReport(mock(), { version: 1, context: { use: 'personal' } }).html, 'tab-rilievi', 'tab-rischi');
-  const titles = [...sintesi.matchAll(/<div class="scenario"><h3>([^<]+)/g)].map(m => m[1].trim());
-  assert.ok(titles.length >= 2);
-  assert.equal(new Set(titles).size, titles.length, 'no scenario repeated with the same model');
-  // The code assistant reads the web and GitHub, not mail: its scenario must not mention an email.
-  const first = sintesi.slice(sintesi.indexOf('class="scenario"'), sintesi.indexOf('Guarda nel grafo'));
+  // The stories are told inside the card of their cause, one per kind of cause, never in a section of their own.
+  const cards = [...sintesi.matchAll(/<details class="[a-z]+ cause" id="causa-([^"]+)"[\s\S]*?<\/details><\/div><\/details>/g)];
+  const told = cards.filter(m => m[0].includes('<ol class="story">')).map(m => m[1].split('-')[0]);
+  assert.ok(told.length >= 2 && !sintesi.includes('<h2>Come potrebbe succedere</h2>'));
+  assert.equal(new Set(told).size, told.length, 'no story repeated for the same kind of cause');
+  // The code assistant reads the web and GitHub, not mail: its story must not mention an email.
+  const first = sintesi.slice(sintesi.indexOf('<ol class="story">'), sintesi.indexOf('Guarda nel grafo'));
   assert.ok(first.includes('una pagina web') && !first.includes('email'));
 });
 
@@ -147,8 +149,9 @@ test('2.3 regression: the page declares the source and the date of the archive o
 test('2.5 and 2.6 regression: unverified catalog entries and unchecked keys are said so', () => {
   const html = buildReport(mock(), { version: 1, context: { use: 'personal' } }).html;
   const det = html.slice(html.indexOf('id="tab-rilievi"'), html.indexOf('id="controlli"'));
-  assert.ok(det.includes('voci non verificate'), 'catalog entries without a source');
-  assert.ok(det.includes('chiave verificata sulla documentazione il 2026-11-14'));
+  // Said once above the causes, not in every card.
+  assert.ok(det.split('Voci del catalogo senza fonte dichiarata').length === 2, 'catalog entries without a source, once');
+  assert.ok(det.includes('verificata sulla documentazione il 2026-11-14'));
   // A remedy for another operating system is not shown: the mockup runs on macOS.
   assert.ok(!det.includes('Su Windows nativo'));
 });
@@ -219,4 +222,22 @@ test('6.3 regression: the trend shows each measure on its own small chart once t
 test('the bundle refuses imports it cannot translate (aliases): they would break the page', async () => {
   const src = browserModules();
   assert.ok(!/const \{[^}]* as [^}]*\} = M\[/.test(src));
+});
+
+test('one home for each piece of information: the causes do not repeat what is said once above or in another card', () => {
+  const answers = JSON.parse(readFileSync(join(root, 'examples', 'mockup.esteso.answers.json'), 'utf8'));
+  const html = buildReport(mock(), answers).html;
+  const ril = section(html, 'tab-rilievi', 'tab-rischi');
+  assert.ok(!ril.includes('Dettaglio del motore') && !ril.includes('<h2>Come potrebbe succedere</h2>') && !ril.includes('Piattaforme e agenti nel dettaglio'));
+  // The meaning of a rule is written once; a second cause of the same rule points to the first.
+  for (const r of loadRules().rules) { const s = (r.it?.summary ?? r.summary).replace(/[’'"&<>]/g, '').slice(0, 60); if (s) assert.ok(ril.replace(/&[a-z#0-9]+;|[’'"]/g, '').split(s).length <= 2, `${r.id} summary repeated`); }
+  // No long sentence is repeated more than twice in the tab (visible text, controls table excluded).
+  const text = ril.slice(0, ril.indexOf('id="controlli"')).replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, '\n');
+  const seen = new Map<string, number>();
+  for (const s of text.split(/\n|(?<=[.;:])\s+/).map(x => x.replace(/\s+/g, ' ').trim()).filter(x => x.length >= 80)) seen.set(s, (seen.get(s) ?? 0) + 1);
+  const rep = [...seen].filter(([, n]) => n > 2);
+  assert.deepEqual(rep, [], 'repeated sentences');
+  // Components that use the tools of their platform say so in one line, in Stato attuale.
+  const st = section(html, 'tab-stato', 'tab-rilievi');
+  assert.ok(st.includes('id="componenti"'));
 });

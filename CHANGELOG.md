@@ -20,7 +20,7 @@ From the first real report: the same facts were written up to six times. Now eac
 - Rilievi of the first real report: from about 52,000 to 28,000 characters, with nothing lost.
 
 ## One download for the assistant (report 0.15.5)
-- The report has one visible button, "Scarica il report ottimizzato per AI", with a short note: plain text written
+- The report has one visible button, "Scarica il report ottimizzato per AI", with a short note (report 0.16.1: shorter): plain text written
   for an assistant, about 15 KB instead of the 700 KB page. A page built with --redact embeds the anonymous text;
   per-assistente-ai-anonimo.md is still written by the scan, for sharing.
 - The version table of the specification was out of date (engine, rules, report) and its test matched anything:

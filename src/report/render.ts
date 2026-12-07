@@ -12,7 +12,7 @@ import { CAP, dateOf, detailIt, EFFORT_IT, GLOSSARY, GRANTEE_IT, inputKind, LEVE
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.16.0';
+export const REPORT_VERSION = '0.16.1';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -309,7 +309,7 @@ ${d.outcomes.length ? `<h3>Cause della scansione precedente</h3><ul class="outco
   const sintesi = !an ? '' : `
 <div class="exec" id="decide">
   <div class="aibox"><button class="aibtn" type="button" data-ai-download="ai-doc">Scarica il report ottimizzato per AI</button>
-    <p class="small">Lo stesso contenuto in testo semplice, scritto per essere letto da un assistente AI senza grafica né ripetizioni: circa 15 KB invece degli oltre 700 KB di questa pagina, quindi pochi token. Caricalo in una chat e chiedi, per esempio, «Va bene così? Cosa faccio per primo?». ${assets.redacted ? 'Questa pagina è oscurata: anche il file lo è.' : 'Contiene i nomi reali di cartelle e account, mai valori di password o token.'}</p></div>
+    <p class="small">Lo stesso contenuto in testo semplice, scritto per essere letto da un assistente AI senza grafica né ripetizioni. ${assets.redacted ? 'Questa pagina è oscurata: anche il file lo è.' : 'Contiene i nomi reali di cartelle e account, mai valori di password o token.'}</p></div>
   <span class="label">Rischio generale</span>
   <span class="level ${levelClass}">${esc(levelLabel)}</span>
   <p class="headline">${esc(stake)}</p>

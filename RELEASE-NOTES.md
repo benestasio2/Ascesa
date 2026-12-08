@@ -1,6 +1,6 @@
 # ASCESA 0.1.0: release notes
 
-First public version of ASCESA, an evidence-based exposure self-assessment for AI agents. Draft until the release is tagged.
+First public version of ASCESA, an evidence-based exposure self-assessment for AI agents.
 
 ## What it does
 

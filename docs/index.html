@@ -1,1 +1,75 @@
-<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=esempi/"><title>ASCESA</title></head><body><p><a href="esempi/">Report di esempio di ASCESA</a> · <a href="https://github.com/benestasio2/Ascesa">Repository</a></p></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASCESA: Agent Security &amp; Compliance: Exposure Self-Assessment</title>
+<meta name="description" content="ASCESA reads how the AI agents on your computer are configured and shows where a manipulated web page, email or file could make an agent leak your data or act on your behalf. Read-only, offline, open source.">
+<style>
+:root{--paper:#F3F5F7;--surface:#FFFFFF;--ink:#17212E;--ink-2:#4B5563;--rule:#D6DBE1;--accent:#0E6E6E;--crit:#A4231C;
+  --serif:Georgia,"Times New Roman",serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,Consolas,"SF Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--paper:#11161D;--surface:#18202A;--ink:#E7ECF2;--ink-2:#A7B1BE;--rule:#2C3744;--accent:#5CC2BE;--crit:#F2A49C;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 var(--sans)}
+main{max-width:1000px;margin:0 auto;padding:56px 24px 72px}
+h1,h2{font-family:var(--serif);font-weight:600;line-height:1.15;margin:0}
+h1{font-size:clamp(2.8rem,8vw,4.2rem);letter-spacing:.01em}
+.acronym{font-family:var(--serif);font-size:1.25rem;color:var(--ink-2);margin:.4rem 0 0}
+.acronym b{color:var(--ink)}
+.lead{font-size:1.2rem;max-width:46rem;margin:1.6rem 0 0}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin:1.4rem 0 0;padding:0;list-style:none}
+.pills li{border:1px solid var(--rule);background:var(--surface);border-radius:999px;padding:4px 14px;font-size:.92rem}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:2.6rem 0 0}
+.three div{background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:18px 20px}
+.three b{display:block;font-family:var(--serif);font-size:1.2rem;margin-bottom:.3rem}
+.three span{color:var(--ink-2);font-size:.96rem}
+h2{font-size:1.7rem;margin:3.2rem 0 .8rem}
+pre{background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:14px 18px;font:1rem/1.5 var(--mono);overflow-x:auto;margin:0}
+.small{color:var(--ink-2);font-size:.92rem}
+figure{margin:0 0 2.4rem}
+figure img{display:block;width:100%;height:auto;border:1px solid var(--rule);border-radius:12px;background:#F3F5F7}
+figcaption{margin-top:.6rem;color:var(--ink-2)}
+figcaption b{color:var(--ink)}
+.cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:1rem 0 0}
+.btn{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;border-radius:8px;padding:11px 20px}
+@media (prefers-color-scheme:dark){.btn{color:#0B1218}}
+a{color:var(--accent)}
+footer{border-top:1px solid var(--rule);margin-top:3.6rem;padding-top:1.2rem;color:var(--ink-2);font-size:.92rem}
+footer a{margin-right:1.2rem}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>ASCESA</h1>
+<p class="acronym"><b>A</b>gent <b>S</b>ecurity &amp; <b>C</b>ompliance: <b>E</b>xposure <b>S</b>elf-<b>A</b>ssessment</p>
+<p class="lead">ASCESA reads how the AI agents on your computer are configured (Claude Code, Claude Desktop, VS Code, Cursor and others), works out what each one can do, and shows where a manipulated web page, email or file could make an agent leak your data or act on your behalf.</p>
+<ul class="pills"><li>Read-only</li><li>Offline</li><li>Sends nothing</li><li>Deterministic</li><li>Open source</li></ul>
+</header>
+
+<section class="three" aria-label="How it works">
+<div><b>Reads the configuration</b><span>MCP servers, permissions, sandbox, skills, instruction files and shared folders, as the configuration files describe them. It starts nothing and changes nothing.</span></div>
+<div><b>Finds the dangerous paths</b><span>Untrusted content, private data and a way out on the same agent, or across agents through shared folders and instructions. Every finding says what it rests on.</span></div>
+<div><b>Tells you what to fix</b><span>Remedies ordered by effect, computed by running the analysis again on a copy of your configuration.</span></div>
+</section>
+
+<h2>Run it</h2>
+<pre>npx github:benestasio2/Ascesa</pre>
+<p class="small">Requires Node.js 22.18 or newer. The report opens in your browser as a single HTML file; nothing leaves your computer.</p>
+
+<h2>What the report looks like</h2>
+<p class="small">From a fictitious environment: four platforms, an agent built on one of them, shared data stores and a repository.</p>
+<figure><img src="img/summary.png" alt="Summary of the report: overall risk Critical, with the counts of risks above the threshold, critical risks and controls" width="1440" height="1080" loading="lazy"><figcaption><b>The verdict first.</b> The overall risk in plain words, with the numbers behind it.</figcaption></figure>
+<figure><img src="img/graph.png" alt="Flow graph: untrusted content reaches three platforms, which read shared stores and can send data to the internet" width="1440" height="900" loading="lazy"><figcaption><b>The flow graph.</b> Who reads what, who writes where, where untrusted content comes in and where data can go out.</figcaption></figure>
+<figure><img src="img/cause.png" alt="A cause card: what it means, the path, how it could happen, what it rests on and what to do" width="1440" height="1560" loading="lazy"><figcaption><b>Every cause explained.</b> What it means, how it could happen, what it rests on, and the exact setting that fixes it.</figcaption></figure>
+<figure><img src="img/plan.png" alt="Recommendations ordered by effect, with effort and the causes each one closes" width="1440" height="1035" loading="lazy"><figcaption><b>A plan, not a list.</b> Remedies ordered by how much exposure they remove for the effort, with the causes each one closes.</figcaption></figure>
+
+<div class="cta"><a class="btn" href="esempi/organizzazione-mirato.html">Open the full example report</a><a href="esempi/">More examples</a></div>
+
+<footer>
+<a href="https://github.com/benestasio2/Ascesa">Repository</a><a href="https://github.com/benestasio2/Ascesa/releases">Releases</a><a href="https://github.com/benestasio2/Ascesa/blob/main/CHANGELOG.md">Changelog</a>
+<p>Code under Apache 2.0; catalog, rules and questionnaire under CC BY-SA 4.0.</p>
+</footer>
+</main>
+</body>
+</html>

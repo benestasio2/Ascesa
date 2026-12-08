@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "ASCESA, an evidence-based exposure self-assessment for AI agents",
+  "author": "Andrea Polizzi",
   "type": "module",
   "engines": {
     "node": ">=22.18"

@@ -86,14 +86,14 @@ ASCESA writes only in its output folder; the rest of the computer is only read. 
 
 ## Examples
 
-Four complete reports built from fictitious environments, no real data: open [`docs/esempi/index.html`](docs/esempi/index.html) after downloading the repository, or any of the files below. Each report is a single file that loads nothing from the network.
+Four complete reports built from fictitious environments, no real data: see them online at [https://benestasio2.github.io/Ascesa/esempi/](https://benestasio2.github.io/Ascesa/esempi/), or open `docs/esempi/index.html` after downloading the repository. Each report is a single file that loads nothing from the network.
 
 | Report | Profile | Questionnaire |
 |---|---|---|
-| [`personale-base.html`](docs/esempi/personale-base.html) | personal use | base |
-| [`personale-mirato.html`](docs/esempi/personale-mirato.html) | personal use | targeted |
-| [`organizzazione-mirato.html`](docs/esempi/organizzazione-mirato.html) | organisation | targeted |
-| [`organizzazione-esteso.html`](docs/esempi/organizzazione-esteso.html) | organisation | extended |
+| [`personale-base.html`](https://benestasio2.github.io/Ascesa/esempi/personale-base.html) | personal use | base |
+| [`personale-mirato.html`](https://benestasio2.github.io/Ascesa/esempi/personale-mirato.html) | personal use | targeted |
+| [`organizzazione-mirato.html`](https://benestasio2.github.io/Ascesa/esempi/organizzazione-mirato.html) | organisation | targeted |
+| [`organizzazione-esteso.html`](https://benestasio2.github.io/Ascesa/esempi/organizzazione-esteso.html) | organisation | extended |
 
 Next to each report: its `assessment.json` and the short version for an AI assistant (`.ai.md`). Regenerate them with `npm run examples -- --out docs/esempi`.
 

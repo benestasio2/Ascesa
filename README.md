@@ -1,6 +1,8 @@
 # ASCESA
 
-**Evidence-based exposure self-assessment for AI agents.** ASCESA reads how the AI agents on your computer are configured (Claude Code, Claude Desktop, VS Code, Cursor and others), works out what each one can do, and shows where a manipulated web page, email or file could make an agent leak your data or act on your behalf.
+**A**gent **S**ecurity & **C**ompliance: **E**xposure **S**elf-**A**ssessment
+
+An evidence-based exposure self-assessment for AI agents. ASCESA reads how the AI agents on your computer are configured (Claude Code, Claude Desktop, VS Code, Cursor and others), works out what each one can do, and shows where a manipulated web page, email or file could make an agent leak your data or act on your behalf.
 
 It is read-only and offline: it starts nothing, changes nothing, sends nothing.
 

@@ -86,7 +86,7 @@ ASCESA writes only in its output folder; the rest of the computer is only read. 
 
 ## Examples
 
-Four complete reports built from fictitious environments, no real data: see them online at [https://benestasio2.github.io/Ascesa/esempi/](https://benestasio2.github.io/Ascesa/esempi/), or open `docs/esempi/index.html` after downloading the repository. Each report is a single file that loads nothing from the network.
+Four complete reports built from fictitious environments, no real data: see them online at [https://benestasio2.github.io/Ascesa/](https://benestasio2.github.io/Ascesa/), or open `docs/esempi/index.html` after downloading the repository. Each report is a single file that loads nothing from the network.
 
 | Report | Profile | Questionnaire |
 |---|---|---|

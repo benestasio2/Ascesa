@@ -7,13 +7,14 @@ import type { Cap, RuleSet, Severity, Snapshot } from '../engine/types.ts';
 import type { Answers } from '../engine/answers.ts';
 import type { Analysis, Knowledge } from '../engine/analysis.ts';
 import type { Risk } from '../engine/risk.ts';
+import type { Contribution } from '../engine/contribution.ts';
 import { levelOfScore } from '../engine/risk.ts';
 import { CAP, dateOf, detailIt, EFFORT_IT, GLOSSARY, GRANTEE_IT, inputKind, LEVEL, NOT_COVERED_IT, OWASP_ASI, prepA, SCALE, SEV_LABEL, SEV_PLURAL, STORE_IT, TOOL_NOTE, groupNotes } from './glossary.ts';
 import { basisOf, basisParts, NOT_PROVEN, toConfirm } from './basis.ts';
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.16.13';
+export const REPORT_VERSION = '0.16.14';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -41,7 +42,7 @@ type Agent = Result['agents'][0];
 
 /* assets.model and assets.bundle are embedded only in the file written to disk; the page calls render again without them. */
 export function render(snap: Snap, res: Result, rules: RuleSet,
-  assets: { css: string; js: string; bundle?: string; model?: string; redacted?: boolean; ai?: string; integrity?: { snapshot: string; catalog: string; rules: string; advisories: string | null; controls: string; questions: string; answers: string | null; files_read: number } }, answers?: Answers, an?: Analysis): string {
+  assets: { css: string; js: string; bundle?: string; model?: string; redacted?: boolean; ai?: string; contribution?: Contribution; integrity?: { snapshot: string; catalog: string; rules: string; advisories: string | null; controls: string; questions: string; answers: string | null; files_read: number } }, answers?: Answers, an?: Analysis): string {
   const rule = (id: string) => rules.rules.find(r => r.id === id)!;
   const t = (id: string) => ({ fix: rule(id).title, ...(rule(id).it ?? { title: rule(id).title, summary: rule(id).summary, remediation: rule(id).remediation }) });
   const clients = new Map(snap.clients.map(c => [c.id, c as typeof c & { config_files?: string[]; sandbox?: { filesystem?: Record<string, string[]> } }]));
@@ -681,9 +682,17 @@ ${res.notes.length ? `<section><h2>Note</h2><ul>${res.notes.map(x => `<li>${esc(
 ${trendChart}
 ${changes}
 ${trend}`;
+  // Anonymous contribution: shown here, never written by the scan. A file exists only if the person downloads it.
+  const contribute = assets.contribution ? `<section id="contribuisci"><h2>Contribuisci a migliorare ASCESA</h2>
+<p class="lead">Se vuoi, puoi mandare un riepilogo anonimo di questa scansione: dice dove ASCESA ha fatto fatica (strumenti che non conosce, file che non è riuscito a leggere, cose che ha dovuto dedurre) e serve solo a migliorarlo. ASCESA non invia nulla da solo: il riepilogo parte solo se usi uno dei pulsanti qui sotto.</p>
+<p class="small">Non contiene nomi di cartelle, file, account, progetti o agenti, percorsi, contenuti, risposte al questionario né segreti. Gli unici nomi in chiaro sono quelli dei pacchetti pubblici che ASCESA non conosce: controllali qui sotto prima di inviare. Il codice <code>env</code> è anonimo e serve solo a non contare due volte lo stesso computer.</p>
+<div class="contrib-actions"><button class="aibtn" type="button" data-contrib="copy">Copia il riepilogo</button><button class="aibtn alt" type="button" data-contrib="issue">Apri una segnalazione su GitHub</button><button class="aibtn alt" type="button" data-contrib="download">Scarica il file</button><span class="small" id="contrib-msg" role="status"></span></div>
+<p class="small">Copia: da incollare in una mail o in un messaggio a chi ti ha consigliato ASCESA. GitHub: serve un account, la segnalazione si apre già compilata e la invii tu. Scarica: salva <code>contributo.json</code> da allegare.</p>
+<details class="plain"><summary>Contenuto esatto del riepilogo</summary><pre class="contrib">${esc(JSON.stringify(assets.contribution, null, 2))}</pre></details></section>` : '';
   const metodoTab = `${metodo}
 ${unseenBox}
 <section id="copertura"><h2>Copertura</h2><p class="lead">Ogni posizione controllata e il suo esito.</p>${coverage}</section>
+${contribute}
 ${appendix}
 ${annex}`;
 
@@ -734,6 +743,7 @@ ${an ? `<div id="tab-rischi" role="tabpanel" data-title="Rischi">${rischi}</div>
 <script type="application/json" id="data">${data}</script>
 ${assets.model ? `<script type="application/json" id="model">${assets.model.replace(/</g, '\\u003c')}</script>` : ''}
 ${assets.ai ? `<script type="application/json" id="ai-doc">${JSON.stringify(assets.ai).replace(/</g, '\\u003c')}</script>` : ''}
+${assets.contribution ? `<script type="application/json" id="contrib-data">${JSON.stringify(assets.contribution).replace(/</g, '\\u003c')}</script>` : ''}
 ${assets.bundle ? `<script>${assets.bundle}</script>` : ''}
 <script>${assets.js}</script>
 </body>

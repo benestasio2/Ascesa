@@ -26,7 +26,8 @@ test('browser engine and command-line engine give the same result', () => {
 test('the report page embeds the model, the engine and the questionnaire', () => {
   const html = buildReport(loadSnapshot(join(root, 'examples', 'mockup.snapshot.json'))).html;
   for (const id of ['id="model"', 'window.ASCESA', 'id="qform"', 'id="tab-questionario"']) assert.ok(html.includes(id), id);
-  assert.ok(!/https?:\/\/(?!www\.w3\.org)/.test(html.replace(/github\.com\/[\w./-]+/g, '')), 'no network address in the page');
+  // The only address allowed: the issue form the person may open by hand to send the anonymous contribution (a link, never a request).
+  assert.ok(!/https?:\/\/(?!www\.w3\.org)/.test(html.split('https://github.com/benestasio2/Ascesa/issues/new?').join('').replace(/github\.com\/[\w./-]+/g, '')), 'no network address in the page');
 });
 
 test('the report page stores nothing in the browser', () => {

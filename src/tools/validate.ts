@@ -26,6 +26,7 @@ const historyOk = ajv.compile(readJson('schemas/history.schema.json') as object)
 const prevOk = ajv.compile(readJson('schemas/previous.schema.json') as object);
 const answersOk = ajv.compile(readJson('schemas/answers.schema.json') as object);
 const summaryOk = ajv.compile(readJson('schemas/summary.schema.json') as object);
+const contributionOk = ajv.compile(readJson('schemas/contribution.schema.json') as object);
 const assessmentOk = ajv.compile(readJson('schemas/assessment.schema.json') as object);
 // Pilot study (7.8): the schema compiles; results are written only at the end of the study.
 ajv.compile(readJson('schemas/pilot-results.schema.json') as object);
@@ -132,11 +133,13 @@ for (const f of walk(join(root, 'examples')).filter(x => x.endsWith('.json') && 
 {
   const { buildReport } = await import('../report/build.ts');
   const { summaryOf } = await import('../engine/summary.ts');
+  const { contributionOf } = await import('../engine/contribution.ts');
   const ex = (n: string) => JSON.parse(readFileSync(join(root, 'examples', n), 'utf8'));
   const snap = ex('mockup.snapshot.json'), answers = ex('mockup.answers.json');
   const built = buildReport(snap, answers, undefined, { prev: ex('mockup.prev.json'), history: ex('mockup.history.json') });
   if (!assessmentOk(JSON.parse(JSON.stringify(built.doc)))) fail('assessment of the mockup', errs(assessmentOk.errors));
   if (!summaryOk(summaryOf(snap, built.res, built.an, answers, 'abc123def456', 'test'))) fail('summary of the mockup', errs(summaryOk.errors));
+  if (!contributionOk(contributionOf(snap, built.res, built.an, answers, 'abc123def456', { ascesa: 'test', report: 'test' }))) fail('contribution of the mockup', errs(contributionOk.errors));
 }
 
 console.log(`catalog entries: ${entries.length}, snapshots: ${snapshots.length}`);

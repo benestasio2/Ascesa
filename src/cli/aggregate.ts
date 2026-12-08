@@ -1,15 +1,25 @@
-/* Usage: npm run aggregate -- <summary.json> [<summary.json> ...] [--out <aggregato.html>]
+/* Usage: npm run aggregate -- <file.json | folder> [...] [--out <aggregato.html>]
+   Anonymous contributions (contributo.json, from the report) are joined into contributi.md, next to the output page:
+   what to add to the catalog, where the collector struggles, which questions give repeated discrepancies.
    Joins anonymous summaries of several assessments (Tappa 6, point 6.4) and writes one HTML page: for each measure,
    the first session of each environment against its latest one, with distribution and median. Reads only the files
    given; writes only the output page. */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { aggregateContributions } from '../engine/contribution.ts';
+import type { Contribution } from '../engine/contribution.ts';
 import type { Summary } from '../engine/summary.ts';
 
 const args = process.argv.slice(2);
 const out = args.includes('--out') ? args[args.indexOf('--out') + 1] : 'aggregato.html';
 const files = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--out');
-if (!files.length) { console.error('usage: npm run aggregate -- <summary.json> [...] [--out <aggregato.html>]'); process.exit(2); }
-const all = files.map(f => JSON.parse(readFileSync(f, 'utf8')) as Summary).filter(s => s.schema_version === 1);
+if (!files.length) { console.error('usage: npm run aggregate -- <summary.json | contributo.json | folder> [...] [--out <aggregato.html>]'); process.exit(2); }
+const paths = files.flatMap(f => (statSync(f).isDirectory() ? readdirSync(f).filter(n => n.endsWith('.json')).sort().map(n => join(f, n)) : [f]));
+const docs = paths.map(f => JSON.parse(readFileSync(f, 'utf8')) as { $schema?: string; schema_version?: number });
+const contributions = docs.filter(d => d.$schema === 'https://ascesa.dev/schemas/contribution/1') as Contribution[];
+if (contributions.length) { const md = join(dirname(out), 'contributi.md'); writeFileSync(md, aggregateContributions(contributions) + '\n'); console.log(md); }
+const all = docs.filter(d => d.$schema !== 'https://ascesa.dev/schemas/contribution/1' && d.schema_version === 1) as unknown as Summary[];
+if (!all.length) process.exit(0);
 const envs = [...new Set(all.map(s => s.env))].sort();
 const sessions = envs.map(e => all.filter(s => s.env === e).sort((a, b) => (a.date < b.date ? -1 : 1)));
 const repeated = sessions.filter(ss => ss.length > 1);

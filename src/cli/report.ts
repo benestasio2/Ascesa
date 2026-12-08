@@ -2,6 +2,7 @@
    Builds the report from a saved snapshot (for example the fictitious examples). --redact hides personal identifiers
    behind stable placeholders, with the salt of the output folder (<folder>/.salt, created if missing).
    Next to the page: <name>.result.json, <name>.assessment.json (everything the report shows) and <name>.sarif. */
+import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { prevOf } from '../engine/analysis.ts';
 import type { HistoryEntry, Previous } from '../engine/analysis.ts';
@@ -30,7 +31,7 @@ const salt = localSalt(dirname(resolve(out)));
 const actx = { prev, history: historyEntries<HistoryEntry>(readJsonIf<unknown>(opt('--history'))) };
 const ai = redact ? undefined : aiDocument(loadSnapshot(file), answersFile ? readAnswers(answersFile) : undefined, null, actx);
 const aiAnon = aiDocument(loadSnapshot(file), answersFile ? readAnswers(answersFile) : undefined, { salt, username: userInfo().username }, actx);
-const built = buildReport(loadSnapshot(file), answersFile ? readAnswers(answersFile) : undefined, redact, actx, { ai, aiAnon });
+const built = buildReport(loadSnapshot(file), answersFile ? readAnswers(answersFile) : undefined, redact, actx, { ai, aiAnon, env: createHash('sha256').update(salt + ':environment').digest('hex').slice(0, 12) });
 writeFileSync(out, built.html);
 if (ai) writeFileSync(out.replace(/\.html?$/i, '') + '.ai.md', ai);
 writeFileSync(out.replace(/\.html?$/i, '') + '.ai-anonimo.md', aiAnon);

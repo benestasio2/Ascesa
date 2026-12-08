@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ascesa.dev/schemas/contribution/1",
+  "title": "ASCESA anonymous contribution",
+  "description": "What helps to improve ASCESA, from one scan: versions, unknown packages, coverage, uncertain items, findings per rule, questionnaire discrepancies per question. No names of folders, files, accounts, projects, servers or agents, no paths, no answers. Never written by the scan: the report shows it and the person copies, sends or downloads it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schema_version", "env", "date", "versions", "os", "clients", "unclassified", "coverage", "uncertain", "findings", "questionnaire"],
+  "$defs": {
+    "counts": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } }
+  },
+  "properties": {
+    "$schema": { "const": "https://ascesa.dev/schemas/contribution/1" },
+    "schema_version": { "const": 1 },
+    "env": { "type": "string", "pattern": "^[0-9a-f]{12}$", "description": "Anonymous id of the computer, from the local salt: two scans of the same computer count once." },
+    "date": { "type": "string", "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$" },
+    "versions": {
+      "type": "object", "additionalProperties": false, "required": ["ascesa", "engine", "rules", "report", "catalog"],
+      "properties": { "ascesa": { "type": "string" }, "engine": { "type": "string" }, "rules": { "type": "string" }, "report": { "type": "string" }, "catalog": { "type": "string", "pattern": "^[0-9a-f]{12}$" } }
+    },
+    "os": { "enum": ["windows", "macos", "linux"] },
+    "clients": {
+      "type": "array",
+      "items": { "type": "object", "additionalProperties": false, "required": ["kind", "version"], "properties": { "kind": { "type": "string", "pattern": "^[a-z0-9-]+$" }, "version": { "type": ["string", "null"] } } }
+    },
+    "unclassified": {
+      "type": "object", "additionalProperties": false, "required": ["packages", "other"],
+      "properties": {
+        "packages": {
+          "type": "array", "description": "Packages started by a package manager and not in the catalog: public names only.",
+          "items": { "type": "object", "additionalProperties": false, "required": ["name", "runner", "count"], "properties": { "name": { "type": "string", "maxLength": 120 }, "runner": { "type": "string" }, "count": { "type": "integer", "minimum": 1 } } }
+        },
+        "other": { "$ref": "#/$defs/counts", "description": "Unclassified items without a public name, counted by kind: local-command, private-package, container, remote-server, tool-or-connector." }
+      }
+    },
+    "coverage": {
+      "type": "array",
+      "items": { "type": "object", "additionalProperties": false, "required": ["source", "status"], "properties": { "source": { "type": "string", "pattern": "^[a-z0-9-]+$" }, "status": { "$ref": "#/$defs/counts" } } }
+    },
+    "uncertain": {
+      "type": "object", "additionalProperties": false, "required": ["by_source", "catalog_entries"],
+      "properties": { "by_source": { "$ref": "#/$defs/counts" }, "catalog_entries": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } } }
+    },
+    "findings": {
+      "type": "array",
+      "items": { "type": "object", "additionalProperties": false, "required": ["rule", "total", "uncertain"], "properties": { "rule": { "type": "string", "pattern": "^R[0-9]+$" }, "total": { "type": "integer", "minimum": 1 }, "uncertain": { "type": "integer", "minimum": 0 } } }
+    },
+    "questionnaire": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object", "additionalProperties": false, "required": ["level", "questions"],
+          "properties": {
+            "level": { "enum": ["base", "targeted", "extended"] },
+            "questions": {
+              "type": "array",
+              "items": {
+                "type": "object", "additionalProperties": false, "required": ["q", "known", "blind", "overclaim", "underclaim", "forgotten", "unverifiable"],
+                "properties": { "q": { "type": "string", "pattern": "^[a-z0-9-]+$" }, "known": { "type": "integer", "minimum": 0 }, "blind": { "type": "integer", "minimum": 0 }, "overclaim": { "type": "integer", "minimum": 0 }, "underclaim": { "type": "integer", "minimum": 0 }, "forgotten": { "type": "integer", "minimum": 0 }, "unverifiable": { "type": "integer", "minimum": 0 } }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,25 @@
+name: Contributo anonimo / Anonymous contribution
+description: Riepilogo anonimo di una scansione, preparato dal report di ASCESA. / Anonymous summary of a scan, prepared by the ASCESA report.
+title: "Contributo anonimo"
+labels: ["contributo"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Grazie. Il riepilogo qui sotto è stato preparato dal report: non contiene nomi di cartelle, file, account o progetti, percorsi, risposte né segreti. Controllalo prima di inviare.
+        Thank you. The summary below was prepared by the report: it holds no names of folders, files, accounts or projects, no paths, answers or secrets. Check it before submitting.
+  - type: textarea
+    id: contribution
+    attributes:
+      label: Riepilogo / Summary
+      description: Incollato dal report (Metodo → Contribuisci). / Pasted from the report.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Note (facoltative) / Notes (optional)
+      description: Qualcosa che non tornava nel report? Non scrivere nomi o dati personali. / Anything that looked wrong? Do not write names or personal data.
+    validations:
+      required: false

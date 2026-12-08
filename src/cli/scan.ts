@@ -66,7 +66,9 @@ const at = String((snap as { collected_at?: string }).collected_at ?? '');
 // (not with --redact) and anonymous, to share. Neither holds secret values.
 const ai = redact ? undefined : aiDocument(snap as unknown as Snapshot, answers, null, { ...ctx, history });
 const aiAnon = aiDocument(snap as unknown as Snapshot, answers, { salt, username: userInfo().username }, { ...ctx, history });
-const { html, res, an, doc } = buildReport(snap as unknown as Snapshot, answers, redact, { ...ctx, history }, { ai, aiAnon });
+// Anonymous id of this computer (local salt, not reversible): the same for the summary and the contribution.
+const envId = createHash('sha256').update(salt + ':environment').digest('hex').slice(0, 12);
+const { html, res, an, doc } = buildReport(snap as unknown as Snapshot, answers, redact, { ...ctx, history }, { ai, aiAnon, env: envId });
 const hist = an.history;
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'snapshot.json'), JSON.stringify(snap, null, 2) + '\n');
@@ -77,7 +79,7 @@ writeFileSync(join(out, 'findings.sarif'), JSON.stringify(sarif(res, loadRules()
 writeFileSync(join(out, 'prev.json'), JSON.stringify(withSchema('previous', prevOf(res, at, an)), null, 2) + '\n');
 writeFileSync(join(out, 'history.json'), JSON.stringify(historyFile(hist), null, 2) + '\n');
 // Anonymous summary (6.4): only on purpose. The environment id comes from the local salt and cannot be reversed.
-if (args.includes('--summary')) writeFileSync(join(out, 'summary.json'), JSON.stringify(summaryOf(snap as unknown as Snapshot, res, an, answers, createHash('sha256').update(salt + ':environment').digest('hex').slice(0, 12), REPORT_VERSION), null, 2) + '\n');
+if (args.includes('--summary')) writeFileSync(join(out, 'summary.json'), JSON.stringify(summaryOf(snap as unknown as Snapshot, res, an, answers, envId, REPORT_VERSION), null, 2) + '\n');
 // Document for an AI assistant (always redacted): to ask an assistant to explain the assessment.
 if (ai) writeFileSync(join(out, 'per-assistente-ai.md'), ai);
 writeFileSync(join(out, 'per-assistente-ai-anonimo.md'), aiAnon);

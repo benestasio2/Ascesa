@@ -2,6 +2,16 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Anonymous contribution (report 0.16.14)
+The report's Metodo tab has a "Contribuisci" section: an anonymous summary of the scan, shown in full, that the person
+can copy, send as a prefilled GitHub issue (form `contributo.yml`) or download as `contributo.json`. The scan writes no
+contribution file and ASCESA sends nothing. The summary is built by listing what goes in: versions, operating system,
+platform kinds and versions, unknown packages started by a package manager (public names only; private images,
+local commands and remote servers are only counted), coverage statuses, uncertain items by source, findings per rule,
+questionnaire discrepancy counts per question (never the answers) and an anonymous computer id derived from the local
+salt. Schema: `schemas/contribution.schema.json`. `npm run aggregate` joins contributions into `contributi.md`, one
+computer counted once.
+
 ## Specification in English (rules 0.12.2)
 The specification (`spec/`) and the conformance suite README are in English. The pages are renamed: `rules.md`,
 `method.md`, `formats.md`, `limits.md`, `out-of-scope-1.0.md`. The normative text of the rules (`spec` in

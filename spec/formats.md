@@ -12,6 +12,7 @@ Every file written by ASCESA carries `$schema` (the address of the schema with i
 | `prev.json` | `previous.schema.json` | What the next scan needs for the comparison. |
 | `history.json` | `history.schema.json` | One row per scan, for the trend. |
 | `summary.json` | `summary.schema.json` | Anonymous summary (only with `--summary`): scores, counts, date, profile. |
+| `contributo.json` | `contribution.schema.json` | Anonymous contribution, embedded in the report and written only if the person downloads it: versions, OS, platform kinds, unknown public package names, counts. Never written by the scan. |
 | `findings.sarif` | SARIF 2.1.0 | Findings for tools that read SARIF. |
 | `<file>.sig.json` | Ed25519 signature | Optional signature of a report or of the manifest (see below). |
 

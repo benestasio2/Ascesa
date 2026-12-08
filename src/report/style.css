@@ -172,6 +172,9 @@ details.taint{border-left-color:var(--u)}
 .aibox p{margin:6px 0 0}
 .aibtn{font:inherit;font-weight:600;color:var(--surface);background:var(--observed);border:0;border-radius:6px;padding:8px 14px;cursor:pointer}
 .aibtn:hover{filter:brightness(1.1)}
+.aibtn.alt{background:var(--surface);color:var(--observed);border:1px solid var(--observed)}
+.contrib-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+pre.contrib{max-height:360px;overflow:auto;background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:10px 12px;font-size:.8rem}
 @media (max-width:700px){.aibox{float:none;max-width:none;margin:0 0 14px}}
 .exec .label{font-size:.95rem;color:var(--ink-2);display:block;margin-bottom:6px}
 .exec .verdict{border-top:1px solid var(--rule);padding-top:14px;margin-top:14px}

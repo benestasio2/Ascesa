@@ -1,6 +1,7 @@
 /* Public examples (7.11): fictitious environments, no real data, in the three levels of the questionnaire and the two
    profiles. Usage: npm run examples [-- --out <folder>]  ->  <folder>/<name>.html, <name>.assessment.json and index.html
    (default folder: examples/report). The published copy is in docs/esempi/ (GitHub Pages). */
+import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadSnapshot, root } from '../engine/load.ts';
@@ -18,7 +19,7 @@ const ctxOf = (e: typeof EXAMPLES[number]) => ({ ...('prev' in e ? { prev: ex(e.
 // The published file stays the anonymous one; the page embeds both (the names are fictitious anyway).
 export const aiExample = (e: typeof EXAMPLES[number]) => aiDocument(loadSnapshot(join(root, 'examples', e.snapshot)), ex(e.answers), { salt: 'ascesa-example' }, ctxOf(e));
 export const buildExample = (e: typeof EXAMPLES[number]) => buildReport(loadSnapshot(join(root, 'examples', e.snapshot)), ex(e.answers), undefined, ctxOf(e),
-  { ai: aiDocument(loadSnapshot(join(root, 'examples', e.snapshot)), ex(e.answers), null, ctxOf(e)), aiAnon: aiExample(e) });
+  { ai: aiDocument(loadSnapshot(join(root, 'examples', e.snapshot)), ex(e.answers), null, ctxOf(e)), aiAnon: aiExample(e), env: createHash('sha256').update('ascesa-example:' + e.name).digest('hex').slice(0, 12) });
 
 if (process.argv[1]?.endsWith('examples.ts')) {
   const o = process.argv.indexOf('--out');

@@ -61,6 +61,28 @@ window.ascesaGraph = function () {
       const a = Object.assign(document.createElement('a'), { href: url, download: 'ascesa-per-assistente-ai.md' });
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
+    // Anonymous contribution: nothing leaves the page and no file is written unless the person clicks.
+    document.addEventListener('click', e => {
+      const b = e.target.closest && e.target.closest('[data-contrib]');
+      const el = document.getElementById('contrib-data');
+      if (!b || !el) return;
+      const text = JSON.stringify(JSON.parse(el.textContent), null, 2), msg = document.getElementById('contrib-msg');
+      const say = t => { if (msg) msg.textContent = t; };
+      if (b.dataset.contrib === 'copy') {
+        const fallback = () => { const ta = Object.assign(document.createElement('textarea'), { value: text }); document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); say(ok ? 'Riepilogo copiato.' : 'Copia non riuscita: apri «Contenuto esatto» e copialo a mano.'); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => say('Riepilogo copiato.'), fallback); else fallback();
+      } else if (b.dataset.contrib === 'download') {
+        const url = URL.createObjectURL(new Blob([text + '\n'], { type: 'application/json;charset=utf-8' }));
+        const a = Object.assign(document.createElement('a'), { href: url, download: 'contributo.json' });
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+        say('File contributo.json scaricato.');
+      } else if (b.dataset.contrib === 'issue') {
+        // Issue form of the repository, with the summary already in its field; GitHub accepts addresses up to about 8000 characters.
+        const url = 'https://github.com/benestasio2/Ascesa/issues/new?template=contributo.yml&title=' + encodeURIComponent('Contributo anonimo') + '&contribution=' + encodeURIComponent(JSON.stringify(JSON.parse(el.textContent)));
+        if (url.length > 8000) { say('Il riepilogo è troppo lungo per una segnalazione: usa «Copia il riepilogo» o «Scarica il file».'); return; }
+        window.open(url, '_blank', 'noopener');
+      }
+    });
   }
   // Print: every tab in sequence (style.css), every finding open, the graph still; restored afterwards.
   let closed = [];

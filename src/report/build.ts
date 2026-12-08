@@ -8,6 +8,7 @@ import type { Context2 } from '../engine/analysis.ts';
 import { assess } from '../engine/engine.ts';
 import { loadCatalog, loadControls, loadQuestions, loadRules, root } from '../engine/load.ts';
 import { staleAnswers } from '../engine/questions.ts';
+import { contributionOf } from '../engine/contribution.ts';
 import type { Snapshot } from '../engine/types.ts';
 import { browserModules } from './bundle.ts';
 import { redactAnswers, redactSnapshot } from './redact.ts';
@@ -24,6 +25,8 @@ export function aiDocument(original: Snapshot, answers: Answers | undefined, red
   return aiBrief(snap, res, an, loadRules(), { reportVersion: REPORT_VERSION, redacted: !!redact, profile: answers?.context?.use, level: answers?.meta?.level });
 }
 
+const ASCESA_VERSION = (JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { version: string }).version;
+
 export const readAnswers =(file: string): Answers | undefined => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) as Answers : undefined);
 export const readJsonIf = <T>(file: string | undefined): T | undefined => (file && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) as T : undefined);
 
@@ -31,7 +34,7 @@ export const readJsonIf = <T>(file: string | undefined): T | undefined => (file 
    ctx: previous scan and history, read from the output folder by the command line.
    ai, aiAnon: the documents for an AI assistant with the real names and anonymous, embedded so that the page can save
    them. A page built with redact never embeds the version with the names. */
-export function buildReport(original: Snapshot, originalAnswers?: Answers, redact?: { salt: string; username?: string }, ctx: Context2 = {}, extra: { ai?: string; aiAnon?: string } = {}) {
+export function buildReport(original: Snapshot, originalAnswers?: Answers, redact?: { salt: string; username?: string }, ctx: Context2 = {}, extra: { ai?: string; aiAnon?: string; env?: string } = {}) {
   const snap = redact ? redactSnapshot(original, redact.salt, redact.username) : original;
   const answers0 = redact ? redactAnswers(originalAnswers, redact.salt) : originalAnswers;
   const catalog = loadCatalog(), rules = loadRules(), controls = loadControls(), questions = loadQuestions();
@@ -47,6 +50,8 @@ export function buildReport(original: Snapshot, originalAnswers?: Answers, redac
   const model = JSON.stringify({ snap, catalog, rules, controls, ...(answers ? { answers } : {}), ...(redact ? { redacted: true } : {}), ...ctx, questions, ...(stale ? { stale } : {}) });
   // Complete export and fingerprints (7.5, 7.10): of the snapshot as collected, before answers and redaction.
   const doc = assessmentOf(original, res, an, rules, controls, questions, originalAnswers, REPORT_VERSION, !!redact);
-  const html = render(declared as never, res, rules, { css: asset('style.css'), js: asset('graph.js') + '\n' + asset('questionnaire.js'), bundle: browserModules(), model, redacted: !!redact, integrity: doc.integrity, ...((redact ? extra.aiAnon : extra.ai) ? { ai: redact ? extra.aiAnon : extra.ai } : {}) }, answers, an);
+  // Anonymous contribution (shown in the page, never written by the scan): only with an environment id from the scan.
+  const contribution = extra.env ? contributionOf(declared, res, an, answers, extra.env, { ascesa: ASCESA_VERSION, report: REPORT_VERSION }) : undefined;
+  const html = render(declared as never, res, rules, { css: asset('style.css'), js: asset('graph.js') + '\n' + asset('questionnaire.js'), bundle: browserModules(), model, redacted: !!redact, integrity: doc.integrity, ...(contribution ? { contribution } : {}), ...((redact ? extra.aiAnon : extra.ai) ? { ai: redact ? extra.aiAnon : extra.ai } : {}) }, answers, an);
   return { html, res, an, doc };
 }

@@ -70,6 +70,23 @@ test('collector: schema-valid snapshot, no secret values, no home path', () => {
   } finally { rmSync(home, { recursive: true, force: true }); }
 });
 
+test('Claude Desktop Store build: the virtualised configuration wins, the %APPDATA% one is reported as not used', () => {
+  const { home, env } = fakeHome();
+  const put = (rel: string, content: unknown) => { const p = join(home, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, JSON.stringify(content)); };
+  try {
+    put('AppData/Local/Packages/Claude_fake123/LocalCache/Roaming/Claude/claude_desktop_config.json', { mcpServers: { fetch: { command: 'uvx', args: ['mcp-server-fetch'] } }, preferences: {} });
+    const snap = collect(env, 'test-salt', new Date('2026-11-12T10:00:00Z')) as unknown as Omit<Snapshot, 'clients' | 'coverage'> & { clients: { id: string; config_files?: string[]; features?: Record<string, unknown> }[]; coverage: { searched: { location: string; status: string; detail?: string }[] } };
+    assert.deepEqual(checkSnapshot(snap), []);
+    const cd = snap.clients.find(c => c.id === 'claude-desktop')!;
+    assert.deepEqual(cd.config_files, ['~/AppData/Local/Packages/Claude_fake123/LocalCache/Roaming/Claude/claude_desktop_config.json']);
+    assert.equal(cd.features!.web_search, null, 'preferences of the unused %APPDATA% file are ignored');
+    assert.deepEqual(snap.mcp_servers!.filter(m => m.client === 'claude-desktop').map(m => m.name), ['fetch']);
+    const skipped = snap.coverage.searched.find(x => x.status === 'skipped' && /Roaming[\\/]Claude[\\/]claude_desktop_config\.json$/.test(x.location) && !x.location.includes('Packages'));
+    assert.ok(skipped && /not read by the app/.test(skipped.detail ?? ''), 'unused file listed in the coverage');
+    assert.equal(snap.grants?.length ?? 0, 0, 'folder grants of the unused file are ignored');
+  } finally { rmSync(home, { recursive: true, force: true }); }
+});
+
 test('1.8 regression: platform versions read where installed; the user name never in the snapshot', () => {
   const { home, env } = fakeHome();
   const put = (rel: string, content: unknown) => { const p = join(home, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, JSON.stringify(content)); };

@@ -2,6 +2,13 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Claude Desktop Store build: the configuration the app reads (collector 0.10.1)
+With the Store (MSIX) build Claude Desktop reads only the configuration in
+`%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude\`. When a `%APPDATA%\Claude\claude_desktop_config.json`
+was there too, the collector read that one, so servers, preferences and folder grants could be those of a file the app
+does not use. The Store folder now comes first; the other file is listed in the coverage as "skipped" (not read by the
+app). VS Code discovery from Claude Desktop uses the same file.
+
 ## OWASP references open their causes (report 0.16.12)
 In the OWASP table a click on a reference opens, below its row, the list of its causes with severity, each a link to
 its card.

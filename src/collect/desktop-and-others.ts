@@ -10,20 +10,35 @@ const app = (env: Env, win: string, mac: string, linux: string): VersionPlace[] 
   ? [{ package: join(env.localAppData, 'Programs', win, 'resources', 'app', 'package.json') }]
   : env.os === 'macos' ? [{ package: join('/Applications', mac, 'Contents', 'Resources', 'app', 'package.json') }] : [{ package: join(linux, 'resources', 'app', 'package.json') }];
 
+/* Claude Desktop folders in the order the app reads them. The Store (MSIX) build keeps its data in the package's
+   virtualised folder and reads only that configuration: a %APPDATA%\Claude file next to it is not used. */
+export function claudeDesktopDirs(env: Env): string[] {
+  if (env.os === 'macos') return [join(env.home, 'Library', 'Application Support', 'Claude')];
+  if (env.os === 'linux') return [join(env.home, '.config', 'Claude')];
+  const pkgs = join(env.localAppData, 'Packages');
+  const store = list(pkgs).filter(d => /^Claude_/i.test(d)).sort().map(d => join(pkgs, d, 'LocalCache', 'Roaming', 'Claude'));
+  return [...store, join(env.appData, 'Claude')];
+}
+
+/* The configuration file the app actually uses: the first one present in claudeDesktopDirs order. */
+export function claudeDesktopConfig(env: Env): { dir: string; file: string; unused: string[] } | undefined {
+  const files = claudeDesktopDirs(env).map(dir => ({ dir, file: join(dir, 'claude_desktop_config.json') })).filter(x => isFile(x.file));
+  return files.length ? { ...files[0], unused: files.slice(1).map(x => x.file) } : undefined;
+}
+
 export function claudeDesktop(b: Builder) {
   const { env, cov } = b;
-  const dirs = env.os === 'windows'
-    ? [join(env.appData, 'Claude'), ...list(join(env.localAppData, 'Packages')).filter(d => /^Claude_/i.test(d)).map(d => join(env.localAppData, 'Packages', d, 'LocalCache', 'Roaming', 'Claude'))]
-    : env.os === 'macos' ? [join(env.home, 'Library', 'Application Support', 'Claude')] : [join(env.home, '.config', 'Claude')];
-  const found = dirs.map(d => ({ d, cfg: readJson(cov, 'claude-desktop', join(d, 'claude_desktop_config.json')) })).filter(x => x.cfg);
-  if (!found.length) return;
-  const { d, cfg } = found[0];
-  const file = join(d, 'claude_desktop_config.json');
+  const eff = claudeDesktopConfig(env);
+  if (!eff) { for (const d of claudeDesktopDirs(env)) cov.log('claude-desktop', join(d, 'claude_desktop_config.json'), 'absent'); return; }
+  const { dir: d, file } = eff;
+  for (const f of eff.unused) cov.log('claude-desktop', f, 'skipped', `not read by the app: it uses ${tilde(env, file)}`);
+  const cfg = readJson(cov, 'claude-desktop', file);
+  if (!cfg) return;
   const id = 'claude-desktop';
-  const pref = obj(cfg!.preferences);
+  const pref = obj(cfg.preferences);
   const flag = (...keys: string[]) => (keys.some(k => pref[k] === true) ? true : keys.some(k => k in pref) ? false : null);
 
-  const servers = Object.entries(obj(cfg!.mcpServers)).sort().map(([n, raw]) => b.mcp(id, n, raw, 'user', file));
+  const servers = Object.entries(obj(cfg.mcpServers)).sort().map(([n, raw]) => b.mcp(id, n, raw, 'user', file));
   // Folder grants to remote sessions and cloud routines: they outlive the session or the routine.
   for (const [sid, folders] of Object.entries(obj(pref.remoteSessionFolderGrants)).sort())
     b.grants.push({ id: b.ids.make('grant', sid), client: id, grantee: { kind: 'remote-session', ref: sid }, folders: strs(folders).map(f => tilde(env, f)) });
@@ -108,7 +123,7 @@ export function vscode(b: Builder) {
   const disc = s['chat.mcp.discovery.enabled'];
   const on = (k: string) => disc === true || (typeof disc === 'object' && disc !== null && obj(disc)[k] === true);
   const sources: [string, string, string][] = [
-    ['claude-desktop', env.os === 'windows' ? join(env.appData, 'Claude', 'claude_desktop_config.json') : env.os === 'macos' ? join(env.home, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json') : join(env.home, '.config', 'Claude', 'claude_desktop_config.json'), 'mcpServers'],
+    ['claude-desktop', claudeDesktopConfig(env)?.file ?? join(claudeDesktopDirs(env).at(-1)!, 'claude_desktop_config.json'), 'mcpServers'],
     ['cursor-global', join(env.home, '.cursor', 'mcp.json'), 'mcpServers'],
     ['windsurf', join(env.home, '.codeium', 'windsurf', 'mcp_config.json'), 'mcpServers'],
   ];

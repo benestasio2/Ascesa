@@ -15,7 +15,7 @@ A server, connector or tool that ASCESA reports as **unclassified** (R5) needs a
 
 ## Propose a rule, or a change to a rule
 
-1. Open an issue with: the condition in one sentence, the evidence it needs in the configuration, severity, reductions, exceptions, rationale and source (as in `spec/regole.md`).
+1. Open an issue with: the condition in one sentence, the evidence it needs in the configuration, severity, reductions, exceptions, rationale and source (as in `spec/rules.md`).
 2. Add at least three conformance cases to `src/conformance/cases.ts`: positive, negative and boundary, written as **intent** before running the engine.
 3. Implement the check (closed list in `src/engine/engine.ts`), add the rule with its `spec` block to `rules/rules.yaml`, then `npm run spec-doc` and `npm run conformance -- --write`; review the diff of `expected.json`.
 4. Changelog and version: a new rule is minor; a changed condition is major (see `spec/README.md`).

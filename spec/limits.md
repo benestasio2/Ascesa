@@ -1,0 +1,54 @@
+# Threat model and limits 1.0
+
+What ASCESA can state and what it cannot. License CC BY-SA 4.0.
+
+## Assurance level
+
+**Self-run, configuration-based assessment.** It is run by whoever uses the environment, on their own computer, by reading the configuration files of the agents. It is not an audit: no third party checks, no sampling, no test of operation. The report is a snapshot of the environment at the time of the scan.
+
+Every statement in the report has a declared basis:
+
+| Basis | Meaning |
+|---|---|
+| detected | read in the configuration, with file and key when a proof is needed |
+| deduced | from the catalog (for example built-in tools not listed): the finding is "uncertain" |
+| trace | a file shows that the item existed: "uncertain" |
+| declared | from the questionnaire: it stands next to the evidence, it does not replace it; if it contradicts it, the finding wins |
+
+## Threat model
+
+**What we consider.** Content written by others (a web page, email, document, issue, file in a shared space, installed package) contains instructions that an agent follows (direct or indirect prompt injection). The attacker does not control the computer or the accounts: only what the agents read. From there they can:
+
+- get private data out (R1, R2, R7);
+- have irreversible actions performed (R3);
+- write instructions that will stay for future runs (R6);
+- exploit weak settings: no approval, servers approved automatically, unpinned or vulnerable packages, plain-text credentials (R10-R14, R16).
+
+Cautious assumptions: inside an agent the context is shared (any input can drive any tool); what is configured is usable; what works in the cloud with access to local folders is an untrusted source.
+
+**What we do not consider.** An attacker who already controls the computer or the accounts; vulnerabilities of the model or of the client beyond the included archive; the actual behaviour of agents during use; agents built in code by the user (LangGraph, CrewAI and similar); SaaS platforms and cloud IAM.
+
+## What ASCESA can state
+
+- That the configuration **allows** a path (for example a trifecta), with the evidence that shows it.
+- That a control is **present with evidence** when it finds a positive proof (file, key, value).
+- How much it assessed and how much it did not: "X of Y controls assessed", and the list of what it did not cover.
+- How the environment changes between two scans: new risk, present before with equal, lower or higher values, no longer present.
+
+## What ASCESA cannot state
+
+- **That an attack happened or will happen.** A risk is an allowed scenario, not an incident.
+- **That the environment is safe.** "No findings" holds only for what was seen and for the rules implemented.
+- **That an organisation complies with a norm.** The indicators on GDPR, AI Act, DORA, NIS2, PCI DSS, ISO/IEC 27001 and 42001 are not legal opinions or certifications; the text of the norms is not reproduced.
+- **That a questionnaire answer is true.** Statements that cannot be verified stay as they are.
+- **What the agents do with the data.** ASCESA does not read the data processed (documents, emails, CSV), only configurations and instructions.
+
+## Known limits
+
+- **Visibility.** Connectors of web accounts and cloud routines do not appear in local files: they come in only if declared, and the coverage says so.
+- **Catalog.** The capabilities of a tool come from the catalog; an entry without a declared source has unverified capabilities and the report flags it. An item not in the catalog is "unclassified", never considered safe.
+- **Versions.** Built-in tools of the most recent versions of the clients may be missing from the catalog.
+- **Known vulnerabilities.** The archive is included and updated only with an explicit command: it may be old.
+- **Platforms.** On native Windows the Claude Code sandbox is not a network boundary (verified on the documentation on 2026-11-14).
+- **Risk.** The method is ours (see `method.md`); the weights are declared choices, to be validated with the pilot study.
+- **Knowledge index.** Stability and sensitivity are not measured yet (protocol in `docs/pilota/`).

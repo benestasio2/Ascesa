@@ -313,7 +313,7 @@ export const CASES: Case[] = [
       stores: [{ id: 'a', kind: 'git-repo', location: '~/projects/a', remotes: ['github.com/me/a'] }] as never }),
     expect: { absent: ['R19'], controls: [{ rule: 'R19', subject: '-', outcome: 'not-applicable' }] } },
 
-  // Worked examples of the method (spec/metodo.md)
+  // Worked examples of the method (spec/method.md)
   { id: 'rk-01-diretta', title: 'Esempio A: trifecta diretta senza protezioni, dati di terzi', rule: 'risk', kind: 'risk',
     snapshot: snap([cc('cc', ['Read', 'WebFetch'], { working_folders: ['~/clients'] })], { stores: [{ id: 'clients', kind: 'folder', location: '~/clients' }] }),
     answers: { version: 2, stores: { '~/clients': { data: ['third'] } } },

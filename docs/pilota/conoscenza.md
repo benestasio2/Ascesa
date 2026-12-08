@@ -1,6 +1,6 @@
 # Indice di conoscenza: stabilità e sensibilità (protocollo 1.0)
 
-Come verificare che l’indice misuri qualcosa di stabile (stesse risposte se nulla cambia) e sensibile (cambia quando cambia ciò che la persona sa o l’ambiente). Metodo di calcolo: `spec/metodo.md` §5.
+Come verificare che l’indice misuri qualcosa di stabile (stesse risposte se nulla cambia) e sensibile (cambia quando cambia ciò che la persona sa o l’ambiente). Metodo di calcolo: `spec/method.md` §5.
 
 ## Stabilità (test-retest)
 

@@ -1,0 +1,130 @@
+# Method 1.0: risk, level, knowledge index
+
+Specification of the calculation. The reference code is `src/engine/risk.ts` (risk and level) and `src/engine/analysis.ts` (knowledge); the worked examples are checked by the conformance suite (`conformance/`). License CC BY-SA 4.0.
+
+ASCESA **assesses** risk: it identifies it, analyses it and compares it with a threshold. It does not **manage** it: no treatment, risk owner, review date, residual, accepted or transferred risk. Whoever uses ASCESA manages the risk; the next scan shows the effect.
+
+Declared references: the ISO 31000 process (context, identification, analysis, evaluation), level labels as in NIST SP 800-30, NIST AI RMF activities GOVERN 1.3, MAP 5.1, MEASURE 2.7. ISO 31000 does not prescribe a method: this one is ours and we say so.
+
+## 1. From finding to risk
+
+A **finding** is a condition that holds on the configuration (see `rules.md`). A **cause** groups the findings with the same thing to fix. A **risk** is a possible scenario (source, event, consequence) with one or more causes: not an incident.
+
+| Scenario (`kind`) | Causes that open it | Subject |
+|---|---|---|
+| `leak` data leak | R1, R2, R7 | the component |
+| `integrity` irreversible action | R3 | the component |
+| `instructions` altered instructions | R6 | the component that reads them |
+| `cloud` folder open to the cloud | R9 | the folder |
+| `credential` plain-text credential | R12 | the file |
+| `accountability` actions that cannot be attributed | R8 | the identity |
+| `unknown` unclassified item | R5 | the component |
+| `governance` items without an owner | R15 | single: `owners` |
+
+Setting **weaknesses** (R4, R10, R11, R13, R14, R16) do not open a scenario of their own: they are added as causes to the `leak`, `integrity` and `instructions` risks of the same platform. If the platform has none, they form a `supply` risk (R11, R16) or a `weakness` risk (the others).
+
+Identifier: `RK-<kind>|<subject>`, stable between scans of the same environment.
+
+## 2. Likelihood (1-4)
+
+It comes **only** from the exposure and the settings read in the configuration. Never from the answers on knowledge, which stay a separate indicator.
+
+Exposure points (one per risk):
+
+| Code | Points | When |
+|---|---|---|
+| `exposure-direct` | 3 | direct trifecta (R1), or R3/R7 on a component with direct input |
+| `exposure-indirect-1` | 2 | contamination with a single intermediate step |
+| `exposure-indirect-2` | 1 | two or more intermediate steps |
+| `exposure-cloud` | 2 | folder granted to the cloud (R9) |
+| `exposure-latent` | 1 | all the other scenarios |
+
+Intermediate steps = length of the contamination path minus 2, at least 1.
+
+Settings, for `leak`, `integrity` and `instructions`:
+
+| Code | Points | When |
+|---|---|---|
+| `approval-no` | +1 | the platform acts without approval, proved |
+| `approval-unverified` | +0.5 | approval not verified or partial |
+| `approval-yes` | −1 | approval of every action, proved |
+| `no-network-sandbox` | +1 | `leak` only, component with E, network not restricted |
+| `network-restricted` | −1 | `leak` only, sandbox on with restricted network, outside native Windows |
+
+For all the scenarios of the platform: `auto-mcp` +1 (R14 open), `supply` +1 (R11 or R16 open).
+
+Conversion: points ≤ 1.5 → 1 (low); ≤ 2.5 → 2 (medium); ≤ 3.5 → 3 (high); above → 4 (critical).
+
+**Cap at 3** for indirect exposures, `instructions` and `cloud`: an indirect trifecta stays risky, but less than a direct one.
+
+## 3. Impact (1-4)
+
+From the data types declared for the spaces the risk touches (those on the path or in the evidence; if there are none, those the component reads):
+
+| Value | When |
+|---|---|
+| 4 | credentials or personal data of other people; always for `credential` |
+| 3 | own financial or personal data |
+| 2 | data not declared (cautious value) |
+| 1 | all spaces declared without sensitive data; always for `governance` |
+
++1 if the component has irreversible actions (A), for `leak`, `integrity` and `instructions`. Maximum 4.
+
+## 4. Risk level
+
+Score = likelihood × impact (1-16).
+
+| Score | Level |
+|---|---|
+| 1-3 | low |
+| 4-6 | medium |
+| 8-9 | high |
+| 12-16 | critical |
+
+A risk is **above the threshold** when its level exceeds the threshold chosen by the respondent (`risk_threshold`: low, medium or high; default medium). It is **to be confirmed** when all its causes rest on uncertain items (deduced from the catalog, traces or declarations).
+
+**Report level** = the level of the worst risk. It is "to be confirmed" if that risk is to be confirmed and a confirmed risk would give a lower level.
+
+## 5. Knowledge index (0-100)
+
+It measures how much the respondent knows about the environment, comparing the answers of the knowledge block (given before seeing the results) with what the scan found. It is not a judgement on the person and it does not enter the risk.
+
+For each item (question × element) the respondent says yes, no or don't know; items without an answer are excluded.
+
+| State | When | Points |
+|---|---|---|
+| known | the answer matches the fact, on an item that exposes | +weight |
+| blind spot | "don't know" on an item that exposes | 0 (counts in the denominator) |
+| wrong belief | yes/no contrary to the fact | −weight |
+| not verifiable | the scan cannot know it | excluded |
+| neutral | an item that does not expose | excluded |
+| forgotten | known at the previous scan, now "don't know" or unanswered, environment unchanged | separate state |
+
+Index = max(0, round(100 × (known − wrong) / total)), where total = sum of the weights of the answered items that expose or are contradicted. Without answers, or with a total of zero, the index does not exist (null).
+
+## 6. Expected properties
+
+Checked automatically (`src/conformance/properties.test.ts`):
+
+1. **Determinism.** The same snapshot, catalog, rules and answers give the same result, byte for byte, also when the order of the input items changes.
+2. **Monotonicity.** Removing a capability (a tool, a server, a connector) does not increase the findings or the score of any risk.
+3. **Remedies.** Every catalog remedy marked as closing, applied to the snapshot, closes its cause.
+4. **Consistency.** Every number shown in the report matches the one in `assessment.json`.
+5. **Bounds.** Likelihood and impact in 1-4, score in 1-16, level consistent with the table; knowledge index in 0-100 or null.
+6. **Never passed for absence.** A control on a subject that cannot be seen is "not evaluated", never "passed".
+
+## 7. Worked examples
+
+The same cases are in the conformance suite, with the expected result.
+
+**A. Direct trifecta without protections** (`conformance/cases/rk-01-diretta`). Claude Code on Windows with shell, files and web; mode not proved; no sandbox; the workspace holds data of clients (third parties).
+Likelihood: 3 (direct) + 0.5 (approval not verified) + 1 (network not restricted) = 4.5 → **4**. Impact: third-party data → **4**. Score 16 → **critical**.
+
+**B. Indirect trifecta with protections** (`rk-02-indiretta-protetta`). On macOS a platform reads a folder written by another one that reads the web; it can send data out and perform irreversible actions with an MCP server; approval of every action proved; sandbox on with restricted network; data not declared.
+Likelihood: 2 (one step) − 1 (approval) − 1 (restricted network) = 0 → **1**. Impact: 2 (data not declared) + 1 (irreversible actions) = **3**. Score 3 → **low**.
+
+**C. Plain-text credential with automatic approval of servers** (`rk-03-credenziale`). A configuration file holds a token; the same platform approves MCP servers automatically.
+Likelihood: 1 (latent) + 1 (`auto-mcp`) = 2 → **2**. Impact: credential → **4**. Score 8 → **high**. The automatic approval, with no other scenarios on the platform, also forms a `weakness` risk of its own (2 × 2 = 4, medium).
+
+**D. Knowledge index.** Six items that expose, all answered: four known, one "don't know", one contradicted. Plus two neutral items.
+Total = 6; index = round(100 × (4 − 1) / 6) = **50**.

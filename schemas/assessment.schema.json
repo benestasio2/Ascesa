@@ -78,7 +78,7 @@
     "impact": { "enum": ["high", "low", "unknown"] },
     "change": { "enum": ["new", "persistent", "worse", "better"] },
     "risk": {
-      "description": "A possible scenario (source, event, consequence) with its causes; not an incident. Likelihood only from exposure and settings; consequence from the data of the spaces touched and irreversible actions. score = likelihood x consequence. Method: spec/metodo.md.",
+      "description": "A possible scenario (source, event, consequence) with its causes; not an incident. Likelihood only from exposure and settings; consequence from the data of the spaces touched and irreversible actions. score = likelihood x consequence. Method: spec/method.md.",
       "type": "object", "additionalProperties": false,
       "required": ["id", "kind", "agent", "client", "subject", "causes", "assets", "likelihood", "consequence", "score", "level", "above", "tentative"],
       "properties": {
@@ -106,7 +106,7 @@
       }
     },
     "knowledge": {
-      "description": "What the respondent knows of the environment against what the scan found. score = round(100 x points / total), unanswered items excluded, a wrong belief subtracts. Method: spec/metodo.md.",
+      "description": "What the respondent knows of the environment against what the scan found. score = round(100 x points / total), unanswered items excluded, a wrong belief subtracts. Method: spec/method.md.",
       "type": "object", "additionalProperties": false, "required": ["answered", "score", "known", "total", "counts", "states", "items", "novelty"],
       "properties": {
         "answered": { "type": "boolean" }, "score": { "type": ["integer", "null"] }, "known": { "type": "integer", "minimum": 0 }, "total": { "type": "integer", "minimum": 0 },

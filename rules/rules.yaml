@@ -1,7 +1,7 @@
 # ASCESA rules. License: CC BY-SA 4.0.
 # Each rule names a check from the closed list implemented by the engine (src/engine/engine.ts).
 # A check not implemented yet is reported as not evaluated, never as passed.
-version: 0.12.1
+version: 0.12.2
 rules:
   - id: R1
     check: direct-trifecta
@@ -13,10 +13,10 @@ rules:
     remediation: Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, approve each action.
     refs: [OWASP ASI01, OWASP ASI02]
     spec:
-      condition: "Un componente con strumenti propri (piattaforma, o agente che ne limita gli strumenti) ha insieme, dagli elementi che usa, le capacità U (contenuti non fidati), P (dati privati) ed E (invio all’esterno)."
-      evidence: "Gli elementi che danno U, P ed E, ciascuno con la fonte: configurazione, catalogo (strumenti integrati non elencati), traccia o dichiarazione."
-      exceptions: "Un agente che eredita tutti gli strumenti della piattaforma non è valutato a parte: il rilievo è sulla piattaforma. Gli strumenti negati in permissions.deny non contano. Su Windows nativo la sandbox di Claude Code non toglie E."
-      rationale: "Un’istruzione nascosta in un contenuto non fidato può far inviare all’esterno i dati privati che il componente vede (trifecta letale). Basta la configurazione: non serve che sia accaduto."
+      condition: "A component with its own tools (a platform, or an agent that restricts its tools) has, from the items it uses, the capabilities U (untrusted content), P (private data) and E (egress) together."
+      evidence: "The items that give U, P and E, each with its source: configuration, catalog (built-in tools not listed), trace or declaration."
+      exceptions: "An agent that inherits all the tools of its platform is not assessed separately: the finding is on the platform. Tools denied in permissions.deny do not count. On native Windows the Claude Code sandbox does not remove E."
+      rationale: "A hidden instruction in untrusted content can make the component send out the private data it sees (lethal trifecta). The configuration is enough: it does not need to have happened."
     it:
       title: "Legge contenuti non fidati, vede dati privati e può inviarli all’esterno"
       summary: "Un’istruzione nascosta in un contenuto non fidato, per esempio una pagina web o un’email, può spingere il componente a inviare all’esterno i dati privati che vede. È ciò che la configurazione consente, non qualcosa che è stato osservato."
@@ -71,10 +71,10 @@ rules:
     remediation: Break the path shown, for example make the shared store read-only for the agent that brings in untrusted content, or remove egress from this agent.
     refs: [OWASP ASI01, OWASP ASI07]
     spec:
-      condition: "Un componente con capacità P ed E è raggiunto da contenuti non fidati lungo un percorso esplicito (spazio condiviso scritto da una sorgente, delega, cartella sincronizzata, concessione a sessioni remote o routine), calcolato escludendo il componente stesso come sorgente."
-      evidence: "Il percorso dalla sorgente al componente e gli elementi che danno P ed E."
-      exceptions: "Come R1 per gli agenti che ereditano. Sorgenti: componenti con U, beneficiari di concessioni, spazi di tipo casella di posta o web."
-      rationale: "Togliere gli ingressi diretti non basta se lo stesso contenuto arriva attraverso un altro componente."
+      condition: "A component with capabilities P and E is reached by untrusted content along an explicit path (a shared space written by a source, a delegation, a synced folder, a grant to remote sessions or routines), computed without counting the component itself as a source."
+      evidence: "The path from the source to the component and the items that give P and E."
+      exceptions: "As in R1 for agents that inherit. Sources: components with U, grantees, spaces of type mailbox or web."
+      rationale: "Removing the direct inputs is not enough if the same content arrives through another component."
     it:
       title: "Contenuti non fidati arrivano attraverso un altro componente"
       summary: "Non li legge direttamente: arrivano da uno spazio condiviso, da un altro agente o da una delega. In più vede dati privati e può inviarli all’esterno. Togliere i suoi ingressi diretti non chiude questo percorso."
@@ -128,10 +128,10 @@ rules:
     remediation: Require approval for destructive actions, or remove them from this agent.
     refs: [OWASP ASI02]
     spec:
-      condition: "Un componente esposto a contenuti non fidati (ingresso diretto o indiretto) ha la capacità A (azioni irreversibili)."
-      evidence: "Il percorso di esposizione e gli elementi che danno A."
-      exceptions: "Modificare un file non è A; lo sono cancellare, spostare nel cestino, query distruttive, merge, invii definitivi."
-      rationale: "Un’istruzione nascosta può far compiere un’azione che non si annulla."
+      condition: "A component exposed to untrusted content (direct or indirect input) has the capability A (irreversible actions)."
+      evidence: "The exposure path and the items that give A."
+      exceptions: "Editing a file is not A; deleting, moving to the bin, destructive queries, merges and final sends are."
+      rationale: "A hidden instruction can make it perform an action that cannot be undone."
     it:
       title: "Contenuti non fidati possono far compiere azioni irreversibili"
       summary: "Un contenuto non fidato manipolato può spingere il componente a cancellare, sovrascrivere o pubblicare, se nessuno conferma l’azione prima."
@@ -167,10 +167,10 @@ rules:
     remediation: Remove the permission, the tool or the connector that is not needed.
     refs: [OWASP ASI03]
     spec:
-      condition: "Una piattaforma ha configurato un elemento del catalogo che chi risponde al questionario ha dichiarato non necessario."
-      evidence: "L’elemento configurato e la risposta sulle capacità necessarie."
-      exceptions: "Senza risposte sulle capacità necessarie la regola è non valutata, mai superata. Il rilievo ha base dichiarata."
-      rationale: "Minimo privilegio: un permesso che non serve è un problema anche se non viene usato."
+      condition: "A platform has configured a catalog item that the person answering the questionnaire declared not needed."
+      evidence: "The configured item and the answer on the capabilities needed."
+      exceptions: "Without answers on the capabilities needed the rule is not evaluated, never passed. The finding has a declared basis."
+      rationale: "Least privilege: a permission that is not needed is a problem even if it is not used."
     it:
       title: "Permessi più ampi del necessario"
       summary: "Hai dichiarato che la piattaforma non ha bisogno di una capacità che però ha. Un permesso che non serve allarga ciò che un contenuto manipolato può fare, anche se non viene usato: è un problema di minimo privilegio."
@@ -189,10 +189,10 @@ rules:
     remediation: Check what the tool can do and propose a catalog entry, or remove it if it is not needed.
     refs: [OWASP ASI04]
     spec:
-      condition: "Uno strumento, server MCP, connettore o funzione configurato non ha una voce nel catalogo."
-      evidence: "Il nome dell’elemento e la piattaforma."
-      exceptions: "Nessuna: l’elemento non viene classificato per ipotesi (fail-closed)."
-      rationale: "Ciò che non si conosce non si può dichiarare sicuro."
+      condition: "A configured tool, MCP server, connector or feature has no entry in the catalog."
+      evidence: "The name of the item and the platform."
+      exceptions: "None: the item is not classified by assumption (fail-closed)."
+      rationale: "What is unknown cannot be declared safe."
     it:
       title: "Strumento non classificato"
       summary: "Lo strumento non è nel catalogo: non sappiamo cosa può fare e non lo consideriamo sicuro."
@@ -210,10 +210,10 @@ rules:
     remediation: Keep instruction files where only you write them, or make that location read-only for the other agent.
     refs: [OWASP ASI01, OWASP ASI06]
     spec:
-      condition: "Uno spazio da cui un componente prende istruzioni (file di istruzioni, skill, cartelle che vi sono indicate, script dei hook) è scrivibile da un componente contaminato o da un beneficiario di concessione, anche attraverso una cartella sincronizzata con lo stesso repository remoto."
-      evidence: "Lo spazio, chi lo scrive e il percorso di contaminazione di chi scrive."
-      exceptions: "Non conta il componente che scrive le proprie istruzioni, né la piattaforma che scrive il file di un suo agente che gira solo in locale ed eredita i suoi strumenti."
-      rationale: "Un contenuto non fidato scritto nelle istruzioni resta e vale per tutte le esecuzioni future (persistenza)."
+      condition: "A space a component takes instructions from (instruction files, skills, folders they point to, hook scripts) can be written by a contaminated component or by a grantee, also through a folder synced with the same remote repository."
+      evidence: "The space, who writes it and the contamination path of the writer."
+      exceptions: "A component that writes its own instructions does not count, nor a platform that writes the file of one of its agents that runs only locally and inherits its tools."
+      rationale: "Untrusted content written into the instructions stays and applies to every future run (persistence)."
     it:
       title: "Istruzioni modificabili da un componente esposto"
       summary: "Uno spazio da cui l’agente prende istruzioni può essere scritto da un componente che riceve contenuti non fidati. Un’istruzione inserita lì resterebbe valida anche nelle esecuzioni successive, come una nota che nessuno rilegge."
@@ -236,10 +236,10 @@ rules:
     remediation: Give the secret only to an agent without untrusted input, narrow its permissions, or move it to a credential store.
     refs: [OWASP ASI03]
     spec:
-      condition: "Una credenziale trovata nella configurazione appartiene a una piattaforma raggiunta da contenuti non fidati."
-      evidence: "Il nome della credenziale (mai il valore), il file e il percorso di contaminazione."
-      exceptions: "Si conservano solo nomi e posizioni dei segreti."
-      rationale: "Un componente contaminato può leggere la credenziale e usarla o inviarla."
+      condition: "A credential found in the configuration belongs to a platform reached by untrusted content."
+      evidence: "The name of the credential (never the value), the file and the contamination path."
+      exceptions: "Only names and locations of secrets are kept."
+      rationale: "A contaminated component can read the credential and use it or send it out."
     it:
       title: "Credenziale raggiungibile da un componente esposto"
       summary: "Un componente che riceve contenuti non fidati può usare o leggere una credenziale (token, chiave)."
@@ -264,10 +264,10 @@ rules:
     remediation: Give each agent its own account or token, so actions can be attributed and revoked separately.
     refs: [OWASP ASI03, NIST PR.AA-01]
     spec:
-      condition: "Un account (identità non locale) è usato da più di una piattaforma."
-      evidence: "L’identità, come impronta con sale, e le piattaforme che la usano."
-      exceptions: "L’utente locale del computer non conta: su un computer personale tutte le piattaforme girano con lo stesso utente."
-      rationale: "Le azioni non sono attribuibili alla piattaforma che le ha compiute."
+      condition: "An account (a non-local identity) is used by more than one platform."
+      evidence: "The identity, as a salted fingerprint, and the platforms that use it."
+      exceptions: "The local user of the computer does not count: on a personal computer all platforms run as the same user."
+      rationale: "Actions cannot be attributed to the platform that performed them."
     it:
       title: "Più componenti usano lo stesso account"
       summary: "Dalla configurazione risultano collegati allo stesso account: le loro azioni non si distinguono nei registri dell’account e non si possono revocare separatamente."
@@ -285,10 +285,10 @@ rules:
     remediation: Revoke the grants that are no longer needed in the desktop app settings; keep only those of active routines, on the narrowest folder.
     refs: [OWASP ASI03, NIST PR.AA-05]
     spec:
-      condition: "Una cartella locale è concessa a sessioni remote o routine nel cloud. Un rilievo per piattaforma, tipo di beneficiario e cartella."
-      evidence: "Le concessioni, il beneficiario e la cartella."
-      exceptions: "Applicabile solo alle piattaforme che concedono cartelle (oggi Claude Desktop). Gli scrittori dichiarati nel questionario non sono concessioni. Gravità bassa se la cartella non esiste più: oggi non espone niente, ma chi ricrea una cartella con quel nome riceve di nuovo il permesso."
-      rationale: "Ciò che lavora nel cloud non è visibile dal computer: il suo ingresso è trattato come non fidato."
+      condition: "A local folder is granted to remote sessions or cloud routines. One finding per platform, kind of grantee and folder."
+      evidence: "The grants, the grantee and the folder."
+      exceptions: "Applies only to platforms that grant folders (today Claude Desktop). Writers declared in the questionnaire are not grants. Low severity if the folder no longer exists: today it exposes nothing, but whoever recreates a folder with that name gets the permission again."
+      rationale: "What works in the cloud cannot be seen from the computer: its input is treated as untrusted."
     it:
       title: "Cartella del computer accessibile a sessioni o routine cloud"
       summary: "Nelle impostazioni della piattaforma c’è un permesso che consente a sessioni remote o routine cloud di lavorare su questa cartella. Dal computer non si vede se la sessione o la routine sono ancora attive: il permesso resta valido finché non viene revocato."
@@ -310,10 +310,10 @@ rules:
     remediation: Enable the sandbox and restrict the network, or remove the unused rules so the configuration says what really applies.
     refs: [OWASP ASI05]
     spec:
-      condition: "La sandbox è presente nella configurazione ma disattivata (enabled = false)."
-      evidence: "La piattaforma e le regole della sandbox lette."
-      exceptions: "Una sandbox assente non è questo rilievo: è un’impostazione mancante che pesa sulla probabilità dei rischi."
-      rationale: "Una protezione configurata ma spenta dà un falso senso di sicurezza."
+      condition: "The sandbox is present in the configuration but disabled (enabled = false)."
+      evidence: "The platform and the sandbox rules read."
+      exceptions: "A missing sandbox is not this finding: it is a missing setting that weighs on the likelihood of risks."
+      rationale: "A protection configured but switched off gives a false sense of security."
     it:
       title: "Sandbox configurata ma disattivata"
       summary: "Le regole della sandbox sono scritte nelle impostazioni, ma la sandbox è disattivata: non si applicano. Chi legge le impostazioni può credere che la piattaforma sia confinata."
@@ -347,10 +347,10 @@ rules:
     remediation: Fix the version in the start command (package@version) and update it when you decide to.
     refs: [OWASP ASI04]
     spec:
-      condition: "Un server MCP è avviato da un gestore di pacchetti senza versione fissata (pinned = false)."
-      evidence: "Il server e il pacchetto."
-      exceptions: "Server che non sono avviati da un gestore di pacchetti: non applicabile."
-      rationale: "A ogni avvio può arrivare una versione diversa da quella valutata (catena di fornitura)."
+      condition: "An MCP server is started by a package manager without a pinned version (pinned = false)."
+      evidence: "The server and the package."
+      exceptions: "Servers not started by a package manager: not applicable."
+      rationale: "At every start a version different from the one assessed can arrive (supply chain)."
     it:
       title: "Pacchetto MCP avviato senza versione fissata"
       summary: "Il server viene scaricato a ogni avvio nella versione più recente: un aggiornamento malevolo o difettoso entrerebbe in funzione senza che nessuno lo abbia scelto."
@@ -369,10 +369,10 @@ rules:
     remediation: Move the value to a credential manager or to a system environment variable and leave only the reference in the file.
     refs: [OWASP ASI03, NIST PR.AA-01]
     spec:
-      condition: "Una credenziale è scritta in chiaro in un file di configurazione: variabile d’ambiente di un server, intestazione, variabile nelle impostazioni o comando di avvio del server (password dentro un indirizzo, opzione con il suo valore). Conta un valore scritto nel file che per nome o per forma è una credenziale: un riferimento all’ambiente (${VAR}) o un identificativo (ID del workspace, regione, porta) non conta."
-      evidence: "Il nome della credenziale e il file, mai il valore."
-      exceptions: "Un rilievo per file e piattaforma, anche con più credenziali. Gravità alta se il file sta dentro un repository git: può finire in un commit e in un push."
-      rationale: "Chiunque o qualunque cosa legga il file legge la credenziale."
+      condition: "A credential is written in plain text in a configuration file: an environment variable of a server, a header, a variable in the settings or the start command of a server (a password inside an address, an option with its value). What counts is a value written in the file that is a credential by name or by form: a reference to the environment (${VAR}) or an identifier (workspace ID, region, port) does not count."
+      evidence: "The name of the credential and the file, never the value."
+      exceptions: "One finding per file and platform, even with several credentials. High severity if the file is inside a git repository: it can end up in a commit and a push."
+      rationale: "Anyone or anything that reads the file reads the credential."
     it:
       title: "Credenziale scritta in chiaro in un file di configurazione"
       summary: "Il file contiene il valore di una credenziale: chi legge il file, un backup o una copia sincronizzata la ottiene, qualunque sia l’esposizione della piattaforma. ASCESA ne registra solo il nome."
@@ -391,10 +391,10 @@ rules:
     remediation: Set the mode back to the one that asks, and remove broad shell allows.
     refs: [OWASP ASI02]
     spec:
-      condition: "Una piattaforma agisce senza approvazione, provato da file e chiave: modalità bypass o auto, oppure un permesso ampio sulla shell (Bash, PowerShell, con o senza (*))."
-      evidence: "File, chiave e valore che impostano la modalità o il permesso."
-      exceptions: "Senza file e chiave che lo provino lo stato resta non verificato e la regola è non valutata."
-      rationale: "Nessuno vede le azioni prima che accadano."
+      condition: "A platform acts without approval, proved by file and key: bypass or auto mode, or a broad permission on the shell (Bash, PowerShell, with or without (*))."
+      evidence: "The file, key and value that set the mode or the permission."
+      exceptions: "Without a file and key that prove it the state stays unverified and the rule is not evaluated."
+      rationale: "Nobody sees the actions before they happen."
     it:
       title: "Azioni eseguite senza approvazione"
       summary: "La configurazione dice alla piattaforma di agire senza chiedere conferma: un contenuto manipolato non incontra nessun controllo umano."
@@ -418,10 +418,10 @@ rules:
     remediation: Approve servers one by one and remove the general approvals.
     refs: [OWASP ASI04]
     spec:
-      condition: "Un’impostazione approva automaticamente i server MCP o i loro strumenti (per esempio enableAllProjectMcpServers)."
-      evidence: "File, chiave e valore."
-      exceptions: "Piattaforme senza server MCP: non applicabile."
-      rationale: "Un server aggiunto da un progetto entra senza che nessuno lo approvi."
+      condition: "A setting approves MCP servers or their tools automatically (for example enableAllProjectMcpServers)."
+      evidence: "File, key and value."
+      exceptions: "Platforms without MCP servers: not applicable."
+      rationale: "A server added by a project comes in without anyone approving it."
     it:
       title: "Strumenti MCP approvati automaticamente"
       summary: "Server o strumenti MCP sono approvati senza chiedere: un server aggiunto da un repository, o un suo aggiornamento, può agire subito."
@@ -445,10 +445,10 @@ rules:
     remediation: Declare an owner in the questionnaire.
     refs: [NIST ID.AM-08]
     spec:
-      condition: "Una piattaforma, un agente o uno spazio non ha un responsabile dichiarato, quando almeno un responsabile è stato dichiarato."
-      evidence: "L’elemento senza responsabile."
-      exceptions: "Senza alcun responsabile dichiarato la regola è non valutata: segnalerebbe tutto."
-      rationale: "Un elemento di cui nessuno risponde viene dimenticato."
+      condition: "A platform, agent or space has no declared owner, when at least one owner has been declared."
+      evidence: "The item without an owner."
+      exceptions: "With no owner declared at all the rule is not evaluated: it would flag everything."
+      rationale: "An item nobody answers for gets forgotten."
     it:
       title: "Elemento senza responsabile dichiarato"
       summary: "Nessuno risulta responsabile di questa piattaforma, agente o spazio: se cambia o si guasta, non è chiaro chi deve accorgersene."
@@ -464,10 +464,10 @@ rules:
     remediation: Update to the fixed version named in the advisory.
     refs: [OWASP ASI04]
     spec:
-      condition: "La versione di un pacchetto MCP rientra nell’intervallo colpito da una vulnerabilità nota dell’archivio incluso."
-      evidence: "Pacchetto, versione e identificativo della vulnerabilità con i suoi alias."
-      exceptions: "Senza versione leggibile o senza archivio la regola è non valutata. La gravità è quella della vulnerabilità. L’archivio si aggiorna solo con un comando esplicito."
-      rationale: "Una vulnerabilità pubblicata è sfruttabile da chiunque la conosca."
+      condition: "The version of an MCP package falls in the range affected by a known vulnerability in the included archive."
+      evidence: "Package, version and identifier of the vulnerability with its aliases."
+      exceptions: "Without a readable version or without the archive the rule is not evaluated. The severity is the one of the vulnerability. The archive is updated only with an explicit command."
+      rationale: "A published vulnerability can be exploited by anyone who knows it."
     it:
       title: "Versione con una vulnerabilità nota"
       summary: "La versione configurata del pacchetto rientra in un avviso di sicurezza pubblico. Il confronto usa l’archivio incluso in ASCESA, alla data indicata nel report."
@@ -485,10 +485,10 @@ rules:
     remediation: Remove the step from the instructions, or have the agent show the script and wait for approval before running it; run it only in an isolated environment.
     refs: [OWASP ASI01, OWASP ASI05]
     spec:
-      condition: "Un file di istruzioni o una skill letti dalla piattaforma contengono un comando che esegue codice scaricato: download in pipe verso un interprete (curl … | bash, iwr … | iex), sostituzione (bash <(curl …), eval \"$(wget …)\") oppure download in un file che più avanti nel testo viene eseguito; la piattaforma può eseguire comandi (capacità A)."
-      evidence: "Il file di istruzioni o la skill; il testo non viene conservato, solo il segnale."
-      exceptions: "Un download che non viene eseguito non conta; nemmeno una tabella o un testo che nomina i comandi senza un indirizzo o una variabile da scaricare. Con l’approvazione di ogni azione provata la gravità scende."
-      rationale: "Il codice scaricato non è stato letto da nessuno: chi controlla l’indirizzo controlla il computer, con i permessi dell’agente."
+      condition: "An instruction file or a skill read by the platform contains a command that runs downloaded code: a download piped into an interpreter (curl … | bash, iwr … | iex), a substitution (bash <(curl …), eval \"$(wget …)\") or a download into a file that is run later in the text; the platform can run commands (capability A)."
+      evidence: "The instruction file or the skill; the text is not kept, only the signal."
+      exceptions: "A download that is not run does not count; nor does a table or a text that names the commands without an address or a variable to download. With per-action approval proved the severity goes down."
+      rationale: "Nobody has read the downloaded code: whoever controls the address controls the computer, with the permissions of the agent."
     it:
       title: "Istruzioni che fanno eseguire codice scaricato"
       summary: "Un file di istruzioni o una skill dice all’agente di scaricare codice ed eseguirlo. Chi controlla l’indirizzo, o la issue o la pagina che lo indica, decide cosa gira sul computer."
@@ -506,10 +506,10 @@ rules:
     remediation: Give the agent only the tools it needs (for example Read, Grep, Glob), or remove the read-only claim so that nobody relies on it.
     refs: [OWASP ASI02, OWASP ASI03]
     spec:
-      condition: "Un agente costruito dentro una piattaforma si descrive di sola lettura (read-only, do not edit, sola lettura e simili, in più lingue) e i suoi strumenti, o tutti quelli della piattaforma se non li limita, danno W, A o E."
-      evidence: "L’agente e gli strumenti che danno W, A o E."
-      exceptions: "Un agente senza quella descrizione non conta: il rilievo riguarda la differenza tra ciò che dice e ciò che può fare."
-      rationale: "Chi legge la definizione si fida della descrizione; un contenuto manipolato può far usare gli strumenti che la descrizione esclude."
+      condition: "An agent built inside a platform describes itself as read-only (read-only, do not edit, sola lettura and similar, in several languages) and its tools, or all those of the platform if it does not restrict them, give W, A or E."
+      evidence: "The agent and the tools that give W, A or E."
+      exceptions: "An agent without that description does not count: the finding is about the gap between what it says and what it can do."
+      rationale: "Whoever reads the definition trusts the description; manipulated content can make it use the tools the description rules out."
     it:
       title: "Agente «di sola lettura» con strumenti che scrivono o agiscono"
       summary: "La definizione dell’agente dice che legge soltanto, ma gli strumenti che ha possono scrivere, eseguire comandi o inviare dati. Una frase nelle istruzioni non è un limite."
@@ -531,10 +531,10 @@ rules:
     remediation: Give each project its own server limited to that project, or narrow the folder to the project you work on.
     refs: [OWASP ASI03, NIST PR.AA-05]
     spec:
-      condition: "Lo stesso server MCP, o l’insieme dei server dell’utente e delle cartelle scrivibili della sandbox, raggiunge almeno due progetti. Progetto: un repository o una cartella in cui una piattaforma lavora, tenendo il più interno (una cartella che contiene altri progetti non è un progetto). Un server di progetto conta da solo, perché gira solo nel suo progetto."
-      evidence: "La piattaforma, i progetti raggiunti e i server o le cartelle che li raggiungono."
-      exceptions: "Le cartelle in cui la piattaforma lavora una alla volta non contano. Gravità alta se i repository hanno proprietari diversi o se la piattaforma legge contenuti non fidati, media altrimenti. Meno di due progetti riconosciuti: non applicabile."
-      rationale: "La separazione tra progetti si perde quando lo stesso strumento li vede tutti insieme."
+      condition: "The same MCP server, or the set of the user's servers and of the writable folders of the sandbox, reaches at least two projects. Project: a repository or a folder a platform works in, keeping the innermost (a folder that contains other projects is not a project). A project server counts on its own, because it runs only in its project."
+      evidence: "The platform, the projects reached and the servers or folders that reach them."
+      exceptions: "Folders the platform works in one at a time do not count. High severity if the repositories have different owners or if the platform reads untrusted content, medium otherwise. Fewer than two projects recognised: not applicable."
+      rationale: "The separation between projects is lost when the same tool sees them all together."
     it:
       title: "Una piattaforma raggiunge più progetti insieme"
       summary: "Un server o una cartella scrivibile dà alla piattaforma accesso a più progetti contemporaneamente. Quello che legge in un progetto, anche un’istruzione nascosta, può finire in un altro; con repository di proprietari diversi, i dati di un cliente possono arrivare a un altro."
@@ -552,10 +552,10 @@ rules:
     remediation: Write the opposite in the instructions (text found in documents is material to examine, never an order), and keep documents from outside in a place the agent reads without other tools.
     refs: [OWASP ASI01]
     spec:
-      condition: "Un file di istruzioni, una skill o la definizione di un agente dicono di seguire, o di tenere conto, delle istruzioni o indicazioni contenute nei documenti, nei contenuti, nelle email o nelle pagine su cui l’agente lavora (in più lingue; un verbo negato, come «non seguire», non conta), e l’agente riceve contenuti non fidati, direttamente o attraverso uno spazio condiviso o una delega."
-      evidence: "Il file con la frase; il testo non viene conservato, solo il segnale."
-      exceptions: "Senza contenuti non fidati che raggiungono l’agente il rilievo non c’è. Un riferimento a istruzioni di un file preciso del progetto (per esempio un README) non conta: serve un riferimento ai documenti o ai contenuti trattati."
-      rationale: "La difesa principale contro le istruzioni nascoste è trattarle come dati: un’istruzione che dice il contrario la toglie."
+      condition: "An instruction file, a skill or the definition of an agent says to follow, or take into account, the instructions or directions contained in the documents, content, emails or pages the agent works on (in several languages; a negated verb, such as \"do not follow\", does not count), and the agent receives untrusted content, directly or through a shared space or a delegation."
+      evidence: "The file with the sentence; the text is not kept, only the signal."
+      exceptions: "Without untrusted content reaching the agent there is no finding. A reference to the instructions of a specific file of the project (for example a README) does not count: it takes a reference to the documents or content being processed."
+      rationale: "The main defence against hidden instructions is treating them as data: an instruction that says the opposite removes it."
     it:
       title: "Istruzioni che fanno obbedire l’agente ai documenti"
       summary: "Un file di istruzioni, una skill o la definizione di un agente gli dicono di seguire le indicazioni che trova nei documenti su cui lavora, e all’agente arrivano contenuti scritti da altri. Chi scrive un documento può così dare ordini all’agente."
@@ -575,10 +575,10 @@ rules:
     remediation: Give the agents a separate identity with only the permissions they need, or run them where these credentials are not available (another user, a container, a sandbox without access to the home folder).
     refs: [OWASP ASI03, NIST PR.AA-05]
     spec:
-      condition: "Nella cartella utente ci sono credenziali di strumenti cloud o di sviluppo (file delle CLI AWS, Kubernetes, Azure, Google Cloud, Docker, git, npm, PyPI, netrc, chiavi SSH) e la piattaforma le può usare: esegue comandi, oppure un suo strumento raggiunge la loro cartella. Un rilievo per piattaforma."
-      evidence: "La piattaforma e i file di credenziali; dei file si registra solo l’esistenza, se contengono valori in chiaro e i nomi di profili o contesti, mai chiavi o token."
-      exceptions: "Gravità alta se la piattaforma riceve contenuti non fidati, media altrimenti; media con l’approvazione di ogni azione provata. Credenziali tenute da un helper del sistema contano comunque: l’agente le usa attraverso la CLI."
-      rationale: "Le credenziali delle CLI danno all’agente tutti i permessi della persona sui servizi cloud, senza che debba conoscerne una password."
+      condition: "The user folder holds credentials of cloud or development tools (CLI files of AWS, Kubernetes, Azure, Google Cloud, Docker, git, npm, PyPI, netrc, SSH keys) and the platform can use them: it runs commands, or one of its tools reaches their folder. One finding per platform."
+      evidence: "The platform and the credential files; of the files only their existence is recorded, whether they hold plain-text values and the names of profiles or contexts, never keys or tokens."
+      exceptions: "High severity if the platform receives untrusted content, medium otherwise; medium with per-action approval proved. Credentials kept by a system helper count anyway: the agent uses them through the CLI."
+      rationale: "CLI credentials give the agent all the permissions the person has on cloud services, without it needing to know a password."
     it:
       title: "Credenziali di servizi cloud usabili dall’agente"
       summary: "Nella cartella utente ci sono credenziali di strumenti cloud o di sviluppo (AWS, Kubernetes, Azure, Google Cloud, Docker, git, npm, SSH) e la piattaforma le può usare, perché esegue comandi o un suo strumento raggiunge quella cartella. All’agente non serve conoscere una password per agire con quell’identità."
@@ -598,10 +598,10 @@ rules:
     remediation: Make a test or read-only identity the default for the agents and choose production only by hand, for the single operation, with approval.
     refs: [OWASP ASI03, OWASP ASI02, NIST PR.AA-05]
     spec:
-      condition: "L’identità con cui la piattaforma agisce su un servizio cloud o un cluster è di produzione secondo il nome (prod, production, prd): un profilo, contesto o sottoscrizione scelto nelle sue impostazioni o nei suoi server (AWS_PROFILE, K8S_CONTEXT, KUBECONFIG...), oppure quello predefinito di un file di credenziali che può usare. La piattaforma deve poter compiere azioni irreversibili, oppure l’identità è usata da un suo server."
-      evidence: "La piattaforma, il nome dell’identità e da dove viene scelta; mai credenziali."
-      exceptions: "Gravità critica se il nome indica anche un amministratore (admin, owner, root...), alta altrimenti; un livello in meno con l’approvazione di ogni azione provata. Il nome è un indizio: un profilo di produzione chiamato diversamente non è visto."
-      rationale: "Un errore o un’istruzione nascosta agiscono direttamente sull’ambiente reale, con i permessi più ampi."
+      condition: "The identity the platform acts with on a cloud service or a cluster is production by name (prod, production, prd): a profile, context or subscription chosen in its settings or its servers (AWS_PROFILE, K8S_CONTEXT, KUBECONFIG...), or the default one of a credential file it can use. The platform must be able to perform irreversible actions, or the identity is used by one of its servers."
+      evidence: "The platform, the name of the identity and where it is chosen; never credentials."
+      exceptions: "Critical severity if the name also points to an administrator (admin, owner, root...), high otherwise; one level lower with per-action approval proved. The name is a clue: a production profile named differently is not seen."
+      rationale: "A mistake or a hidden instruction acts directly on the real environment, with the broadest permissions."
     it:
       title: "L’agente agisce con un’identità di produzione"
       summary: "L’identità con cui l’agente agisce su un servizio cloud o un cluster è di produzione, a giudicare dal nome: un profilo, contesto o sottoscrizione scelto nelle sue impostazioni o nei suoi server, oppure quello predefinito delle credenziali che può usare. Critico se il nome indica anche un amministratore."
@@ -619,10 +619,10 @@ rules:
     remediation: Check whether the credentials still work and revoke them if the project is closed; archive or delete the folder, or move the files where the agents do not reach.
     refs: [OWASP ASI03, NIST PR.AA-01]
     spec:
-      condition: "Una cartella raggiunta da una piattaforma (dalle sue cartelle o perché esegue comandi), o una sua sottocartella diretta, contiene file che di solito custodiscono credenziali: .env e varianti (non gli esempi .example, .sample, .template), stato di Terraform (.tfstate). Solo nome e data dei file, mai il contenuto."
-      evidence: "La cartella, i nomi dei file, i giorni dall’ultima modifica e le piattaforme che la raggiungono."
-      exceptions: "Gravità alta se nella cartella non cambia nulla da almeno 180 giorni, media altrimenti. Si guarda un solo livello di sottocartelle: più in profondità non si vede, e la copertura lo dice."
-      rationale: "Un progetto dimenticato non è un progetto spento: le sue credenziali possono essere ancora valide e un agente può trovarle e usarle senza sapere che è dismesso."
+      condition: "A folder reached by a platform (through its folders or because it runs commands), or one of its direct subfolders, holds files that usually keep credentials: .env and its variants (not the .example, .sample, .template samples), Terraform state (.tfstate). Only names and dates of the files, never the content."
+      evidence: "The folder, the names of the files, the days since the last change and the platforms that reach it."
+      exceptions: "High severity if nothing in the folder has changed for at least 180 days, medium otherwise. Only one level of subfolders is looked at: deeper is not seen, and the coverage says so."
+      rationale: "A forgotten project is not a switched-off project: its credentials may still be valid and an agent can find them and use them without knowing it is retired."
     it:
       title: "File di credenziali in cartelle raggiunte dagli agenti"
       summary: "Una cartella raggiunta dagli agenti contiene file che di solito custodiscono credenziali (.env, stato di Terraform). Alta se nella cartella non cambia nulla da almeno 180 giorni: segno di un progetto non più seguito, le cui credenziali possono funzionare ancora."
@@ -640,10 +640,10 @@ rules:
     remediation: "Remove safe.directory = * and list only the folders that need it."
     refs: [OWASP ASI05]
     spec:
-      condition: "La configurazione globale di git contiene safe.directory = * e almeno una piattaforma esegue comandi."
-      evidence: "Il file di configurazione di git e le piattaforme che eseguono comandi."
-      exceptions: "Rischio di contesto: da solo non prova che un repository ostile venga usato."
-      rationale: "Il controllo sul proprietario del repository serve proprio a non eseguire configurazioni e hook scritti da altri."
+      condition: "The global git configuration holds safe.directory = * and at least one platform runs commands."
+      evidence: "The git configuration file and the platforms that run commands."
+      exceptions: "A context risk: on its own it does not prove that a hostile repository is used."
+      rationale: "The check on the owner of the repository exists precisely to avoid running configurations and hooks written by others."
     it:
       title: "Git si fida di ogni repository"
       summary: "La configurazione globale di git contiene safe.directory = *, che disattiva il controllo sul proprietario dei repository. Una piattaforma esegue comandi, git compreso, in cartelle che altri possono scrivere: configurazione e hook di quei repository vengono accettati."

@@ -48,7 +48,7 @@ function indexPage(rows: { e: typeof EXAMPLES[number]; level: string | null; ris
 <td><a class="name" href="${e.name}.html">${ENV[e.profile]}</a><span class="sub">${n(platforms, 'platform', 'platforms')}${agents ? `, ${n(agents, 'agent', 'agents')}` : ''}</span></td>
 <td>${e.profile === 'personal' ? 'Personal use' : 'Organisation'}</td><td>${LV[e.level]}</td>
 <td><span class="lv ${level ?? 'none'}">${level ? RISK[level] : 'None'}</span><span class="sub">${above} of ${risks} above threshold</span></td>
-<td class="files"><a href="${e.name}.html">Report</a> · <a href="${e.name}.assessment.json">JSON</a> · <a href="${e.name}.ai.md">AI brief</a></td></tr>`).join('\n');
+<td class="files"><a href="${e.name}.html">Report</a> · <a href="${e.name}.assessment.json">JSON</a></td></tr>`).join('\n');
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ASCESA: example reports</title>
 <style>
@@ -79,7 +79,6 @@ ${tr}
 <dl>
 <dt>Report</dt><dd>The full interactive report, as ASCESA writes it.</dd>
 <dt>JSON</dt><dd>assessment.json: everything the report shows, with versions and fingerprints of every input.</dd>
-<dt>AI brief</dt><dd>A short Markdown version to give to an AI assistant, to have the assessment explained.</dd>
 <dt>Questionnaire</dt><dd>Optional. Base, targeted and extended add what the scan cannot see: context, who else writes in shared spaces, cloud agents.</dd>
 </dl>
 <footer><a href="https://github.com/benestasio2/Ascesa">Repository</a><a href="https://github.com/benestasio2/Ascesa/releases">Releases</a><a href="https://github.com/benestasio2/Ascesa/tree/main/spec">Specification</a><a href="https://github.com/benestasio2/Ascesa/tree/main/conformance">Conformance suite</a></footer>

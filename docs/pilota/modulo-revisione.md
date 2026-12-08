@@ -31,7 +31,7 @@ Riprendi il modulo «risultato atteso». Per ogni voce segnata «sì»:
 |---|---|---|---|
 | A1 | sì / no / come «non valutato» | sì / no / non so | |
 
-Una voce attesa, vera e non mostrata (né come rilievo né come «non valutato») è un possibile **falso negativo**; se è fuori dal perimetro di ASCESA (`spec/limiti.md`) segnala «fuori perimetro».
+Una voce attesa, vera e non mostrata (né come rilievo né come «non valutato») è un possibile **falso negativo**; se è fuori dal perimetro di ASCESA (`spec/limits.md`) segnala «fuori perimetro».
 
 ## 4. Rimedi
 

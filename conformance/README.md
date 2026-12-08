@@ -1,36 +1,36 @@
-# Suite di conformità 1.0
+# Conformance suite 1.0
 
-Ambienti sintetici con il risultato atteso, per verificare un’implementazione di ASCESA, compresa una scritta da altri. Dati fittizi. Licenza CC BY-SA 4.0.
+Synthetic environments with their expected result, to check an implementation of ASCESA, including one written by others. Fictitious data. License CC BY-SA 4.0.
 
-## Contenuto
+## Content
 
-Una cartella per caso in `cases/`:
+One folder per case in `cases/`:
 
-| File | Contenuto |
+| File | Content |
 |---|---|
-| `case.json` | L’intento, scritto a mano: quali regole devono e non devono scattare, su quale componente, con quale gravità; esito di alcuni controlli; rischi con probabilità, impatto e livello. Schema: `schemas/conformance-case.schema.json`. |
-| `snapshot.json` | L’ambiente. Schema: `schemas/snapshot.schema.json`. |
-| `answers.json` | Risposte al questionario, quando il caso ne ha bisogno (R4, R15, dati degli spazi). |
-| `advisories.json` | Archivio delle vulnerabilità del caso (R16). Gli altri casi si valutano **senza** archivio. |
-| `expected.json` | Il risultato dell’implementazione di riferimento: rilievi (regola, componente, gravità, base, confidenza), cause per regola, esito di ogni controllo tecnico, rischi, livello. Schema: `schemas/conformance-expected.schema.json`. |
+| `case.json` | The intent, written by hand: which rules must and must not fire, on which component, with which severity; the outcome of some controls; risks with likelihood, impact and level. Schema: `schemas/conformance-case.schema.json`. |
+| `snapshot.json` | The environment. Schema: `schemas/snapshot.schema.json`. |
+| `answers.json` | Questionnaire answers, when the case needs them (R4, R15, data of the spaces). |
+| `advisories.json` | The vulnerability archive of the case (R16). The other cases are assessed **without** an archive. |
+| `expected.json` | The result of the reference implementation: findings (rule, component, severity, base, confidence), causes per rule, outcome of every technical control, risks, level. Schema: `schemas/conformance-expected.schema.json`. |
 
-Ogni regola ha almeno un caso positivo (scatta), uno negativo (non scatta) e uno al limite (la condizione cambia per un dettaglio: approvazione provata, strumento negato, sistema operativo, versione uguale all’ultima colpita…). I casi `rk-*` sono gli esempi svolti di `spec/metodo.md`.
+Every rule has at least one positive case (it fires), one negative (it does not fire) and one borderline case (the condition changes for a detail: approval proved, tool denied, operating system, version equal to the last one affected…). The `rk-*` cases are the worked examples of `spec/method.md`.
 
-## Come si usa
+## How to use it
 
-1. Leggi la specifica: `spec/regole.md` (condizioni), `spec/metodo.md` (rischio), `spec/formati.md` (file).
-2. Per ogni caso: applica le risposte allo snapshot, valuta con il catalogo (`catalog/`) e le regole (`rules/rules.yaml`, senza l’archivio delle vulnerabilità del pacchetto; con `advisories.json` se c’è).
-3. **Conformità all’intento** (obbligatoria): ogni requisito di `case.json` vale sul tuo risultato.
-4. **Conformità al risultato** (piena): il tuo risultato, ridotto ai campi di `expected.json`, coincide con esso. Gli elenchi si confrontano come insiemi se il tuo ordine è diverso.
+1. Read the specification: `spec/rules.md` (conditions), `spec/method.md` (risk), `spec/formats.md` (files).
+2. For each case: apply the answers to the snapshot, assess with the catalog (`catalog/`) and the rules (`rules/rules.yaml`, without the vulnerability archive of the package; with `advisories.json` when present).
+3. **Conformance to the intent** (required): every requirement of `case.json` holds on your result.
+4. **Conformance to the result** (full): your result, reduced to the fields of `expected.json`, matches it. Lists are compared as sets if your order differs.
 
-`expected.json` dichiara la versione delle regole e l’impronta del catalogo con cui è stato calcolato: con un catalogo o regole diversi il risultato può cambiare, l’intento no.
+`expected.json` declares the version of the rules and the fingerprint of the catalog it was computed with: with a different catalog or rules the result may change, the intent does not.
 
-Con l’implementazione di riferimento: `npm run conformance` esegue tutti i casi; `npm run conformance -- --write` li riscrive da `src/conformance/cases.ts` (rivedere il diff prima di salvare).
+With the reference implementation: `npm run conformance` runs all the cases; `npm run conformance -- --write` rewrites them from `src/conformance/cases.ts` (review the diff before saving).
 
-## Proprietà
+## Properties
 
-Oltre ai casi, `src/conformance/properties.test.ts` verifica su tutti i casi e sull’esempio pubblico: determinismo (anche cambiando l’ordine degli elementi), monotonia (togliere una capacità non aumenta rilievi né rischi), rimedi (ogni rimedio dichiarato risolutivo chiude la sua causa; nessun rimedio lascia la causa com’era), coerenza tra i numeri del report e `assessment.json`, limiti dei valori, «mai superato per assenza».
+Besides the cases, `src/conformance/properties.test.ts` checks on all the cases and on the public example: determinism (also when the order of the items changes), monotonicity (removing a capability does not increase findings or risks), remedies (every remedy declared as closing closes its cause; no remedy leaves the cause as it was), consistency between the numbers of the report and `assessment.json`, value bounds, "never passed for absence".
 
-## Proporre un caso
+## Proposing a case
 
-Un caso nuovo descrive un comportamento atteso, non il comportamento attuale: scrivi prima `case.json` con l’intento e la motivazione nel titolo, poi aggiungilo a `src/conformance/cases.ts`. Se l’implementazione di riferimento non lo rispetta, è un difetto da correggere (vedi `CONTRIBUTING.md`).
+A new case describes an expected behaviour, not the current one: write `case.json` first, with the intent and the reason in the title, then add it to `src/conformance/cases.ts`. If the reference implementation does not meet it, that is a defect to fix (see `CONTRIBUTING.md`).

@@ -1,0 +1,18 @@
+# Out of scope for 1.0
+
+What is not in 1.0, with the reason. An item leaves this list only with a decision written in the changelog.
+
+| What | Reason |
+|---|---|
+| Risk management: treatment, risk owner, deadlines, residual risk, accepted, transferred or avoided risk | ASCESA is a snapshot: it assesses and compares between scans. Risk is managed by whoever uses the tool (decision of 2026-11-15). |
+| Behaviour of agents during use (red teaming, live observation) | The tool reads the configuration only; observing execution takes other means and a different consent. |
+| Starting clients or MCP servers to list their tools | Read-only by principle. A more invasive mode may come only as an explicit choice of the user. |
+| Agents written in code by the user (LangGraph, CrewAI and similar), SaaS platforms beyond connectors, cloud IAM | Out of perimeter: one configuration format for each, not standard. |
+| Collection from the cloud (routines, Drive permissions, GitHub collaborators) | It requires network access and explicit consent: it will be an optional plugin. Today it comes in only by declaration. |
+| Features for organisations: several workstations, central console, API | The audience of 1.0 is whoever assesses their own environment. The aggregation of anonymous summaries (`aggregate`) covers the comparison between several assessments. |
+| Observed maturity per domain | It needs a written grid that says which controls are worth which level; until there is one, the section does not appear. |
+| Opinions on norms, certified compliance | Indicators, not opinions: the text of the norms is not reproduced and the review sheets by auditors or lawyers are not filled in yet. |
+| Actual use versus capability (an edge "used" when the instructions call for it) | Reading the instructions to infer use is heuristic; 1.0 treats everything configured as usable and says so. |
+| Statistical validation of the risk weights and of the knowledge index | It requires the pilot study (`docs/pilota/`); the weights are declared choices. |
+| Report in English | Postponed after 1.0 (decision of 2026-11-18). Schemas, data keys, base texts of the rules, specification and README are already in English. |
+| macOS and Linux verified on real machines | The paths are there, but the tests run on Windows and on fictitious data. |

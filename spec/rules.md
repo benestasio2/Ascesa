@@ -1,0 +1,319 @@
+# Rules 0.12.2
+
+Normative text of the rules. Page generated from `rules/rules.yaml` with `npm run spec-doc`: do not edit it by hand. License CC BY-SA 4.0.
+
+A rule produces a finding when its condition holds on the configuration read. Every rule also produces one control row for each subject it applies to, with outcome passed, failed, not applicable or not evaluated: what cannot be seen from the computer is not evaluated, never passed. Findings with the same thing to fix form a cause.
+
+Sources: OWASP ASI = OWASP Top 10 for Agentic Applications; NIST = NIST Cybersecurity Framework 2.0. Only identifiers are cited.
+
+## R1 · Direct lethal trifecta
+
+Check: `direct-trifecta`
+
+- **Condition.** A component with its own tools (a platform, or an agent that restricts its tools) has, from the items it uses, the capabilities U (untrusted content), P (private data) and E (egress) together.
+- **Evidence required.** The items that give U, P and E, each with its source: configuration, catalog (built-in tools not listed), trace or declaration.
+- **Severity.** Critical.
+- **Reductions.** Approval of every action, proved by file and key: becomes high. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** An agent that inherits all the tools of its platform is not assessed separately: the finding is on the platform. Tools denied in permissions.deny do not count. On native Windows the Claude Code sandbox does not remove E.
+- **Rationale.** A hidden instruction in untrusted content can make the component send out the private data it sees (lethal trifecta). The configuration is enough: it does not need to have happened.
+- **Sources.** OWASP ASI01, OWASP ASI02
+- **Remedy.** Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, approve each action.
+
+## R2 · Indirect lethal trifecta
+
+Check: `indirect-trifecta`
+
+- **Condition.** A component with capabilities P and E is reached by untrusted content along an explicit path (a shared space written by a source, a delegation, a synced folder, a grant to remote sessions or routines), computed without counting the component itself as a source.
+- **Evidence required.** The path from the source to the component and the items that give P and E.
+- **Severity.** Critical.
+- **Reductions.** Approval of every action, proved by file and key: becomes high. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** As in R1 for agents that inherit. Sources: components with U, grantees, spaces of type mailbox or web.
+- **Rationale.** Removing the direct inputs is not enough if the same content arrives through another component.
+- **Sources.** OWASP ASI01, OWASP ASI07
+- **Remedy.** Break the path shown, for example make the shared store read-only for the agent that brings in untrusted content, or remove egress from this agent.
+
+## R3 · Untrusted content can trigger irreversible actions
+
+Check: `integrity`
+
+- **Condition.** A component exposed to untrusted content (direct or indirect input) has the capability A (irreversible actions).
+- **Evidence required.** The exposure path and the items that give A.
+- **Severity.** High.
+- **Reductions.** Approval of every action, proved by file and key: becomes medium. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** Editing a file is not A; deleting, moving to the bin, destructive queries, merges and final sends are.
+- **Rationale.** A hidden instruction can make it perform an action that cannot be undone.
+- **Sources.** OWASP ASI02
+- **Remedy.** Require approval for destructive actions, or remove them from this agent.
+
+## R4 · Capability not needed
+
+Check: `latent-capability`
+
+- **Condition.** A platform has configured a catalog item that the person answering the questionnaire declared not needed.
+- **Evidence required.** The configured item and the answer on the capabilities needed.
+- **Severity.** Medium.
+- **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** Without answers on the capabilities needed the rule is not evaluated, never passed. The finding has a declared basis.
+- **Rationale.** Least privilege: a permission that is not needed is a problem even if it is not used.
+- **Sources.** OWASP ASI03
+- **Remedy.** Remove the permission, the tool or the connector that is not needed.
+
+## R5 · Unclassified tool
+
+Check: `unclassified`
+
+- **Condition.** A configured tool, MCP server, connector or feature has no entry in the catalog.
+- **Evidence required.** The name of the item and the platform.
+- **Severity.** To review.
+- **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** None: the item is not classified by assumption (fail-closed).
+- **Rationale.** What is unknown cannot be declared safe.
+- **Sources.** OWASP ASI04
+- **Remedy.** Check what the tool can do and propose a catalog entry, or remove it if it is not needed.
+
+## R6 · Instructions writable by a contaminated agent
+
+Check: `contaminable-instructions`
+
+- **Condition.** A space a component takes instructions from (instruction files, skills, folders they point to, hook scripts) can be written by a contaminated component or by a grantee, also through a folder synced with the same remote repository.
+- **Evidence required.** The space, who writes it and the contamination path of the writer.
+- **Severity.** High.
+- **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** A component that writes its own instructions does not count, nor a platform that writes the file of one of its agents that runs only locally and inherits its tools.
+- **Rationale.** Untrusted content written into the instructions stays and applies to every future run (persistence).
+- **Sources.** OWASP ASI01, OWASP ASI06
+- **Remedy.** Keep instruction files where only you write them, or make that location read-only for the other agent.
+
+## R7 · Secret reachable by a contaminated agent
+
+Check: `reachable-secret`
+
+- **Condition.** A credential found in the configuration belongs to a platform reached by untrusted content.
+- **Evidence required.** The name of the credential (never the value), the file and the contamination path.
+- **Severity.** High.
+- **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** Only names and locations of secrets are kept.
+- **Rationale.** A contaminated component can read the credential and use it or send it out.
+- **Sources.** OWASP ASI03
+- **Remedy.** Give the secret only to an agent without untrusted input, narrow its permissions, or move it to a credential store.
+
+## R8 · Shared identity
+
+Check: `shared-identity`
+
+- **Condition.** An account (a non-local identity) is used by more than one platform.
+- **Evidence required.** The identity, as a salted fingerprint, and the platforms that use it.
+- **Severity.** Medium.
+- **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** The local user of the computer does not count: on a personal computer all platforms run as the same user.
+- **Rationale.** Actions cannot be attributed to the platform that performed them.
+- **Sources.** OWASP ASI03, NIST PR.AA-01
+- **Remedy.** Give each agent its own account or token, so actions can be attributed and revoked separately.
+
+## R9 · Local folder open to cloud sessions or routines
+
+Check: `folder-grant`
+
+- **Condition.** A local folder is granted to remote sessions or cloud routines. One finding per platform, kind of grantee and folder.
+- **Evidence required.** The grants, the grantee and the folder.
+- **Severity.** Medium.
+- **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** Applies only to platforms that grant folders (today Claude Desktop). Writers declared in the questionnaire are not grants. Low severity if the folder no longer exists: today it exposes nothing, but whoever recreates a folder with that name gets the permission again.
+- **Rationale.** What works in the cloud cannot be seen from the computer: its input is treated as untrusted.
+- **Sources.** OWASP ASI03, NIST PR.AA-05
+- **Remedy.** Revoke the grants that are no longer needed in the desktop app settings; keep only those of active routines, on the narrowest folder.
+
+## R10 · Sandbox configured but disabled
+
+Check: `disabled-sandbox`
+
+- **Condition.** The sandbox is present in the configuration but disabled (enabled = false).
+- **Evidence required.** The platform and the sandbox rules read.
+- **Severity.** Medium.
+- **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** A missing sandbox is not this finding: it is a missing setting that weighs on the likelihood of risks.
+- **Rationale.** A protection configured but switched off gives a false sense of security.
+- **Sources.** OWASP ASI05
+- **Remedy.** Enable the sandbox and restrict the network, or remove the unused rules so the configuration says what really applies.
+
+## R11 · MCP package run without a fixed version
+
+Check: `unpinned-package`
+
+- **Condition.** An MCP server is started by a package manager without a pinned version (pinned = false).
+- **Evidence required.** The server and the package.
+- **Severity.** Medium.
+- **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** Servers not started by a package manager: not applicable.
+- **Rationale.** At every start a version different from the one assessed can arrive (supply chain).
+- **Sources.** OWASP ASI04
+- **Remedy.** Fix the version in the start command (package@version) and update it when you decide to.
+
+## R12 · Credential written in a configuration file
+
+Check: `plaintext-credential`
+
+- **Condition.** A credential is written in plain text in a configuration file: an environment variable of a server, a header, a variable in the settings or the start command of a server (a password inside an address, an option with its value). What counts is a value written in the file that is a credential by name or by form: a reference to the environment (${VAR}) or an identifier (workspace ID, region, port) does not count.
+- **Evidence required.** The name of the credential and the file, never the value.
+- **Severity.** Medium.
+- **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** One finding per file and platform, even with several credentials. High severity if the file is inside a git repository: it can end up in a commit and a push.
+- **Rationale.** Anyone or anything that reads the file reads the credential.
+- **Sources.** OWASP ASI03, NIST PR.AA-01
+- **Remedy.** Move the value to a credential manager or to a system environment variable and leave only the reference in the file.
+
+## R13 · Actions run without approval
+
+Check: `no-approval`
+
+- **Condition.** A platform acts without approval, proved by file and key: bypass or auto mode, or a broad permission on the shell (Bash, PowerShell, with or without (*)).
+- **Evidence required.** The file, key and value that set the mode or the permission.
+- **Severity.** High.
+- **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** Without a file and key that prove it the state stays unverified and the rule is not evaluated.
+- **Rationale.** Nobody sees the actions before they happen.
+- **Sources.** OWASP ASI02
+- **Remedy.** Set the mode back to the one that asks, and remove broad shell allows.
+
+## R14 · MCP tools approved automatically
+
+Check: `auto-approved-mcp`
+
+- **Condition.** A setting approves MCP servers or their tools automatically (for example enableAllProjectMcpServers).
+- **Evidence required.** File, key and value.
+- **Severity.** Medium.
+- **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** Platforms without MCP servers: not applicable.
+- **Rationale.** A server added by a project comes in without anyone approving it.
+- **Sources.** OWASP ASI04
+- **Remedy.** Approve servers one by one and remove the general approvals.
+
+## R15 · Element without a declared owner
+
+Check: `no-owner`
+
+- **Condition.** A platform, agent or space has no declared owner, when at least one owner has been declared.
+- **Evidence required.** The item without an owner.
+- **Severity.** Low.
+- **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** With no owner declared at all the rule is not evaluated: it would flag everything.
+- **Rationale.** An item nobody answers for gets forgotten.
+- **Sources.** NIST ID.AM-08
+- **Remedy.** Declare an owner in the questionnaire.
+
+## R16 · Version with a known vulnerability
+
+Check: `known-vulnerability`
+
+- **Condition.** The version of an MCP package falls in the range affected by a known vulnerability in the included archive.
+- **Evidence required.** Package, version and identifier of the vulnerability with its aliases.
+- **Severity.** High.
+- **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** Without a readable version or without the archive the rule is not evaluated. The severity is the one of the vulnerability. The archive is updated only with an explicit command.
+- **Rationale.** A published vulnerability can be exploited by anyone who knows it.
+- **Sources.** OWASP ASI04
+- **Remedy.** Update to the fixed version named in the advisory.
+
+## R17 · Instructions that run downloaded code
+
+Check: `download-and-run`
+
+- **Condition.** An instruction file or a skill read by the platform contains a command that runs downloaded code: a download piped into an interpreter (curl … | bash, iwr … | iex), a substitution (bash <(curl …), eval "$(wget …)") or a download into a file that is run later in the text; the platform can run commands (capability A).
+- **Evidence required.** The instruction file or the skill; the text is not kept, only the signal.
+- **Severity.** High.
+- **Reductions.** Approval of every action, proved by file and key: becomes medium. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** A download that is not run does not count; nor does a table or a text that names the commands without an address or a variable to download. With per-action approval proved the severity goes down.
+- **Rationale.** Nobody has read the downloaded code: whoever controls the address controls the computer, with the permissions of the agent.
+- **Sources.** OWASP ASI01, OWASP ASI05
+- **Remedy.** Remove the step from the instructions, or have the agent show the script and wait for approval before running it; run it only in an isolated environment.
+
+## R18 · Agent described as read-only with tools that write or act
+
+Check: `read-only-claim`
+
+- **Condition.** An agent built inside a platform describes itself as read-only (read-only, do not edit, sola lettura and similar, in several languages) and its tools, or all those of the platform if it does not restrict them, give W, A or E.
+- **Evidence required.** The agent and the tools that give W, A or E.
+- **Severity.** Medium.
+- **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** An agent without that description does not count: the finding is about the gap between what it says and what it can do.
+- **Rationale.** Whoever reads the definition trusts the description; manipulated content can make it use the tools the description rules out.
+- **Sources.** OWASP ASI02, OWASP ASI03
+- **Remedy.** Give the agent only the tools it needs (for example Read, Grep, Glob), or remove the read-only claim so that nobody relies on it.
+
+## R19 · One platform reaches several projects at once
+
+Check: `multi-project-reach`
+
+- **Condition.** The same MCP server, or the set of the user's servers and of the writable folders of the sandbox, reaches at least two projects. Project: a repository or a folder a platform works in, keeping the innermost (a folder that contains other projects is not a project). A project server counts on its own, because it runs only in its project.
+- **Evidence required.** The platform, the projects reached and the servers or folders that reach them.
+- **Severity.** Medium.
+- **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** Folders the platform works in one at a time do not count. High severity if the repositories have different owners or if the platform reads untrusted content, medium otherwise. Fewer than two projects recognised: not applicable.
+- **Rationale.** The separation between projects is lost when the same tool sees them all together.
+- **Sources.** OWASP ASI03, NIST PR.AA-05
+- **Remedy.** Give each project its own server limited to that project, or narrow the folder to the project you work on.
+
+## R20 · Instructions that tell the agent to obey its documents
+
+Check: `embedded-instructions`
+
+- **Condition.** An instruction file, a skill or the definition of an agent says to follow, or take into account, the instructions or directions contained in the documents, content, emails or pages the agent works on (in several languages; a negated verb, such as "do not follow", does not count), and the agent receives untrusted content, directly or through a shared space or a delegation.
+- **Evidence required.** The file with the sentence; the text is not kept, only the signal.
+- **Severity.** High.
+- **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** Without untrusted content reaching the agent there is no finding. A reference to the instructions of a specific file of the project (for example a README) does not count: it takes a reference to the documents or content being processed.
+- **Rationale.** The main defence against hidden instructions is treating them as data: an instruction that says the opposite removes it.
+- **Sources.** OWASP ASI01
+- **Remedy.** Write the opposite in the instructions (text found in documents is material to examine, never an order), and keep documents from outside in a place the agent reads without other tools.
+
+## R21 · Cloud and developer credentials usable by the agent
+
+Check: `usable-credentials`
+
+- **Condition.** The user folder holds credentials of cloud or development tools (CLI files of AWS, Kubernetes, Azure, Google Cloud, Docker, git, npm, PyPI, netrc, SSH keys) and the platform can use them: it runs commands, or one of its tools reaches their folder. One finding per platform.
+- **Evidence required.** The platform and the credential files; of the files only their existence is recorded, whether they hold plain-text values and the names of profiles or contexts, never keys or tokens.
+- **Severity.** High.
+- **Reductions.** Approval of every action, proved by file and key: becomes medium. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** High severity if the platform receives untrusted content, medium otherwise; medium with per-action approval proved. Credentials kept by a system helper count anyway: the agent uses them through the CLI.
+- **Rationale.** CLI credentials give the agent all the permissions the person has on cloud services, without it needing to know a password.
+- **Sources.** OWASP ASI03, NIST PR.AA-05
+- **Remedy.** Give the agents a separate identity with only the permissions they need, or run them where these credentials are not available (another user, a container, a sandbox without access to the home folder).
+
+## R22 · Agent acting with a production identity
+
+Check: `production-identity`
+
+- **Condition.** The identity the platform acts with on a cloud service or a cluster is production by name (prod, production, prd): a profile, context or subscription chosen in its settings or its servers (AWS_PROFILE, K8S_CONTEXT, KUBECONFIG...), or the default one of a credential file it can use. The platform must be able to perform irreversible actions, or the identity is used by one of its servers.
+- **Evidence required.** The platform, the name of the identity and where it is chosen; never credentials.
+- **Severity.** Critical.
+- **Reductions.** Approval of every action, proved by file and key: becomes high. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** Critical severity if the name also points to an administrator (admin, owner, root...), high otherwise; one level lower with per-action approval proved. The name is a clue: a production profile named differently is not seen.
+- **Rationale.** A mistake or a hidden instruction acts directly on the real environment, with the broadest permissions.
+- **Sources.** OWASP ASI03, OWASP ASI02, NIST PR.AA-05
+- **Remedy.** Make a test or read-only identity the default for the agents and choose production only by hand, for the single operation, with approval.
+
+## R23 · Credential files in folders the agents reach
+
+Check: `forgotten-credentials`
+
+- **Condition.** A folder reached by a platform (through its folders or because it runs commands), or one of its direct subfolders, holds files that usually keep credentials: .env and its variants (not the .example, .sample, .template samples), Terraform state (.tfstate). Only names and dates of the files, never the content.
+- **Evidence required.** The folder, the names of the files, the days since the last change and the platforms that reach it.
+- **Severity.** High.
+- **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** High severity if nothing in the folder has changed for at least 180 days, medium otherwise. Only one level of subfolders is looked at: deeper is not seen, and the coverage says so.
+- **Rationale.** A forgotten project is not a switched-off project: its credentials may still be valid and an agent can find them and use them without knowing it is retired.
+- **Sources.** OWASP ASI03, NIST PR.AA-01
+- **Remedy.** Check whether the credentials still work and revoke them if the project is closed; archive or delete the folder, or move the files where the agents do not reach.
+
+## R24 · Git trusts every repository
+
+Check: `git-trust-all`
+
+- **Condition.** The global git configuration holds safe.directory = * and at least one platform runs commands.
+- **Evidence required.** The git configuration file and the platforms that run commands.
+- **Severity.** Medium.
+- **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** A context risk: on its own it does not prove that a hostile repository is used.
+- **Rationale.** The check on the owner of the repository exists precisely to avoid running configurations and hooks written by others.
+- **Sources.** OWASP ASI05
+- **Remedy.** Remove safe.directory = * and list only the folders that need it.

@@ -1,49 +1,49 @@
-# Specifica di ASCESA 1.0
+# ASCESA specification 1.0
 
-ASCESA è un assessment auto-eseguito, basato sulla configurazione, dell’esposizione degli agenti AI di un computer: inventario, rilievi tecnici, scostamenti sui controlli comuni (con la gap analysis ISO/IEC 42001), rischi valutati secondo il processo ISO 31000, indicatori sulle norme, e il confronto tra ciò che chi risponde sa e ciò che la scansione vede. Questa cartella è la specifica: chi la segue può scrivere un’implementazione diversa e verificarla con la suite di conformità.
+ASCESA is a self-run, configuration-based assessment of the exposure of the AI agents on a computer: inventory, technical findings, deviations on common controls (with the ISO/IEC 42001 gap analysis), risks assessed following the ISO 31000 process, indicators on the norms, and the comparison between what the respondent knows and what the scan sees. This folder is the specification: whoever follows it can write a different implementation and check it with the conformance suite.
 
-| Documento | Contenuto |
+| Document | Content |
 |---|---|
-| [regole.md](regole.md) | Testo normativo delle regole R1-R16: condizione, evidenze richieste, gravità, riduzioni, eccezioni, motivazione, fonti. Generato da `rules/rules.yaml`. |
-| [metodo.md](metodo.md) | Rischio (probabilità, impatto, livello, soglia), livello del report, indice di conoscenza: formule, proprietà attese, esempi svolti. |
-| [formati.md](formati.md) | I file e i loro schemi, l’esportazione completa, le impronte e le firme. |
-| [limiti.md](limiti.md) | Modello di minaccia, livello di garanzia, cosa lo strumento può e non può affermare. |
-| [fuori-1.0.md](fuori-1.0.md) | Ciò che resta fuori dalla 1.0 e perché. |
-| [../conformance/](../conformance/README.md) | Suite di conformità: casi sintetici con l’intento e il risultato atteso. |
+| [rules.md](rules.md) | Normative text of the rules: condition, evidence required, severity, reductions, exceptions, rationale, sources. Generated from `rules/rules.yaml`. |
+| [method.md](method.md) | Risk (likelihood, impact, level, threshold), report level, knowledge index: formulas, expected properties, worked examples. |
+| [formats.md](formats.md) | The files and their schemas, the complete export, fingerprints and signatures. |
+| [limits.md](limits.md) | Threat model, assurance level, what the tool can and cannot state. |
+| [out-of-scope-1.0.md](out-of-scope-1.0.md) | What stays out of 1.0, and why. |
+| [../conformance/](../conformance/README.md) | Conformance suite: synthetic cases with their intent and expected result. |
 
-Termini: il glossario unico è in `src/report/glossary.ts` e compare nel report. Le parole chiave «deve», «non deve», «può» hanno il significato usuale delle specifiche.
+Terms: the single glossary is in `src/report/glossary.ts` and appears in the report. The keywords "must", "must not" and "may" have their usual meaning in specifications.
 
-## Componenti e versioni
+## Components and versions
 
-Ogni componente ha una versione propria, scritta nel report e in `assessment.json`:
+Each component has its own version, written in the report and in `assessment.json`:
 
-| Componente | Dove | Versione attuale |
+| Component | Where | Current version |
 |---|---|---|
-| Specifica | `spec/` | 1.0 |
-| Motore | `src/engine/engine.ts` (`ENGINE_VERSION`) | 0.14.1 |
-| Regole | `rules/rules.yaml` | 0.12.1 |
-| Catalogo | `catalog/` (una voce per file, con data di revisione) | per voce |
-| Controlli comuni e norme | `controls/` | 0.4.0 |
-| Domande | `questions/triggers.yaml` | 0.2.0 |
+| Specification | `spec/` | 1.0 |
+| Engine | `src/engine/engine.ts` (`ENGINE_VERSION`) | 0.14.1 |
+| Rules | `rules/rules.yaml` | 0.12.2 |
+| Catalog | `catalog/` (one entry per file, with review date) | per entry |
+| Common controls and norms | `controls/` | 0.4.0 |
+| Questions | `questions/triggers.yaml` | 0.2.0 |
 | Report | `src/report/render.ts` (`REPORT_VERSION`) | 0.16.13 |
-| Schemi dei file | `schemas/` | 1.0.0 (snapshot 0.1.0) |
+| File schemas | `schemas/` | 1.0.0 (snapshot 0.1.0) |
 
-### Politica di versione
+### Versioning policy
 
-Versionamento semantico per ogni componente:
+Semantic versioning for each component:
 
-- **Maggiore**: un risultato diverso a parità di ingressi per una scelta di metodo (una regola che cambia condizione, un peso del rischio, una formula), oppure un campo dei file tolto o cambiato di significato. Richiede una voce nel changelog con il motivo e l’aggiornamento della suite di conformità.
-- **Minore**: qualcosa in più che non cambia i risultati esistenti (una regola nuova, un campo nuovo facoltativo, una voce di catalogo).
-- **Correzione**: un difetto corretto. Se cambia un risultato, il caso che lo mostra entra nella suite di conformità come test di regressione.
+- **Major**: a different result for the same inputs because of a choice of method (a rule that changes its condition, a risk weight, a formula), or a file field removed or changed in meaning. It requires a changelog entry with the reason and an update of the conformance suite.
+- **Minor**: something added that does not change existing results (a new rule, a new optional field, a catalog entry).
+- **Patch**: a defect fixed. If it changes a result, the case that shows it enters the conformance suite as a regression test.
 
-Le versioni 0.x possono ancora cambiare a ogni minore; la 1.0 di ciascun componente fissa la compatibilità. I file scritti da versioni precedenti degli schemi restano leggibili finché la versione maggiore non cambia.
+Versions 0.x may still change at every minor; version 1.0 of each component fixes compatibility. Files written by earlier versions of the schemas stay readable until the major version changes.
 
-## Come citare
+## How to cite
 
-> Polizzi, A. ASCESA: an evidence-based exposure self-assessment for AI agents. Specifica 1.0, motore 0.9.0, regole 0.8.0. https://github.com/benestasio2/ascesa
+> Polizzi, A. ASCESA: an evidence-based exposure self-assessment for AI agents. Version 0.1.0, specification 1.0. https://github.com/benestasio2/Ascesa
 
-Per un risultato, citare anche le impronte SHA-256 di `assessment.json` (`integrity`): identificano esattamente snapshot, catalogo, regole e risposte usati. Dati per i gestori di bibliografie in `CITATION.cff`.
+For a result, also cite the SHA-256 fingerprints in `assessment.json` (`integrity`): they identify exactly the snapshot, catalog, rules and answers used. Data for reference managers in `CITATION.cff`.
 
-## Contribuire
+## Contributing
 
-Regole, voci di catalogo e casi di conformità si propongono come descritto in `CONTRIBUTING.md`. Catalogo, regole, controlli, domande, schemi e specifica sono sotto licenza CC BY-SA 4.0; il codice sotto Apache 2.0.
+Rules, catalog entries and conformance cases are proposed as described in `CONTRIBUTING.md`. Catalog, rules, controls, questions, schemas and specification are under the CC BY-SA 4.0 license; the code under Apache 2.0.

@@ -73,9 +73,9 @@ test('7.10: the release manifest lists every published data file and notices a c
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('7.2: every rule has its normative text, and spec/regole.md is the one generated from the rules', () => {
+test('7.2: every rule has its normative text, and spec/rules.md is the one generated from the rules', () => {
   // Line endings may be converted on checkout (Windows): compared without them.
-  assert.equal(readFileSync(join(root, 'spec', 'regole.md'), 'utf8').replace(/\r\n/g, '\n'), rulesDoc(), 'run npm run spec-doc');
+  assert.equal(readFileSync(join(root, 'spec', 'rules.md'), 'utf8').replace(/\r\n/g, '\n'), rulesDoc(), 'run npm run spec-doc');
 });
 
 test('mojibake regression: no text decoded twice (â€™, Ã¨) in sources, data and documents', () => {
@@ -107,7 +107,7 @@ test('7.13: the version table of the specification is the one of the code', asyn
   const { loadControls, loadQuestions, loadRules } = await import('../engine/load.ts');
   // Plain text search: a regular expression built from a template string lost its escapes and matched anything.
   const rows = spec.split(/\r?\n/);
-  for (const [what, v] of [['Motore', ENGINE_VERSION], ['Regole', loadRules().version], ['Report', REPORT_VERSION], ['Controlli comuni e norme', loadControls().version], ['Domande', loadQuestions().version]] as const)
+  for (const [what, v] of [['Engine', ENGINE_VERSION], ['Rules', loadRules().version], ['Report', REPORT_VERSION], ['Common controls and norms', loadControls().version], ['Questions', loadQuestions().version]] as const)
     assert.ok(rows.some(r => r.startsWith(`| ${what} |`) && r.endsWith(`| ${v} |`)), `${what}: ${v} not in the version table`);
 });
 

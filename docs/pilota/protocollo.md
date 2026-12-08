@@ -28,7 +28,7 @@ Misurare, su ambienti reali, quanto ASCESA è corretto (falsi positivi, falsi ne
 ## Definizioni
 
 - **Falso positivo**: un rilievo la cui condizione **non vale** nella configurazione reale (componente inesistente, capacità sbagliata del catalogo, percorso che non esiste). Non è falso positivo un rilievo vero che il partecipante ritiene poco importante: quello è «corretto» con nota.
-- **Falso negativo**: un’esposizione che rientra nel perimetro delle regole (vedi `spec/regole.md`) e che vale nella configurazione reale, ma non compare tra i rilievi né tra gli elementi «non valutati». Ciò che è fuori perimetro (`spec/limiti.md`) o dichiarato non coperto non è un falso negativo: si annota come «fuori perimetro».
+- **Falso negativo**: un’esposizione che rientra nel perimetro delle regole (vedi `spec/rules.md`) e che vale nella configurazione reale, ma non compare tra i rilievi né tra gli elementi «non valutati». Ciò che è fuori perimetro (`spec/limits.md`) o dichiarato non coperto non è un falso negativo: si annota come «fuori perimetro».
 - **Dubbio**: il partecipante non sa dire se la condizione vale (per esempio non conosce le capacità di un server).
 
 ## Procedura

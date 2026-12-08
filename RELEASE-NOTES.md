@@ -24,7 +24,7 @@ One command reads how the AI agents on your computer are configured, works out w
 | Component | Version |
 |---|---|
 | Engine | 0.14.1 |
-| Rules | 0.12.1 |
+| Rules | 0.12.2 |
 | Controls | 0.4.0 |
 | Collector | 0.10.0 |
 | Report | 0.16.13 |

@@ -1,4 +1,4 @@
-/* 7.7 and spec/metodo.md §6: properties checked on every conformance case and on the mockup. */
+/* 7.7 and spec/method.md §6: properties checked on every conformance case and on the mockup. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -131,7 +131,7 @@ test('7.7 never passed by absence: a component not visible from the computer is 
   }
 });
 
-test('spec/metodo.md example D: knowledge index 50 with four known, one blind spot, one wrong belief, two neutral', () => {
+test('spec/method.md example D: knowledge index 50 with four known, one blind spot, one wrong belief, two neutral', () => {
   const opts = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
   const q: CalQuestion = { id: 'q', text: 'q', help: '', options: opts.map(o => [o, o]),
     facts: Object.fromEntries(opts.map(o => [o, !['g', 'h'].includes(o)])), exposure: Object.fromEntries(opts.map(o => [o, !['g', 'h'].includes(o)])), weight: {} } as unknown as CalQuestion;

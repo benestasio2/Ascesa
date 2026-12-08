@@ -2,6 +2,12 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Specification in English (rules 0.12.2)
+The specification (`spec/`) and the conformance suite README are in English. The pages are renamed: `rules.md`,
+`method.md`, `formats.md`, `limits.md`, `out-of-scope-1.0.md`. The normative text of the rules (`spec` in
+`rules/rules.yaml`) is in English; findings, severities and remedies do not change. The examples page on GitHub Pages
+is a table in English.
+
 ## Wording (rules 0.12.1)
 Small wording changes in rule and catalog texts. No change to findings, severities or remedies.
 

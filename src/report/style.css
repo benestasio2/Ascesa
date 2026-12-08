@@ -329,6 +329,7 @@ ol.actions.compact{margin-top:6px}
 .accform input{font:inherit;font-size:.88rem;padding:5px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--surface);color:var(--ink)}
 .cause dt.obs{color:var(--observed)}.cause dd.obs{border-left:3px solid var(--observed);padding-left:8px}
 .cause dt.decl{color:var(--declared)}.cause dd.decl{border-left:3px dashed var(--declared);padding-left:8px}
+.cause dt.tbc{color:var(--declared)}.cause dd.tbc{border-left:3px solid var(--declared);padding-left:8px}
 @media print{
   .printbar,.aibox,.whatif{display:none!important}
   .printonly{display:block!important}

@@ -9,11 +9,11 @@ import type { Analysis, Knowledge } from '../engine/analysis.ts';
 import type { Risk } from '../engine/risk.ts';
 import { levelOfScore } from '../engine/risk.ts';
 import { CAP, dateOf, detailIt, EFFORT_IT, GLOSSARY, GRANTEE_IT, inputKind, LEVEL, NOT_COVERED_IT, OWASP_ASI, prepA, SCALE, SEV_LABEL, SEV_PLURAL, STORE_IT, TOOL_NOTE, groupNotes } from './glossary.ts';
-import { basisOf, basisParts } from './basis.ts';
+import { basisOf, basisParts, NOT_PROVEN, toConfirm } from './basis.ts';
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.16.12';
+export const REPORT_VERSION = '0.16.13';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -97,7 +97,7 @@ export function render(snap: Snap, res: Result, rules: RuleSet,
   const tentative = !!worstAll && worstAll !== worstConf;
   const levelCause = worstAll ? OPEN.find(c => c.severity === worstAll && (tentative || c.confidence === 'confirmed'))! : null;
   const levelText = !worstAll ? 'Nessuna esposizione' : LEVEL_IT[worstAll] + (tentative ? ' (da confermare)' : '');
-  const levelWhy = levelCause ? `${LEVEL_IT[worstAll!]} perché ${esc(list(levelCause.entities.map(name)) || 'un componente')}: ${esc(lcFirst(t(levelCause.rule).title))}.${tentative ? ` Dipende da elementi incerti; con i soli elementi confermati il livello sarebbe ${worstConf ? esc(LEVEL_IT[worstConf].toLowerCase()) : 'nessuna esposizione'}.` : ''}` : 'Nessuna causa trovata nelle configurazioni lette.';
+  const levelWhy = levelCause ? `${LEVEL_IT[worstAll!]} perché${tentative ? ', se gli elementi incerti sono veri,' : ''} ${esc(list(levelCause.entities.map(name)) || 'un componente')}: ${esc(lcFirst(t(levelCause.rule).title))}.${tentative ? ` Dipende da elementi incerti; con i soli elementi confermati il livello sarebbe ${worstConf ? esc(LEVEL_IT[worstConf].toLowerCase()) : 'nessuna esposizione'}.` : ''}` : 'Nessuna causa trovata nelle configurazioni lette.';
   // Risks (Tappa 4): the level of the report comes from them (4.5) when the analysis is there.
   const RL_IT: Record<string, string> = { low: 'Basso', medium: 'Medio', high: 'Alto', critical: 'Critico' };
   // Probability and impact in words (Tappa 6): never the numbers of the scale in what the reader sees.
@@ -544,6 +544,9 @@ ${own.map(it => `<tr><td>${esc(it.name)}</td><td>${it.entry ? `<code>${esc(it.en
   const basisLine = (fs: Finding[]) => { const html = basisParts(basisOf(res, fs, basisName)).map(([k, v]) => `<b>${k}:</b> ${esc(v)}`).join('<br>');
     if (saidOnce.has(html)) return 'Gli stessi elementi della causa sopra.'; saidOnce.add(html); return html; };
   const confChip = (c: string) => c === 'confirmed' ? '<span class="chip observed" title="Regge con i soli elementi rilevati nella configurazione">confermato</span>' : '<span class="chip deduced" title="Senza gli elementi incerti il rilievo non regge">dipende da elementi incerti</span>';
+  // An uncertain cause is never presented as a demonstrated vulnerability: it says so first, and what to check.
+  const tbcBlock = (fs: Finding[]) => { const xs = toConfirm(res, fs, basisName);
+    return `<dt class="tbc">Da confermare</dt><dd class="tbc">${esc(NOT_PROVEN)} ${xs.length ? `Per confermarla verifica: ${esc(xs.join('; '))}.` : 'Per confermarla verifica gli elementi indicati in «Su cosa poggia».'}</dd>\n`; };
   const findings = res.causes.map(c => {
     const fs = f.filter(x => c.findings.includes(x.id));
     const asm = groupNotes([...new Set(fs.flatMap(x => x.assumptions))]);
@@ -568,7 +571,7 @@ ${own.map(it => `<tr><td>${esc(it.name)}</td><td>${it.entry ? `<code>${esc(it.en
     return `
 <details class="${SEV_CLASS[c.severity]} cause" id="causa-${esc(c.id)}"><summary><span class="sev ${SEV_CLASS[c.severity]}">${SEV_IT[c.severity]}</span><span class="title">${esc(t(c.rule).title)} ${confChip(c.confidence)}${c.basis === 'declared' ? ' <span class="chip known" title="Esiste solo per le tue risposte al questionario">conosciuto</span>' : ''}</span><span class="rule">${esc(c.rule)} · ${ents.length > 1 ? `${ents.length} componenti: ` : ''}${esc(list(ents))}${ch ? ` ${chip(CH_IT[ch])}` : ''}${imp && IMP_IT[imp] ? ` ${chip(IMP_IT[imp])}` : ''}</span></summary>
 <div class="body"><dl>
-<dt>Cosa significa</dt><dd>${again ? `<span class="small">Come per ${again}.</span>` : esc(t(c.rule).summary)}</dd>
+${c.confidence === 'uncertain' ? tbcBlock(fs) : ''}<dt>Cosa significa</dt><dd>${again ? `<span class="small">Come per ${again}.</span>` : esc(t(c.rule).summary)}</dd>
 <dt>${fs.length > 1 ? 'Componenti coinvolti' : pl ? 'Accessi' : 'Percorso'}</dt><dd>${fs.length > 1 ? `<ul class="ents">${fs.map(x => `<li><b>${esc(name(x.agent))}</b>: ${pathView(x)}</li>`).join('')}</ul>` : pathView(fs[0])}</dd>
 ${storyOrWhy}
 <dt>Su cosa poggia</dt><dd class="small">${basisLine(fs)}</dd>

@@ -7,6 +7,7 @@
 Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato sulla configurazione degli agenti AI di un computer. La persona che te lo passa vuole capire se la situazione va bene e cosa fare per primo.
 
 - I rilievi dicono ciò che la configurazione **consente**, non ciò che è successo: non parlare di attacchi avvenuti.
+- Una causa «incerta» o un rischio «da confermare» non è una vulnerabilità dimostrata: presentala come ipotesi, con la sua gravità, e indica cosa verificare per confermarla (è scritto accanto alla causa).
 - Ciò che non è stato visto (sezione «Cosa non è stato visto») non è sicuro né insicuro: non dire che l’ambiente è sicuro.
 - Gli indicatori sulle norme non sono pareri legali né certificazioni.
 - La «conoscenza» confronta ciò che la persona ha dichiarato con ciò che la scansione vede: non è un giudizio sulla persona.
@@ -19,7 +20,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-12 19:30 UTC, sistema macOS.
 - Profilo: uso personale; questionario: base.
 - Piattaforme: Assistente blog, Assistente note; agenti costruiti dentro: 0; spazi (cartelle, repository, database): 2.
-- Versioni: motore 0.14.1, regole 0.12.0, report 0.16.12.
+- Versioni: motore 0.14.1, regole 0.12.0, report 0.16.13.
 
 ## Rischio generale
 
@@ -45,7 +46,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 ### 1. Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (R1)
 
 - Assistente blog: gravità critica, confermata dalla configurazione; poggia su evidenza: Claude Code file tools, Claude Code shell (Bash, PowerShell), Claude Code web tools, github; il rimedio chiude la causa (verificato dal motore).
-- Assistente note: gravità critica, incerta; poggia su evidenza: web_search, notes; inferenza: Gmail (visti solo come traccia); il rimedio chiude la causa (verificato dal motore).
+- Assistente note: gravità critica, incerta, non dimostrata (per confermarla verifica: che Gmail sia ancora installato o in uso in Assistente note (visto solo come traccia)); poggia su evidenza: web_search, notes; inferenza: Gmail (visti solo come traccia); il rimedio chiude la causa (verificato dal motore).
 - Percorso: Assistente blog → Internet
 - Percorso: Assistente note → Internet
 - Perché conta: Un’istruzione nascosta in un contenuto non fidato, per esempio una pagina web o un’email, può spingere il componente a inviare all’esterno i dati privati che vede. È ciò che la configurazione consente, non qualcosa che è stato osservato.
@@ -65,7 +66,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 ### 2. Contenuti non fidati arrivano attraverso un altro componente (R2)
 
 - Assistente blog: gravità critica, confermata dalla configurazione; poggia su evidenza: cartella-c69f85, Claude Code file tools, Claude Code shell (Bash, PowerShell), Claude Code web tools, github; inferenza: Gmail (visti solo come traccia); il rimedio chiude la causa (verificato dal motore).
-- Assistente note: gravità critica, incerta; poggia su evidenza: cartella-c69f85, notes; inferenza: Gmail (visti solo come traccia); il rimedio chiude la causa (verificato dal motore).
+- Assistente note: gravità critica, incerta, non dimostrata (per confermarla verifica: che Gmail sia ancora installato o in uso in Assistente note (visto solo come traccia)); poggia su evidenza: cartella-c69f85, notes; inferenza: Gmail (visti solo come traccia); il rimedio chiude la causa (verificato dal motore).
 - Percorso: Assistente blog → cartella-c69f85 → Assistente note → Internet
 - Percorso: Assistente note → cartella-c69f85 → Assistente blog → Internet
 - Perché conta: Non li legge direttamente: arrivano da uno spazio condiviso, da un altro agente o da una delega. In più vede dati privati e può inviarli all’esterno. Togliere i suoi ingressi diretti non chiude questo percorso.
@@ -84,7 +85,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 3. Contenuti non fidati possono far compiere azioni irreversibili (R3)
 
-- Assistente note: gravità alta, incerta; poggia su inferenza: Gmail (visti solo come traccia); il rimedio chiude la causa (verificato dal motore).
+- Assistente note: gravità alta, incerta, non dimostrata (per confermarla verifica: che Gmail sia ancora installato o in uso in Assistente note (visto solo come traccia)); poggia su inferenza: Gmail (visti solo come traccia); il rimedio chiude la causa (verificato dal motore).
 - Assistente blog: gravità alta, confermata dalla configurazione; poggia su evidenza: Claude Code shell (Bash, PowerShell), github; il rimedio la riduce, non la chiude.
 - Percorso: Assistente blog
 - Percorso: Assistente note

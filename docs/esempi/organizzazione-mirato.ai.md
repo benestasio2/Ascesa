@@ -7,6 +7,7 @@
 Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato sulla configurazione degli agenti AI di un computer. La persona che te lo passa vuole capire se la situazione va bene e cosa fare per primo.
 
 - I rilievi dicono ciò che la configurazione **consente**, non ciò che è successo: non parlare di attacchi avvenuti.
+- Una causa «incerta» o un rischio «da confermare» non è una vulnerabilità dimostrata: presentala come ipotesi, con la sua gravità, e indica cosa verificare per confermarla (è scritto accanto alla causa).
 - Ciò che non è stato visto (sezione «Cosa non è stato visto») non è sicuro né insicuro: non dire che l’ambiente è sicuro.
 - Gli indicatori sulle norme non sono pareri legali né certificazioni.
 - La «conoscenza» confronta ciò che la persona ha dichiarato con ciò che la scansione vede: non è un giudizio sulla persona.
@@ -19,7 +20,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-11 09:00 UTC, sistema macOS.
 - Profilo: organizzazione; questionario: mirato.
 - Piattaforme: Assistente codice, Triage supporto, Assistente vendite, Report automatici; agenti costruiti dentro: 1; spazi (cartelle, repository, database): 3.
-- Versioni: motore 0.14.1, regole 0.12.0, report 0.16.12.
+- Versioni: motore 0.14.1, regole 0.12.0, report 0.16.13.
 
 ## Rischio generale
 
@@ -49,7 +50,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 ### 1. Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (R1)
 
 - Assistente codice: gravità critica, confermata dalla configurazione; poggia su evidenza: Claude Code file tools, Claude Code shell (Bash, PowerShell), Claude Code web tools, github; il rimedio chiude la causa (verificato dal motore).
-- Triage supporto: gravità critica, incerta; poggia su evidenza: tickets; dichiarato: Gmail; il rimedio chiude la causa (verificato dal motore).
+- Triage supporto: gravità critica, incerta, non dimostrata (per confermarla verifica: le risposte al questionario su Gmail); poggia su evidenza: tickets; dichiarato: Gmail; il rimedio chiude la causa (verificato dal motore).
 - Assistente vendite: gravità critica, confermata dalla configurazione; poggia su evidenza: webhook, crm, tickets; il rimedio chiude la causa (verificato dal motore).
 - Percorso: Assistente codice → Internet
 - Percorso: Triage supporto → Internet
@@ -70,8 +71,8 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 2. Contenuti non fidati arrivano attraverso un altro componente (R2)
 
-- Assistente vendite: gravità critica, incerta; poggia su evidenza: cartella-f7407c, webhook, crm, tickets; dichiarato: Gmail; il rimedio chiude la causa (verificato dal motore).
-- Triage supporto: gravità critica, incerta; poggia su evidenza: cartella-f7407c, tickets; dichiarato: Gmail; il rimedio chiude la causa (verificato dal motore).
+- Assistente vendite: gravità critica, incerta, non dimostrata (per confermarla verifica: le risposte al questionario su Gmail); poggia su evidenza: cartella-f7407c, webhook, crm, tickets; dichiarato: Gmail; il rimedio chiude la causa (verificato dal motore).
+- Triage supporto: gravità critica, incerta, non dimostrata (per confermarla verifica: le risposte al questionario su Gmail); poggia su evidenza: cartella-f7407c, tickets; dichiarato: Gmail; il rimedio chiude la causa (verificato dal motore).
 - Percorso: Assistente vendite → cartella-f7407c → Triage supporto → Internet
 - Percorso: Triage supporto → cartella-f7407c → Assistente vendite → Internet
 - Perché conta: Non li legge direttamente: arrivano da uno spazio condiviso, da un altro agente o da una delega. In più vede dati privati e può inviarli all’esterno. Togliere i suoi ingressi diretti non chiude questo percorso.

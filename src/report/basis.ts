@@ -28,6 +28,21 @@ export function basisOf(res: Result, fs: Finding[], nameOf: (id: string) => stri
   return { evidence, inference, declared, unavailable };
 }
 
+/* What to check to confirm a cause that rests on uncertain elements: one action per inferred, declared or unseen
+   element. An inference is never shown as a demonstrated vulnerability; the severity stays, the wording says "if". */
+export const NOT_PROVEN = 'Non è una vulnerabilità dimostrata: è ciò che la configurazione consentirebbe se gli elementi incerti fossero veri. La gravità resta quella che avrebbe se lo fossero.';
+
+export function toConfirm(res: Result, fs: Finding[], nameOf: (id: string) => string): string[] {
+  const unc = fs.flatMap(f => f.uncertain);
+  const byAgent = (s: string) => uniq(unc.filter(u => u.source === s).map(u => u.agent)).map(a => [a, uniq(unc.filter(u => u.source === s && u.agent === a).map(u => u.item)).join(', ')] as const);
+  const out = [
+    ...byAgent('catalog').map(([a, xs]) => `nelle impostazioni di ${nameOf(a)}, che ${xs} siano davvero attivi (lo dice il catalogo, la configurazione non li elenca)`),
+    ...byAgent('trace').map(([a, xs]) => `che ${xs} sia ancora installato o in uso in ${nameOf(a)} (visto solo come traccia)`),
+    ...byAgent('declared').map(([, xs]) => `le risposte al questionario su ${xs}`),
+    ...basisOf(res, fs, nameOf).unavailable.map(u => `${u} (dal servizio o dall’account)`)];
+  return uniq(out);
+}
+
 /** The four kinds as labelled parts; empty kinds are left out. */
 export const basisParts = (b: Basis, max = 6) => [
   ['Evidenza', b.evidence.length > max ? `${b.evidence.slice(0, max).join(', ')} e altri ${b.evidence.length - max}` : b.evidence.join(', ')],

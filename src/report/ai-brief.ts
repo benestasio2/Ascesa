@@ -6,7 +6,7 @@
 import type { Analysis } from '../engine/analysis.ts';
 import type { Result } from '../engine/engine.ts';
 import type { RuleSet, Snapshot } from '../engine/types.ts';
-import { basisOf, basisParts } from './basis.ts';
+import { basisOf, basisParts, toConfirm } from './basis.ts';
 import { GRANTEE_IT, granteesIt, groupNotes, NOT_COVERED_IT, TOOL_NOTE } from './glossary.ts';
 
 const LV: Record<string, string> = { critical: 'critico', high: 'alto', medium: 'medio', low: 'basso' };
@@ -51,6 +51,7 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
   p('## Istruzioni per l’assistente (leggile prima di rispondere)', '',
     'Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato sulla configurazione degli agenti AI di un computer. La persona che te lo passa vuole capire se la situazione va bene e cosa fare per primo.', '',
     '- I rilievi dicono ciò che la configurazione **consente**, non ciò che è successo: non parlare di attacchi avvenuti.',
+    '- Una causa «incerta» o un rischio «da confermare» non è una vulnerabilità dimostrata: presentala come ipotesi, con la sua gravità, e indica cosa verificare per confermarla (è scritto accanto alla causa).',
     '- Ciò che non è stato visto (sezione «Cosa non è stato visto») non è sicuro né insicuro: non dire che l’ambiente è sicuro.',
     '- Gli indicatori sulle norme non sono pareri legali né certificazioni.',
     '- La «conoscenza» confronta ciò che la persona ha dichiarato con ciò che la scansione vede: non è un giudizio sulla persona.',
@@ -92,7 +93,7 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
         : f.rule === 'R8' ? `Account ${nm(f.path[0])} usato da: ${f.path.slice(1).map(nm).join(', ')}` : `Percorso: ${f.path.map(nm).join(' → ')}`;
       const fixes = (it(rid).fixes ?? []).filter(fx => (!fx.os || fx.os.includes(snap.host.os)) && (!fx.clients || fx.clients.some(k => ks.has(k))));
       p(`### ${i + 1}. ${it(rid).title} (${rid})`, '',
-        ...cs.map(c => `- ${c.entities.map(nm).join(', ') || 'Ambiente'}: gravità ${SEV[c.severity]}, ${c.confidence === 'confirmed' ? 'confermata dalla configurazione' : 'incerta'}${c.basis === 'declared' ? ', esiste per una risposta del questionario' : ''}; poggia su ${basisMd(c.findings)}; il rimedio ${REMEDY[an.remedies[c.id]] ?? REMEDY.manual}.`),
+        ...cs.map(c => `- ${c.entities.map(nm).join(', ') || 'Ambiente'}: gravità ${SEV[c.severity]}, ${c.confidence === 'confirmed' ? 'confermata dalla configurazione' : `incerta, non dimostrata${(xs => xs.length ? ` (per confermarla verifica: ${xs.join('; ')})` : '')(toConfirm(res, res.findings.filter(f => c.findings.includes(f.id)), basisName))}`}${c.basis === 'declared' ? ', esiste per una risposta del questionario' : ''}; poggia su ${basisMd(c.findings)}; il rimedio ${REMEDY[an.remedies[c.id]] ?? REMEDY.manual}.`),
         ...fs.slice(0, 4).map(f => `- ${pathOf(f)}`),
         ...(fs.length > 4 ? [`- (altri ${fs.length - 4} percorsi)`] : []),
         ...groupNotes(uniqB(fs.flatMap(f => f.assumptions ?? []))).map(a => `- Da sapere: ${a}`),

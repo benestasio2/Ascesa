@@ -163,6 +163,31 @@ test('every cause says what it rests on: evidence, inference, declared, not avai
   }
 });
 
+test('an inference is never presented as a demonstrated vulnerability', async () => {
+  const { toConfirm } = await import('./basis.ts');
+  const { aiDocument } = await import('./build.ts');
+  const { sarif } = await import('./sarif.ts');
+  const { loadRules } = await import('../engine/load.ts');
+  const snap = loadSnapshot(join(root, 'examples', 'personale.snapshot.json')), answers = ex('personale.mirato.answers.json');
+  const { html, res } = buildReport(snap, answers);
+  const unc = res.causes.filter(c => c.confidence === 'uncertain');
+  assert.ok(unc.length, 'the example has uncertain causes');
+  const tab = html.slice(html.indexOf('id="tab-rilievi"'), html.indexOf('id="tab-norme"'));
+  // One "Da confermare" block per uncertain cause, none on confirmed ones; each one says what to check.
+  assert.equal((tab.match(/<dt class="tbc">Da confermare<\/dt>/g) ?? []).length, unc.length);
+  for (const c of unc) {
+    assert.ok(toConfirm(res, res.findings.filter(f => c.findings.includes(f.id)), id => id).length, `${c.id} says what to check`);
+    const card = tab.slice(tab.indexOf(`id="causa-${c.id}"`)); assert.ok(card.slice(0, card.indexOf('</details>')).includes('Non è una vulnerabilità dimostrata'), c.id);
+  }
+  // SARIF viewers show the message as a fact: an uncertain finding says first that it is to be confirmed.
+  const s = sarif(res, loadRules(), 'test') as { runs: { results: { message: { text: string }; properties: { confidence: string } }[] }[] };
+  for (const r of s.runs[0].results) assert.equal(r.message.text.startsWith('Da confermare'), r.properties.confidence === 'uncertain');
+  // The document for an assistant tells it to present them as hypotheses, and each one says what to check.
+  const ai = aiDocument(snap, answers, null);
+  assert.ok(ai.includes('non è una vulnerabilità dimostrata: presentala come ipotesi'));
+  assert.equal((ai.match(/incerta, non dimostrata \(per confermarla verifica: /g) ?? []).length, unc.length);
+});
+
 test('OWASP table in Controlli e norme: only the references hit, with the number of unique causes', async () => {
   const snap = loadSnapshot(join(root, 'examples', 'mockup.snapshot.json'));
   const { html, res } = buildReport(snap, ex('mockup.answers.json'));

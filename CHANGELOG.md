@@ -2,6 +2,14 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Inferences are not presented as proven vulnerabilities (report 0.16.13)
+A cause that rests on uncertain elements opens with "Da confermare": it is not a demonstrated vulnerability but what
+the configuration would allow if the uncertain elements were true, and it lists what to check (tools deduced from the
+catalog, items seen only as a trace, questionnaire answers, what cannot be seen from the computer). The severity is
+not lowered. With an uncertain worst cause the level reads "perché, se gli elementi incerti sono veri, …". The text for
+an AI assistant tells it to present such causes as hypotheses and carries the same checks; in SARIF an uncertain
+finding's message starts with "Da confermare".
+
 ## Claude Desktop Store build: the configuration the app reads (collector 0.10.1)
 With the Store (MSIX) build Claude Desktop reads only the configuration in
 `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude\`. When a `%APPDATA%\Claude\claude_desktop_config.json`

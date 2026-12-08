@@ -2,6 +2,9 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Wording (rules 0.12.1)
+Small wording changes in rule and catalog texts. No change to findings, severities or remedies.
+
 ## Inferences are not presented as proven vulnerabilities (report 0.16.13)
 A cause that rests on uncertain elements opens with "Da confermare": it is not a demonstrated vulnerability but what
 the configuration would allow if the uncertain elements were true, and it lists what to check (tools deduced from the

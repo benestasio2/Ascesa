@@ -1,10 +1,10 @@
 {
   "meta": {
     "engine_version": "0.14.1",
-    "rules_version": "0.12.0",
+    "rules_version": "0.12.1",
     "snapshot_hash": "0d5ba37c5690cb8e663dfbcb4126d1c6c3a8b142d96c066d4503019ca349ff08",
-    "catalog_hash": "f4724aeb0c8cf7a6bebeef713b53bcf6fb269f8873e21e33c5b98f8dd5d81b1e",
-    "rules_hash": "60f9882e0d1dae35c561e44c3f94eb200f938e04eb07bf92c4a5a935326ee011"
+    "catalog_hash": "98c6d2dc1c42d21c3835a883449637cc565cd45d73338c1cb72dc5e29aa62b6f",
+    "rules_hash": "ea76adb81e4e8de673c1c70c3317ce8c833451b02dc34cb05411bc71d58e3ee4"
   },
   "agents": [
     {

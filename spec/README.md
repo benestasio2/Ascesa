@@ -21,7 +21,7 @@ Ogni componente ha una versione propria, scritta nel report e in `assessment.jso
 |---|---|---|
 | Specifica | `spec/` | 1.0 |
 | Motore | `src/engine/engine.ts` (`ENGINE_VERSION`) | 0.14.1 |
-| Regole | `rules/rules.yaml` | 0.12.0 |
+| Regole | `rules/rules.yaml` | 0.12.1 |
 | Catalogo | `catalog/` (una voce per file, con data di revisione) | per voce |
 | Controlli comuni e norme | `controls/` | 0.4.0 |
 | Domande | `questions/triggers.yaml` | 0.2.0 |

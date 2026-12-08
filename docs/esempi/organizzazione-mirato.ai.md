@@ -20,7 +20,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-11 09:00 UTC, sistema macOS.
 - Profilo: organizzazione; questionario: mirato.
 - Piattaforme: Assistente codice, Triage supporto, Assistente vendite, Report automatici; agenti costruiti dentro: 1; spazi (cartelle, repository, database): 3.
-- Versioni: motore 0.14.1, regole 0.12.0, report 0.16.13.
+- Versioni: motore 0.14.1, regole 0.12.1, report 0.16.13.
 
 ## Rischio generale
 
@@ -108,7 +108,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 - code-reviewer: gravità alta, confermata dalla configurazione; poggia su evidenza: repository-468ec7; il rimedio da verificare a mano.
 - Percorso: Assistente codice → repository-468ec7 → code-reviewer
-- Perché conta: Uno spazio da cui l’agente prende istruzioni può essere scritto da un componente che riceve contenuti non fidati. Un’istruzione inserita lì resterebbe valida anche nelle esecuzioni successive.
+- Perché conta: Uno spazio da cui l’agente prende istruzioni può essere scritto da un componente che riceve contenuti non fidati. Un’istruzione inserita lì resterebbe valida anche nelle esecuzioni successive, come una nota che nessuno rilegge.
 - Cosa fare: Tieni le istruzioni in uno spazio in cui scrivi solo tu, o rendilo di sola lettura per gli altri componenti.
   - Sposta le istruzioni in uno spazio in cui scrivi solo tu, oppure togli a chi è esposto la scrittura in repository-468ec7.
 

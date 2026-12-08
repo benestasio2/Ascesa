@@ -1,7 +1,7 @@
 # ASCESA rules. License: CC BY-SA 4.0.
 # Each rule names a check from the closed list implemented by the engine (src/engine/engine.ts).
 # A check not implemented yet is reported as not evaluated, never as passed.
-version: 0.12.0
+version: 0.12.1
 rules:
   - id: R1
     check: direct-trifecta
@@ -216,7 +216,7 @@ rules:
       rationale: "Un contenuto non fidato scritto nelle istruzioni resta e vale per tutte le esecuzioni future (persistenza)."
     it:
       title: "Istruzioni modificabili da un componente esposto"
-      summary: "Uno spazio da cui l’agente prende istruzioni può essere scritto da un componente che riceve contenuti non fidati. Un’istruzione inserita lì resterebbe valida anche nelle esecuzioni successive."
+      summary: "Uno spazio da cui l’agente prende istruzioni può essere scritto da un componente che riceve contenuti non fidati. Un’istruzione inserita lì resterebbe valida anche nelle esecuzioni successive, come una nota che nessuno rilegge."
       remediation: "Tieni le istruzioni in uno spazio in cui scrivi solo tu, o rendilo di sola lettura per gli altri componenti."
       fix: "Proteggi lo spazio con le istruzioni"
       effort: medium

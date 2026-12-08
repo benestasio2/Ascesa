@@ -14,6 +14,6 @@ conditions:
     add: [W]
     tools: [write_file, edit_file, create_directory, move_file]
   - when: no-allowed-paths
-    note: Without allowed paths the server refuses to start; if it starts, treat the whole home folder as reachable.
+    note: Without allowed paths the server refuses to start; if it starts, treat the whole home folder as an open drawer.
 refs: [OWASP ASI02]
 reviewed: 2026-11-12

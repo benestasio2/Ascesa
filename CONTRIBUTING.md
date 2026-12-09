@@ -4,6 +4,10 @@ Thank you for helping. Catalog, rules, controls, questions, schemas and specific
 
 Ground rules (non-negotiable): deterministic, offline, read-only; never a secret in a file, a test or a log; fictitious data only in fixtures and cases; no rule or heuristic tuned on one person's computer.
 
+## Send an anonymous summary
+
+The easiest way to help, no code needed. After a scan, open the report's **About** tab: the section "Contribuisci a migliorare ASCESA" shows an anonymous summary of the scan (versions, platform kinds, unknown public package names, coverage problems, findings per rule, questionnaire discrepancy counts). It holds no names of folders, files, accounts or projects, no paths, no answers and no secrets: read it before sending. Then copy it, open a prefilled GitHub issue with it, or download it as `contributo.json`. The scan never writes it and ASCESA never sends it.
+
 ## Propose a catalog entry
 
 A server, connector or tool that ASCESA reports as **unclassified** (R5) needs an entry.

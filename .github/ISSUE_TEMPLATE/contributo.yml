@@ -12,7 +12,7 @@ body:
     id: contribution
     attributes:
       label: Riepilogo / Summary
-      description: Incollato dal report (Metodo → Contribuisci). / Pasted from the report.
+      description: Incollato dal report (About → Contribuisci a migliorare ASCESA). / Pasted from the report (About tab).
       render: json
     validations:
       required: true
@@ -20,6 +20,6 @@ body:
     id: notes
     attributes:
       label: Note (facoltative) / Notes (optional)
-      description: Qualcosa che non tornava nel report? Non scrivere nomi o dati personali. / Anything that looked wrong? Do not write names or personal data.
+      description: Manca un agente o uno strumento che usi? Dove ti sei bloccato? Non scrivere nomi o dati personali. / Is an agent or tool you use missing? Where did you get stuck? Do not write names or personal data.
     validations:
       required: false

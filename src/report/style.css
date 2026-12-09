@@ -212,6 +212,11 @@ code{font-size:.88em;word-break:break-all}
 ol.actions{list-style:none;padding:0;margin:10px 0 8px}
 ol.actions li{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--rule)}
 ol.actions li .small{grid-column:2}
+ol.actions li .loss,ol.actions li .note,ol.actions li .treat{grid-column:2}
+ol.actions li .note{margin:6px 0 0}
+fieldset.treat{border:0;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+fieldset.treat legend{float:left;margin-right:6px;padding:0}
+fieldset.treat label{display:inline-flex;gap:5px;align-items:center;font-size:.9rem;cursor:pointer}
 .pick{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
 .pick button,.btn{font:inherit;font-size:.88rem;padding:6px 12px;border-radius:999px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);cursor:pointer}
 .pick button[aria-pressed=true],.btn.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}

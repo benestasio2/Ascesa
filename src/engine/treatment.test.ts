@@ -1,0 +1,62 @@
+/* Remediation plan: a basic decision on each action (remediated, accepted, not applicable) and the hypothetical
+   situation it leads to. Accepted risks are never hidden. Fictitious data only. */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { analyse, stepKey } from './analysis.ts';
+import type { Answers } from './answers.ts';
+import { assess } from './engine.ts';
+import { loadCatalog, loadRules, loadSnapshot, root } from './load.ts';
+import { buildReport } from '../report/build.ts';
+import { redactAnswers } from '../report/redact.ts';
+
+const snap = loadSnapshot(join(root, 'examples', 'mockup.snapshot.json'));
+const catalog = loadCatalog(), rules = loadRules();
+const res = assess(snap, catalog, rules);
+const an0 = analyse(snap, catalog, rules, res, undefined, {});
+const steps = an0.plan.steps;
+const withDecisions = (t: Answers['treatment']) => analyse(snap, catalog, rules, res, { version: 2, treatment: t }, {}).treatment;
+
+test('treatment: no decision leaves the situation as it is, every action to decide', () => {
+  assert.ok(steps.length > 1, 'the mockup has a plan');
+  assert.equal(an0.treatment.undecided, steps.length);
+  assert.equal(an0.treatment.accepted.length, 0);
+  assert.equal(an0.treatment.after.level, an0.risk.level);
+  assert.equal(an0.treatment.after.count, an0.risks.length);
+  assert.ok(steps.every(s => s.loss.length > 0), 'every action says what the person gives up');
+});
+
+test('treatment: remediated actions lower the risk; accepted risks leave the count but stay listed', () => {
+  const rem = withDecisions(Object.fromEntries(steps.map(s => [stepKey(s), 'remediated'])));
+  assert.equal(rem.undecided, 0);
+  assert.ok(rem.after.count < an0.risks.length || rem.after.above < an0.risk.above, 'remediating the whole plan removes something');
+  const acc = withDecisions(Object.fromEntries(steps.map((s, i) => [stepKey(s), i % 2 ? 'not-applicable' : 'accepted'])));
+  assert.ok(acc.accepted.length > 0, 'accepting the whole plan accepts some risks');
+  assert.equal(acc.after.count + acc.accepted.length, an0.risks.length, 'nothing is remediated: the accepted risks only move aside');
+  for (const r of acc.accepted) assert.ok(an0.risks.some(x => x.id === r.id && x.level === r.level), 'an accepted risk keeps its level');
+  // A decision on an action no longer in the plan is dropped.
+  assert.deepEqual(withDecisions({ 'sandbox:non-esiste': 'accepted' }).decisions, {});
+});
+
+test('treatment in the report: its own tab, one decision per action, the note on a remediation not found, the situation', () => {
+  const answers = JSON.parse(readFileSync(join(root, 'examples', 'mockup.answers.json'), 'utf8')) as Answers;
+  const k = stepKey(steps[0]);
+  const { html, doc } = buildReport(snap, { ...answers, treatment: { [k]: 'remediated' } });
+  const tab = html.slice(html.indexOf('id="tab-piano"'), html.indexOf('id="tab-stato"'));
+  assert.ok(tab.includes('Piano di rimedio') && tab.includes('Cosa perdi') && tab.includes('Situazione dopo le tue decisioni'));
+  for (const v of ['remediated', 'accepted', 'not-applicable']) assert.ok(tab.includes(`value="${v}"`), v);
+  assert.ok(tab.includes('Dichiarato rimediato nello scan precedente ma ancora presente'));
+  assert.ok(tab.includes('data-treat-save'));
+  assert.equal(doc.analysis.treatment.decisions[k], 'remediated');
+  // Without a saved decision there is no note.
+  const h0 = buildReport(snap, answers).html;
+  assert.ok(!h0.slice(h0.indexOf('id="tab-piano"'), h0.indexOf('id="tab-stato"')).includes('Dichiarato rimediato nello scan precedente'));
+});
+
+test('treatment: folders in the keys of a redacted page are placeholders', () => {
+  const t = { 'revoke:claude-code|C:/Users/mario.rossi/Clienti': 'accepted' as const, 'sandbox:cursor': 'remediated' as const };
+  const r = redactAnswers({ version: 2, treatment: t }, 'sale')!;
+  const keys = Object.keys(r.treatment!).join(' ');
+  assert.ok(!keys.includes('mario') && !keys.includes('Clienti') && keys.includes('sandbox:cursor'));
+});

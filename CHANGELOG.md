@@ -2,6 +2,17 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Remediation plan (report 0.17.0)
+A new tab, "Piano di rimedio", right after the summary: the actions of the plan by effect (moved from the Rilievi
+tab), presented as suggestions, each with what the person gives up ("Cosa perdi"). For each action the person chooses a
+basic treatment of the risk: to decide (default), remediated, accepted, not applicable; accepted and not applicable
+both accept the risk. The end of the list shows the hypothetical situation: the risk level after the actions marked
+remediated, recomputed in the page on a copy of the configuration, without the accepted risks, which are listed apart
+with their level and stay in the register. Decisions are saved in `answers.json` (`treatment`, by step key) and last as
+long as the action is in the plan. An action declared remediated and still in the plan at the next scan shows "Dichiarato
+rimediato nello scan precedente ma ancora presente". The summary says what the first actions close and links to the
+plan. In a redacted report the folders in the decision keys are placeholders, as are those of `grants_needed`.
+
 ## Anonymous contribution (report 0.16.14)
 The report's Metodo tab has a "Contribuisci" section: an anonymous summary of the scan, shown in full, that the person
 can copy, send as a prefilled GitHub issue (form `contributo.yml`) or download as `contributo.json`. The scan writes no

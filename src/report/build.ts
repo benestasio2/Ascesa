@@ -52,6 +52,6 @@ export function buildReport(original: Snapshot, originalAnswers?: Answers, redac
   const doc = assessmentOf(original, res, an, rules, controls, questions, originalAnswers, REPORT_VERSION, !!redact);
   // Anonymous contribution (shown in the page, never written by the scan): only with an environment id from the scan.
   const contribution = extra.env ? contributionOf(declared, res, an, answers, extra.env, { ascesa: ASCESA_VERSION, report: REPORT_VERSION }) : undefined;
-  const html = render(declared as never, res, rules, { css: asset('style.css'), js: asset('graph.js') + '\n' + asset('questionnaire.js'), bundle: browserModules(), model, redacted: !!redact, integrity: doc.integrity, ...(contribution ? { contribution } : {}), ...((redact ? extra.aiAnon : extra.ai) ? { ai: redact ? extra.aiAnon : extra.ai } : {}) }, answers, an);
+  const html = render(declared as never, res, rules, { css: asset('style.css'), js: asset('graph.js') + '\n' + asset('questionnaire.js'), bundle: browserModules(), model, redacted: !!redact, integrity: doc.integrity, ...(answers?.treatment ? { prevTreatment: answers.treatment } : {}), ...(contribution ? { contribution } : {}), ...((redact ? extra.aiAnon : extra.ai) ? { ai: redact ? extra.aiAnon : extra.ai } : {}) }, answers, an);
   return { html, res, an, doc };
 }

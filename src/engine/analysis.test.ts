@@ -154,5 +154,7 @@ test('an assessment is a picture: no accepted risks; a risk found again is "pres
   assert.ok(Object.values(an2.diff!.byRisk).some(v => v === 'better') || an2.diff!.risksGone.length > 0);
   const html = render(snap as never, res, rules, { css: '', js: '' }, undefined, an);
   // Unchanged risks are not labelled one by one: one sentence says the rest is as before.
-  assert.ok(html.includes('Tutti i rischi sono presenti come nella scansione precedente') && !html.includes('presente anche nella scansione precedente, con gli stessi valori') && !html.includes('accettat'));
+  assert.ok(html.includes('Tutti i rischi sono presenti come nella scansione precedente') && !html.includes('presente anche nella scansione precedente, con gli stessi valori') && !html.slice(html.indexOf('id="tab-rischi"'), html.indexOf('id="tab-norme"')).includes('accettat'));
+  // Without decisions on the plan nothing is accepted: only the person accepts a risk, in the remediation plan.
+  assert.equal(an.treatment.accepted.length, 0);
 });

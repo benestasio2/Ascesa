@@ -32,12 +32,24 @@
     "result": { "$ref": "https://ascesa.dev/schemas/result/1.0.0" },
     "analysis": {
       "type": "object", "additionalProperties": false,
-      "required": ["calibration", "knowledge", "interventions", "plan", "impact", "history", "level", "remedies", "inventory", "risks", "risk", "threshold", "blindRisks"],
+      "required": ["calibration", "knowledge", "interventions", "plan", "treatment", "impact", "history", "level", "remedies", "inventory", "risks", "risk", "threshold", "blindRisks"],
       "properties": {
         "calibration": { "description": "Questions of the knowledge block, built from the inventory.", "type": "array", "items": { "type": "object" } },
         "knowledge": { "$ref": "#/$defs/knowledge" },
-        "interventions": { "type": "array", "items": { "type": "object", "required": ["id", "label", "effort"], "properties": { "id": { "type": "string" }, "label": { "type": "string" }, "effort": { "$ref": "#/$defs/effort" }, "tentative": { "type": "boolean" } }, "additionalProperties": false } },
+        "interventions": { "type": "array", "items": { "type": "object", "required": ["id", "label", "effort"], "properties": { "id": { "type": "string" }, "label": { "type": "string" }, "effort": { "$ref": "#/$defs/effort" }, "tentative": { "type": "boolean" }, "loss": { "type": "string" } }, "additionalProperties": false } },
         "plan": { "$ref": "#/$defs/plan" },
+        "treatment": {
+          "description": "Remediation plan: decisions by step key, steps still to decide, the situation after the remediated actions without the accepted risks, and the accepted risks.",
+          "type": "object", "additionalProperties": false, "required": ["decisions", "undecided", "after", "accepted"],
+          "properties": {
+            "decisions": { "type": "object", "additionalProperties": { "enum": ["remediated", "accepted", "not-applicable"] } },
+            "undecided": { "type": "integer" },
+            "after": { "type": "object", "additionalProperties": false, "required": ["level", "tentative", "above", "count"],
+              "properties": { "level": { "type": ["string", "null"] }, "tentative": { "type": "boolean" }, "above": { "type": "integer" }, "count": { "type": "integer" } } },
+            "accepted": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "kind", "agent", "client", "subject", "causes", "level", "above"],
+              "properties": { "id": { "type": "string" }, "kind": { "type": "string" }, "agent": { "type": ["string", "null"] }, "client": { "type": ["string", "null"] }, "subject": { "type": "string" }, "causes": { "type": "array", "items": { "type": "string" } }, "level": { "type": "string" }, "above": { "type": "boolean" } } } }
+          }
+        },
         "impact": {
           "type": "object", "additionalProperties": false, "required": ["byFinding", "byCause", "data"],
           "properties": {
@@ -125,11 +137,11 @@
       "type": "object", "additionalProperties": false, "required": ["steps", "levelCause", "levelCovered"],
       "properties": {
         "steps": { "type": "array", "items": { "type": "object", "additionalProperties": false,
-          "required": ["ids", "label", "effort", "tentative", "combined", "closes", "closesAlone", "closesWith", "findings", "reduction"],
+          "required": ["ids", "label", "effort", "tentative", "combined", "closes", "closesAlone", "closesWith", "findings", "reduction", "loss"],
           "properties": { "ids": { "type": "array", "items": { "type": "string" } }, "label": { "type": "string" }, "effort": { "$ref": "#/$defs/effort" },
             "tentative": { "type": "boolean" }, "combined": { "type": "boolean" }, "closes": { "type": "array", "items": { "type": "string" } },
             "closesAlone": { "type": "array", "items": { "type": "string" } }, "closesWith": { "type": "array", "items": { "type": "string" } },
-            "findings": { "type": "integer" }, "reduction": { "type": "number" } } } },
+            "findings": { "type": "integer" }, "reduction": { "type": "number" }, "loss": { "type": "array", "items": { "type": "string" } } } } },
         "levelCause": { "type": ["string", "null"] }, "levelCovered": { "type": "boolean" }
       }
     },

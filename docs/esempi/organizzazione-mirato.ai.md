@@ -20,7 +20,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-11 09:00 UTC, sistema macOS.
 - Profilo: organizzazione; questionario: mirato.
 - Piattaforme: Assistente codice, Triage supporto, Assistente vendite, Report automatici; agenti costruiti dentro: 1; spazi (cartelle, repository, database): 3.
-- Versioni: motore 0.14.1, regole 0.12.2, report 0.16.14.
+- Versioni: motore 0.14.1, regole 0.12.2, report 0.17.0.
 
 ## Rischio generale
 

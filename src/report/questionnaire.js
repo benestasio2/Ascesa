@@ -31,6 +31,7 @@
     });
     const lv = document.querySelector('[data-level-pick]:checked');
     if (lv) out.meta.level = lv.value;
+    if (answers.treatment) out.treatment = answers.treatment;
     return out;
   }
   function count() {
@@ -48,11 +49,11 @@
   function render() {
     const snap = A.applyAnswers(model.snap, answers);
     const res = A.assess(snap, model.catalog, model.rules);
-    return new DOMParser().parseFromString(A.render(snap, res, model.rules, { css: '', js: '', redacted: !!model.redacted }, answers, analyse(snap, res)), 'text/html');
+    return new DOMParser().parseFromString(A.render(snap, res, model.rules, { css: '', js: '', redacted: !!model.redacted, prevTreatment: (model.answers || {}).treatment }, answers, analyse(snap, res)), 'text/html');
   }
   function recompute() {
     const doc = render();
-    ['tab-sintesi', 'tab-stato', 'tab-rilievi', 'tab-rischi', 'tab-norme', 'tab-conoscenza', 'tab-metodo'].forEach(id => { if ($(id) && doc.getElementById(id)) $(id).innerHTML = doc.getElementById(id).innerHTML; });
+    ['tab-sintesi', 'tab-piano', 'tab-stato', 'tab-rilievi', 'tab-rischi', 'tab-norme', 'tab-conoscenza', 'tab-metodo'].forEach(id => { if ($(id) && doc.getElementById(id)) $(id).innerHTML = doc.getElementById(id).innerHTML; });
     // The questions depend on the answers (a gate switches norms on or off): the questionnaire is redrawn only when
     // the set of questions changes, so a field being filled in is not lost.
     const ids = root => [...root.querySelectorAll('[data-q]')].map(q => q.dataset.q).join('|');
@@ -95,6 +96,26 @@
     const lv = A.levelOf(res), lv0 = A.levelOf(res0), L = { critical: 'Critico', high: 'Alto', medium: 'Medio', low: 'Info', review: 'Info' };
     $('wiout').textContent = ids.length ? `Con queste modifiche: livello ${lv.severity ? L[lv.severity] + (lv.tentative ? ' (da confermare)' : '') : 'nessuna esposizione'} (ora ${lv0.severity ? L[lv0.severity] : 'nessuna esposizione'}), ${res.causes.length} cause (ora ${res0.causes.length}), ${res.findings.length} rilievi (ora ${res0.findings.length}). Il grafo mostra la situazione simulata.` : '';
     if (window.ascesaGraph) window.ascesaGraph();
+  });
+  // Remediation plan: a decision on an action recomputes the hypothetical situation; nothing is kept unless saved.
+  document.addEventListener('change', ev => {
+    if (!ev.target.dataset || ev.target.dataset.treat === undefined) return;
+    const t = Object.assign({}, answers.treatment || {});
+    if (ev.target.value) t[ev.target.dataset.treat] = ev.target.value; else delete t[ev.target.dataset.treat];
+    answers = Object.assign({}, answers, { treatment: t });
+    if (!Object.keys(t).length) delete answers.treatment;
+    recompute();
+  });
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest && ev.target.closest('[data-treat-save]');
+    if (!b) return;
+    // Only decisions on actions still in the plan: the others belong to causes that are gone.
+    const keys = new Set([...document.querySelectorAll('[data-treat]')].map(i => i.dataset.treat));
+    const t = Object.fromEntries(Object.entries(answers.treatment || {}).filter(([k]) => keys.has(k)));
+    const out = Object.assign({}, answers, { meta: Object.assign({}, answers.meta, { date: new Date().toISOString().slice(0, 10) }) });
+    if (Object.keys(t).length) out.treatment = t; else delete out.treatment;
+    download(out, 'answers.json');
+    const m = $('treat-msg'); if (m) m.textContent = 'Scaricato answers.json, con le risposte al questionario e le decisioni. Rilancia la scansione: le decisioni restano finché le azioni sono nel piano.';
   });
   // Going to the report opens the other tabs, which stay hidden until then.
   function toReport() {

@@ -29,7 +29,8 @@
     "owners": { "description": "Owner of each platform, agent or space, by id.", "type": "object", "additionalProperties": { "type": "string" } },
     "grants_needed": { "description": "Cloud access on a folder still needed, by \"client|folder\".", "type": "object", "additionalProperties": { "$ref": "#/$defs/tri" } },
     "declared_controls": { "description": "Common controls the configuration cannot show, by control id.", "type": "object", "additionalProperties": { "enum": ["yes", "partial", "no", "unknown"] } },
-    "risk_threshold": { "description": "Risks above this level are counted as above the threshold. Default: medium.", "enum": ["low", "medium", "high"] }
+    "risk_threshold": { "description": "Risks above this level are counted as above the threshold. Default: medium.", "enum": ["low", "medium", "high"] },
+    "treatment": { "description": "Remediation plan: the decision on each action, by step key (ids of its changes joined by \"+\"). Remediated is a declaration that the next scan checks; accepted and not applicable accept the risk.", "type": "object", "additionalProperties": { "enum": ["remediated", "accepted", "not-applicable"] } }
   },
   "$defs": { "tri": { "enum": ["yes", "no", "unknown"] } }
 }

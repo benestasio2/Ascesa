@@ -15,9 +15,10 @@ A single HTML report, opened in your browser:
 | Tab | For whom | What |
 |---|---|---|
 | Questionario | you | optional questions, built from what the scan found (base, targeted, extended level); every answer recomputes the report |
-| Sintesi | whoever decides | overall risk, what is at stake with the current configuration, six key numbers, the probability × impact matrix |
+| Sintesi | whoever decides | overall risk, what is at stake with the current configuration, six key numbers, the probability × impact matrix, what to do first |
+| Piano di rimedio | you, whoever decides | the suggested actions ordered by effect, each with what you give up; for each one you mark remediated, accepted or not applicable, and see the risk left after your decisions (accepted risks stay listed) |
 | Stato attuale | anyone | platforms and agents, the graph of who reads and writes what (**Play** follows one agent), the inventory |
-| Rilievi | whoever fixes things | findings grouped by cause with path, evidence and remedy; recommendations by effect; every check run |
+| Rilievi | whoever fixes things | findings grouped by cause with path, evidence and remedy; every check run |
 | Rischi | risk, GRC | the register: scenarios with likelihood, impact and level, above or below your threshold; comparison with the previous scan |
 | Controlli e norme | compliance | 24 common controls (deviations found, declarations), ISO/IEC 42001 (reference norm) and ISO/IEC 27001 in full, each with its gap analysis, indicators for GDPR, AI Act, DORA, NIS2, PCI DSS (not legal advice) |
 | Conoscenza | you | what you knew against what the scan saw, and the trend |
@@ -46,7 +47,7 @@ The report opens in your browser. Files are written to `./ascesa-report`:
 | `result.json` | the result of the engine (`schemas/result.schema.json`) |
 | `findings.sarif` | the findings in SARIF 2.1.0, for other tools |
 | `summary.json` | only with `--summary`: an anonymous summary (scores, counts, dates, profile; no names or paths) that `ascesa aggregate` joins with others |
-| `answers.json` | your questionnaire answers: download them from the report and run the scan again, it takes the newest `answers.json` from your downloads folder and copies it here (or pass `--answers <file>`) |
+| `answers.json` | your questionnaire answers and your decisions on the remediation plan: download them from the report and run the scan again, it takes the newest `answers.json` from your downloads folder and copies it here (or pass `--answers <file>`) |
 | `prev.json`, `history.json` | causes, risks and knowledge of the last scan, and one line per scan: the next report shows what is present again, new or gone, and the trend |
 
 Options: `--out <folder>`, `--no-open`, `--redact` (the report hides user name, folder and repository names, session ids and personal paths behind stable placeholders). `npx github:benestasio2/ascesa report <snapshot.json> [<out.html>]` builds a report from a saved snapshot, with `--answers`, `--prev`, `--history` and `--redact`. `--help` for the rest.

@@ -14,7 +14,7 @@ import { basisOf, basisParts, NOT_PROVEN, toConfirm } from './basis.ts';
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.16.14';
+export const REPORT_VERSION = '0.17.0';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -42,7 +42,7 @@ type Agent = Result['agents'][0];
 
 /* assets.model and assets.bundle are embedded only in the file written to disk; the page calls render again without them. */
 export function render(snap: Snap, res: Result, rules: RuleSet,
-  assets: { css: string; js: string; bundle?: string; model?: string; redacted?: boolean; ai?: string; contribution?: Contribution; integrity?: { snapshot: string; catalog: string; rules: string; advisories: string | null; controls: string; questions: string; answers: string | null; files_read: number } }, answers?: Answers, an?: Analysis): string {
+  assets: { css: string; js: string; bundle?: string; model?: string; redacted?: boolean; ai?: string; contribution?: Contribution; prevTreatment?: Answers['treatment']; integrity?: { snapshot: string; catalog: string; rules: string; advisories: string | null; controls: string; questions: string; answers: string | null; files_read: number } }, answers?: Answers, an?: Analysis): string {
   const rule = (id: string) => rules.rules.find(r => r.id === id)!;
   const t = (id: string) => ({ fix: rule(id).title, ...(rule(id).it ?? { title: rule(id).title, summary: rule(id).summary, remediation: rule(id).remediation }) });
   const clients = new Map(snap.clients.map(c => [c.id, c as typeof c & { config_files?: string[]; sandbox?: { filesystem?: Record<string, string[]> } }]));
@@ -71,7 +71,7 @@ export function render(snap: Snap, res: Result, rules: RuleSet,
   const storeOf = (id: string) => (snap.stores ?? []).find(s => s.id === id);
   const spaceOf = (x: Finding) => x.rule === 'R6' ? x.evidence[0] : x.rule === 'R9' ? x.path[x.path.length - 1] : x.rule === 'R2' ? x.path.find(p => storeOf(p)) : undefined;
   // Tab holding an element (Tappa 6): findings and checks in Rilievi, controls in Norme, method and coverage in Metodo.
-  const tabOf = (id: string) => id.startsWith('causa-') || id === 'controlli' || id === 'raccomandazioni' ? 'rilievi' : id.startsWith('ctl-') || id.startsWith('norma-') || id === 'controlli-comuni' ? 'norme'
+  const tabOf = (id: string) => id.startsWith('causa-') || id === 'controlli' ? 'rilievi' : id === 'raccomandazioni' || id === 'situazione' ? 'piano' : id.startsWith('ctl-') || id.startsWith('norma-') || id === 'controlli-comuni' ? 'norme'
     : id.startsWith('rischio') || id === 'rischi' ? 'rischi' : id === 'conoscenza' || id === 'andamento' ? 'conoscenza' : 'metodo';
   const goto = (id: string, _tab: string, label: string) => `<a href="#${esc(id)}" data-goto="${tabOf(id)}" data-scroll="${esc(id)}">${label}</a>`;
 
@@ -191,9 +191,9 @@ export function render(snap: Snap, res: Result, rules: RuleSet,
   const causeTitle = (id: string) => { const c = C.find(x => x.id === id)!; return `${c.rule} ${t(c.rule).title} (${list(c.entities.map(name))})`; };
   // Each step says what it closes by itself and what only together with the steps before it (1.2).
   const causeLinks = (ids: string[]) => ids.map(id => goto('causa-' + id, 'dettagli', esc(causeTitle(id)))).join('; ');
-  const planList = (steps: Analysis['plan']['steps']) => steps.map(p => `<li><span class="sev ${EFF_CLASS[p.effort]}">sforzo ${EFFORT_IT[p.effort]}</span><b>${esc(p.label)}</b>${p.combined ? ' <span class="chip info">modifiche da fare insieme</span>' : ''}${p.tentative ? ' <span class="chip deduced" title="Riguarda un elemento non letto nella configurazione (catalogo, traccia o risposta)">da confermare prima</span>' : ''}<span class="small">${p.closes.length
+  const planList = (steps: Analysis['plan']['steps'], extra: (p: Analysis['plan']['steps'][0], i: number) => string = () => '') => steps.map((p, i) => `<li><span class="sev ${EFF_CLASS[p.effort]}">sforzo ${EFFORT_IT[p.effort]}</span><b>${esc(p.label)}</b>${p.combined ? ' <span class="chip info">modifiche da fare insieme</span>' : ''}${p.tentative ? ' <span class="chip deduced" title="Riguarda un elemento non letto nella configurazione (catalogo, traccia o risposta)">da confermare prima</span>' : ''}<span class="small">${p.closes.length
     ? [p.closesAlone.length ? `chiude da sola: ${causeLinks(p.closesAlone)}` : '', p.closesWith.length ? `chiude insieme alle azioni precedenti: ${causeLinks(p.closesWith)}` : ''].filter(Boolean).join('<br>')
-    : `riduce l’esposizione (${plural(p.findings, 'rilievo', 'rilievi')} in meno), non chiude cause`}</span></li>`).join('');
+    : `riduce l’esposizione (${plural(p.findings, 'rilievo', 'rilievi')} in meno), non chiude cause`}</span>${extra(p, i)}</li>`).join('');
   const plan = an?.plan.steps ?? [];
   const levelUncovered = an && !an.plan.levelCovered && an.plan.levelCause
     ? `<p class="note">Nessuna combinazione di modifiche che ASCESA sa simulare chiude la causa che determina il livello (${goto('causa-' + an.plan.levelCause, 'dettagli', esc(causeTitle(an.plan.levelCause)))}): segui i rimedi indicati nella causa.</p>` : '';
@@ -313,6 +313,10 @@ ${d.outcomes.length ? `<h3>Cause della scansione precedente</h3><ul class="outco
   const rd = an?.diff;
   const prevLine = rd && an?.risks.length && Object.keys(rd.byRisk).length && (an as { diff?: { byRisk: Record<string, string> } }).diff
     ? (() => { const v = Object.values(rd.byRisk); return `Rispetto alla scansione precedente: ${plural(v.filter(x => x === 'new').length, 'rischio nuovo', 'rischi nuovi')} · ${v.filter(x => x !== 'new').length} presenti anche prima · ${plural(rd.risksGone.length, 'non più presente', 'non più presenti')}.`; })() : '';
+  // «E quindi?»: the first actions of the plan and what they close, with the way to the plan.
+  const first = plan.slice(0, 3), closedFirst = [...new Set(first.flatMap(p => p.closes))];
+  const critFirst = closedFirst.filter(id => C.find(c => c.id === id)?.severity === 'critical').length;
+  const nextSteps = !first.length ? '' : `<p class="small basis"><b>Cosa fare</b>: ${first.length === 1 ? 'la prima azione del piano' : `le prime ${first.length} azioni del piano`} ${closedFirst.length ? `${first.length === 1 ? 'chiude' : 'chiudono'} ${plural(closedFirst.length, 'causa', 'cause')}${critFirst ? ` (${critFirst} ${critFirst === 1 ? 'critica' : 'critiche'})` : ''}` : `${first.length === 1 ? 'riduce' : 'riducono'} l’esposizione`}: ${esc(first.map(p => p.label).join('; '))}. Per ognuna decidi se rimediare o accettare il rischio: ${goto('raccomandazioni', 'piano', 'Piano di rimedio')}.</p>`;
   const sintesi = !an ? '' : `
 <div class="exec" id="decide">
   <div class="aibox"><button class="aibtn" type="button" data-ai-download="ai-doc">Scarica il report ottimizzato per AI</button>
@@ -332,15 +336,32 @@ ${d.outcomes.length ? `<h3>Cause della scansione precedente</h3><ul class="outco
     <div><p class="small basis"><b>Cosa si rischia</b></p>${sayList ? `<ul class="risk-say">${sayList}</ul>` : '<p class="small">Nessun rischio sopra la soglia.</p>'}</div>
     ${an.risks.length ? `<div><p class="small basis"><b>Probabilità × impatto</b></p>${matrixOf(an.risks)}</div>` : ''}
   </div>
+  ${nextSteps}
   ${prevLine ? `<p class="small basis">${prevLine}</p>` : ''}
-  <p class="small basis">${goto('rischi', 'rischi', 'Registro dei rischi')} · ${goto('controlli', 'rilievi', 'Rilievi e controlli eseguiti')} · ${goto('metodo', 'metodo', 'Metodo e perimetro')}</p>
+  <p class="small basis">${goto('raccomandazioni', 'piano', 'Piano di rimedio')} · ${goto('rischi', 'rischi', 'Registro dei rischi')} · ${goto('controlli', 'rilievi', 'Rilievi e controlli eseguiti')} · ${goto('metodo', 'metodo', 'Metodo e perimetro')}</p>
 </div>`;
   // ---- Pieces of the other tabs (Tappa 6).
   const tilesBox = `<section><h2>Piattaforme e agenti</h2><p class="lead">I tre elementi della trifecta: quando sono presenti tutti e tre, basta un contenuto manipolato per far uscire i dati.</p>
 <h3 class="grp">Piattaforme <span class="small">eseguono gli agenti e ne possiedono strumenti e permessi</span></h3><div class="tiles">${platforms.map(tile).join('')}</div>
 ${subagents.length ? `<h3 class="grp">Agenti <span class="small">hanno istruzioni proprie e lavorano attraverso una piattaforma</span></h3><div class="tiles">${subagents.map(tile).join('')}</div>` : ''}</section>`;
-  const recommendations = plan.length ? `<section id="raccomandazioni"><h2>Raccomandazioni ordinate per effetto: ${plural(plan.length, 'azione', 'azioni')}</h2><p class="small">Ordinate per quanta esposizione tolgono per unità di sforzo, una dopo l’altra. A parità di gravità, prima le azioni su elementi letti nella configurazione. Calcolate rifacendo l’analisi su una copia della configurazione, senza toccare il PC.</p><ol class="actions">${planList(plan)}</ol>${levelUncovered}</section>`
-    : actions ? `<section id="raccomandazioni"><h2>Raccomandazioni</h2><ol class="actions">${actions}</ol></section>` : '';
+  // Remediation plan: the actions as suggestions, a basic decision on each, and the situation the decisions lead to.
+  const TREAT: [string, string][] = [['', 'Da decidere'], ['remediated', 'Rimediato'], ['accepted', 'Accettato'], ['not-applicable', 'Non applicabile']];
+  const tr = an?.treatment;
+  const treatOf = (p: Analysis['plan']['steps'][0], i: number) => {
+    const k = p.ids.join('+'), cur = tr?.decisions[k] ?? '';
+    const again = assets.prevTreatment?.[k] === 'remediated' ? '<p class="note">Dichiarato rimediato nello scan precedente ma ancora presente.</p>' : '';
+    return `${p.loss?.length ? `<p class="small loss"><b>Cosa perdi:</b> ${esc(p.loss.join(' '))}</p>` : ''}${again}<fieldset class="treat"><legend class="small">Gestione del rischio</legend>${TREAT.map(([v, l]) => `<label><input type="radio" name="treat-${i}" value="${v}" data-treat="${esc(k)}"${cur === v ? ' checked' : ''}> ${l}</label>`).join('')}</fieldset>`;
+  };
+  const riskLine = (r: Analysis['treatment']['accepted'][0]) => `<li><span class="sev ${RL_CLASS[r.level]}">${RL_IT[r.level]}</span> ${esc(riskTitle(r as Risk))}${r.above ? ' <span class="small">(sopra la soglia)</span>' : ''}</li>`;
+  const lvTxt = (l: string | null, tent: boolean) => (l ? RL_IT[l] + (tent ? ' (da confermare)' : '') : 'Nessun rischio');
+  const anyRem = !!tr && Object.values(tr.decisions).includes('remediated');
+  const situation = !an || !tr ? '' : `<section id="situazione"><h2>Situazione dopo le tue decisioni</h2>
+<div class="stats">${stat(esc(lvTxt(an.risk.level, an.risk.tentative)), 'rischio oggi', `${an.risk.above} sopra la soglia`, an.risk.level ? RL_CLASS[an.risk.level] : '')}${stat(esc(lvTxt(tr.after.level, tr.after.tentative)), 'rischio dopo i rimedi', anyRem ? `${tr.after.above} sopra la soglia, senza i rischi accettati` : 'nessuna azione segnata come rimediata', tr.after.level ? RL_CLASS[tr.after.level] : '')}${stat(String(tr.accepted.length), tr.accepted.length === 1 ? 'rischio accettato' : 'rischi accettati', 'anche quelli non applicabili')}${stat(String(tr.undecided), tr.undecided === 1 ? 'azione da decidere' : 'azioni da decidere', `su ${plan.length}`)}</div>
+<p class="small basis"><b>Rischi accettati o non applicabili</b>: restano tali e quali, e restano nel registro dei rischi.</p>${tr.accepted.length ? `<ul class="risk-say">${tr.accepted.map(riskLine).join('')}</ul>` : '<p class="small">Nessuno.</p>'}
+<p class="small">Situazione ipotetica, calcolata su una copia della configurazione come se le azioni segnate «Rimediato» fossero fatte: quella reale la dice la prossima scansione. Il rischio dopo i rimedi non conta i rischi accettati, che però non spariscono.</p>
+<p><button class="btn" type="button" data-treat-save>Salva le decisioni</button> <span class="small" id="treat-msg" role="status"></span></p></section>`;
+  const recommendations = plan.length ? `<section id="raccomandazioni"><h2>Piano di rimedio: ${plural(plan.length, 'azione consigliata', 'azioni consigliate')}</h2><p class="lead">Sono suggerimenti: prima di applicarli guarda cosa cambiano e se vanno bene per come usi gli agenti. Per ogni azione scegli come gestisci il rischio.</p><p class="small"><b>Rimediato</b>: hai fatto la modifica; la prossima scansione lo verifica. <b>Accettato</b>: lasci le cose come stanno e accetti il rischio. <b>Non applicabile</b>: l’azione non fa per te; il rischio resta e lo accetti. Ordinate per quanta esposizione tolgono per unità di sforzo, una dopo l’altra; a parità di gravità, prima le azioni su elementi letti nella configurazione. Calcolate rifacendo l’analisi su una copia della configurazione, senza toccare il PC.</p><ol class="actions">${planList(plan, treatOf)}</ol>${levelUncovered}</section>${situation}`
+    : actions ? `<section id="raccomandazioni"><h2>Piano di rimedio</h2><p class="lead">Nessuna modifica che ASCESA sa simulare: segui i rimedi indicati in ogni causa.</p><ol class="actions">${actions}</ol></section>` : '<section id="raccomandazioni"><h2>Piano di rimedio</h2><p>Nessuna azione da fare: non ci sono cause aperte.</p></section>';
   const unseenBox = `<section><h2>Cosa non abbiamo visto</h2><p class="small">${esc(unseen.join(' · '))}. Il risultato vale solo per quello che abbiamo letto: ${goto('copertura', 'metodo', 'copertura')}.</p>${hasAnswers ? '<p class="small">Il report tiene conto delle risposte al questionario, segnate come conosciute.</p>' : '<p class="small">Il <a href="#questionario" data-goto="questionario">questionario</a> aggiunge quello che dal PC non si vede: chi altro scrive negli spazi con istruzioni, cosa fanno gli agenti nel cloud, il contesto per le norme.</p>'}</section>`;
   const severityBox = C.length ? `<p class="small basis">${plural(OPEN.length, 'causa da sistemare', 'cause da sistemare')} · ${plural(entities, 'componente coinvolto', 'componenti coinvolti')} · ${plural(f.length, 'rilievo', 'rilievi')} in tutto · <span class="chip observed">confermate</span> ${OPEN.length - uncertainC} · <span class="chip deduced">dipendono da elementi incerti</span> ${uncertainC}${known ? ` · <span class="chip known">conosciuto</span> ${known}` : ''}</p>${bar}
 ${deducedOn.length ? `<p class="small basis deduced-note">Le capacità di ${esc(list(deducedOn.map(pl => pl.name)))} sono <b>dedotte dal catalogo</b>: i suoi strumenti integrati non sono elencati nei file di configurazione. I rilievi che ne dipendono sono marcati “dipendono da elementi incerti”.</p>` : ''}` : '';
@@ -381,7 +402,7 @@ ${matrix}
 <td>${chip([`${RL_IT[r.level]} (${r.score})`, RL_CLASS[r.level]])}${r.above ? '<br><span class="small">sopra la soglia</span>' : ''}${r.tentative ? '<br><span class="chip deduced">da confermare</span>' : ''}${!sameCh && d?.byRisk[r.id] && RISK_CH[d.byRisk[r.id]] ? `<br><span class="small">${esc(RISK_CH[d.byRisk[r.id]])}</span>` : ''}</td></tr>`).join('')}
 </tbody></table></div>
 <details class="plain"><summary>Metodo di rischio</summary><div class="small">
-<p>Valutazione del rischio secondo la ISO 31000: contesto (questionario), identificazione (scenari dai rilievi), analisi (probabilità e impatto), ponderazione (soglia di accettazione). Il trattamento non è compito di ASCESA: lo decide chi usa lo strumento, e la scansione successiva ne misura l’effetto. ISO 31000 non prescrive un metodo: questo è il metodo di ASCESA. Attività corrispondenti nel NIST AI RMF: GOVERN 1.3, MAP 5.1, MEASURE 2.7. Etichette dei livelli sul modello del NIST SP 800-30.</p>
+<p>Valutazione del rischio secondo la ISO 31000: contesto (questionario), identificazione (scenari dai rilievi), analisi (probabilità e impatto), ponderazione (soglia di accettazione). Il trattamento lo decide chi usa lo strumento, nel <a href="#raccomandazioni" data-goto="piano">piano di rimedio</a>, dove per ogni azione sceglie se rimediare o accettare il rischio; la scansione successiva ne misura l’effetto. ISO 31000 non prescrive un metodo: questo è il metodo di ASCESA. Attività corrispondenti nel NIST AI RMF: GOVERN 1.3, MAP 5.1, MEASURE 2.7. Etichette dei livelli sul modello del NIST SP 800-30.</p>
 <p><b>Probabilità</b> (bassa, media, alta, critica = 1-4), solo da esposizione e impostazioni lette nella configurazione: trifecta diretta 3 punti; indiretta 2 con un passaggio, 1 con più passaggi (al massimo probabilità 3); approvazione assente +1, non verificata +0,5, provata −1; invio all’esterno senza sandbox di rete +1, rete limitata −1; strumenti MCP approvati automaticamente +1; pacchetti senza versione o con vulnerabilità note +1. Fino a 1,5 punti = 1, fino a 2,5 = 2, fino a 3,5 = 3, oltre = 4. La conoscenza non entra nella probabilità: è un indicatore a parte, segnalato accanto al rischio.</p>
 <p><b>Impatto</b> (basso, medio, alto, critico = 1-4): credenziali o dati personali di altre persone 4; dati economici o personali propri 3; dati non dichiarati 2; nessun dato sensibile 1; +1 se il componente può compiere azioni irreversibili.</p>
 <p><b>Livello</b> = probabilità × impatto: basso 1-3, medio 4-6, alto 8-9, critico 12-16.</p></div></details>`;
@@ -670,7 +691,6 @@ ${[...rows.values()].map(s => `<tr><td>${esc(s.source)}</td><td><code>${esc(s.lo
   const expand = '<p class="expand"><button class="btn" type="button" data-expand="open">Espandi tutti</button> <button class="btn" type="button" data-expand="close">Comprimi tutti</button></p>';
   const rilievi = `
 <section id="rilievi-cause"><h2>Rilievi</h2><p class="lead">${plural(res.causes.length, 'causa', 'cause')} (${plural(f.length, 'rilievo', 'rilievi')}), dalla più grave. I rilievi con la stessa causa sono raggruppati; gli identificativi sono in fondo a ogni causa.</p>${severityBox}${onceNote}${expand}${findings || '<p>Nessuno.</p>'}</section>
-${recommendations}
 ${controlsBox}
 ${res.possible_agents.length ? `<section><h2>Possibili agenti</h2><p class="lead">Un solo segnale: non li abbiamo valutati. Se sono agenti, confermalo nel questionario.</p><ul>${res.possible_agents.map(pa => `<li><b>${esc(pa.name)}</b> <code>${esc(pa.path)}</code> <span class="small">${esc(pa.evidence.map(e => SIGNAL_IT[e] ?? e).join(', '))}</span></li>`).join('')}</ul></section>` : ''}
 ${res.notes.length ? `<section><h2>Note</h2><ul>${res.notes.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}`;
@@ -723,8 +743,9 @@ ${annex}`;
   <h1>Assessment degli agenti AI</h1>
   <p class="meta">${esc(scanOf)} · ${esc(OS_IT[snap.host.os] ?? snap.host.os)} · ASCESA ${esc(res.meta.engine_version)}${assets.redacted ? ' · <span class="chip info">oscurato</span>' : ''}</p>
 </header>
-<nav class="tabs" role="tablist" data-start="${hasAnswers ? 'sintesi' : 'questionario'}">${tab('questionario', 'Questionario')}${tab('sintesi', 'Sintesi')}${tab('stato', 'Stato attuale')}${tab('rilievi', 'Rilievi')}${an ? tab('rischi', 'Rischi') : ''}${tab('norme', 'Controlli e norme')}${tab('conoscenza', 'Conoscenza')}${tab('metodo', 'Metodo')}</nav>
+<nav class="tabs" role="tablist" data-start="${hasAnswers ? 'sintesi' : 'questionario'}">${tab('questionario', 'Questionario')}${tab('sintesi', 'Sintesi')}${tab('piano', 'Piano di rimedio')}${tab('stato', 'Stato attuale')}${tab('rilievi', 'Rilievi')}${an ? tab('rischi', 'Rischi') : ''}${tab('norme', 'Controlli e norme')}${tab('conoscenza', 'Conoscenza')}${tab('metodo', 'Metodo')}</nav>
 <div id="tab-sintesi" role="tabpanel" data-title="Sintesi">${sintesi}</div>
+<div id="tab-piano" role="tabpanel" data-title="Piano di rimedio">${recommendations}</div>
 <div id="tab-stato" role="tabpanel" data-title="Stato attuale">${stato}</div>
 <div id="tab-rilievi" role="tabpanel" data-title="Rilievi">${rilievi}</div>
 ${an ? `<div id="tab-rischi" role="tabpanel" data-title="Rischi">${rischi}</div>` : ''}

@@ -171,8 +171,9 @@ export function knowledge(qs: CalQuestion[], answers?: Answers, prev?: { knowled
 
 /* ---------- M3: interventions, what-if and the plan by effect ---------- */
 
-/* tentative: the change acts on an element not read in the configuration (catalog, trace, declared): confirm it first (1.4). */
-export interface Intervention { id: string; label: string; effort: 'low' | 'medium' | 'high'; tentative?: boolean }
+/* tentative: the change acts on an element not read in the configuration (catalog, trace, declared): confirm it first (1.4).
+   loss: what the person gives up with the change, so that remedying and accepting the risk are weighed knowingly. */
+export interface Intervention { id: string; label: string; effort: 'low' | 'medium' | 'high'; tentative?: boolean; loss?: string }
 const EFFORT = { low: 1, medium: 2, high: 3 };
 
 /* Changes the user could make, each one a transformation of a copy of the snapshot: nothing on the machine changes. */
@@ -185,7 +186,8 @@ export function interventions(snap: Snapshot, res: Result, catalog: CatalogEntry
     if (!a) continue;
     // Not on native Windows: there the Claude Code sandbox does not run, so the change would simulate nothing.
     if ((c.sandbox?.present || c.kind === 'claude-code') && !(snap.host.os === 'windows' && c.kind === 'claude-code')) {
-      if (!(c.sandbox?.enabled && c.sandbox.network?.restricted)) out.push({ id: `sandbox:${c.id}`, label: `Sandbox attiva con rete limitata su ${a.name}`, effort: 'medium' });
+      if (!(c.sandbox?.enabled && c.sandbox.network?.restricted)) out.push({ id: `sandbox:${c.id}`, label: `Sandbox attiva con rete limitata su ${a.name}`, effort: 'medium',
+        loss: `I comandi di ${a.name} girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi.` });
     }
     if (!withFindings.has(c.id) && !res.agents.some(x => x.parent === c.id && withFindings.has(x.id))) continue;
     for (const it of a.items.filter(i => i.entry && (i.caps.includes('U') || i.caps.includes('E')))) {
@@ -193,14 +195,16 @@ export function interventions(snap: Snapshot, res: Result, catalog: CatalogEntry
       if (!e) continue;
       // Shell and file tools are the platform itself: removing them is a high effort.
       const eff = e.kind === 'account-connector' || e.kind === 'mcp-server' || e.kind === 'client-feature' ? 'low' : it.caps.includes('A') ? 'high' : 'medium';
-      out.push({ id: `item:${c.id}|${it.entry}`, label: `${e.kind === 'account-connector' ? 'Scollega' : 'Togli'} ${it.name} da ${a.name}`, effort: eff, ...(it.source !== 'config' ? { tentative: true } : {}) });
+      out.push({ id: `item:${c.id}|${it.entry}`, label: `${e.kind === 'account-connector' ? 'Scollega' : 'Togli'} ${it.name} da ${a.name}`, effort: eff, ...(it.source !== 'config' ? { tentative: true } : {}),
+        loss: e.kind === 'account-connector' ? `${a.name} non potrà più usare ${it.name}: quello che faceva con questo collegamento andrà fatto a mano o in altro modo.` : `${a.name} non avrà più ${it.name} e quello che permette di fare.` });
     }
   }
   const groups = uniq((snap.grants ?? []).filter(g => g.grantee.kind !== 'other').flatMap(g => g.folders.map(f => `${g.client}|${f}`)));
   for (const k of groups) {
     const [client, folder] = k.split('|');
     const st = (snap.stores ?? []).find(s => s.location === folder);
-    out.push({ id: `revoke:${k}`, label: `Revoca gli accessi cloud su ${st?.label ?? folder} (${res.agents.find(a => a.id === client)?.name ?? client})`, effort: 'low' });
+    out.push({ id: `revoke:${k}`, label: `Revoca gli accessi cloud su ${st?.label ?? folder} (${res.agents.find(a => a.id === client)?.name ?? client})`, effort: 'low',
+      loss: `Sessioni e routine cloud non potranno più lavorare su ${st?.label ?? folder}.` });
   }
   return out.sort((a, b) => (a.id < b.id ? -1 : 1));
 }
@@ -238,7 +242,7 @@ const causeKeys = (res: Result) => new Set(res.causes.map(c => `${c.rule}|${c.ke
 /* One step of the plan: one change, or a few that only together close a cause (1.1). closesAlone: causes the step
    closes applied by itself on the scan; closesWith: causes it closes only on top of the steps before it (1.2). */
 export interface PlanStep { ids: string[]; label: string; effort: Intervention['effort']; tentative: boolean; combined: boolean;
-  closes: string[]; closesAlone: string[]; closesWith: string[]; findings: number; reduction: number }
+  closes: string[]; closesAlone: string[]; closesWith: string[]; findings: number; reduction: number; loss: string[] }
 /* levelCause: the cause that sets the level; levelCovered: some step of the plan closes it. */
 export interface Plan { steps: PlanStep[]; levelCause: string | null; levelCovered: boolean }
 
@@ -261,7 +265,7 @@ export function plan(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, re
     const alone = closedBy(res, run(ids));
     out.push({ ids, label: picked.map(i => i.label).join(' + '), effort: EFF_ORDER[Math.max(...picked.map(i => EFF_ORDER.indexOf(i.effort)))],
       tentative: picked.some(i => i.tentative), combined: picked.length > 1, closes, closesAlone: closes.filter(id => alone.includes(id)),
-      closesWith: closes.filter(id => !alone.includes(id)), findings: cur.findings.length - next.findings.length, reduction: Math.round(gain) });
+      closesWith: closes.filter(id => !alone.includes(id)), findings: cur.findings.length - next.findings.length, reduction: Math.round(gain), loss: picked.flatMap(i => (i.loss ? [i.loss] : [])) });
   };
   let chosen: string[] = [], cur = res;
   for (let k = 0; k < steps; k++) {
@@ -407,6 +411,41 @@ export function impact(snap: Snapshot, res: Result): { byFinding: Record<string,
   return { byFinding, byCause, data };
 }
 
+/* ---------- Remediation plan: what the person decides for each action ---------- */
+
+/* Basic treatment of the risk, by plan step (stepKey): remediated (declared: the next scan checks it), accepted, or not
+   applicable (the risk is accepted too). No decision: still to decide. A decision lives as long as its step is in the
+   plan: when the causes are gone, so is the step, and the decision with it. */
+export type Decision = 'remediated' | 'accepted' | 'not-applicable';
+export const stepKey = (s: { ids: string[] }) => s.ids.join('+');
+export interface Treatment {
+  decisions: Record<string, Decision>; undecided: number;
+  /* The hypothetical situation: the risks left after the remediated actions, without the accepted ones. */
+  after: { level: RiskLevel | null; tentative: boolean; above: number; count: number };
+  /* Risks accepted (or not applicable): never hidden, listed with their level. */
+  accepted: Pick<Risk, 'id' | 'kind' | 'agent' | 'client' | 'subject' | 'causes' | 'level' | 'above'>[];
+}
+export function treatment(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, steps: PlanStep[], register: Risk[], decisions: Record<string, Decision> | undefined,
+  opts: { threshold: RiskLevel; storeData: Record<string, string[]> }): Treatment {
+  const dec = Object.fromEntries(steps.map(s => [stepKey(s), decisions?.[stepKey(s)]] as const).filter((x): x is [string, Decision] => !!x[1]));
+  const ids = (ok: (d: Decision) => boolean) => steps.filter(s => dec[stepKey(s)] && ok(dec[stepKey(s)])).flatMap(s => s.ids);
+  const rem = ids(d => d === 'remediated'), acc = ids(d => d !== 'remediated');
+  let reg = register, accepted: Risk[] = [];
+  if (rem.length || acc.length) {
+    const sR = applyInterventions(snap, rem, catalog), rR = assess(sR, catalog, rules);
+    reg = risks(sR, rR, opts);
+    if (acc.length) {
+      const left = causeKeys(assess(applyInterventions(snap, [...rem, ...acc], catalog), catalog, rules));
+      const gone = new Set(rR.causes.filter(c => !left.has(keyOf(c))).map(c => c.id));
+      accepted = reg.filter(r => r.causes.length > 0 && r.causes.every(c => gone.has(c)));
+    }
+  }
+  const lv = riskLevel(reg.filter(r => !accepted.includes(r)));
+  return { decisions: dec, undecided: steps.length - Object.keys(dec).length,
+    after: { level: lv.level, tentative: lv.tentative, above: lv.above, count: reg.length - accepted.length },
+    accepted: accepted.map(r => ({ id: r.id, kind: r.kind, agent: r.agent, client: r.client, subject: r.subject, causes: r.causes, level: r.level, above: r.above })) };
+}
+
 /* ---------- M4, M5: previous scan, history ---------- */
 
 /* What the next scan needs of this one: the causes (comparison, remedies), the knowledge items and the inventory (3.8). */
@@ -483,6 +522,8 @@ export interface Analysis {
   compliance?: ReturnType<typeof assessControls>;
   /* Register of the risks (Tappa 4) and the level of the report that comes from it (4.5). */
   risks: Risk[]; risk: ReturnType<typeof riskLevel>; threshold: RiskLevel;
+  /* Decisions on the plan and the situation they lead to. */
+  treatment: Treatment;
   /* Risks resting on a component the user has a blind spot or a wrong belief about (4.4, option A): shown, not scored. */
   blindRisks: string[];
 }
@@ -511,9 +552,10 @@ export function analyse(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet,
   const now: HistoryEntry = { at: at ?? '', severity: level.severity, tentative: level.tentative,
     causes: Object.fromEntries(SEV.map(sv => [sv, level.open.filter(c => c.severity === sv).length])), knowledge: know.score,
     risk: riskLevel(register).level, above: register.filter(r => r.above).length };
+  const pl = plan(snap, catalog, rules, res, ivs);
   return {
     calibration: calibration_, knowledge: know, interventions: ivs,
-    plan: plan(snap, catalog, rules, res, ivs), impact: impact(snap, res), ...(ctx.prev ? { diff: diff(ctx.prev, res, register) } : {}),
+    plan: pl, treatment: treatment(snap, catalog, rules, pl.steps, register, answers?.treatment, { threshold, storeData }), impact: impact(snap, res), ...(ctx.prev ? { diff: diff(ctx.prev, res, register) } : {}),
     history: [...(ctx.history ?? []).filter(h => h.at !== now.at), now], level, remedies: remedyChecks(snap, catalog, rules, res), inventory,
     ...(ctx.questions ? { questionnaire: questionnaire(qb.snap, qb.res, ctx.questions, answers, blocks, ctx.prev?.inventory, ctx.controls ? (off, profile) => controlQuestions(ctx.controls!, off, profile) : undefined) } : {}),
     ...(ctx.controls ? { compliance: assessControls(snap, res, ctx.controls, answers, contextOf(answers, snap)) } : {}), ...(ctx.stale ? { stale: true } : {}),

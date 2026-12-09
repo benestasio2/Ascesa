@@ -41,6 +41,8 @@ export interface Answers {
   declared_controls?: Record<string, 'yes' | 'partial' | 'no' | 'unknown'>;
   /* Acceptance threshold of risks (4.5): risks above it need treatment. Default: medium. */
   risk_threshold?: 'low' | 'medium' | 'high';
+  /* Remediation plan: the decision on each action, by step key (the ids of its changes joined by "+"). */
+  treatment?: Record<string, 'remediated' | 'accepted' | 'not-applicable'>;
 }
 
 /* The answer the user gave about one item of a knowledge question: yes, no, unknown, or undefined when not answered.

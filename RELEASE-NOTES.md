@@ -1,4 +1,16 @@
-# ASCESA 0.2.0: release notes
+# ASCESA 0.2.1: release notes
+
+ASCESA is on npm. Run it with:
+
+```
+npx ascesa
+```
+
+From this version every release is published from this repository by a GitHub workflow: it runs the tests on Windows, then publishes on npm with a provenance statement that says which repository and commit the package was built from (`npm audit signatures` checks it). No npm token is stored anywhere. 0.2.0 was published by hand and has no provenance statement.
+
+Nothing else changes: engine, rules, collector, report and formats are those of 0.2.0, described below.
+
+# ASCESA 0.2.0
 
 The second version turns the report from a list of problems into a plan: every open cause gets a row, you decide what to do with it, and the report shows the risk that would be left. It also corrects how the approval of each action is counted when some actions are pre-approved.
 

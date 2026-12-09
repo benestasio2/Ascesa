@@ -6,7 +6,7 @@ An evidence-based exposure self-assessment for AI agents. ASCESA reads how the A
 
 It is read-only and offline: it starts nothing, changes nothing, sends nothing.
 
-> Version 0.2. Windows is tested; macOS paths are in place but not yet verified on a real machine; Linux is not supported yet. Release notes: [`RELEASE-NOTES.md`](RELEASE-NOTES.md); full history: [`CHANGELOG.md`](CHANGELOG.md).
+> Version 0.2 ([npm](https://www.npmjs.com/package/ascesa)). Windows is tested; macOS paths are in place but not yet verified on a real machine; Linux is not supported yet. Release notes: [`RELEASE-NOTES.md`](RELEASE-NOTES.md); full history: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## What you get
 
@@ -31,10 +31,10 @@ The report is in Italian; data keys, schemas and rule texts are in English.
 Requirements: [Node.js](https://nodejs.org) 22.18 or newer.
 
 ```
-npx github:benestasio2/Ascesa
+npx ascesa
 ```
 
-ASCESA is not published on npm: `npx` downloads it from this repository, builds it and runs it. From a clone: `npm install`, then `npm run scan`.
+`npx` downloads the [npm package](https://www.npmjs.com/package/ascesa) and runs it; `npx ascesa@0.2.1` runs a given version. From 0.2.1 every version is published from this repository by a GitHub workflow, with a provenance statement that says so (`npm audit signatures` checks it). From a clone: `npm install`, then `npm run scan`.
 
 The report opens in your browser. Files are written to `./ascesa-report`:
 
@@ -50,7 +50,7 @@ The report opens in your browser. Files are written to `./ascesa-report`:
 | `answers.json` | your questionnaire answers and your decisions on the remediation plan: download them from the report and run the scan again, it takes the newest `answers.json` from your downloads folder and copies it here (or pass `--answers <file>`) |
 | `prev.json`, `history.json` | causes, risks and knowledge of the last scan, and one line per scan: the next report shows what is present again, new or gone, and the trend |
 
-Options: `--out <folder>`, `--no-open`, `--redact` (the report hides user name, folder and repository names, session ids and personal paths behind stable placeholders). `npx github:benestasio2/Ascesa report <snapshot.json> [<out.html>]` builds a report from a saved snapshot, with `--answers`, `--prev`, `--history` and `--redact`. `--help` for the rest.
+Options: `--out <folder>`, `--no-open`, `--redact` (the report hides user name, folder and repository names, session ids and personal paths behind stable placeholders). `npx ascesa report <snapshot.json> [<out.html>]` builds a report from a saved snapshot, with `--answers`, `--prev`, `--history` and `--redact`. `--help` for the rest.
 
 ## What it reads, and what it never keeps
 

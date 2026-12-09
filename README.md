@@ -73,9 +73,7 @@ ASCESA writes only in its output folder; the rest of the computer is only read. 
 - **Deterministic**: the same snapshot with the same catalog and rules always gives the same result. No AI is used to detect or judge.
 - **Coverage is explicit**: the report lists every place checked and what was not covered. A clean result holds only for what was read.
 
-## Scope and roadmap
-
-No dates: ASCESA is a personal open source project. What is covered today is tested; the rest is a direction, not a promise.
+## Scope
 
 ### Covered today
 
@@ -93,21 +91,9 @@ No dates: ASCESA is a personal open source project. What is covered today is tes
   - "always allow" choices made in the windows of the apps are not in local files;
   - folders synced with the same remote repository are assumed to be in sync.
 
-### Roadmap (next)
+### Next
 
-- Deprecated tools and packages in the remediation plan.
-- A confidence level for each risk in the risk register.
-- New automatic checks: plain-text session transcripts under `~/.claude` reachable by other agents or synced folders, log retention (`cleanupPeriodDays`), the tamper-evident `audit.jsonl` of Claude Desktop agent sessions.
-- Guided sessions with beta testers; unknown configuration keys in the anonymous contribution.
-- Report in English.
-
-### Backlog (later)
-
-- Cloud components, by guided import (files the user exports, read offline): scheduled routines, connectors active in the account, sharing of Drive folders, visibility and collaborators of GitHub repositories.
-- Linux, and macOS verified on real machines.
-- Fixes from simulated pilot scenario 08: MCP files of projects without the app installed, broad command lists, credentials two levels deep.
-- A plan aware of dependencies between changes.
-- Tools that send data out, pre-approved in allow (for example `send_message`), assessed on their own.
+What comes next and what is in the backlog: [`ROADMAP.md`](ROADMAP.md).
 
 ### Out of scope
 

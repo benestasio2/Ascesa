@@ -8,7 +8,7 @@ What is not in 1.0, with the reason. An item leaves this list only with a decisi
 | Behaviour of agents during use (red teaming, live observation) | The tool reads the configuration only; observing execution takes other means and a different consent. |
 | Starting clients or MCP servers to list their tools | Read-only by principle. A more invasive mode may come only as an explicit choice of the user. |
 | Agents written in code by the user (LangGraph, CrewAI and similar), SaaS platforms beyond connectors, cloud IAM | Out of perimeter: one configuration format for each, not standard. |
-| Collection from the cloud (routines, Drive permissions, GitHub collaborators) | Not in 1.0: today it comes in only by declaration. In the backlog as a guided import (files the user exports, read offline), so that the analysis stays local and offline; see Scope and roadmap in the README. |
+| Collection from the cloud (routines, Drive permissions, GitHub collaborators) | Not in 1.0: today it comes in only by declaration. In the backlog as a guided import (files the user exports, read offline), so that the analysis stays local and offline; see `ROADMAP.md`. |
 | Features for organisations: several workstations, central console, API | The audience of 1.0 is whoever assesses their own environment. The aggregation of anonymous summaries (`aggregate`) covers the comparison between several assessments. |
 | Observed maturity per domain | It needs a written grid that says which controls are worth which level; until there is one, the section does not appear. |
 | Opinions on norms, certified compliance | Indicators, not opinions: the text of the norms is not reproduced and the review sheets by auditors or lawyers are not filled in yet. |

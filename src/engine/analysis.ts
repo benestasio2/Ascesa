@@ -466,19 +466,26 @@ export function remediationRows(res: Result, steps: PlanStep[]): RemedyRow[] {
 }
 
 export function treatment(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, rows: RemedyRow[], register: Risk[], decisions: Record<string, Decision> | undefined,
-  opts: { threshold: RiskLevel; storeData: Record<string, string[]> }): Treatment {
+  opts: { threshold: RiskLevel; storeData: Record<string, string[]> }, res?: Result): Treatment {
   const dec = Object.fromEntries(rows.map(r => [r.key, decisions?.[r.key]] as const).filter((x): x is [string, Decision] => !!x[1]));
   const pick = (ok: (d: Decision) => boolean) => rows.filter(r => dec[r.key] && ok(dec[r.key]));
   const remR = pick(d => d === 'remediated'), accR = pick(d => d !== 'remediated');
   const rem = remR.flatMap(r => r.ids), acc = accR.flatMap(r => r.ids);
-  // Causes remediated or accepted by hand (rows without a simulated change): cause ids are stable for the same cause.
-  const remC = new Set(remR.flatMap(r => (r.cause ? [r.cause] : []))), accC = new Set(accR.flatMap(r => (r.cause ? [r.cause] : [])));
+  // The causes the person dealt with: those closed by the rows remediated or accepted.
+  const remC = new Set(remR.flatMap(r => r.closes)), accC = new Set(accR.flatMap(r => r.closes));
+  // A change can leave a cause with another key (fewer components on its path): in the copy it is a new cause, but it
+  // is the same one the person dealt with. Same rule and a component in common (or none on both) count as the same.
+  const orig = res?.causes ?? [];
+  const origIds = new Set(orig.map(c => c.id));
+  const dealt = (set: Set<string>) => (c: { id: string; rule: string; entities: string[] }) => set.has(c.id)
+    || (!origIds.has(c.id) && orig.some(o => set.has(o.id) && o.rule === c.rule && (o.entities.some(e => c.entities.includes(e)) || (!o.entities.length && !c.entities.length))));
   let reg = register, accepted: Risk[] = [];
   if (remR.length || accR.length) {
     const sR = applyInterventions(snap, rem, catalog), rR = assess(sR, catalog, rules);
-    reg = risks(sR, rR, { ...opts, open: rR.causes.filter(c => !remC.has(c.id)).map(c => c.id) });
+    const open = rR.causes.filter(c => !dealt(remC)(c));
+    reg = risks(sR, rR, { ...opts, open: open.map(c => c.id) });
     const left = acc.length ? causeKeys(assess(applyInterventions(snap, [...rem, ...acc], catalog), catalog, rules)) : causeKeys(rR);
-    const gone = new Set(rR.causes.filter(c => !left.has(keyOf(c)) || accC.has(c.id)).map(c => c.id));
+    const gone = new Set(open.filter(c => !left.has(keyOf(c)) || dealt(accC)(c)).map(c => c.id));
     if (gone.size) accepted = reg.filter(r => r.causes.length > 0 && r.causes.every(c => gone.has(c)));
   }
   const lv = riskLevel(reg.filter(r => !accepted.includes(r)));
@@ -596,7 +603,7 @@ export function analyse(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet,
   const pl = plan(snap, catalog, rules, res, ivs, new Set(), 8), rows = remediationRows(res, pl.steps);
   return {
     calibration: calibration_, knowledge: know, interventions: ivs,
-    plan: pl, remediation: rows, treatment: treatment(snap, catalog, rules, rows, register, answers?.treatment, { threshold, storeData }), impact: impact(snap, res), ...(ctx.prev ? { diff: diff(ctx.prev, res, register) } : {}),
+    plan: pl, remediation: rows, treatment: treatment(snap, catalog, rules, rows, register, answers?.treatment, { threshold, storeData }, res), impact: impact(snap, res), ...(ctx.prev ? { diff: diff(ctx.prev, res, register) } : {}),
     history: [...(ctx.history ?? []).filter(h => h.at !== now.at), now], level, remedies: remedyChecks(snap, catalog, rules, res), inventory,
     ...(ctx.questions ? { questionnaire: questionnaire(qb.snap, qb.res, ctx.questions, answers, blocks, ctx.prev?.inventory, ctx.controls ? (off, profile) => controlQuestions(ctx.controls!, off, profile) : undefined) } : {}),
     ...(ctx.controls ? { compliance: assessControls(snap, res, ctx.controls, answers, contextOf(answers, snap)) } : {}), ...(ctx.stale ? { stale: true } : {}),

@@ -2,6 +2,11 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Situation after the decisions (report 0.18.2)
+A change can leave a cause with another key (fewer components on its path): the copy of the configuration then showed
+it as a new cause, left open even when every row was marked remediated. A cause with the same rule and a component in
+common with one the person dealt with now counts as that cause.
+
 ## Every cause in the plan, by severity (report 0.18.1)
 The remediation plan has a row for every open cause: the simulated changes (up to 8), then one row for each cause no
 change closes, pointing to the remedies in the cause. Rows go from the most severe cause; the effort is no longer shown

@@ -35,7 +35,9 @@ test('treatment: no decision leaves the situation as it is, every action to deci
 test('treatment: remediated actions lower the risk; accepted risks leave the count but stay listed', () => {
   const rem = withDecisions(Object.fromEntries(rows.map(r => [r.key, 'remediated'])));
   assert.equal(rem.undecided, 0);
-  assert.ok(rem.after.count < an0.risks.length || rem.after.above < an0.risk.above, 'remediating the whole plan removes something');
+  // Every row covers its causes: remediating all of them leaves no risk, even when a change leaves a cause with another key.
+  assert.equal(rem.after.count, 0);
+  assert.equal(rem.after.level, null);
   const acc = withDecisions(Object.fromEntries(rows.map((r, i) => [r.key, i % 2 ? 'not-applicable' : 'accepted'])));
   assert.ok(acc.accepted.length > 0, 'accepting the whole plan accepts some risks');
   assert.equal(acc.after.count + acc.accepted.length, an0.risks.length, 'nothing is remediated: the accepted risks only move aside');

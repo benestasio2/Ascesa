@@ -73,11 +73,45 @@ ASCESA writes only in its output folder; the rest of the computer is only read. 
 - **Deterministic**: the same snapshot with the same catalog and rules always gives the same result. No AI is used to detect or judge.
 - **Coverage is explicit**: the report lists every place checked and what was not covered. A clean result holds only for what was read.
 
-## Limits
+## Scope and roadmap
 
-- It reads configuration, not behaviour: what agents actually do needs red teaming.
-- Agents running in the cloud (scheduled routines, skills of web chats) are seen only through what the local configuration says about them; the questionnaire can add the rest, marked as declared.
-- Folders synced with the same remote repository are assumed to be in sync.
+No dates: ASCESA is a personal open source project. What is covered today is tested; the rest is a direction, not a promise.
+
+### Covered today
+
+- **Systems**: Windows, tested. macOS: the paths are in place, not yet verified on a real machine.
+- **Clients**, by depth of reading (details in [`docs/clients.md`](docs/clients.md)):
+  - permissions, sandbox and MCP servers: Claude Code (user, project and managed settings), Codex CLI;
+  - MCP servers and app settings: Claude Desktop (also the Microsoft Store build), VS Code (user and project folders);
+  - MCP servers only: Cursor, Windsurf, Gemini CLI, LM Studio;
+  - recognised but not read: Continue, and agent extensions of VS Code (Cline, Roo Code and others), reported as such.
+- **What it reads**: MCP servers, permissions, sandbox, hooks, plugins and extensions, instruction files and skills, sub-agents, folders granted to cloud sessions and routines, credentials by name and place, git repositories and their remotes, traces of account connectors.
+- **What it gives**: 24 rules, a risk register, a remediation plan with your decisions, ISO/IEC 27001 and 42001, GDPR and AI Act as indicators, a document for an AI assistant, an anonymous contribution.
+- **Limits**:
+  - it reads configuration, not behaviour: what agents actually do needs red teaming;
+  - agents running in the cloud (scheduled routines, skills of web chats, connectors of the account) are seen only through what the local configuration says about them; the questionnaire can add the rest, marked as declared;
+  - "always allow" choices made in the windows of the apps are not in local files;
+  - folders synced with the same remote repository are assumed to be in sync.
+
+### Roadmap (next)
+
+- Deprecated tools and packages in the remediation plan.
+- A confidence level for each risk in the risk register.
+- New automatic checks: plain-text session transcripts under `~/.claude` reachable by other agents or synced folders, log retention (`cleanupPeriodDays`), the tamper-evident `audit.jsonl` of Claude Desktop agent sessions.
+- Guided sessions with beta testers; unknown configuration keys in the anonymous contribution.
+- Report in English.
+
+### Backlog (later)
+
+- Cloud components, by guided import (files the user exports, read offline): scheduled routines, connectors active in the account, sharing of Drive folders, visibility and collaborators of GitHub repositories.
+- Linux, and macOS verified on real machines.
+- Fixes from simulated pilot scenario 08: MCP files of projects without the app installed, broad command lists, credentials two levels deep.
+- A plan aware of dependencies between changes.
+- Tools that send data out, pre-approved in allow (for example `send_message`), assessed on their own.
+
+### Out of scope
+
+Behaviour at runtime, agents written in code, features for organisations, legal opinions and more: [`spec/out-of-scope-1.0.md`](spec/out-of-scope-1.0.md).
 
 ## Specification, conformance, signatures
 

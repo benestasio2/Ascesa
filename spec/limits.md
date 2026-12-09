@@ -45,7 +45,7 @@ Cautious assumptions: inside an agent the context is shared (any input can drive
 
 ## Known limits
 
-- **Visibility.** Connectors of web accounts and cloud routines do not appear in local files: they come in only if declared, and the coverage says so.
+- **Visibility.** Connectors of web accounts and cloud routines do not appear in local files: they come in only if declared, and the coverage says so. Neither do the "always allow" choices made in the windows of Claude Desktop or claude.ai: only the allow rules written in settings files are read.
 - **Catalog.** The capabilities of a tool come from the catalog; an entry without a declared source has unverified capabilities and the report flags it. An item not in the catalog is "unclassified", never considered safe.
 - **Versions.** Built-in tools of the most recent versions of the clients may be missing from the catalog.
 - **Known vulnerabilities.** The archive is included and updated only with an explicit command: it may be old.

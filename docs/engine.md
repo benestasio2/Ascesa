@@ -1,5 +1,7 @@
 # Engine v0.1
 
+> **Design notes of November 2026, superseded.** Kept for the reasons behind early choices; some statements are no longer true. The reference is the specification in [`spec/`](../spec/) (method, rules, formats).
+
 `src/engine/engine.ts`: snapshot + catalog + rules -> items -> capabilities -> agents and sub-agents -> graph -> taint -> findings. Pure and deterministic (no I/O, no clock), so the report can run the same code. Run: `npm run assess -- examples/mockup.snapshot.json [--json]`. Tests: `npm test` (golden file `tests/golden/mockup.result.json`, plus targeted cases).
 
 Rules are in `rules/rules.yaml` (schema `schemas/rules.schema.json`); each names a check from a closed list in code. Finding ids: rule + hash of agent and path, stable across runs.

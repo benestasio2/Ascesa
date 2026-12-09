@@ -1,5 +1,7 @@
 # Schemas v0 (draft for review)
 
+> **Design notes of November 2026, superseded.** Kept for the reasons behind early choices; some statements are no longer true. The reference is the specification in [`spec/`](../spec/) (method, rules, formats).
+
 Files: `schemas/snapshot.schema.json`, `schemas/catalog-entry.schema.json`, example `examples/mockup.snapshot.json`, catalog entries in `catalog/`. Check with `npm run validate` (schemas, plus references between sections, unique ids, ambiguous catalog matches).
 
 ## Snapshot: design choices

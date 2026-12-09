@@ -1,48 +1,47 @@
-# ASCESA 0.1.0: release notes
+# ASCESA 0.2.0: release notes
 
-First public version of ASCESA, an evidence-based exposure self-assessment for AI agents.
+The second version turns the report from a list of problems into a plan: every open cause gets a row, you decide what to do with it, and the report shows the risk that would be left. It also corrects how the approval of each action is counted when some actions are pre-approved.
 
-## What it does
+Upgrading from 0.1.0 needs nothing: snapshot, assessment and answers formats are the same (schemas 1.0.0), and answers saved with 0.1.0 still load.
 
-One command reads how the AI agents on your computer are configured, works out what each one can do and writes a single HTML report: where a manipulated web page, email or file could make an agent leak your data, act on your behalf or rewrite the instructions of other agents. Read-only and offline: it starts nothing, changes nothing, sends nothing.
+## What is new
 
-## In this version
+- **Remediation plan**, a new tab right after the summary. One row for every open cause, the most severe first. Each row says what to change, which causes it closes (alone or together with other rows), what you give up, and whether it must be confirmed first because it rests on something not read in the configuration. Mitigating comes before removing: for credentials, a separate identity for the agents with only the permissions they need comes first.
+- **Your decisions**: mark each row remediated, risk accepted or not applicable. The decisions are saved in `answers.json` and stay valid while the row is in the plan.
+- **The risk that would be left**: below the plan, the overall risk after your decisions, without the accepted ones. It holds only for the risks assessed: what the scan did not see stays out, and when it rests on changes still to be confirmed it is marked "to be confirmed".
+- **Document for an AI assistant** with the same plan, order and decisions as the report. It asks the assistant to start from the first rows and never to call the environment safe.
+- **About tab** (it was Metodo): a thanks and the anonymous contribution come first, then method, what was not seen and coverage.
+- **Anonymous contribution**: an anonymous summary of the scan, shown in full, that you can copy, send as a prefilled GitHub issue or download. The scan writes no file and ASCESA sends nothing.
+- **Scope and roadmap**: the README says what is covered today, with clients grouped by how deeply they are read; what comes next is in `ROADMAP.md`. A landing page with screenshots of the example report: https://benestasio2.github.io/Ascesa/.
 
-- **Clients read**: Claude Code, Claude Desktop, VS Code, Cursor, Codex CLI and others listed in `docs/clients.md`: MCP servers, permissions, sandbox, hooks, plugins, extensions, instruction files, folder grants to cloud sessions.
-- **Open catalog** of 61 tools, servers and connectors with their capabilities (untrusted input, private data, egress, shared writes, irreversible actions). A tool not in the catalog is reported as unclassified, never assumed safe.
-- **24 rules**, among them the lethal trifecta (direct and through shared folders), instructions a contaminated agent can rewrite, reachable secrets, cloud credentials usable by agents, sandboxes configured but off, unpinned or vulnerable packages.
-- **Report** in eight tabs for different readers: summary for whoever decides, current state with the graph of who reads and writes what, findings grouped by cause with evidence and remedy, risk register, controls and norms, knowledge, method and coverage.
-- **What every finding rests on**: evidence read in the configuration, inference from the catalog, declared in the questionnaire, or not available from the computer. Severity and certainty are kept apart: a finding that rests on an inference keeps its severity, is marked "to be confirmed", and says what to check to confirm it.
-- **Optional questionnaire**, built from what the scan found, at three levels (base, targeted, extended); every answer recomputes the report in the page.
-- **Controls and norms**: 24 common controls, ISO/IEC 42001 as reference norm and ISO/IEC 27001 in full with gap analysis, indicators for GDPR, AI Act, DORA, NIS2, PCI DSS, OWASP Top 10 for Agentic Applications. A self-assessment for information only, not a conformity check or legal advice.
-- **Plan**: remedies simulated by the same engine that computed the findings, and comparison with the previous scan (present again, new, gone).
-- **Other outputs**: `assessment.json` with versions and SHA-256 of every input, SARIF 2.1.0, a redacted Markdown version to give to an AI assistant, optional anonymous summary for aggregation, optional Ed25519 signatures.
-- **Specification and conformance**: rules in normative form, method with worked examples, threat model and limits, file formats (`spec/`); 82 synthetic conformance cases (`conformance/`).
+## Corrections
+
+- **Pre-approved irreversible actions (R3)**. With the mode that asks before each action, an allow rule could still let irreversible actions run without asking: a destructive command with a wildcard (`Bash(rm:*)`, `Bash(git push *)`), the tools of an MCP server, or those of a claude.ai connector (`mcp__claude_ai_Gmail`). The approval counted as complete and R3 went down to medium. Now it counts as partial and R3 stays high. A rule on a single read-only tool no longer counts.
+- **Coverage**: when Claude Desktop or account connectors are present, the report says that "always allow" choices made in the app windows are not in local files.
+- **Effort** is no longer shown: how hard a change is depends on how each environment is used, which the tool does not know.
 
 ## Component versions
 
-| Component | Version |
-|---|---|
-| Engine | 0.14.1 |
-| Rules | 0.12.2 |
-| Controls | 0.4.0 |
-| Collector | 0.10.0 |
-| Report | 0.16.13 |
-| Schemas (snapshot, assessment, files) | 1.0.0 |
-| Specification | 1.0 |
+| Component | 0.1.0 | 0.2.0 |
+|---|---|---|
+| Engine | 0.14.1 | 0.14.3 |
+| Rules | 0.12.1 | 0.12.4 |
+| Controls | 0.4.0 | 0.4.0 |
+| Collector | 0.10.1 | 0.10.3 |
+| Report | 0.16.13 | 0.18.5 |
+| Schemas (snapshot, assessment, files) | 1.0.0 | 1.0.0 |
+| Specification | 1.0 | 1.0, with section 8 "Remediation plan" in `method.md` |
+| Conformance cases | 82 | 89 |
 
 ## Known limits
 
 - Windows is tested; macOS paths are in place but not verified on a real machine; Linux is not supported yet.
-- Cloud components (scheduled routines, remote sessions, connectors of the web account) are not visible from the computer: the rules that need them stay "not evaluated" for those components unless the questionnaire declares them.
+- Cloud components (scheduled routines, connectors active in the account, skills of web chats) are seen only through what the local configuration says about them; the questionnaire can add the rest, marked as declared.
 - It reads configuration, not behaviour: what agents actually do needs red teaming.
-- The report is in Italian; data keys, schemas and rule texts are in English.
+- The report is in Italian; data keys, schemas, rule texts, specification and README are in English.
 
 ## Next
 
-- Visibility of cloud components.
-- A confidence level for each risk in the risk register.
-- Remedies ordered by the number of paths they close.
-- Risk acceptance that stays visible in later scans and lapses when the cause changes.
+See `ROADMAP.md`: deprecated tools in the plan, a confidence level for each risk, new automatic checks on transcripts and logs, guided sessions with beta testers, the report in English.
 
 Full history of changes: `CHANGELOG.md`.

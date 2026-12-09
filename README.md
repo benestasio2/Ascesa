@@ -6,7 +6,7 @@ An evidence-based exposure self-assessment for AI agents. ASCESA reads how the A
 
 It is read-only and offline: it starts nothing, changes nothing, sends nothing.
 
-> First version (0.1). Windows is tested; macOS paths are in place but not yet verified on a real machine; Linux is not supported yet. Release notes: [`RELEASE-NOTES.md`](RELEASE-NOTES.md); full history: [`CHANGELOG.md`](CHANGELOG.md).
+> Version 0.2. Windows is tested; macOS paths are in place but not yet verified on a real machine; Linux is not supported yet. Release notes: [`RELEASE-NOTES.md`](RELEASE-NOTES.md); full history: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## What you get
 

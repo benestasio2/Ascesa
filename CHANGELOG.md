@@ -2,6 +2,9 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Package 0.2.0 (2026-12-09)
+Releases every entry from here down to "Specification in English" included (0.1.0 was released on 2026-12-08). Summary: `RELEASE-NOTES.md`.
+
 ## Account connectors pre-approved in allow; one tool at a time (engine 0.14.3, collector 0.10.3, rules 0.12.4)
 An allow rule for a claude.ai connector with irreversible actions (`mcp__claude_ai_Gmail`, `mcp__claude_ai_Gmail__trash_message`)
 let those actions run without asking, but it was not recognised: the approval counted as complete and R3 went down to

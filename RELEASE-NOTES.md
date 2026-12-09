@@ -1,4 +1,4 @@
-# ASCESA 0.2.1: release notes
+# ASCESA 0.2.2: release notes
 
 ASCESA is on npm. Run it with:
 
@@ -6,7 +6,7 @@ ASCESA is on npm. Run it with:
 npx ascesa
 ```
 
-From this version every release is published from this repository by a GitHub workflow: it runs the tests on Windows, then publishes on npm with a provenance statement that says which repository and commit the package was built from (`npm audit signatures` checks it). No npm token is stored anywhere. 0.2.0 was published by hand and has no provenance statement.
+From this version every release is built from this repository by a GitHub workflow: it runs the tests on Windows, then stages the package on npm with a provenance statement that says which repository and commit it was built from (`npm audit signatures` checks it). The version goes public only when the maintainer approves it on npm with two-factor authentication: the workflow alone cannot publish. No npm token is stored anywhere. 0.2.0 was published by hand and has no provenance statement; the tag v0.2.1 never reached npm.
 
 Nothing else changes: engine, rules, collector, report and formats are those of 0.2.0, described below.
 

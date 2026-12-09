@@ -2,8 +2,11 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Package 0.2.2 (2026-12-09)
+The `publish.yml` workflow stages the package (`npm stage publish`, with provenance) instead of publishing it: the version goes public only when the maintainer approves it on npm with 2FA. The trusted publisher allows staging only, the npm default.
+
 ## Package 0.2.1 (2026-12-09)
-On npm: `npx ascesa`. Published from GitHub by the `publish.yml` workflow (tests on Windows, then npm with provenance, no stored token). README and landing page use `npx ascesa`. No change to engine, rules, collector or report.
+On npm: `npx ascesa`. Meant to be published from GitHub by the `publish.yml` workflow (tests on Windows, then npm with provenance, no stored token). README and landing page use `npx ascesa`. The tag exists, but npm refused the direct publish (the trusted publisher allows staging only), so 0.2.1 is not on npm. No change to engine, rules, collector or report.
 
 ## Package 0.2.0 (2026-12-09)
 Releases every entry from here down to "Specification in English" included (0.1.0 was released on 2026-12-08). Summary: `RELEASE-NOTES.md`.

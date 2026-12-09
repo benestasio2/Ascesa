@@ -34,7 +34,7 @@ Requirements: [Node.js](https://nodejs.org) 22.18 or newer.
 npx ascesa
 ```
 
-`npx` downloads the [npm package](https://www.npmjs.com/package/ascesa) and runs it; `npx ascesa@0.2.1` runs a given version. From 0.2.1 every version is published from this repository by a GitHub workflow, with a provenance statement that says so (`npm audit signatures` checks it). From a clone: `npm install`, then `npm run scan`.
+`npx` downloads the [npm package](https://www.npmjs.com/package/ascesa) and runs it; `npx ascesa@0.2.2` runs a given version. From 0.2.2 every version is built from this repository by a GitHub workflow, with a provenance statement that says so (`npm audit signatures` checks it), and goes public only after the maintainer approves it with two-factor authentication. From a clone: `npm install`, then `npm run scan`.
 
 The report opens in your browser. Files are written to `./ascesa-report`:
 

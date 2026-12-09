@@ -1,6 +1,7 @@
-# Publishes ASCESA on npm when a version tag (v*) is pushed. No token is stored: npm trusts this workflow
+# Stages ASCESA on npm when a version tag (v*) is pushed. No token is stored: npm trusts this workflow
 # (trusted publishing) and adds a provenance statement saying the package was built from this repository.
-name: Publish on npm
+# The workflow can only stage: the version goes public when the maintainer approves it on npmjs.com with 2FA.
+name: Stage on npm
 
 on:
   push:
@@ -37,7 +38,7 @@ jobs:
           registry-url: 'https://registry.npmjs.org'
       - name: The tag matches the version in package.json
         run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
-      # Trusted publishing needs npm 11.5.1 or newer.
-      - run: npm install -g npm@11
+      # Staged publishing needs npm 11.15.0 or newer.
+      - run: npm install -g npm@11.21.3
       - run: npm ci
-      - run: npm publish --provenance --access public
+      - run: npm stage publish . --provenance --access public

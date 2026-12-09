@@ -1,9 +1,17 @@
 {
   "name": "ascesa",
   "version": "0.2.0",
-  "private": true,
   "description": "ASCESA, an evidence-based exposure self-assessment for AI agents",
   "author": "Andrea Polizzi",
+  "homepage": "https://benestasio2.github.io/Ascesa/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/benestasio2/Ascesa.git"
+  },
+  "bugs": {
+    "url": "https://github.com/benestasio2/Ascesa/issues"
+  },
+  "keywords": ["ai-agents", "mcp", "security", "self-assessment", "claude-code", "prompt-injection", "lethal-trifecta"],
   "type": "module",
   "engines": {
     "node": ">=22.18"

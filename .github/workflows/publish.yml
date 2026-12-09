@@ -1,0 +1,43 @@
+# Publishes ASCESA on npm when a version tag (v*) is pushed. No token is stored: npm trusts this workflow
+# (trusted publishing) and adds a provenance statement saying the package was built from this repository.
+name: Publish on npm
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18'
+      - run: npm ci
+      - run: npm run check
+      - run: npm run validate
+      - run: npm test
+      - run: npm run conformance
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18'
+          registry-url: 'https://registry.npmjs.org'
+      - name: The tag matches the version in package.json
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      # Trusted publishing needs npm 11.5.1 or newer.
+      - run: npm install -g npm@11
+      - run: npm ci
+      - run: npm publish --provenance --access public

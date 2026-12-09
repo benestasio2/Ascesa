@@ -53,7 +53,7 @@ Settings, for `leak`, `integrity` and `instructions`:
 
 For all the scenarios of the platform: `auto-mcp` +1 (R14 open), `supply` +1 (R11 or R16 open).
 
-Approval is partial when the mode asks before each action but an allow rule pre-approves irreversible actions: a destructive command with a wildcard (`Bash(rm:*)`, `Bash(git push *)`) or the tools of an MCP server with the capability A (`mcp__<server>`, also for one of its tools). Partial approval does not reduce R3 and counts as `approval-unverified`.
+Approval is partial when the mode asks before each action but an allow rule pre-approves irreversible actions: a destructive command with a wildcard (`Bash(rm:*)`, `Bash(git push *)`) or the tools of an MCP server or account connector with the capability A. A rule on the whole server or connector counts (`mcp__<server>`, `mcp__<server>__*`; claude.ai connectors are written `mcp__claude_ai_<Name>`); a rule on one tool counts when the catalog marks that tool A or does not list it, and does not count for a tool the catalog lists without A. "Always allow" choices made in an app window are not in local files and are declared as not covered. Partial approval does not reduce R3 and counts as `approval-unverified`.
 
 Conversion: points ≤ 1.5 → 1 (low); ≤ 2.5 → 2 (medium); ≤ 3.5 → 3 (high); above → 4 (critical).
 

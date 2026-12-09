@@ -6,7 +6,7 @@
 import type { Cap, CatalogEntry, Check, Client, Predicate, Rule, RuleSet, Severity, Snapshot, Store } from './types.ts';
 import { sha256 } from './sha256.ts';
 
-export const ENGINE_VERSION = '0.14.2';
+export const ENGINE_VERSION = '0.14.3';
 const CAPS: Cap[] = ['U', 'P', 'E', 'W', 'A'];
 const SEVERITY: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
 const IMPLEMENTED: Check[] = ['direct-trifecta', 'indirect-trifecta', 'integrity', 'latent-capability', 'unclassified', 'contaminable-instructions', 'reachable-secret', 'shared-identity', 'folder-grant', 'disabled-sandbox',
@@ -23,12 +23,24 @@ export const NET_ALLOW = /^(Bash|PowerShell)\((curl|wget|nc|ncat|netcat|ssh|scp|
 /* A shell allow for a destructive command with a wildcard (Bash(rm:*), Bash(git push *)): that command deletes, overwrites
    or publishes without asking, so the approval of each action does not cover the irreversible actions. */
 export const IRREV_ALLOW = /^(Bash|PowerShell)\((rm|rmdir|rd|del|erase|shred|Remove-Item|ri|git push|git reset|git clean|gh pr merge|gh repo delete|gh release delete|npm publish|kubectl delete|terraform apply|terraform destroy)\b[^)]*\*[^)]*\)$/i;
-/* An allow for the tools of an MCP server (mcp__<server> or mcp__<server>__<tool>): the server name. */
-export const mcpAllowed = (a: string) => /^mcp__(.+?)(__.*)?$/.exec(a)?.[1] ?? null;
-/* The allow rules that pre-approve irreversible actions: destructive commands (with a shell) or the tools of a server with
-   the capability A. A rule on one tool of such a server counts too: the catalog does not say which tool gives A. */
-export const preApproved = (allow: string[], shell: boolean, irrevServers: Set<string>) =>
-  allow.filter(a => (shell && IRREV_ALLOW.test(a)) || (mcpAllowed(a) !== null && irrevServers.has(mcpAllowed(a)!)));
+/* An allow for the tools of an MCP server or account connector: mcp__<server> or mcp__<server>__* (tool null, the whole
+   server) or mcp__<server>__<tool>. */
+export const mcpRule = (a: string) => { const m = /^mcp__(.+?)(?:__(.+))?$/.exec(a); return m ? { server: m[1], tool: !m[2] || m[2] === '*' ? null : m[2] } : null; };
+export const mcpAllowed = (a: string) => mcpRule(a)?.server ?? null;
+/* A server name as permission rules write it: claude.ai connectors as claude_ai_<Name>, other characters as _. */
+export const ruleKey = (s: string) => s.toLowerCase().replace(/^claude[._ ]ai[._ ]/, '').replace(/[^a-z0-9]+/g, '_');
+type IrrevItem = { kind: string; name: string; entry: string | null; caps: Cap[] };
+/* The allow rules that pre-approve irreversible actions: destructive commands (with a shell), or the tools of an MCP
+   server or account connector with the capability A. A rule on the whole server counts; a rule on one tool counts when
+   the catalog marks that tool A or does not know it (fail-closed); a tool the catalog knows without A does not count. */
+export const preApproved = (allow: string[], shell: boolean, items: IrrevItem[], entries: Map<string, CatalogEntry>) =>
+  allow.filter(a => {
+    if (shell && IRREV_ALLOW.test(a)) return true;
+    const r = mcpRule(a);
+    if (!r) return false;
+    return items.some(it => (it.kind === 'mcp-server' || it.kind === 'account-connector') && it.caps.includes('A') && ruleKey(it.name) === ruleKey(r.server)
+      && (r.tool === null || !(entries.get(it.entry ?? '')?.tools ?? []).some(t => t.names.includes(r.tool!) && !t.capabilities.includes('A'))));
+  });
 
 // JSON with sorted keys: equal content gives equal bytes, hence equal hashes.
 export function canonical(v: unknown): string {
@@ -308,7 +320,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     if (p?.mode === 'bypass' || p?.mode === 'auto') return { status: 'no', evidence: modeEv };
     if (p?.mode === 'accept-edits') return { status: has(EDIT) ? 'partial' : 'yes', evidence: modeEv };
     // Approval of each action, but some irreversible actions pre-approved in allow: it holds only in part.
-    const pre = preApproved(p?.allow ?? [], has(SHELL), new Set((n?.items ?? []).filter(it => it.kind === 'mcp-server' && it.caps.includes('A')).map(it => it.name)));
+    const pre = preApproved(p?.allow ?? [], has(SHELL), n?.items ?? [], entries);
     if ((p?.mode === 'ask' || p?.mode === 'plan') && pre.length) return { status: 'partial', evidence: [...modeEv, ...ev.filter(e => e.key === 'permissions.allow' && pre.includes(e.value))] };
     if (p?.mode === 'ask' || p?.mode === 'plan') return { status: 'yes', evidence: modeEv };
     return { status: 'unverified', evidence: [] };

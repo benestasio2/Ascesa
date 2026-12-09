@@ -2,6 +2,15 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Account connectors pre-approved in allow; one tool at a time (engine 0.14.3, collector 0.10.3, rules 0.12.4)
+An allow rule for a claude.ai connector with irreversible actions (`mcp__claude_ai_Gmail`, `mcp__claude_ai_Gmail__trash_message`)
+let those actions run without asking, but it was not recognised: the approval counted as complete and R3 went down to
+medium. Connectors are now treated like MCP servers. A rule on one tool now counts only when the catalog marks that tool
+as irreversible or does not list it: an allow on a read-only tool (`mcp__github__get_issue`) no longer makes the approval
+partial. The remedy removes exactly the rules that count. When Claude Desktop or account connectors are present, the
+coverage says that "always allow" choices made in the app windows are not in local files. Four new conformance cases
+(89); the results of the existing ones do not change.
+
 ## No effort in the cause cards; About tab (report 0.18.5)
 The cause cards no longer show the effort, as the remediation plan already does not: how hard a change is depends on
 how each environment is used, which the tool does not know. The rules keep the field.

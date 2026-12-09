@@ -1,0 +1,168 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-expected/1.0.0",
+  "rules_version": "0.12.4",
+  "catalog_hash": "98c6d2dc1c42d21c3835a883449637cc565cd45d73338c1cb72dc5e29aa62b6f",
+  "findings": [
+    {
+      "rule": "R1",
+      "agent": "cc",
+      "severity": "high",
+      "basis": "detected",
+      "confidence": "confirmed"
+    },
+    {
+      "rule": "R3",
+      "agent": "cc",
+      "severity": "medium",
+      "basis": "detected",
+      "confidence": "confirmed"
+    }
+  ],
+  "causes": {
+    "R1": 1,
+    "R3": 1
+  },
+  "controls": [
+    {
+      "rule": "R1",
+      "subject": "cc",
+      "outcome": "failed"
+    },
+    {
+      "rule": "R2",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R3",
+      "subject": "cc",
+      "outcome": "failed"
+    },
+    {
+      "rule": "R4",
+      "subject": "cc",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R5",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R6",
+      "subject": "cc",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R7",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R8",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R9",
+      "subject": "cc",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R10",
+      "subject": "cc",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R11",
+      "subject": "srv-gh",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R12",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R13",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R14",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R15",
+      "subject": "cc",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R16",
+      "subject": "srv-gh",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R17",
+      "subject": "cc",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R18",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R19",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R20",
+      "subject": "cc",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R21",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R22",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R23",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R24",
+      "subject": "-",
+      "outcome": "not-applicable"
+    }
+  ],
+  "risks": [
+    {
+      "id": "RK-leak|cc",
+      "kind": "leak",
+      "likelihood": 3,
+      "consequence": 3,
+      "score": 9,
+      "level": "high",
+      "above": true
+    },
+    {
+      "id": "RK-integrity|cc",
+      "kind": "integrity",
+      "likelihood": 2,
+      "consequence": 3,
+      "score": 6,
+      "level": "medium",
+      "above": false
+    }
+  ],
+  "level": "high"
+}

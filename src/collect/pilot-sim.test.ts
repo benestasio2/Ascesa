@@ -216,3 +216,11 @@ test('pilot: connector names in other spellings match the catalog; a "no" agains
     assert.equal(k.items.find(i => i.q === 'sandbox')!.quadrant, 'contradicted', 'sandbox enabled on native Windows does not protect');
   } finally { rmSync(h, { recursive: true, force: true }); }
 });
+
+test('coverage: "always allow" given in the app windows is declared as not seen only with Claude Desktop or connectors', () => {
+  const area = 'Tool approvals given in the apps';
+  const withDesktop = home(put => put('AppData/Roaming/Claude/claude_desktop_config.json', { mcpServers: {} }));
+  assert.ok(withDesktop.snap.coverage.not_covered.some(n => n.area === area), 'Claude Desktop present: said');
+  const cursorOnly = home(put => put('.cursor/mcp.json', { mcpServers: {} }));
+  assert.ok(!cursorOnly.snap.coverage.not_covered.some(n => n.area === area), 'no Claude app and no connectors: not said');
+});

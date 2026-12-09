@@ -89,6 +89,18 @@ export const CASES: Case[] = [
   { id: 'r03-limite-allow-innocuo', title: 'Approvazione di ogni azione con un comando non distruttivo in allow: media', rule: 'R3', kind: 'boundary',
     snapshot: snap([cc('cc', ['Read', 'WebSearch'], { mcp_servers: ['srv-azure'], permissions: { mode: 'ask', allow: ['Bash(ls:*)'], evidence: proof('default') } })], { mcp_servers: [mcp('srv-azure', 'cc', '@azure/mcp')] as never }),
     expect: { present: [{ rule: 'R3', agent: 'cc', severity: 'medium' }] } },
+  { id: 'r03-limite-server-strumento-lettura', title: 'Approvazione di ogni azione con uno strumento di sola lettura del server in allow: media', rule: 'R3', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read'], { mcp_servers: ['srv-gh'], permissions: { mode: 'ask', allow: ['mcp__srv-gh__get_issue'], evidence: [...proof('default'), ...proof('mcp__srv-gh__get_issue', 'permissions.allow')] } })], { mcp_servers: [mcp('srv-gh', 'cc', '@modelcontextprotocol/server-github')] as never }),
+    expect: { present: [{ rule: 'R3', agent: 'cc', severity: 'medium' }] } },
+  { id: 'r03-limite-connettore-preapprovato', title: 'Approvazione di ogni azione, ma tutto il connettore dell’account con azioni irreversibili è consentito in allow: resta alta', rule: 'R3', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read'], { account_connectors: [{ name: 'claude.ai Gmail', evidence: 'trace' }], permissions: { mode: 'ask', allow: ['mcp__claude_ai_Gmail'], evidence: [...proof('default'), ...proof('mcp__claude_ai_Gmail', 'permissions.allow')] } })]),
+    expect: { present: [{ rule: 'R3', agent: 'cc', severity: 'high' }] } },
+  { id: 'r03-limite-connettore-strumento-irreversibile', title: 'Approvazione di ogni azione, ma uno strumento che cancella del connettore è consentito in allow: resta alta', rule: 'R3', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read'], { account_connectors: [{ name: 'claude.ai Gmail', evidence: 'trace' }], permissions: { mode: 'ask', allow: ['mcp__claude_ai_Gmail__trash_message'], evidence: [...proof('default'), ...proof('mcp__claude_ai_Gmail__trash_message', 'permissions.allow')] } })]),
+    expect: { present: [{ rule: 'R3', agent: 'cc', severity: 'high' }] } },
+  { id: 'r03-limite-connettore-strumento-lettura', title: 'Approvazione di ogni azione con uno strumento di sola lettura del connettore in allow: media', rule: 'R3', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read'], { account_connectors: [{ name: 'claude.ai Gmail', evidence: 'trace' }], permissions: { mode: 'ask', allow: ['mcp__claude_ai_Gmail__search_threads'], evidence: [...proof('default'), ...proof('mcp__claude_ai_Gmail__search_threads', 'permissions.allow')] } })]),
+    expect: { present: [{ rule: 'R3', agent: 'cc', severity: 'medium' }] } },
 
   // R4 least privilege, from the answers
   { id: 'r04-positivo', title: 'Il web è dichiarato non necessario ma è configurato', rule: 'R4', kind: 'positive',

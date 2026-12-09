@@ -5,7 +5,7 @@ Every file written by ASCESA carries `$schema` (the address of the schema with i
 | File | Schema | Content |
 |---|---|---|
 | `snapshot.json` | `snapshot.schema.json` | What the collector saw: configuration only, never processed data or secret values. Coverage is required, with the SHA-256 fingerprint of every file read. |
-| `answers.json` | `answers.schema.json` | Questionnaire answers. They stand next to the evidence, they do not replace it. |
+| `answers.json` | `answers.schema.json` | Questionnaire answers, which stand next to the evidence and do not replace it, and the decisions on the remediation plan (`treatment`, by row key). |
 | `result.json` | `result.schema.json` | Engine output: components, graph, findings, causes, technical controls, versions and fingerprints. |
 | `assessment.json` | `assessment.schema.json` | **Complete export**: everything the report shows (engine result, risks, common controls and norms, knowledge, plan, comparison, trend, questionnaire), with versions and fingerprints of every input. |
 | `per-assistente-ai.md` | — | Document for an AI assistant: a Markdown summary, always redacted, with instructions for the assistant (what it may and may not conclude), risks, causes with remedies, plan, controls, knowledge, what was not seen. |
@@ -20,7 +20,7 @@ Schemas of the package data: `catalog-entry.schema.json` (catalog entries), `rul
 
 ## Risks and controls
 
-Risks (`analysis.risks`) and common controls with the view per norm (`analysis.compliance`) are defined in `assessment.schema.json` (`$defs/risk`, `$defs/compliance`). The calculation is in `method.md`. Accepted risks do not exist in 1.0: ASCESA assesses, it does not manage (decision of 2026-11-15).
+Risks (`analysis.risks`) and common controls with the view per norm (`analysis.compliance`) are defined in `assessment.schema.json` (`$defs/risk`, `$defs/compliance`). The calculation is in `method.md`. The decisions on the remediation plan and the hypothetical situation are in `analysis.treatment`, the rows of the plan in `analysis.remediation` (`method.md`, section 8). An accepted risk is never removed from the register.
 
 ## Fingerprints (integrity)
 

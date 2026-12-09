@@ -5,7 +5,7 @@ ASCESA is a self-run, configuration-based assessment of the exposure of the AI a
 | Document | Content |
 |---|---|
 | [rules.md](rules.md) | Normative text of the rules: condition, evidence required, severity, reductions, exceptions, rationale, sources. Generated from `rules/rules.yaml`. |
-| [method.md](method.md) | Risk (likelihood, impact, level, threshold), report level, knowledge index: formulas, expected properties, worked examples. |
+| [method.md](method.md) | Risk (likelihood, impact, level, threshold), report level, knowledge index, remediation plan: formulas, expected properties, worked examples. |
 | [formats.md](formats.md) | The files and their schemas, the complete export, fingerprints and signatures. |
 | [limits.md](limits.md) | Threat model, assurance level, what the tool can and cannot state. |
 | [out-of-scope-1.0.md](out-of-scope-1.0.md) | What stays out of 1.0, and why. |
@@ -25,7 +25,7 @@ Each component has its own version, written in the report and in `assessment.jso
 | Catalog | `catalog/` (one entry per file, with review date) | per entry |
 | Common controls and norms | `controls/` | 0.4.0 |
 | Questions | `questions/triggers.yaml` | 0.2.0 |
-| Report | `src/report/render.ts` (`REPORT_VERSION`) | 0.18.2 |
+| Report | `src/report/render.ts` (`REPORT_VERSION`) | 0.18.3 |
 | File schemas | `schemas/` | 1.0.0 (snapshot 0.1.0) |
 
 ### Versioning policy

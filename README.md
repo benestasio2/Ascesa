@@ -16,7 +16,7 @@ A single HTML report, opened in your browser:
 |---|---|---|
 | Questionario | you | optional questions, built from what the scan found (base, targeted, extended level); every answer recomputes the report |
 | Sintesi | whoever decides | overall risk, what is at stake with the current configuration, six key numbers, the probability × impact matrix, what to do first |
-| Piano di rimedio | you, whoever decides | the suggested actions ordered by effect, each with what you give up; for each one you mark remediated, accepted or not applicable, and see the risk left after your decisions (accepted risks stay listed) |
+| Piano di rimedio | you, whoever decides | one row for every open cause, from the most severe: the changes simulated by the engine (mitigations first; removing a tool only when nothing else closes the cause), each with what you give up; for each one you mark remediated, accepted or not applicable, and see the risk left after your decisions (accepted risks stay listed) |
 | Stato attuale | anyone | platforms and agents, the graph of who reads and writes what (**Play** follows one agent), the inventory |
 | Rilievi | whoever fixes things | findings grouped by cause with path, evidence and remedy; every check run |
 | Rischi | risk, GRC | the register: scenarios with likelihood, impact and level, above or below your threshold; comparison with the previous scan |
@@ -31,7 +31,7 @@ The report is in Italian; data keys, schemas and rule texts are in English.
 Requirements: [Node.js](https://nodejs.org) 22.18 or newer.
 
 ```
-npx github:benestasio2/ascesa
+npx github:benestasio2/Ascesa
 ```
 
 ASCESA is not published on npm: `npx` downloads it from this repository, builds it and runs it. From a clone: `npm install`, then `npm run scan`.
@@ -50,7 +50,7 @@ The report opens in your browser. Files are written to `./ascesa-report`:
 | `answers.json` | your questionnaire answers and your decisions on the remediation plan: download them from the report and run the scan again, it takes the newest `answers.json` from your downloads folder and copies it here (or pass `--answers <file>`) |
 | `prev.json`, `history.json` | causes, risks and knowledge of the last scan, and one line per scan: the next report shows what is present again, new or gone, and the trend |
 
-Options: `--out <folder>`, `--no-open`, `--redact` (the report hides user name, folder and repository names, session ids and personal paths behind stable placeholders). `npx github:benestasio2/ascesa report <snapshot.json> [<out.html>]` builds a report from a saved snapshot, with `--answers`, `--prev`, `--history` and `--redact`. `--help` for the rest.
+Options: `--out <folder>`, `--no-open`, `--redact` (the report hides user name, folder and repository names, session ids and personal paths behind stable placeholders). `npx github:benestasio2/Ascesa report <snapshot.json> [<out.html>]` builds a report from a saved snapshot, with `--answers`, `--prev`, `--history` and `--redact`. `--help` for the rest.
 
 ## What it reads, and what it never keeps
 

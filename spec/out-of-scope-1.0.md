@@ -4,7 +4,7 @@ What is not in 1.0, with the reason. An item leaves this list only with a decisi
 
 | What | Reason |
 |---|---|
-| Risk management: treatment, risk owner, deadlines, residual risk, accepted, transferred or avoided risk | ASCESA is a snapshot: it assesses and compares between scans. Risk is managed by whoever uses the tool (decision of 2026-11-15). |
+| Full risk management: risk owner, deadlines, reasons, review dates, transferred risk | ASCESA is a snapshot: it assesses and compares between scans. Risk is managed by whoever uses the tool (decision of 2026-11-15). Since report 0.17.0 the remediation plan offers only a basic treatment: remediated, accepted or not applicable, with the hypothetical situation (`method.md`, section 8). |
 | Behaviour of agents during use (red teaming, live observation) | The tool reads the configuration only; observing execution takes other means and a different consent. |
 | Starting clients or MCP servers to list their tools | Read-only by principle. A more invasive mode may come only as an explicit choice of the user. |
 | Agents written in code by the user (LangGraph, CrewAI and similar), SaaS platforms beyond connectors, cloud IAM | Out of perimeter: one configuration format for each, not standard. |

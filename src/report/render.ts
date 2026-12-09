@@ -14,7 +14,7 @@ import { basisOf, basisParts, NOT_PROVEN, toConfirm } from './basis.ts';
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.18.2';
+export const REPORT_VERSION = '0.18.3';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -153,8 +153,6 @@ export function render(snap: Snap, res: Result, rules: RuleSet,
     return `<a class="tile ${w ? SEV_CLASS[w] : u ? 'unk' : 'ok'}" href="#grafo" data-goto="stato" data-agent="${esc(a.id)}"><span class="tn">${esc(a.name)}</span>${productLine(a) ? `<span class="small">${esc(productLine(a))}</span>` : ''}${a.parent ? `<span class="small">agente su ${esc(name(a.parent))}</span>` : ''}
 <span class="tsev">${w ? esc(SEV_IT[w]) : u ? 'Non visibile dal PC' : 'Nessun problema'}</span>${w ? `<span class="small why">${esc(reasonOf(a.id))}</span>` : ''}<span class="legs">${(['U', 'P', 'E'] as Cap[]).map(c => leg(a, c)).join('')}</span></a>`;
   };
-  const byRule = [...new Set(f.map(x => x.rule))].map(r => ({ r, items: f.filter(x => x.rule === r) }));
-  const actions = byRule.slice(0, 3).map(({ r, items }) => `<li><span class="sev ${SEV_CLASS[items[0].severity]}">${SEV_IT[items[0].severity]}</span><b>${esc(t(r).fix)}</b><span class="small">${esc(list([...new Set(items.map(x => name(x.agent)))]))}${t(r).effort ? ` · sforzo ${EFFORT_IT[t(r).effort!]}` : ''}</span></li>`).join('');
   const chip = ([label, cls]: [string, string]) => `<span class="chip ${cls}">${esc(label)}</span>`;
   // Why a path is a path (C7): each step said in words, from the edges of the graph. The logic stays the engine's.
   const edgeOf = (a: string, b: string) => res.graph.edges.find(e => e.from === a && e.to === b);
@@ -750,7 +748,7 @@ ${annex}`;
 <main>
 <header>
   <h1>Assessment degli agenti AI</h1>
-  <p class="meta">${esc(scanOf)} · ${esc(OS_IT[snap.host.os] ?? snap.host.os)} · ASCESA ${esc(res.meta.engine_version)}${assets.redacted ? ' · <span class="chip info">oscurato</span>' : ''}</p>
+  <p class="meta">${esc(scanOf)} · ${esc(OS_IT[snap.host.os] ?? snap.host.os)} · ASCESA, motore ${esc(res.meta.engine_version)}${assets.redacted ? ' · <span class="chip info">oscurato</span>' : ''}</p>
 </header>
 <nav class="tabs" role="tablist" data-start="${hasAnswers ? 'sintesi' : 'questionario'}">${tab('questionario', 'Questionario')}${tab('sintesi', 'Sintesi')}${tab('piano', 'Piano di rimedio')}${tab('stato', 'Stato attuale')}${tab('rilievi', 'Rilievi')}${an ? tab('rischi', 'Rischi') : ''}${tab('norme', 'Controlli e norme')}${tab('conoscenza', 'Conoscenza')}${tab('metodo', 'Metodo')}</nav>
 <div id="tab-sintesi" role="tabpanel" data-title="Sintesi">${sintesi}</div>

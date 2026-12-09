@@ -2,6 +2,15 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Consistency check before 0.2.0 (report 0.18.3)
+The text for an AI assistant had the old plan ("Piano per effetto": up to 5 changes ordered by effect, with the
+effort). It now has the same rows as the report's remediation plan, in the same order, with what each one closes, what
+the person gives up, the decision taken on it and the hypothetical situation; the assistant is told to start from the
+first rows of the plan. The specification describes the remediation plan (`method.md`, section 8) and no longer says
+that accepted risks do not exist; `answers.json` holds the plan decisions too. The extended example has three decisions
+(two remediated, one accepted). README and landing page describe the plan as it is now. The report header says "ASCESA,
+motore 0.14.1": the number is the engine version, not the version of the package.
+
 ## Situation after the decisions (report 0.18.2)
 A change can leave a cause with another key (fewer components on its path): the copy of the configuration then showed
 it as a new cause, left open even when every row was marked remediated. A cause with the same rule and a component in

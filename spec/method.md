@@ -1,8 +1,8 @@
-# Method 1.0: risk, level, knowledge index
+# Method 1.0: risk, level, knowledge index, remediation plan
 
 Specification of the calculation. The reference code is `src/engine/risk.ts` (risk and level) and `src/engine/analysis.ts` (knowledge); the worked examples are checked by the conformance suite (`conformance/`). License CC BY-SA 4.0.
 
-ASCESA **assesses** risk: it identifies it, analyses it and compares it with a threshold. It does not **manage** it: no treatment, risk owner, review date, residual, accepted or transferred risk. Whoever uses ASCESA manages the risk; the next scan shows the effect.
+ASCESA **assesses** risk: it identifies it, analyses it and compares it with a threshold. Of risk treatment it offers only a basic step, in the remediation plan (section 8): for each suggested action the person marks it remediated, accepted or not applicable, and sees the hypothetical situation that follows. No risk owner, review date, reason or transferred risk: whoever uses ASCESA manages the risk; the next scan shows the effect.
 
 Declared references: the ISO 31000 process (context, identification, analysis, evaluation), level labels as in NIST SP 800-30, NIST AI RMF activities GOVERN 1.3, MAP 5.1, MEASURE 2.7. ISO 31000 does not prescribe a method: this one is ours and we say so.
 
@@ -128,3 +128,17 @@ Likelihood: 1 (latent) + 1 (`auto-mcp`) = 2 → **2**. Impact: credential → **
 
 **D. Knowledge index.** Six items that expose, all answered: four known, one "don't know", one contradicted. Plus two neutral items.
 Total = 6; index = round(100 × (4 − 1) / 6) = **50**.
+
+## 8. Remediation plan
+
+Reference code: `remediationRows` and `treatment` in `src/engine/analysis.ts`.
+
+**Rows.** First the changes of the plan (at most 8): each one is applied to a copy of the snapshot and the engine runs again, so what a change closes is computed, not estimated. Then one row for each open cause that no change closes: its remedies are in the cause, they are not simulated and the next scan checks them.
+
+**Mitigate before avoiding.** The changes proposed first are mitigations: sandbox, revoking cloud access to folders, removing a tool the person declared not needed, logging in to a credential only when needed, moving credential files out of folders the agents reach. Removing a tool the person may need avoids the risk instead of mitigating it: such a change is proposed only for causes no mitigation closes, only if it closes one, and is marked "evita il rischio". The shell and the file tools of a platform are never proposed for removal.
+
+**Order.** By the severity of the worst cause a row closes, critical first; at the same severity changes come before cause rows, then the rows that close more causes. No effort is shown: how hard a change is depends on how each environment is used, which the tool does not know.
+
+**Decisions.** For each row the person chooses: to decide (default), remediated, accepted, not applicable. Remediated is a declaration that the next scan checks; accepted and not applicable both accept the risk. Decisions are kept in `answers.json` (`treatment`, by row key) and last as long as the row is in the plan; a row declared remediated and still in the plan at the next scan says so.
+
+**Hypothetical situation.** The engine runs again on a copy with the remediated changes applied; the causes of remediated cause rows are taken as closed. A cause that the change leaves with another key (fewer components on its path) counts as the same cause when it has the same rule and a component in common. The risks whose causes are all accepted are left out of the level after the remedies but stay listed, with their level, and stay in the register.

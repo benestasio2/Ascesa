@@ -133,6 +133,24 @@ test('document for an AI assistant: redacted, with the rules for the assistant, 
   assert.equal(md, aiDocument(snap, answers, { salt: 'test-salt', username: 'someone' }), 'deterministic');
 });
 
+test('document for an AI assistant: the same remediation plan as the report, rows, order and decisions', async () => {
+  const { aiDocument } = await import('./build.ts');
+  const snap = loadSnapshot(join(root, 'examples', 'mockup.snapshot.json')), answers = ex('mockup.esteso.answers.json');
+  const md = aiDocument(snap, answers, null);
+  const { an, html } = buildReport(snap, answers);
+  const plan = md.slice(md.indexOf('## Piano di rimedio'), md.indexOf('## Controlli comuni'));
+  assert.equal((plan.match(/^\d+\. \*\*/gm) ?? []).length, an.remediation.length);
+  assert.ok(!md.includes('sforzo'), 'no effort, as in the report');
+  an.remediation.filter(r => r.kind === 'change').forEach(r => assert.ok(plan.includes(`. **${r.label}**`), r.label));
+  // Same order as the table in the report.
+  const firsts = an.remediation.filter(r => r.kind === 'change').map(r => r.label);
+  assert.deepEqual(firsts.map(l => plan.indexOf(l)), [...firsts.map(l => plan.indexOf(l))].sort((a, b) => a - b));
+  assert.ok(html.indexOf(firsts[0]) < html.indexOf(firsts[firsts.length - 1]));
+  // The decisions of the example are there, with the hypothetical situation.
+  assert.equal((plan.match(/Decisione: rimediato/g) ?? []).length, Object.values(answers.treatment).filter(d => d === 'remediated').length);
+  assert.ok(plan.includes('Situazione ipotetica dopo le decisioni'));
+});
+
 test('regression: answering never changes the questions being answered (connector, space, cloud agent)', () => {
   const snap = loadSnapshot(join(root, 'examples', 'personale.snapshot.json'));
   const full = ex('personale.mirato.answers.json');

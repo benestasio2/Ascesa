@@ -6,7 +6,7 @@
     "rules": "0.12.2",
     "controls": "0.4.0",
     "questions": "0.2.0",
-    "report": "0.18.2",
+    "report": "0.18.3",
     "collector": "0.0.1-example"
   },
   "integrity": {
@@ -17,7 +17,7 @@
     "advisories": "8f4b4ab4d5c9c38ce8d6819590d60d04c859fed5eb8efcf5f717324703c88326",
     "controls": "425f21766e9fa01220894a328f150afb199e49d415e7e04d82594478150cf9f2",
     "questions": "b38f0b4135b614edbb7151de74fe1a0eb584cb080ee408e358297bc215fdf39d",
-    "answers": "ea14ff72aca67dc4595de9124914a7ff2deffc1dfc81ffde50bb17cd02c8e428",
+    "answers": "48b53d5e7768eb38dd7b5542dc2c5986081d2e00bd562f212138825f0ad53ef5",
     "files_read": 6
   },
   "redacted": false,
@@ -2982,15 +2982,32 @@
       }
     ],
     "treatment": {
-      "decisions": {},
-      "undecided": 8,
+      "decisions": {
+        "item:cursor|mcp-fetch": "remediated",
+        "sandbox:claude-code": "remediated",
+        "cause:R15-b45f17": "accepted"
+      },
+      "undecided": 5,
       "after": {
         "level": "critical",
         "tentative": false,
-        "above": 7,
-        "count": 10
+        "above": 6,
+        "count": 8
       },
-      "accepted": []
+      "accepted": [
+        {
+          "id": "RK-governance|owners",
+          "kind": "governance",
+          "agent": null,
+          "client": null,
+          "subject": "owners",
+          "causes": [
+            "R15-b45f17"
+          ],
+          "level": "low",
+          "above": false
+        }
+      ]
     },
     "impact": {
       "byFinding": {

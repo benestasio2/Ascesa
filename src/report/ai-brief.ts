@@ -57,7 +57,7 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
     '- La «conoscenza» confronta ciò che la persona ha dichiarato con ciò che la scansione vede: non è un giudizio sulla persona.',
     `- ${meta.redacted ? 'Nomi di cartelle, account e percorsi personali sono sostituiti da segnaposto stabili: usali così come sono, senza indovinare cosa nascondono.' : 'Il documento non è oscurato: contiene nomi di cartelle e percorsi reali.'}`,
     '- Non inventare impostazioni o file che qui non compaiono; se un rimedio dipende da qualcosa che non sai, chiedilo.',
-    '- Rispondi in italiano, in modo semplice: prima il giudizio complessivo in due frasi, poi al massimo tre azioni in ordine di effetto, con il file e l’impostazione da cambiare quando sono indicati.', '');
+    '- Rispondi in italiano, in modo semplice: prima il giudizio complessivo in due frasi, poi al massimo tre azioni, partendo dalle prime del piano di rimedio, con il file e l’impostazione da cambiare quando sono indicati.', '');
 
   p('## Contesto', '',
     `- Scansione: ${at.slice(0, 16).replace('T', ' ')} UTC, sistema ${OS[snap.host.os] ?? snap.host.os}.`,
@@ -109,9 +109,22 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
     });
   }
 
-  if (an.plan.steps.length) {
-    p('## Piano per effetto', '', 'Interventi ordinati per quanto riducono l’esposizione; ognuno è stato simulato dal motore sulla configurazione.', '');
-    an.plan.steps.slice(0, 8).forEach((s, i) => p(`${i + 1}. ${s.label} (sforzo ${s.effort === 'low' ? 'basso' : s.effort === 'medium' ? 'medio' : 'alto'}; ${s.closes.length ? `chiude ${s.closes.length} ${s.closes.length === 1 ? 'causa' : 'cause'}` : `riduce l’esposizione ma non chiude cause: toglie ${s.findings} ${s.findings === 1 ? 'rilievo' : 'rilievi'}`}${s.tentative ? '; da confermare prima' : ''})`));
+  // The same rows as the report's remediation plan, in the same order (from the most severe cause).
+  const rows = an.remediation;
+  if (rows.length) {
+    const num = new Map(rows.map((r, i) => [r.key, i + 1]));
+    const causeOf = (id: string) => res.causes.find(c => c.id === id)!;
+    const short = (ids: string[]) => ids.map(id => { const c = causeOf(id); return `${c.rule} (${c.entities.map(nm).join(', ') || it(c.rule).title})`; }).join(', ');
+    const nums = (ks: string[]) => { const ns = ks.map(k => num.get(k)).filter((n): n is number => !!n).sort((x, y) => x - y); return ns.length === 1 ? `all’azione ${ns[0]}` : `alle azioni ${ns.slice(0, -1).join(', ')} e ${ns[ns.length - 1]}`; };
+    const label = (r: typeof rows[0]) => r.kind === 'change' ? r.label : (c => `${rule(c.rule).it?.fix ?? rule(c.rule).title}${c.entities.length ? ` (${c.entities.map(nm).join(', ')})` : ''}`)(causeOf(r.cause!));
+    const closes = (r: typeof rows[0]) => r.kind === 'cause' ? `I rimedi sono nella causa ${r.closes.map(id => causeOf(id).rule).join(', ')} qui sopra.`
+      : !r.closes.length ? `Riduce l’esposizione ma non chiude cause: toglie ${r.findings} ${r.findings === 1 ? 'rilievo' : 'rilievi'}.`
+      : [r.closesAlone.length ? `Chiude da sola: ${short(r.closesAlone)}.` : '', r.closesWith.length ? `Chiude insieme ${nums(r.after)}: ${short(r.closesWith)}.` : ''].filter(Boolean).join(' ');
+    const DEC: Record<string, string> = { remediated: 'rimediato (la prossima scansione lo verifica)', accepted: 'rischio accettato', 'not-applicable': 'non applicabile (rischio accettato)' };
+    const tr = an.treatment;
+    p('## Piano di rimedio', '', 'Azioni suggerite, dalla causa più grave, come nel report. Le modifiche sono state simulate dal motore sulla configurazione; le righe che rimandano a una causa dipendono dal rimedio scelto e le verifica la prossima scansione. «Evita il rischio» vuol dire che toglie uno strumento: viene proposto solo quando nessuna mitigazione chiude la causa.', '');
+    rows.forEach((r, i) => p(`${i + 1}. **${label(r)}**. Gravità ${SEV[r.severity]}. ${closes(r)}${r.avoid ? ' Evita il rischio.' : ''}${r.tentative ? ' Da confermare prima.' : ''}${r.loss.length ? ` Cosa si perde: ${r.loss.join(' ')}` : ''} Decisione: ${DEC[tr.decisions[r.key]] ?? 'da decidere'}.`));
+    if (Object.keys(tr.decisions).length) p('', `Situazione ipotetica dopo le decisioni (quella reale la dice la prossima scansione): rischio generale ${tr.after.level ? LV[tr.after.level] : 'nessuno'}${tr.after.tentative ? ' (da confermare)' : ''}, ${tr.after.above} rischi sopra la soglia senza quelli accettati. Rischi accettati: ${tr.accepted.length}; restano nel registro.`);
     p('');
   }
 

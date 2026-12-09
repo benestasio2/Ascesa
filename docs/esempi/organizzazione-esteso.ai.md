@@ -13,14 +13,14 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - La «conoscenza» confronta ciò che la persona ha dichiarato con ciò che la scansione vede: non è un giudizio sulla persona.
 - Nomi di cartelle, account e percorsi personali sono sostituiti da segnaposto stabili: usali così come sono, senza indovinare cosa nascondono.
 - Non inventare impostazioni o file che qui non compaiono; se un rimedio dipende da qualcosa che non sai, chiedilo.
-- Rispondi in italiano, in modo semplice: prima il giudizio complessivo in due frasi, poi al massimo tre azioni in ordine di effetto, con il file e l’impostazione da cambiare quando sono indicati.
+- Rispondi in italiano, in modo semplice: prima il giudizio complessivo in due frasi, poi al massimo tre azioni, partendo dalle prime del piano di rimedio, con il file e l’impostazione da cambiare quando sono indicati.
 
 ## Contesto
 
 - Scansione: 2026-11-11 09:00 UTC, sistema macOS.
 - Profilo: organizzazione; questionario: esteso.
 - Piattaforme: Assistente codice, Triage supporto, Assistente vendite, Report automatici; agenti costruiti dentro: 1; spazi (cartelle, repository, database): 3.
-- Versioni: motore 0.14.1, regole 0.12.2, report 0.18.2.
+- Versioni: motore 0.14.1, regole 0.12.2, report 0.18.3.
 
 ## Rischio generale
 
@@ -173,15 +173,20 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 - Cosa fare: Verifica cosa fa lo strumento e proponi una voce per il catalogo, oppure rimuovilo se non serve.
   - Proponi una voce nel catalogo di ASCESA (cartella catalog/), oppure rimuovi lo strumento.
 
-## Piano per effetto
+## Piano di rimedio
 
-Interventi ordinati per quanto riducono l’esposizione; ognuno è stato simulato dal motore sulla configurazione.
+Azioni suggerite, dalla causa più grave, come nel report. Le modifiche sono state simulate dal motore sulla configurazione; le righe che rimandano a una causa dipendono dal rimedio scelto e le verifica la prossima scansione. «Evita il rischio» vuol dire che toglie uno strumento: viene proposto solo quando nessuna mitigazione chiude la causa.
 
-1. Togli Claude Code web tools da Assistente codice: hai indicato che non serve (sforzo medio; chiude 1 causa)
-2. Sandbox attiva con rete limitata su Assistente codice (sforzo medio; chiude 1 causa)
-3. Togli github da Assistente codice (sforzo basso; chiude 4 cause)
-4. Togli webhook da Assistente vendite (sforzo basso; chiude 3 cause)
-5. Scollega Gmail da Triage supporto (sforzo basso; chiude 3 cause; da confermare prima)
+1. **Togli github da Assistente codice**. Gravità critica. Chiude insieme alle azioni 4 e 5: R1 (Assistente codice), R3 (Assistente codice), R6 (code-reviewer), R7 (Assistente codice). Evita il rischio. Cosa si perde: Assistente codice non avrà più github e quello che permette di fare. Decisione: da decidere.
+2. **Togli webhook da Assistente vendite**. Gravità critica. Chiude da sola: R1 (Assistente vendite), R2 (Assistente vendite), R2 (Triage supporto). Evita il rischio. Cosa si perde: Assistente vendite non avrà più webhook e quello che permette di fare. Decisione: rimediato (la prossima scansione lo verifica).
+3. **Scollega Gmail da Triage supporto**. Gravità critica. Chiude da sola: R1 (Triage supporto). Chiude insieme alle azioni 1, 2, 4 e 5: R3 (Triage supporto), R3 (Assistente vendite). Evita il rischio. Da confermare prima. Cosa si perde: Triage supporto non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. Decisione: da decidere.
+4. **Togli Claude Code web tools da Assistente codice: hai indicato che non serve**. Gravità media. Chiude da sola: R4 (Assistente codice). Cosa si perde: Assistente codice non avrà più Claude Code web tools e quello che permette di fare. Decisione: da decidere.
+5. **Sandbox attiva con rete limitata su Assistente codice**. Gravità media. Chiude da sola: R10 (Assistente codice). Cosa si perde: I comandi di Assistente codice girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi. Decisione: rimediato (la prossima scansione lo verifica).
+6. **Togli le credenziali dai file di configurazione (Assistente codice)**. Gravità media. I rimedi sono nella causa R12 qui sopra. Decisione: da decidere.
+7. **Indica un responsabile per ogni elemento**. Gravità bassa. I rimedi sono nella causa R15 qui sopra. Decisione: rischio accettato.
+8. **Verifica gli strumenti non classificati (Report automatici)**. Gravità da rivedere. I rimedi sono nella causa R5 qui sopra. Decisione: da decidere.
+
+Situazione ipotetica dopo le decisioni (quella reale la dice la prossima scansione): rischio generale critico, 6 rischi sopra la soglia senza quelli accettati. Rischi accettati: 1; restano nel registro.
 
 ## Controlli comuni e norme
 

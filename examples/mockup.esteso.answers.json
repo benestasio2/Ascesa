@@ -94,5 +94,10 @@
     "CC-22": "yes",
     "CC-23": "no",
     "CC-24": "partial"
+  },
+  "treatment": {
+    "item:cursor|mcp-fetch": "remediated",
+    "sandbox:claude-code": "remediated",
+    "cause:R15-b45f17": "accepted"
   }
 }

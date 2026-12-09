@@ -15,12 +15,17 @@ const snap = loadSnapshot(join(root, 'examples', 'mockup.snapshot.json'));
 const catalog = loadCatalog(), rules = loadRules();
 const res = assess(snap, catalog, rules);
 const an0 = analyse(snap, catalog, rules, res, undefined, {});
-const steps = an0.plan.steps;
+const steps = an0.plan.steps, rows = an0.remediation;
 const withDecisions = (t: Answers['treatment']) => analyse(snap, catalog, rules, res, { version: 2, treatment: t }, {}).treatment;
 
 test('treatment: no decision leaves the situation as it is, every action to decide', () => {
   assert.ok(steps.length > 1, 'the mockup has a plan');
-  assert.equal(an0.treatment.undecided, steps.length);
+  assert.equal(an0.treatment.undecided, rows.length);
+  assert.equal(rows.filter(r => r.kind === 'change').length, steps.length);
+  // Every open cause is in the plan: closed by a change or with a row of its own; rows go from the most severe.
+  assert.deepEqual(new Set(rows.flatMap(r => r.closes)), new Set(res.causes.map(c => c.id)));
+  const SEV = ['critical', 'high', 'medium', 'low', 'review'];
+  for (let i = 1; i < rows.length; i++) assert.ok(SEV.indexOf(rows[i - 1].severity) <= SEV.indexOf(rows[i].severity), 'ordered by severity');
   assert.equal(an0.treatment.accepted.length, 0);
   assert.equal(an0.treatment.after.level, an0.risk.level);
   assert.equal(an0.treatment.after.count, an0.risks.length);
@@ -28,10 +33,10 @@ test('treatment: no decision leaves the situation as it is, every action to deci
 });
 
 test('treatment: remediated actions lower the risk; accepted risks leave the count but stay listed', () => {
-  const rem = withDecisions(Object.fromEntries(steps.map(s => [stepKey(s), 'remediated'])));
+  const rem = withDecisions(Object.fromEntries(rows.map(r => [r.key, 'remediated'])));
   assert.equal(rem.undecided, 0);
   assert.ok(rem.after.count < an0.risks.length || rem.after.above < an0.risk.above, 'remediating the whole plan removes something');
-  const acc = withDecisions(Object.fromEntries(steps.map((s, i) => [stepKey(s), i % 2 ? 'not-applicable' : 'accepted'])));
+  const acc = withDecisions(Object.fromEntries(rows.map((r, i) => [r.key, i % 2 ? 'not-applicable' : 'accepted'])));
   assert.ok(acc.accepted.length > 0, 'accepting the whole plan accepts some risks');
   assert.equal(acc.after.count + acc.accepted.length, an0.risks.length, 'nothing is remediated: the accepted risks only move aside');
   for (const r of acc.accepted) assert.ok(an0.risks.some(x => x.id === r.id && x.level === r.level), 'an accepted risk keeps its level');
@@ -41,7 +46,7 @@ test('treatment: remediated actions lower the risk; accepted risks leave the cou
 
 test('treatment in the report: its own tab, one decision per action, the note on a remediation not found, the situation', () => {
   const answers = JSON.parse(readFileSync(join(root, 'examples', 'mockup.answers.json'), 'utf8')) as Answers;
-  const k = stepKey(steps[0]);
+  const k = buildReport(snap, answers).an.remediation[0].key;
   const { html, doc } = buildReport(snap, { ...answers, treatment: { [k]: 'remediated' } });
   const tab = html.slice(html.indexOf('id="tab-piano"'), html.indexOf('id="tab-stato"'));
   assert.ok(tab.includes('Piano di rimedio') && tab.includes('Cosa perdi') && tab.includes('Situazione dopo le tue decisioni'));

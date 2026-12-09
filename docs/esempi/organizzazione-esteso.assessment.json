@@ -6,7 +6,7 @@
     "rules": "0.12.2",
     "controls": "0.4.0",
     "questions": "0.2.0",
-    "report": "0.18.0",
+    "report": "0.18.1",
     "collector": "0.0.1-example"
   },
   "integrity": {
@@ -2768,9 +2768,222 @@
       "levelCause": "R1-0374ba",
       "levelCovered": true
     },
+    "remediation": [
+      {
+        "key": "item:claude-code|mcp-github",
+        "kind": "change",
+        "ids": [
+          "item:claude-code|mcp-github"
+        ],
+        "cause": null,
+        "label": "Togli github da Assistente codice",
+        "severity": "critical",
+        "closes": [
+          "R1-0374ba",
+          "R3-3f4a6f",
+          "R6-923dcf",
+          "R7-84113c"
+        ],
+        "closesAlone": [],
+        "closesWith": [
+          "R1-0374ba",
+          "R3-3f4a6f",
+          "R6-923dcf",
+          "R7-84113c"
+        ],
+        "after": [
+          "item:claude-code|claude-code-web",
+          "sandbox:claude-code"
+        ],
+        "loss": [
+          "Assistente codice non avrà più github e quello che permette di fare."
+        ],
+        "tentative": false,
+        "avoid": true,
+        "combined": false,
+        "findings": 4
+      },
+      {
+        "key": "item:cursor|mcp-fetch",
+        "kind": "change",
+        "ids": [
+          "item:cursor|mcp-fetch"
+        ],
+        "cause": null,
+        "label": "Togli webhook da Assistente vendite",
+        "severity": "critical",
+        "closes": [
+          "R1-afdc21",
+          "R2-10516b",
+          "R2-b6f1d9"
+        ],
+        "closesAlone": [
+          "R1-afdc21",
+          "R2-10516b",
+          "R2-b6f1d9"
+        ],
+        "closesWith": [],
+        "after": [],
+        "loss": [
+          "Assistente vendite non avrà più webhook e quello che permette di fare."
+        ],
+        "tentative": false,
+        "avoid": true,
+        "combined": false,
+        "findings": 3
+      },
+      {
+        "key": "item:claude-desktop|connector-gmail",
+        "kind": "change",
+        "ids": [
+          "item:claude-desktop|connector-gmail"
+        ],
+        "cause": null,
+        "label": "Scollega Gmail da Triage supporto",
+        "severity": "critical",
+        "closes": [
+          "R1-695843",
+          "R3-18ee5f",
+          "R3-9f552f"
+        ],
+        "closesAlone": [
+          "R1-695843"
+        ],
+        "closesWith": [
+          "R3-18ee5f",
+          "R3-9f552f"
+        ],
+        "after": [
+          "item:claude-code|claude-code-web",
+          "sandbox:claude-code",
+          "item:claude-code|mcp-github",
+          "item:cursor|mcp-fetch"
+        ],
+        "loss": [
+          "Triage supporto non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo."
+        ],
+        "tentative": true,
+        "avoid": true,
+        "combined": false,
+        "findings": 3
+      },
+      {
+        "key": "item:claude-code|claude-code-web",
+        "kind": "change",
+        "ids": [
+          "item:claude-code|claude-code-web"
+        ],
+        "cause": null,
+        "label": "Togli Claude Code web tools da Assistente codice: hai indicato che non serve",
+        "severity": "medium",
+        "closes": [
+          "R4-de3d62"
+        ],
+        "closesAlone": [
+          "R4-de3d62"
+        ],
+        "closesWith": [],
+        "after": [],
+        "loss": [
+          "Assistente codice non avrà più Claude Code web tools e quello che permette di fare."
+        ],
+        "tentative": false,
+        "avoid": false,
+        "combined": false,
+        "findings": 1
+      },
+      {
+        "key": "sandbox:claude-code",
+        "kind": "change",
+        "ids": [
+          "sandbox:claude-code"
+        ],
+        "cause": null,
+        "label": "Sandbox attiva con rete limitata su Assistente codice",
+        "severity": "medium",
+        "closes": [
+          "R10-86b104"
+        ],
+        "closesAlone": [
+          "R10-86b104"
+        ],
+        "closesWith": [],
+        "after": [],
+        "loss": [
+          "I comandi di Assistente codice girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi."
+        ],
+        "tentative": false,
+        "avoid": false,
+        "combined": false,
+        "findings": 1
+      },
+      {
+        "key": "cause:R12-281bce",
+        "kind": "cause",
+        "ids": [],
+        "cause": "R12-281bce",
+        "label": "",
+        "severity": "medium",
+        "closes": [
+          "R12-281bce"
+        ],
+        "closesAlone": [
+          "R12-281bce"
+        ],
+        "closesWith": [],
+        "after": [],
+        "loss": [],
+        "tentative": false,
+        "avoid": false,
+        "combined": false,
+        "findings": 1
+      },
+      {
+        "key": "cause:R15-b45f17",
+        "kind": "cause",
+        "ids": [],
+        "cause": "R15-b45f17",
+        "label": "",
+        "severity": "low",
+        "closes": [
+          "R15-b45f17"
+        ],
+        "closesAlone": [
+          "R15-b45f17"
+        ],
+        "closesWith": [],
+        "after": [],
+        "loss": [],
+        "tentative": false,
+        "avoid": false,
+        "combined": false,
+        "findings": 6
+      },
+      {
+        "key": "cause:R5-cc0f54",
+        "kind": "cause",
+        "ids": [],
+        "cause": "R5-cc0f54",
+        "label": "",
+        "severity": "review",
+        "closes": [
+          "R5-cc0f54"
+        ],
+        "closesAlone": [
+          "R5-cc0f54"
+        ],
+        "closesWith": [],
+        "after": [],
+        "loss": [],
+        "tentative": false,
+        "avoid": false,
+        "combined": false,
+        "findings": 1
+      }
+    ],
     "treatment": {
       "decisions": {},
-      "undecided": 5,
+      "undecided": 8,
       "after": {
         "level": "critical",
         "tentative": false,

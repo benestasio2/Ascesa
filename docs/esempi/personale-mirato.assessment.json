@@ -6,7 +6,7 @@
     "rules": "0.12.2",
     "controls": "0.4.0",
     "questions": "0.2.0",
-    "report": "0.18.0",
+    "report": "0.18.1",
     "collector": "0.5.0"
   },
   "integrity": {
@@ -1773,9 +1773,153 @@
       "levelCause": "R1-0374ba",
       "levelCovered": true
     },
+    "remediation": [
+      {
+        "key": "item:claude-desktop|connector-gmail",
+        "kind": "change",
+        "ids": [
+          "item:claude-desktop|connector-gmail"
+        ],
+        "cause": null,
+        "label": "Scollega Gmail da Assistente note",
+        "severity": "critical",
+        "closes": [
+          "R1-695843",
+          "R2-20707e",
+          "R2-b6f1d9",
+          "R3-18ee5f"
+        ],
+        "closesAlone": [
+          "R1-695843",
+          "R2-b6f1d9",
+          "R3-18ee5f"
+        ],
+        "closesWith": [
+          "R2-20707e"
+        ],
+        "after": [
+          "item:claude-desktop|feature-claude-desktop-web-search"
+        ],
+        "loss": [
+          "Assistente note non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo."
+        ],
+        "tentative": true,
+        "avoid": true,
+        "combined": false,
+        "findings": 4
+      },
+      {
+        "key": "item:claude-code|claude-code-web+sandbox:claude-code",
+        "kind": "change",
+        "ids": [
+          "item:claude-code|claude-code-web",
+          "sandbox:claude-code"
+        ],
+        "cause": null,
+        "label": "Togli Claude Code web tools da Assistente blog + Sandbox attiva con rete limitata su Assistente blog",
+        "severity": "critical",
+        "closes": [
+          "R1-0374ba",
+          "R3-3f4a6f",
+          "R6-911a64",
+          "R7-84113c"
+        ],
+        "closesAlone": [],
+        "closesWith": [
+          "R1-0374ba",
+          "R3-3f4a6f",
+          "R6-911a64",
+          "R7-84113c"
+        ],
+        "after": [
+          "item:claude-desktop|feature-claude-desktop-web-search",
+          "item:claude-desktop|connector-gmail",
+          "item:claude-code|mcp-github"
+        ],
+        "loss": [
+          "Assistente blog non avrà più Claude Code web tools e quello che permette di fare.",
+          "I comandi di Assistente blog girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi."
+        ],
+        "tentative": false,
+        "avoid": true,
+        "combined": true,
+        "findings": 4
+      },
+      {
+        "key": "item:claude-desktop|feature-claude-desktop-web-search",
+        "kind": "change",
+        "ids": [
+          "item:claude-desktop|feature-claude-desktop-web-search"
+        ],
+        "cause": null,
+        "label": "Togli web_search da Assistente note: hai indicato che non serve",
+        "severity": "medium",
+        "closes": [
+          "R4-07ae12"
+        ],
+        "closesAlone": [
+          "R4-07ae12"
+        ],
+        "closesWith": [],
+        "after": [],
+        "loss": [
+          "Assistente note non avrà più web_search e quello che permette di fare."
+        ],
+        "tentative": false,
+        "avoid": false,
+        "combined": false,
+        "findings": 1
+      },
+      {
+        "key": "item:claude-code|mcp-github",
+        "kind": "change",
+        "ids": [
+          "item:claude-code|mcp-github"
+        ],
+        "cause": null,
+        "label": "Togli github da Assistente blog",
+        "severity": "medium",
+        "closes": [
+          "R11-ca7615"
+        ],
+        "closesAlone": [
+          "R11-ca7615"
+        ],
+        "closesWith": [],
+        "after": [],
+        "loss": [
+          "Assistente blog non avrà più github e quello che permette di fare."
+        ],
+        "tentative": false,
+        "avoid": true,
+        "combined": false,
+        "findings": 1
+      },
+      {
+        "key": "cause:R12-281bce",
+        "kind": "cause",
+        "ids": [],
+        "cause": "R12-281bce",
+        "label": "",
+        "severity": "medium",
+        "closes": [
+          "R12-281bce"
+        ],
+        "closesAlone": [
+          "R12-281bce"
+        ],
+        "closesWith": [],
+        "after": [],
+        "loss": [],
+        "tentative": false,
+        "avoid": false,
+        "combined": false,
+        "findings": 1
+      }
+    ],
     "treatment": {
       "decisions": {},
-      "undecided": 4,
+      "undecided": 5,
       "after": {
         "level": "critical",
         "tentative": false,

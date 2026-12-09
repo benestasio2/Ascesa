@@ -215,9 +215,11 @@ ol.actions li .small{grid-column:2}
 table.plan{min-width:760px}
 table.plan td{white-space:normal;vertical-align:top}
 table.plan td.num{width:2em;color:var(--ink-2)}
-table.plan td:nth-child(2){width:28%}
+table.plan td:nth-child(2){width:80px}
 table.plan td:nth-child(3){width:30%}
-table.plan td:nth-child(5){width:150px}
+table.plan td:nth-child(4){width:24%}
+table.plan td:nth-child(6){width:150px}
+table.plan ul.closes{margin:0;padding-left:16px}
 table.plan .chips{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px}
 table.plan .note{margin:8px 0 0}
 fieldset.treat{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:4px}

@@ -2,6 +2,13 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Every cause in the plan, by severity (report 0.18.1)
+The remediation plan has a row for every open cause: the simulated changes (up to 8), then one row for each cause no
+change closes, pointing to the remedies in the cause. Rows go from the most severe cause; the effort is no longer shown
+(the internal dynamics of each environment are not known). "Cosa chiude" lists rule and component, the full title on
+hover. Decisions on cause rows count in the hypothetical situation too. Sentences about how the plan is built are gone
+from the page.
+
 ## Mitigate before avoiding (report 0.18.0)
 The remediation plan proposes mitigations first: sandbox, revoking cloud access to folders, removing a tool the person
 declared not needed, and two new actions on credentials. For credentials the agents can use (R21, R22): log in only

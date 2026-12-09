@@ -32,12 +32,20 @@
     "result": { "$ref": "https://ascesa.dev/schemas/result/1.0.0" },
     "analysis": {
       "type": "object", "additionalProperties": false,
-      "required": ["calibration", "knowledge", "interventions", "plan", "treatment", "impact", "history", "level", "remedies", "inventory", "risks", "risk", "threshold", "blindRisks"],
+      "required": ["calibration", "knowledge", "interventions", "plan", "remediation", "treatment", "impact", "history", "level", "remedies", "inventory", "risks", "risk", "threshold", "blindRisks"],
       "properties": {
         "calibration": { "description": "Questions of the knowledge block, built from the inventory.", "type": "array", "items": { "type": "object" } },
         "knowledge": { "$ref": "#/$defs/knowledge" },
         "interventions": { "type": "array", "items": { "type": "object", "required": ["id", "label", "effort"], "properties": { "id": { "type": "string" }, "label": { "type": "string" }, "effort": { "$ref": "#/$defs/effort" }, "tentative": { "type": "boolean" }, "loss": { "type": "string" }, "avoid": { "type": "boolean" } }, "additionalProperties": false } },
         "plan": { "$ref": "#/$defs/plan" },
+        "remediation": {
+          "description": "Rows of the remediation plan, most severe first: the simulated changes of the plan, then one row per open cause no change closes.",
+          "type": "array", "items": { "type": "object", "additionalProperties": false,
+            "required": ["key", "kind", "ids", "cause", "label", "severity", "closes", "closesAlone", "closesWith", "after", "loss", "tentative", "avoid", "combined", "findings"],
+            "properties": { "key": { "type": "string" }, "kind": { "enum": ["change", "cause"] }, "ids": { "type": "array", "items": { "type": "string" } }, "cause": { "type": ["string", "null"] },
+              "label": { "type": "string" }, "severity": { "type": "string" }, "closes": { "type": "array", "items": { "type": "string" } }, "closesAlone": { "type": "array", "items": { "type": "string" } },
+              "closesWith": { "type": "array", "items": { "type": "string" } }, "after": { "type": "array", "items": { "type": "string" } }, "loss": { "type": "array", "items": { "type": "string" } },
+              "tentative": { "type": "boolean" }, "avoid": { "type": "boolean" }, "combined": { "type": "boolean" }, "findings": { "type": "integer" } } } },
         "treatment": {
           "description": "Remediation plan: decisions by step key, steps still to decide, the situation after the remediated actions without the accepted risks, and the accepted risks.",
           "type": "object", "additionalProperties": false, "required": ["decisions", "undecided", "after", "accepted"],

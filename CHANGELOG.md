@@ -2,6 +2,14 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Mitigate before avoiding (report 0.18.0)
+The remediation plan proposes mitigations first: sandbox, revoking cloud access to folders, removing a tool the person
+declared not needed, and two new actions on credentials. For credentials the agents can use (R21, R22): log in only
+when needed and revoke after, never keep them in a file in clear (remove them if unused). For credential files in a
+folder the agents reach (R23): move them out. Removing a tool the person may need avoids the risk instead of mitigating
+it: such a step comes only for causes no mitigation closes, only if it closes one, and is marked "evita il rischio".
+The shell and the file tools of a platform are never proposed for removal: taking them away means not using it.
+
 ## Remediation plan (report 0.17.0)
 A new tab, "Piano di rimedio", right after the summary: the actions of the plan by effect (moved from the Rilievi
 tab), presented as suggestions, each with what the person gives up ("Cosa perdi"). For each action the person chooses a

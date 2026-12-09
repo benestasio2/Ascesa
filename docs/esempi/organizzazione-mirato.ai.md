@@ -20,7 +20,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-11 09:00 UTC, sistema macOS.
 - Profilo: organizzazione; questionario: mirato.
 - Piattaforme: Assistente codice, Triage supporto, Assistente vendite, Report automatici; agenti costruiti dentro: 1; spazi (cartelle, repository, database): 3.
-- Versioni: motore 0.14.1, regole 0.12.2, report 0.17.0.
+- Versioni: motore 0.14.1, regole 0.12.2, report 0.18.0.
 
 ## Rischio generale
 
@@ -177,11 +177,11 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 Interventi ordinati per quanto riducono l’esposizione; ognuno è stato simulato dal motore sulla configurazione.
 
-1. Togli webhook da Assistente vendite (sforzo basso; chiude 3 cause)
-2. Scollega Gmail da Triage supporto (sforzo basso; chiude 3 cause; da confermare prima)
-3. Togli Claude Code web tools da Assistente codice (sforzo medio; chiude 1 causa)
-4. Sandbox attiva con rete limitata su Assistente codice (sforzo medio; chiude 1 causa)
-5. Togli github da Assistente codice (sforzo basso; chiude 4 cause)
+1. Togli Claude Code web tools da Assistente codice: hai indicato che non serve (sforzo medio; chiude 1 causa)
+2. Sandbox attiva con rete limitata su Assistente codice (sforzo medio; chiude 1 causa)
+3. Togli github da Assistente codice (sforzo basso; chiude 4 cause)
+4. Togli webhook da Assistente vendite (sforzo basso; chiude 3 cause)
+5. Scollega Gmail da Triage supporto (sforzo basso; chiude 3 cause; da confermare prima)
 
 ## Controlli comuni e norme
 

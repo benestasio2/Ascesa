@@ -172,8 +172,10 @@ export function knowledge(qs: CalQuestion[], answers?: Answers, prev?: { knowled
 /* ---------- M3: interventions, what-if and the plan by effect ---------- */
 
 /* tentative: the change acts on an element not read in the configuration (catalog, trace, declared): confirm it first (1.4).
-   loss: what the person gives up with the change, so that remedying and accepting the risk are weighed knowingly. */
-export interface Intervention { id: string; label: string; effort: 'low' | 'medium' | 'high'; tentative?: boolean; loss?: string }
+   loss: what the person gives up with the change, so that remedying and accepting the risk are weighed knowingly.
+   avoid: the change removes a tool the person may need (avoiding the risk, not mitigating it): the plan proposes it only
+   for what no mitigation closes. Removing a tool the person declared not needed is a mitigation. */
+export interface Intervention { id: string; label: string; effort: 'low' | 'medium' | 'high'; tentative?: boolean; loss?: string; avoid?: boolean }
 const EFFORT = { low: 1, medium: 2, high: 3 };
 
 /* Changes the user could make, each one a transformation of a copy of the snapshot: nothing on the machine changes. */
@@ -195,10 +197,22 @@ export function interventions(snap: Snapshot, res: Result, catalog: CatalogEntry
       if (!e) continue;
       // Shell and file tools are the platform itself: removing them is a high effort.
       const eff = e.kind === 'account-connector' || e.kind === 'mcp-server' || e.kind === 'client-feature' ? 'low' : it.caps.includes('A') ? 'high' : 'medium';
-      out.push({ id: `item:${c.id}|${it.entry}`, label: `${e.kind === 'account-connector' ? 'Scollega' : 'Togli'} ${it.name} da ${a.name}`, effort: eff, ...(it.source !== 'config' ? { tentative: true } : {}),
+      const unneeded = c.declared_needs?.[it.entry!] === 'no';
+      // The shell and the file tools are the platform itself: taking them away means not using it, never a plan step.
+      if (e.kind === 'builtin-tool' && it.caps.includes('A') && !unneeded) continue;
+      out.push({ id: `item:${c.id}|${it.entry}`, label: `${e.kind === 'account-connector' ? 'Scollega' : 'Togli'} ${it.name} da ${a.name}${unneeded ? ': hai indicato che non serve' : ''}`, effort: eff, ...(it.source !== 'config' ? { tentative: true } : {}), ...(unneeded ? {} : { avoid: true }),
         loss: e.kind === 'account-connector' ? `${a.name} non potrà più usare ${it.name}: quello che faceva con questo collegamento andrà fatto a mano o in altro modo.` : `${a.name} non avrà più ${it.name} e quello che permette di fare.` });
     }
   }
+  // Credentials the agents can use (R21, R22): logged in only when needed, revoked after, never left in a file in clear.
+  const evid = new Set(res.findings.flatMap(f => f.evidence));
+  for (const cs of (snap.credential_stores ?? []).filter(x => evid.has(x.id)))
+    out.push({ id: `cred:${cs.id}`, label: `Credenziali ${cs.kind}: fai il login solo quando serve e revocalo dopo${cs.plaintext ? ', e non tenerle in un file in chiaro' : ''} (toglile se non le usi)`, effort: 'low',
+      loss: `Dovrai rifare il login a ${cs.kind} ogni volta che ti serve.` });
+  // Credential files left in a folder the agents reach (R23): moved out of it.
+  for (const st of (snap.stores ?? []).filter(x => (x.credential_files ?? []).length && evid.has(x.id)))
+    out.push({ id: `credfile:${st.id}`, label: `Sposta i file di credenziali (${st.credential_files!.join(', ')}) fuori da ${st.label ?? st.location}`, effort: 'low',
+      loss: 'Gli strumenti che li leggevano da lì vanno configurati con la nuova posizione.' });
   const groups = uniq((snap.grants ?? []).filter(g => g.grantee.kind !== 'other').flatMap(g => g.folders.map(f => `${g.client}|${f}`)));
   for (const k of groups) {
     const [client, folder] = k.split('|');
@@ -226,6 +240,10 @@ export function applyInterventions(snap: Snapshot, ids: string[], catalog: Catal
       else if (e.kind === 'account-connector') c.account_connectors = (c.account_connectors ?? []).filter(k => !names.includes(k.name));
       else if (e.kind === 'mcp-server') s.mcp_servers = (s.mcp_servers ?? []).filter(m => !(m.client === client && (names.includes(m.name) || (e.match.packages ?? []).includes(m.package ?? ''))));
       else if (e.kind === 'client-feature') c.features = Object.fromEntries(Object.entries(c.features ?? {}).filter(([f]) => !names.includes(f)));
+    } else if (kind === 'cred') {
+      s.credential_stores = (s.credential_stores ?? []).filter(x => x.id !== rest);
+    } else if (kind === 'credfile') {
+      s.stores = (s.stores ?? []).map(x => (x.id === rest ? { ...x, credential_files: [] } : x));
     } else if (kind === 'revoke') {
       const [client, folder] = rest.split('|');
       s.grants = (s.grants ?? []).map(g => (g.client === client && g.grantee.kind !== 'other' ? { ...g, folders: g.folders.filter(f => f !== folder) } : g)).filter(g => g.folders.length);
@@ -242,7 +260,9 @@ const causeKeys = (res: Result) => new Set(res.causes.map(c => `${c.rule}|${c.ke
 /* One step of the plan: one change, or a few that only together close a cause (1.1). closesAlone: causes the step
    closes applied by itself on the scan; closesWith: causes it closes only on top of the steps before it (1.2). */
 export interface PlanStep { ids: string[]; label: string; effort: Intervention['effort']; tentative: boolean; combined: boolean;
-  closes: string[]; closesAlone: string[]; closesWith: string[]; findings: number; reduction: number; loss: string[] }
+  closes: string[]; closesAlone: string[]; closesWith: string[]; findings: number; reduction: number; loss: string[];
+  /* The step removes a tool (avoids the risk): proposed only because no mitigation closes what it closes. */
+  avoid: boolean }
 /* levelCause: the cause that sets the level; levelCovered: some step of the plan closes it. */
 export interface Plan { steps: PlanStep[]; levelCause: string | null; levelCovered: boolean }
 
@@ -265,16 +285,18 @@ export function plan(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, re
     const alone = closedBy(res, run(ids));
     out.push({ ids, label: picked.map(i => i.label).join(' + '), effort: EFF_ORDER[Math.max(...picked.map(i => EFF_ORDER.indexOf(i.effort)))],
       tentative: picked.some(i => i.tentative), combined: picked.length > 1, closes, closesAlone: closes.filter(id => alone.includes(id)),
-      closesWith: closes.filter(id => !alone.includes(id)), findings: cur.findings.length - next.findings.length, reduction: Math.round(gain), loss: picked.flatMap(i => (i.loss ? [i.loss] : [])) });
+      closesWith: closes.filter(id => !alone.includes(id)), findings: cur.findings.length - next.findings.length, reduction: Math.round(gain), loss: picked.flatMap(i => (i.loss ? [i.loss] : [])), avoid: picked.some(i => !!i.avoid) });
   };
   let chosen: string[] = [], cur = res;
-  for (let k = 0; k < steps; k++) {
-    const cands = ivs.filter(x => !chosen.includes(x.id)).map(iv => {
+  // Mitigations first; then, for what they leave open, the removal of a tool, only when it closes a cause.
+  const pools = [ivs.filter(i => !i.avoid), ivs.filter(i => i.avoid)];
+  for (let k = 0, phase = 0; k < steps && phase < pools.length; k++) {
+    const cands = pools[phase].filter(x => !chosen.includes(x.id)).map(iv => {
       const next = run([...chosen, iv.id]);
       const gain = exposureOf(cur, impactOf, skip) - exposureOf(next, impactOf, skip);
       return { iv, next, gain, score: gain / EFFORT[iv.effort], worst: worstOf(closedBy(cur, next)) };
-    }).filter(c => c.gain > 0);
-    if (!cands.length) break;
+    }).filter(c => c.gain > 0 && (phase === 0 || closedBy(cur, c.next).length > 0));
+    if (!cands.length) { phase++; k--; continue; }
     let best = cands.reduce((a, b) => (b.score > a.score ? b : a));
     if (best.iv.tentative) {
       const alt = cands.filter(c => !c.iv.tentative && c.worst === best.worst).sort((a, b) => b.score - a.score)[0];
@@ -299,7 +321,7 @@ export function plan(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, re
       combos.push([rel[i], rel[j]]);
       for (let m = j + 1; m < rel.length; m++) combos.push([rel[i], rel[j], rel[m]]);
     }
-    const cost = (c: Intervention[]) => c.reduce((n, i) => n + EFFORT[i.effort], 0) + c.length / 10;
+    const cost = (c: Intervention[]) => c.reduce((n, i) => n + EFFORT[i.effort] + (i.avoid ? 10 : 0), 0) + c.length / 10;
     for (const combo of combos.sort((a, b) => cost(a) - cost(b) || (a.map(i => i.id).join() < b.map(i => i.id).join() ? -1 : 1))) {
       const next = run([...chosen, ...combo.map(i => i.id)]);
       if (causeKeys(next).has(keyOf(lc))) continue;

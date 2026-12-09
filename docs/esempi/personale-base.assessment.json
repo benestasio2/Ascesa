@@ -6,7 +6,7 @@
     "rules": "0.12.2",
     "controls": "0.4.0",
     "questions": "0.2.0",
-    "report": "0.17.0",
+    "report": "0.18.0",
     "collector": "0.5.0"
   },
   "integrity": {
@@ -1565,21 +1565,17 @@
     },
     "interventions": [
       {
-        "id": "item:claude-code|claude-code-shell",
-        "label": "Togli Claude Code shell (Bash, PowerShell) da Assistente blog",
-        "effort": "high",
-        "loss": "Assistente blog non avrà più Claude Code shell (Bash, PowerShell) e quello che permette di fare."
-      },
-      {
         "id": "item:claude-code|claude-code-web",
         "label": "Togli Claude Code web tools da Assistente blog",
         "effort": "medium",
+        "avoid": true,
         "loss": "Assistente blog non avrà più Claude Code web tools e quello che permette di fare."
       },
       {
         "id": "item:claude-code|mcp-github",
         "label": "Togli github da Assistente blog",
         "effort": "low",
+        "avoid": true,
         "loss": "Assistente blog non avrà più github e quello che permette di fare."
       },
       {
@@ -1587,12 +1583,14 @@
         "label": "Scollega Gmail da Assistente note",
         "effort": "low",
         "tentative": true,
+        "avoid": true,
         "loss": "Assistente note non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo."
       },
       {
         "id": "item:claude-desktop|feature-claude-desktop-web-search",
         "label": "Togli web_search da Assistente note",
         "effort": "low",
+        "avoid": true,
         "loss": "Assistente note non avrà più web_search e quello che permette di fare."
       },
       {
@@ -1627,7 +1625,8 @@
           "reduction": 11,
           "loss": [
             "Assistente note non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo."
-          ]
+          ],
+          "avoid": true
         },
         {
           "ids": [
@@ -1648,7 +1647,8 @@
           "reduction": 4,
           "loss": [
             "Assistente note non avrà più web_search e quello che permette di fare."
-          ]
+          ],
+          "avoid": true
         },
         {
           "ids": [
@@ -1669,53 +1669,38 @@
           "reduction": 2,
           "loss": [
             "Assistente blog non avrà più github e quello che permette di fare."
-          ]
+          ],
+          "avoid": true
         },
         {
           "ids": [
-            "item:claude-code|claude-code-shell"
+            "item:claude-code|claude-code-web",
+            "sandbox:claude-code"
           ],
-          "label": "Togli Claude Code shell (Bash, PowerShell) da Assistente blog",
-          "effort": "high",
-          "tentative": false,
-          "combined": false,
-          "closes": [
-            "R3-3f4a6f"
-          ],
-          "closesAlone": [],
-          "closesWith": [
-            "R3-3f4a6f"
-          ],
-          "findings": 1,
-          "reduction": 3,
-          "loss": [
-            "Assistente blog non avrà più Claude Code shell (Bash, PowerShell) e quello che permette di fare."
-          ]
-        },
-        {
-          "ids": [
-            "item:claude-code|claude-code-web"
-          ],
-          "label": "Togli Claude Code web tools da Assistente blog",
+          "label": "Togli Claude Code web tools da Assistente blog + Sandbox attiva con rete limitata su Assistente blog",
           "effort": "medium",
           "tentative": false,
-          "combined": false,
+          "combined": true,
           "closes": [
             "R1-0374ba",
+            "R3-3f4a6f",
             "R6-911a64",
             "R7-84113c"
           ],
           "closesAlone": [],
           "closesWith": [
             "R1-0374ba",
+            "R3-3f4a6f",
             "R6-911a64",
             "R7-84113c"
           ],
-          "findings": 3,
-          "reduction": 10,
+          "findings": 4,
+          "reduction": 13,
           "loss": [
-            "Assistente blog non avrà più Claude Code web tools e quello che permette di fare."
-          ]
+            "Assistente blog non avrà più Claude Code web tools e quello che permette di fare.",
+            "I comandi di Assistente blog girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi."
+          ],
+          "avoid": true
         }
       ],
       "levelCause": "R1-0374ba",
@@ -1723,7 +1708,7 @@
     },
     "treatment": {
       "decisions": {},
-      "undecided": 5,
+      "undecided": 4,
       "after": {
         "level": "critical",
         "tentative": false,

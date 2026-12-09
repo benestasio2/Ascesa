@@ -20,7 +20,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-12 19:30 UTC, sistema macOS.
 - Profilo: uso personale; questionario: mirato.
 - Piattaforme: Assistente blog, Assistente note; agenti costruiti dentro: 0; spazi (cartelle, repository, database): 2.
-- Versioni: motore 0.14.1, regole 0.12.2, report 0.17.0.
+- Versioni: motore 0.14.1, regole 0.12.2, report 0.18.0.
 
 ## Rischio generale
 
@@ -154,11 +154,10 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 Interventi ordinati per quanto riducono l’esposizione; ognuno è stato simulato dal motore sulla configurazione.
 
-1. Scollega Gmail da Assistente note (sforzo basso; chiude 3 cause; da confermare prima)
-2. Togli web_search da Assistente note (sforzo basso; chiude 2 cause)
+1. Togli web_search da Assistente note: hai indicato che non serve (sforzo basso; chiude 1 causa)
+2. Scollega Gmail da Assistente note (sforzo basso; chiude 4 cause; da confermare prima)
 3. Togli github da Assistente blog (sforzo basso; chiude 1 causa)
-4. Togli Claude Code shell (Bash, PowerShell) da Assistente blog (sforzo alto; chiude 1 causa)
-5. Togli Claude Code web tools da Assistente blog (sforzo medio; chiude 3 cause)
+4. Togli Claude Code web tools da Assistente blog + Sandbox attiva con rete limitata su Assistente blog (sforzo medio; chiude 4 cause)
 
 ## Controlli comuni e norme
 

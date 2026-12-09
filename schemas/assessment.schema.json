@@ -36,7 +36,7 @@
       "properties": {
         "calibration": { "description": "Questions of the knowledge block, built from the inventory.", "type": "array", "items": { "type": "object" } },
         "knowledge": { "$ref": "#/$defs/knowledge" },
-        "interventions": { "type": "array", "items": { "type": "object", "required": ["id", "label", "effort"], "properties": { "id": { "type": "string" }, "label": { "type": "string" }, "effort": { "$ref": "#/$defs/effort" }, "tentative": { "type": "boolean" }, "loss": { "type": "string" } }, "additionalProperties": false } },
+        "interventions": { "type": "array", "items": { "type": "object", "required": ["id", "label", "effort"], "properties": { "id": { "type": "string" }, "label": { "type": "string" }, "effort": { "$ref": "#/$defs/effort" }, "tentative": { "type": "boolean" }, "loss": { "type": "string" }, "avoid": { "type": "boolean" } }, "additionalProperties": false } },
         "plan": { "$ref": "#/$defs/plan" },
         "treatment": {
           "description": "Remediation plan: decisions by step key, steps still to decide, the situation after the remediated actions without the accepted risks, and the accepted risks.",
@@ -137,11 +137,11 @@
       "type": "object", "additionalProperties": false, "required": ["steps", "levelCause", "levelCovered"],
       "properties": {
         "steps": { "type": "array", "items": { "type": "object", "additionalProperties": false,
-          "required": ["ids", "label", "effort", "tentative", "combined", "closes", "closesAlone", "closesWith", "findings", "reduction", "loss"],
+          "required": ["ids", "label", "effort", "tentative", "combined", "closes", "closesAlone", "closesWith", "findings", "reduction", "loss", "avoid"],
           "properties": { "ids": { "type": "array", "items": { "type": "string" } }, "label": { "type": "string" }, "effort": { "$ref": "#/$defs/effort" },
             "tentative": { "type": "boolean" }, "combined": { "type": "boolean" }, "closes": { "type": "array", "items": { "type": "string" } },
             "closesAlone": { "type": "array", "items": { "type": "string" } }, "closesWith": { "type": "array", "items": { "type": "string" } },
-            "findings": { "type": "integer" }, "reduction": { "type": "number" }, "loss": { "type": "array", "items": { "type": "string" } } } } },
+            "findings": { "type": "integer" }, "reduction": { "type": "number" }, "loss": { "type": "array", "items": { "type": "string" } }, "avoid": { "type": "boolean" } } } },
         "levelCause": { "type": ["string", "null"] }, "levelCovered": { "type": "boolean" }
       }
     },

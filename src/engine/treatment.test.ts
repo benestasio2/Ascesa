@@ -60,3 +60,15 @@ test('treatment: folders in the keys of a redacted page are placeholders', () =>
   const keys = Object.keys(r.treatment!).join(' ');
   assert.ok(!keys.includes('mario') && !keys.includes('Clienti') && keys.includes('sandbox:cursor'));
 });
+
+test('plan: mitigate before avoiding; credentials are protected, the shell is never taken away', () => {
+  const s = loadSnapshot(join(root, 'conformance', 'cases', 'r21-positivo', 'snapshot.json'));
+  const r = assess(s, catalog, rules), a = analyse(s, catalog, rules, r, undefined, {});
+  const ids = a.plan.steps.flatMap(x => x.ids);
+  assert.ok(ids.includes('cred:cred-aws'), 'the credential gets a mitigation');
+  assert.ok(!a.interventions.some(i => /shell/i.test(i.label)), 'removing the shell is never proposed');
+  // A step that removes a tool comes after every mitigation and is marked as avoiding the risk.
+  const first = a.plan.steps.findIndex(x => x.avoid);
+  assert.ok(first < 0 || a.plan.steps.slice(first).every(x => x.avoid));
+  for (const x of a.plan.steps) assert.equal(x.avoid, x.ids.some(id => a.interventions.find(i => i.id === id)?.avoid === true));
+});

@@ -12,7 +12,7 @@ import { contextOf } from './answers.ts';
 import type { Risk, RiskLevel } from './risk.ts';
 import type { KnowledgeBlock, QuestionTable, Questionnaire } from './questions.ts';
 import type { Finding, Result } from './engine.ts';
-import { assess, connectorKey, sandboxRuns } from './engine.ts';
+import { assess, connectorKey, IRREV_ALLOW, mcpAllowed, NET_ALLOW, sandboxRuns } from './engine.ts';
 import type { CatalogEntry, RuleSet, Severity, Snapshot } from './types.ts';
 
 const SEV: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
@@ -204,11 +204,12 @@ export function interventions(snap: Snapshot, res: Result, catalog: CatalogEntry
         loss: e.kind === 'account-connector' ? `${a.name} non potrà più usare ${it.name}: quello che faceva con questo collegamento andrà fatto a mano o in altro modo.` : `${a.name} non avrà più ${it.name} e quello che permette di fare.` });
     }
   }
-  // Credentials the agents can use (R21, R22): logged in only when needed, revoked after, never left in a file in clear.
+  // Credentials the agents can use (R21, R22): a separate identity with least privilege for the agents, or logged in only
+  // when needed and revoked after; never left in a file in clear.
   const evid = new Set(res.findings.flatMap(f => f.evidence));
   for (const cs of (snap.credential_stores ?? []).filter(x => evid.has(x.id)))
-    out.push({ id: `cred:${cs.id}`, label: `Credenziali ${cs.kind}: fai il login solo quando serve e revocalo dopo${cs.plaintext ? ', e non tenerle in un file in chiaro' : ''} (toglile se non le usi)`, effort: 'low',
-      loss: `Dovrai rifare il login a ${cs.kind} ogni volta che ti serve.` });
+    out.push({ id: `cred:${cs.id}`, label: `Credenziali ${cs.kind}: dai agli agenti un’identità separata con i soli permessi necessari, oppure fai il login solo quando serve e revocalo dopo${cs.plaintext ? '; non tenerle in un file in chiaro' : ''} (toglile se non le usi)`, effort: 'low',
+      loss: `Dovrai gestire un’identità in più per gli agenti, oppure rifare il login a ${cs.kind} ogni volta che ti serve.` });
   // Credential files left in a folder the agents reach (R23): moved out of it.
   for (const st of (snap.stores ?? []).filter(x => (x.credential_files ?? []).length && evid.has(x.id)))
     out.push({ id: `credfile:${st.id}`, label: `Sposta i file di credenziali (${st.credential_files!.join(', ')}) fuori da ${st.label ?? st.location}`, effort: 'low',
@@ -375,7 +376,8 @@ export function applyRemedy(base: Snapshot, snap: Snapshot, catalog: CatalogEntr
         if (pt.mode === 'ask') cl.permissions = { ...(cl.permissions ?? { mode: 'unknown' }), mode: 'ask',
           evidence: [...(cl.permissions?.evidence ?? []).filter(e => !e.key.endsWith('defaultMode')), { file: fx.file ?? 'settings', key: 'permissions.defaultMode', value: 'default' }] };
         if (pt.revoke_space) folders.forEach(f => ivs.push(`revoke:${id}|${f}`));
-        if (pt.remove_broad_allow && cl.permissions) cl.permissions = { ...cl.permissions, allow: (cl.permissions.allow ?? []).filter(a => !/^(Bash|PowerShell)(\(\*\))?$/.test(a)), evidence: (cl.permissions.evidence ?? []).filter(e => e.key !== 'permissions.allow') };
+        if (pt.remove_broad_allow && cl.permissions) cl.permissions = { ...cl.permissions, allow: (cl.permissions.allow ?? []).filter(a => !/^(Bash|PowerShell)(\(\*\))?$/.test(a) && !NET_ALLOW.test(a) && !IRREV_ALLOW.test(a)
+          && !(mcpAllowed(a) !== null && (res.agents.find(x => x.id === id)?.items ?? []).some(it => it.name === mcpAllowed(a) && it.caps.includes('A')))), evidence: (cl.permissions.evidence ?? []).filter(e => e.key !== 'permissions.allow') };
         if (pt.remove_auto_approve) delete cl.auto_approved_mcp;
         if (pt.remove_sandbox_rules) cl.sandbox = { present: false, enabled: null };
         if (pt.remove_unneeded) for (const [entry, v] of Object.entries(cl.declared_needs ?? {})) if (v === 'no') ivs.push(`item:${id}|${entry}`);
@@ -490,7 +492,8 @@ export function treatment(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSe
   }
   const lv = riskLevel(reg.filter(r => !accepted.includes(r)));
   return { decisions: dec, undecided: rows.length - Object.keys(dec).length,
-    after: { level: lv.level, tentative: lv.tentative, above: lv.above, count: reg.length - accepted.length },
+    // A prediction that rests on an action to be confirmed is to be confirmed too.
+    after: { level: lv.level, tentative: lv.tentative || remR.some(r => r.tentative), above: lv.above, count: reg.length - accepted.length },
     accepted: accepted.map(r => ({ id: r.id, kind: r.kind, agent: r.agent, client: r.client, subject: r.subject, causes: r.causes, level: r.level, above: r.above })) };
 }
 

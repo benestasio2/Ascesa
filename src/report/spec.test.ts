@@ -151,6 +151,40 @@ test('document for an AI assistant: the same remediation plan as the report, row
   assert.ok(plan.includes('Situazione ipotetica dopo le decisioni'));
 });
 
+test('the situation after the decisions: to be confirmed when it rests on an action to be confirmed, never "no risk" alone', async () => {
+  const { aiDocument } = await import('./build.ts');
+  const snap = loadSnapshot(join(root, 'examples', 'mockup.snapshot.json')), base = ex('mockup.esteso.answers.json');
+  const tentative = buildReport(snap, base).an.remediation.find(r => r.kind === 'change' && r.tentative)!;
+  assert.ok(tentative, 'the example has an action to be confirmed');
+  const withIt = { ...base, treatment: { ...base.treatment, [tentative.key]: 'remediated' } };
+  assert.equal(buildReport(snap, withIt).an.treatment.after.tentative, true);
+  // Everything remediated: the prediction speaks only of the risks assessed, in the page and in the text for an assistant.
+  const all = Object.fromEntries(buildReport(snap, base).an.remediation.map(r => [r.key, 'remediated']));
+  const { html } = buildReport(snap, { ...base, treatment: all });
+  const tab = html.slice(html.indexOf('id="situazione"'), html.indexOf('data-treat-save'));
+  assert.ok(tab.includes('tra i rischi valutati') && tab.includes('Vale solo per ciò che la scansione ha letto'));
+  const md = aiDocument(snap, { ...base, treatment: all }, null);
+  assert.ok(md.includes('non dire che l’ambiente è sicuro, i componenti della sezione «Cosa non è stato visto» restano fuori'));
+  assert.ok(!/rischio generale nessuno\b/.test(md));
+});
+
+test('approval of each action with irreversible actions pre-approved in allow holds only in part', async () => {
+  const { assess } = await import('../engine/engine.ts');
+  const { loadCatalog, loadRules } = await import('../engine/load.ts');
+  const snap = loadSnapshot(join(root, 'examples', 'personale.snapshot.json'));
+  const cc = snap.clients.find(c => c.kind === 'claude-code')!;
+  const ev = [{ file: '~/.claude/settings.json', key: 'permissions.defaultMode', value: 'default' }];
+  const status = (allow: string[]) => {
+    const s = JSON.parse(JSON.stringify(snap)) as typeof snap;
+    s.clients.find(c => c.id === cc.id)!.permissions = { mode: 'ask', allow, evidence: [...ev, ...allow.map(a => ({ file: '~/.claude/settings.json', key: 'permissions.allow', value: a }))] };
+    return assess(s, loadCatalog(), loadRules()).agents.find(a => a.id === cc.id)!.approval.status;
+  };
+  assert.equal(status([]), 'yes');
+  assert.equal(status(['Bash(ls:*)']), 'yes');
+  assert.equal(status(['Bash(git push*)']), 'partial');
+  assert.equal(status(['PowerShell(Remove-Item *)']), 'partial');
+});
+
 test('regression: answering never changes the questions being answered (connector, space, cloud agent)', () => {
   const snap = loadSnapshot(join(root, 'examples', 'personale.snapshot.json'));
   const full = ex('personale.mirato.answers.json');

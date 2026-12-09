@@ -2,6 +2,19 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Irreversible actions pre-approved in allow (engine 0.14.2, collector 0.10.2, rules 0.12.3, report 0.18.4)
+With the mode that asks before each action, an allow rule for a destructive command with a wildcard (`Bash(rm:*)`,
+`Bash(git push *)`) or for the tools of an MCP server with irreversible actions (`mcp__<server>`) let those actions run
+without asking, yet the approval counted as complete and lowered R3 to medium. The approval is now partial: R3 is not
+reduced and the likelihood counts it as not verified. The collector keeps those allow rules as evidence; the remedy
+removes them in the simulation. Three new conformance cases (85); existing results do not change. The R3 remedy for
+Claude Code says which allow rules skip the confirmation and that confirming is a mitigation, not a barrier.
+
+The situation after the decisions is "to be confirmed" when it rests on an action to be confirmed, and speaks only of
+the risks assessed: "Nessuno" instead of "Nessun rischio", with what the scan did not see left out; the text for an AI
+assistant says the same and tells it not to call the environment safe. The action on credentials the agents can use
+proposes first a separate identity with only the permissions needed, then logging in only when needed.
+
 ## Consistency check before 0.2.0 (report 0.18.3)
 The text for an AI assistant had the old plan ("Piano per effetto": up to 5 changes ordered by effect, with the
 effort). It now has the same rows as the report's remediation plan, in the same order, with what each one closes, what

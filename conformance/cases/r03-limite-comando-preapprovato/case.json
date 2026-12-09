@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r03-limite-comando-preapprovato",
+  "title": "Approvazione di ogni azione, ma un comando distruttivo è consentito in allow: resta alta",
+  "rule": "R3",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R3",
+        "agent": "cc",
+        "severity": "high"
+      }
+    ]
+  }
+}

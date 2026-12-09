@@ -20,7 +20,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-11 09:00 UTC, sistema macOS.
 - Profilo: organizzazione; questionario: esteso.
 - Piattaforme: Assistente codice, Triage supporto, Assistente vendite, Report automatici; agenti costruiti dentro: 1; spazi (cartelle, repository, database): 3.
-- Versioni: motore 0.14.1, regole 0.12.2, report 0.18.3.
+- Versioni: motore 0.14.2, regole 0.12.3, report 0.18.4.
 
 ## Rischio generale
 
@@ -91,7 +91,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 - Perché conta: Un contenuto non fidato manipolato può spingere il componente a cancellare, sovrascrivere o pubblicare, se nessuno conferma l’azione prima.
 - Cosa fare: Chiedi conferma prima delle azioni irreversibili, o togli quegli strumenti.
   - Togli i connettori, i server e le funzioni che cancellano, sovrascrivono o pubblicano, se non servono a questo uso.
-  - [Claude Code] file `settings.json`, chiave `permissions.defaultMode`, valore `"default"`: Con la modalità predefinita la piattaforma chiede conferma prima di modificare file o eseguire comandi. Togli anche i permessi ampi sulla shell (Bash, PowerShell in allow): annullano la conferma.
+  - [Claude Code] file `settings.json`, chiave `permissions.defaultMode`, valore `"default"`: Con la modalità predefinita la piattaforma chiede conferma prima di modificare file o eseguire comandi. Togli anche da allow i permessi ampi sulla shell (Bash, PowerShell), quelli sui comandi distruttivi (per esempio Bash(rm:*), Bash(git push:*)) e quelli sugli strumenti dei server che cancellano o pubblicano: saltano la conferma. Le regole in ask, come nell’esempio, la tengono su quei comandi anche se in seguito aggiungi altri permessi. La conferma è una mitigazione, non una barriera: protegge solo se leggi cosa approvi.
 
     ```json
     {
@@ -186,7 +186,7 @@ Azioni suggerite, dalla causa più grave, come nel report. Le modifiche sono sta
 7. **Indica un responsabile per ogni elemento**. Gravità bassa. I rimedi sono nella causa R15 qui sopra. Decisione: rischio accettato.
 8. **Verifica gli strumenti non classificati (Report automatici)**. Gravità da rivedere. I rimedi sono nella causa R5 qui sopra. Decisione: da decidere.
 
-Situazione ipotetica dopo le decisioni (quella reale la dice la prossima scansione): rischio generale critico, 6 rischi sopra la soglia senza quelli accettati. Rischi accettati: 1; restano nel registro.
+Situazione ipotetica dopo le decisioni (quella reale la dice la prossima scansione): rischio generale critico, 6 rischi sopra la soglia tra quelli valutati, senza quelli accettati. Rischi accettati: 1; restano nel registro. Vale solo per ciò che la scansione ha letto: non dire che l’ambiente è sicuro, i componenti della sezione «Cosa non è stato visto» restano fuori.
 
 ## Controlli comuni e norme
 

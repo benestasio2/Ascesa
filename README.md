@@ -82,7 +82,7 @@ ASCESA writes only in its output folder; the rest of the computer is only read. 
 ## Specification, conformance, signatures
 
 - `spec/`: the rules in normative form, the method (risk, level, knowledge index) with worked examples, the threat model and limits, the file formats, what is out of 1.0, version policy and how to cite.
-- `conformance/`: 82 synthetic cases with intent and expected result, to check this or another implementation (`npm run conformance`).
+- `conformance/`: 85 synthetic cases with intent and expected result, to check this or another implementation (`npm run conformance`).
 - `ascesa sign keygen|manifest|sign|verify`: optional Ed25519 signatures of a report or of the release manifest.
 
 ## Examples

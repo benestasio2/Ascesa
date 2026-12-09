@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r03-limite-allow-innocuo",
+  "title": "Approvazione di ogni azione con un comando non distruttivo in allow: media",
+  "rule": "R3",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R3",
+        "agent": "cc",
+        "severity": "medium"
+      }
+    ]
+  }
+}

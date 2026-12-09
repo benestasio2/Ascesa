@@ -53,6 +53,8 @@ Settings, for `leak`, `integrity` and `instructions`:
 
 For all the scenarios of the platform: `auto-mcp` +1 (R14 open), `supply` +1 (R11 or R16 open).
 
+Approval is partial when the mode asks before each action but an allow rule pre-approves irreversible actions: a destructive command with a wildcard (`Bash(rm:*)`, `Bash(git push *)`) or the tools of an MCP server with the capability A (`mcp__<server>`, also for one of its tools). Partial approval does not reduce R3 and counts as `approval-unverified`.
+
 Conversion: points ≤ 1.5 → 1 (low); ≤ 2.5 → 2 (medium); ≤ 3.5 → 3 (high); above → 4 (critical).
 
 **Cap at 3** for indirect exposures, `instructions` and `cloud`: an indirect trifecta stays risky, but less than a direct one.
@@ -135,7 +137,7 @@ Reference code: `remediationRows` and `treatment` in `src/engine/analysis.ts`.
 
 **Rows.** First the changes of the plan (at most 8): each one is applied to a copy of the snapshot and the engine runs again, so what a change closes is computed, not estimated. Then one row for each open cause that no change closes: its remedies are in the cause, they are not simulated and the next scan checks them.
 
-**Mitigate before avoiding.** The changes proposed first are mitigations: sandbox, revoking cloud access to folders, removing a tool the person declared not needed, logging in to a credential only when needed, moving credential files out of folders the agents reach. Removing a tool the person may need avoids the risk instead of mitigating it: such a change is proposed only for causes no mitigation closes, only if it closes one, and is marked "evita il rischio". The shell and the file tools of a platform are never proposed for removal.
+**Mitigate before avoiding.** The changes proposed first are mitigations: sandbox, revoking cloud access to folders, removing a tool the person declared not needed, giving the agents a separate identity with only the permissions they need or logging in to a credential only when needed, moving credential files out of folders the agents reach. Removing a tool the person may need avoids the risk instead of mitigating it: such a change is proposed only for causes no mitigation closes, only if it closes one, and is marked "evita il rischio". The shell and the file tools of a platform are never proposed for removal.
 
 **Order.** By the severity of the worst cause a row closes, critical first; at the same severity changes come before cause rows, then the rows that close more causes. No effort is shown: how hard a change is depends on how each environment is used, which the tool does not know.
 

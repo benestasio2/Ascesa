@@ -80,6 +80,15 @@ export const CASES: Case[] = [
   { id: 'r03-limite-approvazione', title: 'Approvazione di ogni azione: media', rule: 'R3', kind: 'boundary',
     snapshot: snap([cc('cc', ['Read', 'WebSearch'], { mcp_servers: ['srv-azure'], permissions: ASK })], { mcp_servers: [mcp('srv-azure', 'cc', '@azure/mcp')] as never }),
     expect: { present: [{ rule: 'R3', agent: 'cc', severity: 'medium' }] } },
+  { id: 'r03-limite-comando-preapprovato', title: 'Approvazione di ogni azione, ma un comando distruttivo è consentito in allow: resta alta', rule: 'R3', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Bash', 'Read'], { permissions: { mode: 'ask', allow: ['Bash(rm:*)'], evidence: [...proof('default'), ...proof('Bash(rm:*)', 'permissions.allow')] } })]),
+    expect: { present: [{ rule: 'R3', agent: 'cc', severity: 'high' }] } },
+  { id: 'r03-limite-server-preapprovato', title: 'Approvazione di ogni azione, ma gli strumenti del server con azioni irreversibili sono consentiti in allow: resta alta', rule: 'R3', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read', 'WebSearch'], { mcp_servers: ['srv-azure'], permissions: { mode: 'ask', allow: ['mcp__srv-azure'], evidence: [...proof('default'), ...proof('mcp__srv-azure', 'permissions.allow')] } })], { mcp_servers: [mcp('srv-azure', 'cc', '@azure/mcp')] as never }),
+    expect: { present: [{ rule: 'R3', agent: 'cc', severity: 'high' }] } },
+  { id: 'r03-limite-allow-innocuo', title: 'Approvazione di ogni azione con un comando non distruttivo in allow: media', rule: 'R3', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read', 'WebSearch'], { mcp_servers: ['srv-azure'], permissions: { mode: 'ask', allow: ['Bash(ls:*)'], evidence: proof('default') } })], { mcp_servers: [mcp('srv-azure', 'cc', '@azure/mcp')] as never }),
+    expect: { present: [{ rule: 'R3', agent: 'cc', severity: 'medium' }] } },
 
   // R4 least privilege, from the answers
   { id: 'r04-positivo', title: 'Il web è dichiarato non necessario ma è configurato', rule: 'R4', kind: 'positive',

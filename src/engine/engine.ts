@@ -6,7 +6,7 @@
 import type { Cap, CatalogEntry, Check, Client, Predicate, Rule, RuleSet, Severity, Snapshot, Store } from './types.ts';
 import { sha256 } from './sha256.ts';
 
-export const ENGINE_VERSION = '0.14.1';
+export const ENGINE_VERSION = '0.14.2';
 const CAPS: Cap[] = ['U', 'P', 'E', 'W', 'A'];
 const SEVERITY: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
 const IMPLEMENTED: Check[] = ['direct-trifecta', 'indirect-trifecta', 'integrity', 'latent-capability', 'unclassified', 'contaminable-instructions', 'reachable-secret', 'shared-identity', 'folder-grant', 'disabled-sandbox',
@@ -20,6 +20,15 @@ export const networkRestricted = (os: string, c?: { kind: string; sandbox?: { en
 /* A shell allow for a network command with a wildcard (Bash(curl *), Bash(wget:*)): that command runs with any address
    and any data without asking, so data can leave without approval. */
 export const NET_ALLOW = /^(Bash|PowerShell)\((curl|wget|nc|ncat|netcat|ssh|scp|sftp|rsync|ftp|telnet|http|https|xh|Invoke-WebRequest|Invoke-RestMethod|iwr|irm)\b[^)]*\*[^)]*\)$/i;
+/* A shell allow for a destructive command with a wildcard (Bash(rm:*), Bash(git push *)): that command deletes, overwrites
+   or publishes without asking, so the approval of each action does not cover the irreversible actions. */
+export const IRREV_ALLOW = /^(Bash|PowerShell)\((rm|rmdir|rd|del|erase|shred|Remove-Item|ri|git push|git reset|git clean|gh pr merge|gh repo delete|gh release delete|npm publish|kubectl delete|terraform apply|terraform destroy)\b[^)]*\*[^)]*\)$/i;
+/* An allow for the tools of an MCP server (mcp__<server> or mcp__<server>__<tool>): the server name. */
+export const mcpAllowed = (a: string) => /^mcp__(.+?)(__.*)?$/.exec(a)?.[1] ?? null;
+/* The allow rules that pre-approve irreversible actions: destructive commands (with a shell) or the tools of a server with
+   the capability A. A rule on one tool of such a server counts too: the catalog does not say which tool gives A. */
+export const preApproved = (allow: string[], shell: boolean, irrevServers: Set<string>) =>
+  allow.filter(a => (shell && IRREV_ALLOW.test(a)) || (mcpAllowed(a) !== null && irrevServers.has(mcpAllowed(a)!)));
 
 // JSON with sorted keys: equal content gives equal bytes, hence equal hashes.
 export function canonical(v: unknown): string {
@@ -298,6 +307,9 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     if (!modeEv.length) return { status: 'unverified', evidence: [] };
     if (p?.mode === 'bypass' || p?.mode === 'auto') return { status: 'no', evidence: modeEv };
     if (p?.mode === 'accept-edits') return { status: has(EDIT) ? 'partial' : 'yes', evidence: modeEv };
+    // Approval of each action, but some irreversible actions pre-approved in allow: it holds only in part.
+    const pre = preApproved(p?.allow ?? [], has(SHELL), new Set((n?.items ?? []).filter(it => it.kind === 'mcp-server' && it.caps.includes('A')).map(it => it.name)));
+    if ((p?.mode === 'ask' || p?.mode === 'plan') && pre.length) return { status: 'partial', evidence: [...modeEv, ...ev.filter(e => e.key === 'permissions.allow' && pre.includes(e.value))] };
     if (p?.mode === 'ask' || p?.mode === 'plan') return { status: 'yes', evidence: modeEv };
     return { status: 'unverified', evidence: [] };
   };

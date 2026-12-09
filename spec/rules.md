@@ -1,4 +1,4 @@
-# Rules 0.12.2
+# Rules 0.12.3
 
 Normative text of the rules. Page generated from `rules/rules.yaml` with `npm run spec-doc`: do not edit it by hand. License CC BY-SA 4.0.
 

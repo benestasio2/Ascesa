@@ -6,7 +6,7 @@ import { enabledPlugins, hooksFrom, plugins } from './plugins.ts';
 import type { Builder } from './builder.ts';
 import { claimsReadOnly, frontmatter, installedVersion, instructionSignals, isDir, isFile, join, list, mentionedFolders, obj, readJson, readText, strs, tilde, untilde } from './util.ts';
 
-import { NET_ALLOW } from '../engine/engine.ts';
+import { IRREV_ALLOW, mcpAllowed, NET_ALLOW } from '../engine/engine.ts';
 
 const SRC = 'claude-code';
 const MODES: Record<string, string> = { default: 'ask', acceptEdits: 'accept-edits', plan: 'plan', auto: 'auto', bypassPermissions: 'bypass', dontAsk: 'auto' };
@@ -39,7 +39,7 @@ export function claudeCode(b: Builder) {
     else { deny.push(...strs(p.deny)); ask.push(...strs(p.ask)); }
     if (typeof p.defaultMode === 'string') { modes.push(MODES[p.defaultMode] ?? 'unknown'); permEvidence.push({ file: tilde(env, file), key: 'permissions.defaultMode', value: p.defaultMode }); }
     // Broad shell allows, and allows of a network command with any argument (Bash(curl *)): both cancel the approval.
-    for (const a of strs(p.allow).filter(a => /^(Bash|PowerShell)(\(\*\))?$/.test(a) || NET_ALLOW.test(a))) permEvidence.push({ file: tilde(env, file), key: 'permissions.allow', value: a });
+    for (const a of strs(p.allow).filter(a => /^(Bash|PowerShell)(\(\*\))?$/.test(a) || NET_ALLOW.test(a) || IRREV_ALLOW.test(a) || mcpAllowed(a) !== null)) permEvidence.push({ file: tilde(env, file), key: 'permissions.allow', value: a });
     // MCP tools allowed without asking (2.4): a whole server (mcp__name) or every tool of one (mcp__name__*).
     for (const a of strs(p.allow).filter(a => /^mcp__[^_].*?(__\*)?$/.test(a) && (!/__/.test(a.slice(5)) || a.endsWith('__*')))) autoMcp.push({ file: tilde(env, file), key: 'permissions.allow', value: a });
   };

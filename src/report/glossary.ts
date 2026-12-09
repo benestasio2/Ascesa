@@ -70,7 +70,6 @@ const DETAIL_IT: [RegExp, string][] = [
 export const detailIt = (s: string) => { for (const [re, to] of DETAIL_IT) if (re.test(s)) return s.replace(re, to); return s; };
 
 export const GRANTEE_IT: Record<string, [string, string]> = { 'remote-session': ['sessione remota', 'sessioni remote'], routine: ['routine cloud', 'routine cloud'], extension: ['estensione', 'estensioni'], other: ['altri scrittori', 'altri scrittori'] };
-export const EFFORT_IT: Record<string, string> = { low: 'basso', medium: 'medio', high: 'alto' };
 /* The comparison with the previous scan also moves when ASCESA itself changes (new rules, new catalog entries). */
 /* OWASP Top 10 for Agentic Applications: identifier, title and a description of our own (never the text of OWASP). */
 export const OWASP_ASI: Record<string, [string, string]> = {

@@ -9,12 +9,12 @@ import type { Analysis, Knowledge } from '../engine/analysis.ts';
 import type { Risk } from '../engine/risk.ts';
 import type { Contribution } from '../engine/contribution.ts';
 import { levelOfScore } from '../engine/risk.ts';
-import { CAP, dateOf, detailIt, EFFORT_IT, GLOSSARY, GRANTEE_IT, inputKind, LEVEL, NOT_COVERED_IT, OWASP_ASI, prepA, SCALE, SEV_LABEL, SEV_PLURAL, STORE_IT, TOOL_NOTE, groupNotes } from './glossary.ts';
+import { CAP, dateOf, detailIt, GLOSSARY, GRANTEE_IT, inputKind, LEVEL, NOT_COVERED_IT, OWASP_ASI, prepA, SCALE, SEV_LABEL, SEV_PLURAL, STORE_IT, TOOL_NOTE, groupNotes } from './glossary.ts';
 import { basisOf, basisParts, NOT_PROVEN, toConfirm } from './basis.ts';
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.18.4';
+export const REPORT_VERSION = '0.18.5';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -70,7 +70,7 @@ export function render(snap: Snap, res: Result, rules: RuleSet,
   const withCap = (a: Agent | undefined, c: Cap) => (a ? a.items.filter(i => i.caps.includes(c)).map(i => i.name) : []);
   const storeOf = (id: string) => (snap.stores ?? []).find(s => s.id === id);
   const spaceOf = (x: Finding) => x.rule === 'R6' ? x.evidence[0] : x.rule === 'R9' ? x.path[x.path.length - 1] : x.rule === 'R2' ? x.path.find(p => storeOf(p)) : undefined;
-  // Tab holding an element (Tappa 6): findings and checks in Rilievi, controls in Norme, method and coverage in Metodo.
+  // Tab holding an element (Tappa 6): findings and checks in Rilievi, controls in Norme, thanks, contribution, method and coverage in About.
   const tabOf = (id: string) => id.startsWith('causa-') || id === 'controlli' ? 'rilievi' : id === 'raccomandazioni' || id === 'situazione' ? 'piano' : id.startsWith('ctl-') || id.startsWith('norma-') || id === 'controlli-comuni' ? 'norme'
     : id.startsWith('rischio') || id === 'rischi' ? 'rischi' : id === 'conoscenza' || id === 'andamento' ? 'conoscenza' : 'metodo';
   const goto = (id: string, _tab: string, label: string) => `<a href="#${esc(id)}" data-goto="${tabOf(id)}" data-scroll="${esc(id)}">${label}</a>`;
@@ -540,8 +540,7 @@ ${cmpl.norms.filter(n => n.applies !== 'no').map(normSection).join('')}`;
       if (seen && again && !fx.key && !fx.block) return '';
       if (seen && (fx.key || fx.block)) return `<li class="small">Stessa modifica descritta in ${goto('causa-' + seen[1], 'rilievi', seen[0])}${fx.key ? `: chiave <code>${esc(fx.key)}</code>` : ''}.</li>`;
       if (!seen) shownFix.set(sig, [`${rid} (${list([...new Set(fs.map(x => name(x.agent)))])})`, cid]); return `<li>${fx.file ? `File <code>${esc(fileFor(fx.file, fx.clients))}</code>` : ''}${fx.key ? `${fx.file ? ' · ' : ''}chiave <code>${esc(fx.key)}</code>` : ''}${fx.value ? ` = <code>${esc(fx.value)}</code>` : ''}${docs(fx)}${fx.file || fx.key ? '<br>' : ''}${note(fx.note)}${fx.block ? `<pre class="block"><code>${esc(fx.block.trimEnd())}</code></pre>` : ''}</li>`; }))].join('')}</ul>` : ''}</dd>
-${space ? `<dt>Spazio coinvolto</dt><dd><b>${esc(name(space))}</b> <code>${esc(storeOf(space)?.location ?? '')}</code></dd>` : ''}
-${t(rid).effort ? `<dt>Sforzo</dt><dd>${EFFORT_IT[t(rid).effort!]}</dd>` : ''}`;
+${space ? `<dt>Spazio coinvolto</dt><dd><b>${esc(name(space))}</b> <code>${esc(storeOf(space)?.location ?? '')}</code></dd>` : ''}`;
   };
   // Hooks: commands the client runs by itself; the origin says who wrote them.
   const hooksOf = (id: string) => {
@@ -716,10 +715,12 @@ ${trend}`;
 <div class="contrib-actions"><button class="aibtn" type="button" data-contrib="copy">Copia il riepilogo</button><button class="aibtn alt" type="button" data-contrib="issue">Apri una segnalazione su GitHub</button><button class="aibtn alt" type="button" data-contrib="download">Scarica il file</button><span class="small" id="contrib-msg" role="status"></span></div>
 <p class="small">Copia: da incollare in una mail o in un messaggio a chi ti ha consigliato ASCESA. GitHub: serve un account, la segnalazione si apre già compilata e la invii tu. Scarica: salva <code>contributo.json</code> da allegare.</p>
 <details class="plain"><summary>Contenuto esatto del riepilogo</summary><pre class="contrib">${esc(JSON.stringify(assets.contribution, null, 2))}</pre></details></section>` : '';
-  const metodoTab = `${metodo}
+  const thanks = `<section id="grazie"><h2>Grazie</h2><p class="lead">Grazie per aver usato ASCESA. È un progetto open source e gratuito: ogni riepilogo inviato, segnalazione o strumento aggiunto al catalogo lo rende più preciso per chi lo usa dopo di te.</p></section>`;
+  const metodoTab = `${thanks}
+${contribute}
+${metodo}
 ${unseenBox}
 <section id="copertura"><h2>Copertura</h2><p class="lead">Ogni posizione controllata e il suo esito.</p>${coverage}</section>
-${contribute}
 ${appendix}
 ${annex}`;
 
@@ -750,7 +751,7 @@ ${annex}`;
   <h1>Assessment degli agenti AI</h1>
   <p class="meta">${esc(scanOf)} · ${esc(OS_IT[snap.host.os] ?? snap.host.os)} · ASCESA, motore ${esc(res.meta.engine_version)}${assets.redacted ? ' · <span class="chip info">oscurato</span>' : ''}</p>
 </header>
-<nav class="tabs" role="tablist" data-start="${hasAnswers ? 'sintesi' : 'questionario'}">${tab('questionario', 'Questionario')}${tab('sintesi', 'Sintesi')}${tab('piano', 'Piano di rimedio')}${tab('stato', 'Stato attuale')}${tab('rilievi', 'Rilievi')}${an ? tab('rischi', 'Rischi') : ''}${tab('norme', 'Controlli e norme')}${tab('conoscenza', 'Conoscenza')}${tab('metodo', 'Metodo')}</nav>
+<nav class="tabs" role="tablist" data-start="${hasAnswers ? 'sintesi' : 'questionario'}">${tab('questionario', 'Questionario')}${tab('sintesi', 'Sintesi')}${tab('piano', 'Piano di rimedio')}${tab('stato', 'Stato attuale')}${tab('rilievi', 'Rilievi')}${an ? tab('rischi', 'Rischi') : ''}${tab('norme', 'Controlli e norme')}${tab('conoscenza', 'Conoscenza')}${tab('metodo', 'About')}</nav>
 <div id="tab-sintesi" role="tabpanel" data-title="Sintesi">${sintesi}</div>
 <div id="tab-piano" role="tabpanel" data-title="Piano di rimedio">${recommendations}</div>
 <div id="tab-stato" role="tabpanel" data-title="Stato attuale">${stato}</div>
@@ -759,11 +760,11 @@ ${an ? `<div id="tab-rischi" role="tabpanel" data-title="Rischi">${rischi}</div>
 <div id="tab-norme" role="tabpanel" data-title="Controlli e norme">${compliance}</div>
 <div id="tab-conoscenza" role="tabpanel" data-title="Conoscenza">${conoscenza}</div>
 <div id="tab-questionario" role="tabpanel" data-title="Questionario"><div id="qtab">${questionnaire(answers, an?.questionnaire, an?.stale)}</div></div>
-<div id="tab-metodo" role="tabpanel" data-title="Metodo">${metodoTab}</div>
+<div id="tab-metodo" role="tabpanel" data-title="About">${metodoTab}</div>
 <footer><dl>
   <dt>Versioni</dt><dd>motore ${esc(res.meta.engine_version)} · regole ${esc(res.meta.rules_version)} · controlli ${esc(an?.compliance?.version ?? '—')} · report ${REPORT_VERSION} · collettore ${esc(snap.collector?.version ?? '')}</dd>
   <dt>Impronte SHA-256</dt><dd>${(() => { const h = (label: string, v: string | null) => `${label} <code title="${esc(v ?? '')}">${v ? esc(v.slice(0, 16)) + '…' : '—'}</code>`; const g = assets.integrity;
-    return g ? [h('snapshot raccolto', g.snapshot), h('catalogo', g.catalog), h('regole', g.rules), h('archivio vulnerabilità', g.advisories), h('controlli', g.controls), h('domande', g.questions), h('risposte', g.answers)].join(' · ') + ` · file letti con impronta: ${g.files_read}, elencati nel Metodo. Impronte complete in assessment.json.`
+    return g ? [h('snapshot raccolto', g.snapshot), h('catalogo', g.catalog), h('regole', g.rules), h('archivio vulnerabilità', g.advisories), h('controlli', g.controls), h('domande', g.questions), h('risposte', g.answers)].join(' · ') + ` · file letti con impronta: ${g.files_read}, elencati nella scheda About. Impronte complete in assessment.json.`
       : [h('snapshot', res.meta.snapshot_hash), h('catalogo', res.meta.catalog_hash), h('regole', res.meta.rules_hash)].join(' · '); })()}</dd>
   <dt>Nota</dt><dd>${DISCLAIMER} Stesso snapshot, stesso catalogo e stesse regole danno sempre questo risultato. Il report è un file locale: non contiene segreti e non invia dati. ${privacy}</dd>
 </dl></footer>

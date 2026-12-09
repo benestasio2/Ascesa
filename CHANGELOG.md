@@ -2,6 +2,12 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## No effort in the cause cards; About tab (report 0.18.5)
+The cause cards no longer show the effort, as the remediation plan already does not: how hard a change is depends on
+how each environment is used, which the tool does not know. The rules keep the field.
+The Metodo tab is now About (the tab id stays `metodo`, so links keep working): it opens with a thanks and the
+anonymous contribution, then method, what was not seen, coverage and the files read.
+
 ## Irreversible actions pre-approved in allow (engine 0.14.2, collector 0.10.2, rules 0.12.3, report 0.18.4)
 With the mode that asks before each action, an allow rule for a destructive command with a wildcard (`Bash(rm:*)`,
 `Bash(git push *)`) or for the tools of an MCP server with irreversible actions (`mcp__<server>`) let those actions run

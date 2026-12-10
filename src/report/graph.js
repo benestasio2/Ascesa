@@ -10,7 +10,10 @@ window.ascesaGraph = function () {
   // Tabs
   const tabs = [...document.querySelectorAll('[role=tab]')];
   const show = id => tabs.forEach(t => { const on = t.dataset.tab === id; t.setAttribute('aria-selected', on); $('tab-' + t.dataset.tab).hidden = !on; });
-  tabs.forEach(t => { t.onclick = () => { show(t.dataset.tab); try { history.replaceState(null, '', '#' + t.dataset.tab); } catch (e) { /* file: URLs */ } }; });
+  tabs.forEach(t => { t.onclick = () => { show(t.dataset.tab); window.scrollTo(0, 0); try { history.replaceState(null, '', '#' + t.dataset.tab); } catch (e) { /* file: URLs */ } }; });
+  // Header buttons: light or dark theme (the system one until chosen), print.
+  if ($('theme')) $('theme').onclick = () => { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; };
+  if ($('print')) $('print').onclick = () => window.print();
   // While the report is gated only the questionnaire shows; on a redraw, stay on the current tab.
   const current = tabs.find(t => t.getAttribute('aria-selected') === 'true');
   const gated = document.body.classList.contains('gated');

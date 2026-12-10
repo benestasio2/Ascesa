@@ -736,6 +736,9 @@ ${annex}`;
 
   // Panels are tab-<id> so that #<id> in the address selects a tab without scrolling to it.
   const tab = (id: string, label: string) => `<button role="tab" type="button" data-tab="${id}" aria-controls="tab-${id}">${label}</button>`;
+  const sep = (label: string) => `<span class="sep" role="presentation">${label}</span>`;
+  // Overall risk in the header, next to the date: redrawn with the meta line when the answers change.
+  const hdrRisk = an ? ` · <span class="hdr-risk ${levelClass}">Rischio ${esc(lcFirst(levelLabel))}</span>` : '';
   return `<!DOCTYPE html>
 <html lang="it">
 <head>
@@ -746,18 +749,27 @@ ${annex}`;
 <style>${assets.css}</style>
 </head>
 <body${hasAnswers ? '' : ' class="gated"'}>
+<div class="app">
+<aside class="side">
+<div class="brand">ASCESA<small>Assessment degli agenti AI</small></div>
+<nav class="tabs" role="tablist" aria-orientation="vertical" data-start="${hasAnswers ? 'sintesi' : 'questionario'}">${tab('questionario', 'Questionario')}${sep('Valutazione')}${tab('sintesi', 'Sintesi')}${tab('piano', 'Piano di rimedio')}${an ? tab('rischi', 'Rischi') : ''}${tab('rilievi', 'Rilievi')}${sep('Ambiente')}${tab('stato', 'Stato attuale')}${tab('conoscenza', 'Conoscenza')}${sep('Conformità')}${tab('norme', 'Compliance')}${sep('Altro')}${tab('metodo', 'About')}</nav>
+<p class="side-foot">Offline, sola lettura. Report ${REPORT_VERSION}</p>
+</aside>
 <main>
 <header>
   <h1>Assessment degli agenti AI</h1>
-  <p class="meta">${esc(scanOf)} · ${esc(OS_IT[snap.host.os] ?? snap.host.os)} · ASCESA, motore ${esc(res.meta.engine_version)}${assets.redacted ? ' · <span class="chip info">oscurato</span>' : ''}</p>
+  <p class="meta">${esc(scanOf)} · ${esc(OS_IT[snap.host.os] ?? snap.host.os)} · ASCESA, motore ${esc(res.meta.engine_version)}${assets.redacted ? ' · <span class="chip info">oscurato</span>' : ''}${hdrRisk}</p>
+  <span class="hdr-sp"></span>
+  <button class="btn" type="button" id="theme" aria-label="Tema chiaro o scuro">◐ Tema</button>
+  <button class="btn" type="button" id="print">Stampa</button>
 </header>
-<nav class="tabs" role="tablist" data-start="${hasAnswers ? 'sintesi' : 'questionario'}">${tab('questionario', 'Questionario')}${tab('sintesi', 'Sintesi')}${tab('piano', 'Piano di rimedio')}${tab('stato', 'Stato attuale')}${tab('rilievi', 'Rilievi')}${an ? tab('rischi', 'Rischi') : ''}${tab('norme', 'Controlli e norme')}${tab('conoscenza', 'Conoscenza')}${tab('metodo', 'About')}</nav>
+<div class="wrap">
 <div id="tab-sintesi" role="tabpanel" data-title="Sintesi">${sintesi}</div>
 <div id="tab-piano" role="tabpanel" data-title="Piano di rimedio">${recommendations}</div>
 <div id="tab-stato" role="tabpanel" data-title="Stato attuale">${stato}</div>
 <div id="tab-rilievi" role="tabpanel" data-title="Rilievi">${rilievi}</div>
 ${an ? `<div id="tab-rischi" role="tabpanel" data-title="Rischi">${rischi}</div>` : ''}
-<div id="tab-norme" role="tabpanel" data-title="Controlli e norme">${compliance}</div>
+<div id="tab-norme" role="tabpanel" data-title="Compliance">${compliance}</div>
 <div id="tab-conoscenza" role="tabpanel" data-title="Conoscenza">${conoscenza}</div>
 <div id="tab-questionario" role="tabpanel" data-title="Questionario"><div id="qtab">${questionnaire(answers, an?.questionnaire, an?.stale)}</div></div>
 <div id="tab-metodo" role="tabpanel" data-title="About">${metodoTab}</div>
@@ -768,7 +780,9 @@ ${an ? `<div id="tab-rischi" role="tabpanel" data-title="Rischi">${rischi}</div>
       : [h('snapshot', res.meta.snapshot_hash), h('catalogo', res.meta.catalog_hash), h('regole', res.meta.rules_hash)].join(' · '); })()}</dd>
   <dt>Nota</dt><dd>${DISCLAIMER} Stesso snapshot, stesso catalogo e stesse regole danno sempre questo risultato. Il report è un file locale: non contiene segreti e non invia dati. ${privacy}</dd>
 </dl></footer>
+</div>
 </main>
+</div>
 <script type="application/json" id="data">${data}</script>
 ${assets.model ? `<script type="application/json" id="model">${assets.model.replace(/</g, '\\u003c')}</script>` : ''}
 ${assets.ai ? `<script type="application/json" id="ai-doc">${JSON.stringify(assets.ai).replace(/</g, '\\u003c')}</script>` : ''}

@@ -376,3 +376,54 @@ figure.mini{margin:0;background:var(--surface);border:1px solid var(--rule);bord
 figure.mini svg{width:100%;height:auto;display:block}figure.mini .up{color:var(--ok)}figure.mini .down{color:var(--crit)}
 .mini .axis{stroke:var(--rule)}.mini .trendline{fill:none;stroke:var(--ink-2);stroke-width:2}.mini .trenddot{fill:var(--ink);stroke:var(--surface);stroke-width:2}
 .mini .trendval{font-size:11px;fill:var(--ink)}.mini .trendlab{font-size:10px;fill:var(--ink-2)}
+/* Dashboard (report 0.19): sidebar navigation, sticky header, sections as cards. Overrides the rules above. */
+:root{--side:#111827;--side-ink:#CBD5E1;--side-dim:#64748B;--side-on:#1F2937;--accent:#2F6FD0}
+body{font-size:15px}
+h1,h2{font-family:var(--sans)}
+h2{font-size:1.15rem;margin-bottom:8px}
+.app{display:flex;min-height:100vh}
+aside.side{width:228px;flex:none;background:var(--side);color:var(--side-ink);position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column}
+.brand{padding:20px 20px 14px;font-weight:700;font-size:1.1rem;letter-spacing:.06em;color:#fff}
+.brand small{display:block;font-weight:400;font-size:.72rem;letter-spacing:0;color:#94A3B8;margin-top:2px}
+nav.tabs{flex-direction:column;gap:0;margin:0;border:0;overflow:visible}
+nav.tabs button{width:100%;text-align:left;border:0;border-left:3px solid transparent;border-radius:0;padding:9px 20px;color:var(--side-ink);font-size:.9rem}
+nav.tabs button:hover{background:rgba(255,255,255,.05)}
+nav.tabs button[aria-selected=true]{background:var(--side-on);color:#fff;border-left-color:var(--accent);border-bottom:0}
+nav.tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+nav.tabs .sep{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--side-dim);padding:16px 20px 6px}
+.side-foot{margin:auto 0 0;padding:14px 20px;font-size:.72rem;color:var(--side-dim);border-top:1px solid rgba(255,255,255,.06)}
+.app>main{flex:1;min-width:0;max-width:none;margin:0;padding:0}
+.app>main>header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:12px 28px;background:var(--surface);border-bottom:1px solid var(--rule);position:sticky;top:0;z-index:5}
+.app>main>header h1{font-size:1.05rem;font-weight:600}
+.app>main>header .meta{margin:0;font-size:.82rem}
+.hdr-sp{flex:1}
+.hdr-risk{font-weight:600;padding:1px 8px;border-radius:4px}
+.hdr-risk.crit{background:var(--crit-bg);color:var(--crit)}.hdr-risk.high{background:var(--high-bg);color:var(--high)}.hdr-risk.med{background:var(--med-bg);color:var(--med)}.hdr-risk.info{background:var(--info-bg);color:var(--info)}.hdr-risk.ok{background:var(--ok-bg);color:var(--ok)}
+.wrap{padding:4px 28px 40px;max-width:1240px}
+[role=tabpanel]>section,[role=tabpanel]>div>section,[role=tabpanel]>#qtab>.disclaimer{background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:18px 20px;margin-top:16px}
+[role=tabpanel] section .tablewrap{border-radius:8px}
+[role=tabpanel] section.gap{padding:24px}
+.exec{margin-top:16px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+footer{margin-top:32px}
+/* Until "Vai al report" the questionnaire takes the whole page. */
+body.gated aside.side{display:none}
+body.gated .wrap{max-width:940px;margin:0 auto}
+@media (max-width:900px){
+  .app{flex-direction:column}
+  aside.side{width:auto;height:auto;position:static}
+  nav.tabs{flex-direction:row;overflow-x:auto}
+  nav.tabs button{width:auto;white-space:nowrap;border-left:0;border-bottom:3px solid transparent;padding:10px 14px}
+  nav.tabs button[aria-selected=true]{border-bottom-color:var(--accent)}
+  nav.tabs .sep,.side-foot,.brand small{display:none}
+  .brand{padding:12px 16px 4px}
+  .app>main>header{position:static;padding:12px 16px}
+  .wrap{padding:4px 14px 32px}
+}
+@media print{
+  aside.side,#theme,#print,.hdr-sp{display:none!important}
+  .app{display:block}
+  .app>main>header{position:static;border:0;padding:0 0 12px}
+  .wrap{padding:0;max-width:none}
+  [role=tabpanel]>section,[role=tabpanel]>div>section{border:0;padding:0}
+}

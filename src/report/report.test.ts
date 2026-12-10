@@ -207,7 +207,7 @@ test('6.1 and 6.2 regression: tabs in the new order; the summary has overall ris
   const { html, an } = buildReport(mock(), JSON.parse(readFileSync(join(root, 'examples', 'mockup.answers.json'), 'utf8')));
   const nav = html.slice(html.indexOf('<nav class="tabs"'), html.indexOf('</nav>'));
   const tabs = [...nav.matchAll(/data-tab="([a-z]+)"/g)].map(m => m[1]);
-  assert.deepEqual(tabs, ['questionario', 'sintesi', 'piano', 'stato', 'rilievi', 'rischi', 'norme', 'conoscenza', 'metodo']);
+  assert.deepEqual(tabs, ['questionario', 'sintesi', 'piano', 'rischi', 'rilievi', 'stato', 'conoscenza', 'norme', 'metodo']);
   const s = section(html, 'tab-sintesi', 'tab-piano');
   assert.ok(s.includes('Rischio generale') && s.includes('Cosa si rischia'));
   assert.ok(s.includes(`${an.risks.filter(r => r.above).length}<small> su ${an.risks.length}</small>`));

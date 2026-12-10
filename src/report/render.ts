@@ -390,7 +390,7 @@ ${subagents.length ? `<h3 class="grp">Agenti <span class="small">hanno istruzion
 <p class="small basis"><b>Rischi accettati o non applicabili</b>: restano tali e quali, e restano nel registro dei rischi.</p>${tr.accepted.length ? `<ul class="risk-say">${tr.accepted.map(riskLine).join('')}</ul>` : '<p class="small">Nessuno.</p>'}
 <p class="small">Situazione ipotetica, come se le azioni segnate «Rimediato» fossero fatte: quella reale la dice la prossima scansione. Il rischio dopo i rimedi non conta i rischi accettati, che però non spariscono. Vale solo per ciò che la scansione ha letto: quello che non ha visto (per esempio connettori dell’account, routine e skill nel cloud) resta fuori, vedi «Cosa non abbiamo visto». Se poggia su azioni «da confermare prima», è da confermare anche la previsione.</p>
 <p><button class="btn" type="button" data-treat-save>Salva le decisioni</button> <span class="small" id="treat-msg" role="status"></span></p></section>`;
-  const recommendations = remRows.length ? `<section id="raccomandazioni"><h2>Piano di rimedio: ${plural(remRows.length, 'azione consigliata', 'azioni consigliate')}</h2><p class="lead">Sono suggerimenti, dalla causa più grave: prima di applicarli guarda cosa cambiano e se vanno bene per come usi gli agenti. Per ogni azione scegli come gestisci il rischio.</p><div class="pick" role="group" aria-label="Azioni da mostrare"><span class="small">Mostra:</span><button type="button" data-planf="" aria-pressed="true">Tutte</button><button type="button" data-planf="no" aria-pressed="false">Da decidere (${remRows.filter(r => !tr?.decisions[r.key]).length})</button><button type="button" data-planf="yes" aria-pressed="false">Decise (${remRows.filter(r => tr?.decisions[r.key]).length})</button></div>
+  const recommendations = remRows.length ? `<section id="raccomandazioni"><h2>Piano di rimedio: ${plural(remRows.length, 'azione consigliata', 'azioni consigliate')}</h2><p class="lead">Sono suggerimenti, dalla causa più grave: prima di applicarli guarda cosa cambiano e se vanno bene per come usi gli agenti. Per ogni azione scegli come gestisci il rischio.</p><div class="planbar"><div class="pick" role="group" aria-label="Azioni da mostrare"><span class="small">Mostra:</span><button type="button" data-planf="" aria-pressed="true">Tutte</button><button type="button" data-planf="no" aria-pressed="false">Da decidere (${remRows.filter(r => !tr?.decisions[r.key]).length})</button><button type="button" data-planf="yes" aria-pressed="false">Decise (${remRows.filter(r => tr?.decisions[r.key]).length})</button></div><button class="btn pri" type="button" data-treat-save>Salva decisioni (answers.json)</button></div>
 <div class="tablewrap flat"><table class="plan list"><thead><tr><th>#</th><th>Azione</th><th>Cosa chiude</th><th>Cosa perdi</th><th>Gestione del rischio</th></tr></thead><tbody>${remRows.map(planRow).join('')}</tbody></table></div>
 <p class="small"><b>Rimediato</b>: hai fatto la modifica; la prossima scansione lo verifica. <b>Accettato</b>: lasci le cose come stanno e accetti il rischio. <b>Non applicabile</b>: per qualunque motivo l’azione non si può applicare nel tuo caso; indicandolo ti assumi il rischio che resta.</p></section>${situation}`
     : '<section id="raccomandazioni"><h2>Piano di rimedio</h2><p>Nessuna azione da fare: non ci sono cause aperte.</p></section>';
@@ -869,7 +869,7 @@ ${annex}`;
 <body${hasAnswers ? '' : ' class="gated"'}>
 <div class="app">
 <aside class="side">
-<div class="brand">ASCESA<small>Assessment degli agenti AI</small></div>
+<div class="brand">ASCESA<small>Agent Security &amp; Compliance: Exposure Self-Assessment</small></div>
 <nav class="tabs" role="tablist" aria-orientation="vertical" data-start="${hasAnswers ? 'sintesi' : 'questionario'}">${tab('questionario', 'Questionario')}${sep('Valutazione')}${tab('sintesi', 'Sintesi')}${tab('piano', 'Piano di rimedio')}${an ? tab('rischi', 'Rischi') : ''}${tab('rilievi', 'Rilievi')}${sep('Ambiente')}${tab('stato', 'Stato attuale')}${tab('conoscenza', 'Conoscenza')}${sep('Conformità')}${tab('norme', 'Compliance')}${sep('Altro')}${tab('metodo', 'About')}</nav>
 <p class="side-foot">${esc(scanOf)}<br>Report ${REPORT_VERSION} · offline</p>
 </aside>
@@ -880,8 +880,7 @@ ${annex}`;
   <span class="hdr-sp"></span>
   <button class="btn" type="button" id="theme" aria-label="Tema chiaro o scuro">◐ Tema</button>
   <button class="btn" type="button" id="print">Stampa</button>
-  <button class="btn" type="button" data-ai-download="ai-doc" title="Scarica il report ottimizzato per AI: lo stesso contenuto in testo semplice, per un assistente AI. ${assets.redacted ? 'Pagina oscurata: anche il file lo è.' : 'Contiene i nomi reali di cartelle e account, mai valori di password o token.'}">⇩ Report per AI</button>
-  ${an ? '<button class="btn pri" type="button" data-treat-save>Salva decisioni (answers.json)</button>' : ''}
+  <button class="btn pri" type="button" data-ai-download="ai-doc" title="Scarica il report ottimizzato per AI: lo stesso contenuto in testo semplice, per un assistente AI. ${assets.redacted ? 'Pagina oscurata: anche il file lo è.' : 'Contiene i nomi reali di cartelle e account, mai valori di password o token.'}">⇩ Report per AI</button>
 </header>
 <div class="wrap">
 <div id="tab-sintesi" role="tabpanel" data-title="Sintesi">${sintesi}</div>

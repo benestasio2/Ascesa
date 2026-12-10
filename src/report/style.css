@@ -720,3 +720,6 @@ table.reg td:last-child{min-width:118px}
 .dgrid.rk{grid-template-columns:minmax(300px,.75fr) minmax(0,1.6fr)}
 details.cause .crow .chip{font-size:.7rem;background:none;color:var(--ink-2);border:1px solid var(--rule);margin-top:3px;display:inline-block}
 details.cause .crow .chip.known{border-style:dashed}
+.planbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0}
+.planbar .pick{margin:0}
+.brand small{line-height:1.35;margin-top:4px}

@@ -723,3 +723,37 @@ details.cause .crow .chip.known{border-style:dashed}
 .planbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0}
 .planbar .pick{margin:0}
 .brand small{line-height:1.35;margin-top:4px}
+/* Narrow screens: cells of the grids may shrink, tables scroll inside their card. */
+.dgrid>*,.dcol>*,.kpis>*{min-width:0}
+[role=tabpanel] section,[role=tabpanel] .card{min-width:0;overflow-wrap:anywhere}
+.heatwrap,.tablewrap,figure.graph{max-width:100%}
+@media (max-width:600px){
+  .kpis,#decide .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpis .stat.hero{grid-column:1/-1}
+  .qprog{grid-template-columns:1fr}
+  .dgrid.rk,.dgrid.kn{grid-template-columns:1fr}
+  .app>main>header .btn{padding:5px 9px}
+  .kscore{align-items:flex-start}
+  table.list{display:block;overflow-x:auto}
+}
+/* While the questionnaire is required the results stay hidden, also in the text for an assistant. */
+body.gated [data-ai-download]{display:none}
+@media (max-width:1100px){.dgrid,.dgrid.wide,.dgrid.rk{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){.body dl{grid-template-columns:minmax(0,1fr)}.kq-row{grid-template-columns:minmax(0,1fr)}}
+code,dd{overflow-wrap:anywhere}
+/* Legibility: dark text on the light status fills (orange, grey), white only on the dark ones. */
+.sev.high,.sev.info,.chip.high,.sevbar .high,.sevbar .info,.hdr-risk.high,.hdr-risk.info,.dotr.high,.dotr.info,.dotr.ok,.kq.q-high,.kq.q-low,.kpis .stat.hero.high .ring,.kpis .stat.hero.info .ring{color:#111!important}
+table.heat.reach td.ins{color:#111}
+/* Capabilities: five hues that stay apart also for colour-blind readers (checked), each with its letter. */
+table.heat.tcaps td.cap-u{background:#009A8F}table.heat.tcaps td.cap-p{background:#7A4FD0}table.heat.tcaps td.cap-e{background:#DC3C3D}
+table.heat.tcaps td.cap-w{background:#257DE0}table.heat.tcaps td.cap-a{background:#E8853F;color:#111}
+.chip.ok,.kq.q-ok,.hdr-risk.ok,.kpis .stat.hero.ok .ring{color:#111!important}
+@media print{
+  .app>main>header .btn,[data-treat-save],[data-compf],.cfsel,.contrib-actions,.qlv{display:none!important}
+  .card,.stat,[role=tabpanel] section{box-shadow:none}
+  .sev,.chip,.dotr,.sevbar span,table.heat td,.dotmx .cell,.sevtrack i,.kq,svg.donut circle{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .dgrid,.dgrid.wide,.dgrid.rk,.dgrid.kn{grid-template-columns:minmax(0,1fr)}
+  .kpis,#decide .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .kpis .stat.hero{grid-column:1/-1}
+  table.list{display:table}
+}

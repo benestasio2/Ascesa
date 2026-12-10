@@ -730,6 +730,40 @@ details.cause .crow .chip.known{border-style:dashed}
 .planbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0}
 .planbar .pick{margin:0}
 .brand small{line-height:1.35;margin-top:4px}
+/* Narrow screens: cells of the grids may shrink, tables scroll inside their card. */
+.dgrid>*,.dcol>*,.kpis>*{min-width:0}
+[role=tabpanel] section,[role=tabpanel] .card{min-width:0;overflow-wrap:anywhere}
+.heatwrap,.tablewrap,figure.graph{max-width:100%}
+@media (max-width:600px){
+  .kpis,#decide .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpis .stat.hero{grid-column:1/-1}
+  .qprog{grid-template-columns:1fr}
+  .dgrid.rk,.dgrid.kn{grid-template-columns:1fr}
+  .app>main>header .btn{padding:5px 9px}
+  .kscore{align-items:flex-start}
+  table.list{display:block;overflow-x:auto}
+}
+/* While the questionnaire is required the results stay hidden, also in the text for an assistant. */
+body.gated [data-ai-download]{display:none}
+@media (max-width:1100px){.dgrid,.dgrid.wide,.dgrid.rk{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){.body dl{grid-template-columns:minmax(0,1fr)}.kq-row{grid-template-columns:minmax(0,1fr)}}
+code,dd{overflow-wrap:anywhere}
+/* Legibility: dark text on the light status fills (orange, grey), white only on the dark ones. */
+.sev.high,.sev.info,.chip.high,.sevbar .high,.sevbar .info,.hdr-risk.high,.hdr-risk.info,.dotr.high,.dotr.info,.dotr.ok,.kq.q-high,.kq.q-low,.kpis .stat.hero.high .ring,.kpis .stat.hero.info .ring{color:#111!important}
+table.heat.reach td.ins{color:#111}
+/* Capabilities: five hues that stay apart also for colour-blind readers (checked), each with its letter. */
+table.heat.tcaps td.cap-u{background:#009A8F}table.heat.tcaps td.cap-p{background:#7A4FD0}table.heat.tcaps td.cap-e{background:#DC3C3D}
+table.heat.tcaps td.cap-w{background:#257DE0}table.heat.tcaps td.cap-a{background:#E8853F;color:#111}
+.chip.ok,.kq.q-ok,.hdr-risk.ok,.kpis .stat.hero.ok .ring{color:#111!important}
+@media print{
+  .app>main>header .btn,[data-treat-save],[data-compf],.cfsel,.contrib-actions,.qlv{display:none!important}
+  .card,.stat,[role=tabpanel] section{box-shadow:none}
+  .sev,.chip,.dotr,.sevbar span,table.heat td,.dotmx .cell,.sevtrack i,.kq,svg.donut circle{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .dgrid,.dgrid.wide,.dgrid.rk,.dgrid.kn{grid-template-columns:minmax(0,1fr)}
+  .kpis,#decide .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .kpis .stat.hero{grid-column:1/-1}
+  table.list{display:table}
+}
 </style>
 </head>
 <body>
@@ -755,7 +789,7 @@ details.cause .crow .chip.known{border-style:dashed}
   <div class="stat hero crit"><span class="ring" aria-hidden="true">!</span><span class="hcol"><span class="label">Rischio generale</span><span class="level crit">Critico</span><small>Con la configurazione attuale, un contenuto scritto da altri (l’output di un comando, una pagina web e una issue o una pull request) può…</small></span></div>
   <div class="stat crit"><b>6<small> su 6</small></b><span>rischi sopra la soglia</span><small>soglia: medio</small></div>
   <div class="stat crit"><b>5</b><span>rischi critici</span><small>1 alto · 0 medi · 0 bassi</small></div>
-  <div class="stat "><b>2<small> su 2</small></b><span>piattaforme con rischi sopra soglia</span><small>0 agenti in tutto</small></div>
+  <div class="stat "><b>2<small> su 2</small></b><span>piattaforme con rischi sopra soglia</span><small>nessun agente con istruzioni proprie</small></div>
   <div class="stat "><b>16<small> su 17</small></b><span>controlli tecnici valutati</span><small>2 solo in parte, 1 non valutati</small></div>
   <div class="stat "><b>6</b><span>controlli con scostamento</span><small>ISO/IEC 42001, ISO/IEC 27001</small></div>
   <div class="stat "><b>57<small>/100</small></b><span>indice di conoscenza</span><small>1 convinzione da correggere</small></div>
@@ -3773,8 +3807,10 @@ function render(snap      , res        , rules         ,
   // One rule for level, bar and counts (1.6).
   const OPEN = C;
   const bySev = Object.fromEntries(SEV.map(s => [s, OPEN.filter(c => c.severity === s).length]))                            ;
-  const shown = SEV.filter(s => bySev[s]);
-  const bar = OPEN.length ? `<div class="sevbar" role="img" aria-label="${esc(shown.map(s => `${bySev[s]} ${SEV_PLURAL[s][bySev[s] === 1 ? 0 : 1]}`).join(', '))}">${shown.map(s => `<span class="${SEV_CLASS[s]}" style="flex:${bySev[s]}"><b>${bySev[s]}</b> ${SEV_PLURAL[s][bySev[s] === 1 ? 0 : 1]}</span>`).join('')}</div>` : '';
+  // Low and review are both "info": one segment for the two.
+  const shown = SEV.filter(s => bySev[s] && !(s === 'review' && bySev.low));
+  const nOf = (s          ) => bySev[s] + (s === 'low' ? bySev.review : 0);
+  const bar = OPEN.length ? `<div class="sevbar" role="img" aria-label="${esc(shown.map(s => `${nOf(s)} ${SEV_PLURAL[s][nOf(s) === 1 ? 0 : 1]}`).join(', '))}">${shown.map(s => `<span class="${SEV_CLASS[s]}" style="flex:${nOf(s)}"><b>${nOf(s)}</b> ${SEV_PLURAL[s][nOf(s) === 1 ? 0 : 1]}</span>`).join('')}</div>` : '';
   const entities = new Set(OPEN.flatMap(c => c.entities)).size;
   const uncertainC = OPEN.filter(c => c.confidence === 'uncertain').length;
   // Level (D-2): the worst confirmed cause; a worse cause that rests on uncertain elements is shown "to be confirmed".
@@ -4011,9 +4047,9 @@ ${d.outcomes.length ? `<h3>Cause della scansione precedente</h3><ul class="outco
     return `<td class="${w ? SEV_CLASS[w] : 'none'}" title="${esc(a.name)} · ${esc(id)} ${esc(t(id).title)}: ${w ? esc(SEV_IT[w]) : 'nessuna causa'}"></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
 <p class="legend hleg">${HSEV.filter(s => s !== 'low').map(s => `<span><i class="${SEV_CLASS[s]}"></i>${esc(SEV_IT[s])}</span>`).join('')}<span><i class="none"></i>Nessuna</span></p></section>`;
   // Causes by severity: one bar each, with the badge (shape and word, not colour alone).
-  const sevMax = Math.max(1, ...HSEV.map(s => bySev[s] ?? 0));
+  const sevMax = Math.max(1, ...HSEV.map(s => nOf(s)));
   const sevBars = !OPEN.length ? '' : `<section class="card"><h2>Cause per gravità</h2><p class="small">${plural(OPEN.length, 'causa da sistemare', 'cause da sistemare')}, ${plural(f.length, 'rilievo', 'rilievi')} in tutto</p>
-${HSEV.filter(s => bySev[s] || s !== 'low').map(s => `<div class="sevrow"><span class="sev ${SEV_CLASS[s]}">${esc(SEV_IT[s])}</span><span class="sevtrack"><i class="${SEV_CLASS[s]}" style="flex:${bySev[s] ?? 0}"></i><i style="flex:${sevMax - (bySev[s] ?? 0)}"></i></span><b>${bySev[s] ?? 0}</b></div>`).join('')}</section>`;
+${HSEV.filter(s => nOf(s) || s !== 'low').map(s => `<div class="sevrow"><span class="sev ${SEV_CLASS[s]}">${esc(SEV_IT[s])}</span><span class="sevtrack"><i class="${SEV_CLASS[s]}" style="flex:${nOf(s)}"></i><i style="flex:${sevMax - nOf(s)}"></i></span><b>${nOf(s)}</b></div>`).join('')}</section>`;
   // The risk that would remain after the decisions taken in the plan.
   const trS = an?.treatment, decided = trS ? Object.values(trS.decisions).filter(Boolean).length : 0;
   const lvBox = (l               , tent         ) => `<b class="lv ${l ? RL_CLASS[l] : 'ok'}">${l ? RL_IT[l] + (tent ? ' (da confermare)' : '') : 'Nessuno'}</b>`;
@@ -4029,7 +4065,7 @@ ${HSEV.filter(s => bySev[s] || s !== 'low').map(s => `<div class="sevrow"><span 
   <div class="stat hero ${levelClass}"><span class="ring" aria-hidden="true">!</span><span class="hcol"><span class="label">Rischio generale</span><span class="level ${levelClass}">${esc(levelLabel)}</span><small>${esc(stake.length > 140 ? stake.slice(0, stake.lastIndexOf(' ', 137)) + '…' : stake)}</small></span></div>
   ${stat(`${above.length}<small> su ${an.risks.length}</small>`, 'rischi sopra la soglia', `soglia: ${THR_IT[an.threshold]}`, above.length ? 'crit' : '')}
   ${stat(String(lvN('critical')), lvN('critical') === 1 ? 'rischio critico' : 'rischi critici', (['high', 'medium', 'low']         ).map(l => `${lvN(l)} ${LV_PL[l][lvN(l) === 1 ? 0 : 1]}`).join(' · '), lvN('critical') ? 'crit' : '')}
-  ${stat(`${exposedPlatforms}<small> su ${platforms.length}</small>`, 'piattaforme con rischi sopra soglia', plural(subagents.length, 'agente in tutto', 'agenti in tutto'))}
+  ${stat(`${exposedPlatforms}<small> su ${platforms.length}</small>`, 'piattaforme con rischi sopra soglia', subagents.length ? plural(subagents.length, 'agente in tutto', 'agenti in tutto') : 'nessun agente con istruzioni proprie')}
   ${stat(`${fullR.length + partR.length}<small> su ${ctlRules.length}</small>`, 'controlli tecnici valutati', partR.length || noneR.length ? `${partR.length} solo in parte, ${noneR.length} non valutati` : 'tutti per intero')}
   ${stat(String(ctlEval), ctlEval === 1 ? 'controllo con scostamento' : 'controlli con scostamento', normsTouched.join(', '))}
   ${stat(K?.answered ? `${K.score ?? '—'}<small>/100</small>` : '—', 'indice di conoscenza', K?.answered ? plural(K.counts.contradicted, 'convinzione da correggere', 'convinzioni da correggere') : answers && Object.keys(answers).some(k => k !== 'version' && k !== 'meta') ? 'blocco «Quanto conosci i tuoi agenti» senza risposte' : 'questionario non compilato')}

@@ -12,6 +12,23 @@ their references), all ten OWASP Agentic categories with a bar per severity, squ
 can be filtered by severity; the graph has a Reset button; About explains what each part of the anonymous summary says
 and what it is used for. Print and the questionnaire gate work as before.
 
+Every tab follows the same look: neutral surfaces, solid status badges with a shape, KPI tiles, lists as tables.
+- Header: the tab shown, the scan, theme, print and "Report per AI" (highlighted; hidden while the questionnaire is
+  required). Under ASCESA: "Agent Security & Compliance: Exposure Self-Assessment".
+- Piano di rimedio: a table with the decision chosen from a menu in every row, a filter (all, to decide, decided) and
+  "Salva decisioni" next to it, the only place where decisions are saved.
+- Rischi: a probability × impact matrix with the risks as numbered dots, linked to the register beside it.
+- Rilievi: one row per cause (severity, finding, component, why, certainty), filters by severity and by component.
+- Stato attuale: key figures, the graph in columns (cloud and external content, folders, platforms and Internet, agents)
+  with coloured relations that can be switched off, who reaches which folder (read, write, instructions), every tool
+  with its five capabilities.
+- Conoscenza: the index as a ring, the answers by outcome, where the scan contradicts you, the answers per question and
+  component.
+- Questionario: progress per level and the level of every question. Compliance: the disclaimer first. About: thanks,
+  contribution, what was not seen, method and coverage.
+- Low and review causes count as one "Info" segment; dark text on the light status colours; capability colours chosen
+  to stay apart for colour-blind readers; narrow screens and print reviewed.
+
 ## Questionnaire levels without estimated time (engine 0.14.4, questions 0.2.1, report 0.18.6)
 The level choice shows only the number of questions ("Mirato: 20 domande"), no longer "about Y minutes": the estimate
 came from fixed seconds per question and per row, not from measured times. The `seconds` table is gone from

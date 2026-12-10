@@ -88,8 +88,10 @@ export function render(snap: Snap, res: Result, rules: RuleSet,
   // One rule for level, bar and counts (1.6).
   const OPEN = C;
   const bySev = Object.fromEntries(SEV.map(s => [s, OPEN.filter(c => c.severity === s).length])) as Record<Severity, number>;
-  const shown = SEV.filter(s => bySev[s]);
-  const bar = OPEN.length ? `<div class="sevbar" role="img" aria-label="${esc(shown.map(s => `${bySev[s]} ${SEV_PLURAL[s][bySev[s] === 1 ? 0 : 1]}`).join(', '))}">${shown.map(s => `<span class="${SEV_CLASS[s]}" style="flex:${bySev[s]}"><b>${bySev[s]}</b> ${SEV_PLURAL[s][bySev[s] === 1 ? 0 : 1]}</span>`).join('')}</div>` : '';
+  // Low and review are both "info": one segment for the two.
+  const shown = SEV.filter(s => bySev[s] && !(s === 'review' && bySev.low));
+  const nOf = (s: Severity) => bySev[s] + (s === 'low' ? bySev.review : 0);
+  const bar = OPEN.length ? `<div class="sevbar" role="img" aria-label="${esc(shown.map(s => `${nOf(s)} ${SEV_PLURAL[s][nOf(s) === 1 ? 0 : 1]}`).join(', '))}">${shown.map(s => `<span class="${SEV_CLASS[s]}" style="flex:${nOf(s)}"><b>${nOf(s)}</b> ${SEV_PLURAL[s][nOf(s) === 1 ? 0 : 1]}</span>`).join('')}</div>` : '';
   const entities = new Set(OPEN.flatMap(c => c.entities)).size;
   const uncertainC = OPEN.filter(c => c.confidence === 'uncertain').length;
   // Level (D-2): the worst confirmed cause; a worse cause that rests on uncertain elements is shown "to be confirmed".
@@ -326,9 +328,9 @@ ${d.outcomes.length ? `<h3>Cause della scansione precedente</h3><ul class="outco
     return `<td class="${w ? SEV_CLASS[w] : 'none'}" title="${esc(a.name)} · ${esc(id)} ${esc(t(id).title)}: ${w ? esc(SEV_IT[w]) : 'nessuna causa'}"></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
 <p class="legend hleg">${HSEV.filter(s => s !== 'low').map(s => `<span><i class="${SEV_CLASS[s]}"></i>${esc(SEV_IT[s])}</span>`).join('')}<span><i class="none"></i>Nessuna</span></p></section>`;
   // Causes by severity: one bar each, with the badge (shape and word, not colour alone).
-  const sevMax = Math.max(1, ...HSEV.map(s => bySev[s] ?? 0));
+  const sevMax = Math.max(1, ...HSEV.map(s => nOf(s)));
   const sevBars = !OPEN.length ? '' : `<section class="card"><h2>Cause per gravità</h2><p class="small">${plural(OPEN.length, 'causa da sistemare', 'cause da sistemare')}, ${plural(f.length, 'rilievo', 'rilievi')} in tutto</p>
-${HSEV.filter(s => bySev[s] || s !== 'low').map(s => `<div class="sevrow"><span class="sev ${SEV_CLASS[s]}">${esc(SEV_IT[s])}</span><span class="sevtrack"><i class="${SEV_CLASS[s]}" style="flex:${bySev[s] ?? 0}"></i><i style="flex:${sevMax - (bySev[s] ?? 0)}"></i></span><b>${bySev[s] ?? 0}</b></div>`).join('')}</section>`;
+${HSEV.filter(s => nOf(s) || s !== 'low').map(s => `<div class="sevrow"><span class="sev ${SEV_CLASS[s]}">${esc(SEV_IT[s])}</span><span class="sevtrack"><i class="${SEV_CLASS[s]}" style="flex:${nOf(s)}"></i><i style="flex:${sevMax - nOf(s)}"></i></span><b>${nOf(s)}</b></div>`).join('')}</section>`;
   // The risk that would remain after the decisions taken in the plan.
   const trS = an?.treatment, decided = trS ? Object.values(trS.decisions).filter(Boolean).length : 0;
   const lvBox = (l: string | null, tent: boolean) => `<b class="lv ${l ? RL_CLASS[l] : 'ok'}">${l ? RL_IT[l] + (tent ? ' (da confermare)' : '') : 'Nessuno'}</b>`;
@@ -344,7 +346,7 @@ ${HSEV.filter(s => bySev[s] || s !== 'low').map(s => `<div class="sevrow"><span 
   <div class="stat hero ${levelClass}"><span class="ring" aria-hidden="true">!</span><span class="hcol"><span class="label">Rischio generale</span><span class="level ${levelClass}">${esc(levelLabel)}</span><small>${esc(stake.length > 140 ? stake.slice(0, stake.lastIndexOf(' ', 137)) + '…' : stake)}</small></span></div>
   ${stat(`${above.length}<small> su ${an.risks.length}</small>`, 'rischi sopra la soglia', `soglia: ${THR_IT[an.threshold]}`, above.length ? 'crit' : '')}
   ${stat(String(lvN('critical')), lvN('critical') === 1 ? 'rischio critico' : 'rischi critici', (['high', 'medium', 'low'] as const).map(l => `${lvN(l)} ${LV_PL[l][lvN(l) === 1 ? 0 : 1]}`).join(' · '), lvN('critical') ? 'crit' : '')}
-  ${stat(`${exposedPlatforms}<small> su ${platforms.length}</small>`, 'piattaforme con rischi sopra soglia', plural(subagents.length, 'agente in tutto', 'agenti in tutto'))}
+  ${stat(`${exposedPlatforms}<small> su ${platforms.length}</small>`, 'piattaforme con rischi sopra soglia', subagents.length ? plural(subagents.length, 'agente in tutto', 'agenti in tutto') : 'nessun agente con istruzioni proprie')}
   ${stat(`${fullR.length + partR.length}<small> su ${ctlRules.length}</small>`, 'controlli tecnici valutati', partR.length || noneR.length ? `${partR.length} solo in parte, ${noneR.length} non valutati` : 'tutti per intero')}
   ${stat(String(ctlEval), ctlEval === 1 ? 'controllo con scostamento' : 'controlli con scostamento', normsTouched.join(', '))}
   ${stat(K?.answered ? `${K.score ?? '—'}<small>/100</small>` : '—', 'indice di conoscenza', K?.answered ? plural(K.counts.contradicted, 'convinzione da correggere', 'convinzioni da correggere') : answers && Object.keys(answers).some(k => k !== 'version' && k !== 'meta') ? 'blocco «Quanto conosci i tuoi agenti» senza risposte' : 'questionario non compilato')}

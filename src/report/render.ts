@@ -314,36 +314,54 @@ ${d.outcomes.length ? `<h3>Cause della scansione precedente</h3><ul class="outco
   const first = remRows.slice(0, 3), closedFirst = [...new Set(first.flatMap(p => p.closes))];
   const critFirst = closedFirst.filter(id => C.find(c => c.id === id)?.severity === 'critical').length;
   const nextSteps = !first.length ? '' : `<p class="small basis"><b>Cosa fare</b>: ${first.length === 1 ? 'la prima azione del piano' : `le prime ${first.length} azioni del piano`} ${closedFirst.length ? `${first.length === 1 ? 'riguarda' : 'riguardano'} ${plural(closedFirst.length, 'causa', 'cause')}${critFirst ? ` (${critFirst} ${critFirst === 1 ? 'critica' : 'critiche'})` : ''}` : `${first.length === 1 ? 'riduce' : 'riducono'} l’esposizione`}: ${esc(first.map(rowLabel).join('; '))}. Per ognuna decidi se rimediare o accettare il rischio: ${goto('raccomandazioni', 'piano', 'Piano di rimedio')}.</p>`;
-  // Heatmap (dashboard): open causes of each platform and agent by severity; a cause counts once per component.
+  // Heatmap (dashboard): worst open cause of each platform and agent for each rule found.
   const fById = new Map(f.map(x => [x.id, x]));
   const causesOf = (id: string) => OPEN.filter(c => c.findings.some(fid => fById.get(fid)?.agent === id));
   const HSEV = SEV.filter(s => s !== 'review');
-  const heatRows = res.agents.map(a => ({ a, cs: causesOf(a.id) })).sort((x, y) => (x.a.parent ? 1 : 0) - (y.a.parent ? 1 : 0) || HSEV.findIndex(s => x.cs.some(c => c.severity === s)) - HSEV.findIndex(s => y.cs.some(c => c.severity === s)));
-  const heat = !OPEN.length ? '' : `<section class="card" id="mappa"><h2>Cause per componente</h2><p class="small">Cause da sistemare di ogni piattaforma e agente, per gravità. Clicca un nome per vederlo nel grafo.</p>
-<div class="tablewrap"><table class="heat"><thead><tr><th>Componente</th>${HSEV.map(s => `<th>${esc(SEV_IT[s])}</th>`).join('')}</tr></thead><tbody>${heatRows.map(({ a, cs }) => `<tr><th scope="row"><a href="#grafo" data-goto="stato" data-scroll="grafo" data-agent="${esc(a.id)}">${esc(a.name)}</a>${a.parent ? ` <span class="small">agente</span>` : ''}</th>${HSEV.map(s => { const n = cs.filter(c => c.severity === s).length;
-    return `<td class="${n ? SEV_CLASS[s] : 'none'}" title="${esc(a.name)}: ${n ? plural(n, 'causa', 'cause') + ' ' + SEV_IT[s].toLowerCase() : 'nessuna causa ' + SEV_IT[s].toLowerCase()}">${n || ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></section>`;
+  const worstIdx = (cs: typeof OPEN) => Math.min(99, ...cs.map(c => SEV.indexOf(c.severity)));
+  const heatRows = res.agents.map(a => ({ a, cs: causesOf(a.id) })).filter(r => r.cs.length).sort((x, y) => worstIdx(x.cs) - worstIdx(y.cs) || (x.a.parent ? 1 : 0) - (y.a.parent ? 1 : 0));
+  const heatRules = rules.rules.map(r => r.id).filter(id => heatRows.some(h => h.cs.some(c => c.rule === id)));
+  const heat = !heatRows.length ? '' : `<section class="card" id="mappa"><h2>Dove sono i rischi</h2><p class="small">Gravità più alta per componente e regola. Passa sopra una cella per il dettaglio, clicca un nome per vederlo nel grafo.</p>
+<div class="heatwrap"><table class="heat"><thead><tr><th></th>${heatRules.map(id => `<th title="${esc(t(id).title)}">${esc(id)}</th>`).join('')}</tr></thead><tbody>${heatRows.map(({ a, cs }) => `<tr><th scope="row"><a href="#grafo" data-goto="stato" data-scroll="grafo" data-agent="${esc(a.id)}">${esc(a.name)}</a></th>${heatRules.map(id => { const k = cs.filter(c => c.rule === id), w = HSEV.find(s => k.some(c => c.severity === s));
+    return `<td class="${w ? SEV_CLASS[w] : 'none'}" title="${esc(a.name)} · ${esc(id)} ${esc(t(id).title)}: ${w ? esc(SEV_IT[w]) : 'nessuna causa'}"></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
+<p class="legend hleg">${HSEV.filter(s => s !== 'low').map(s => `<span><i class="${SEV_CLASS[s]}"></i>${esc(SEV_IT[s])}</span>`).join('')}<span><i class="none"></i>Nessuna</span></p></section>`;
+  // Causes by severity: one bar each, with the badge (shape and word, not colour alone).
+  const sevMax = Math.max(1, ...HSEV.map(s => bySev[s] ?? 0));
+  const sevBars = !OPEN.length ? '' : `<section class="card"><h2>Cause per gravità</h2><p class="small">${plural(OPEN.length, 'causa da sistemare', 'cause da sistemare')}, ${plural(f.length, 'rilievo', 'rilievi')} in tutto</p>
+${HSEV.filter(s => bySev[s] || s !== 'low').map(s => `<div class="sevrow"><span class="sev ${SEV_CLASS[s]}">${esc(SEV_IT[s])}</span><span class="sevtrack"><i class="${SEV_CLASS[s]}" style="flex:${bySev[s] ?? 0}"></i><i style="flex:${sevMax - (bySev[s] ?? 0)}"></i></span><b>${bySev[s] ?? 0}</b></div>`).join('')}</section>`;
+  // The risk that would remain after the decisions taken in the plan.
+  const trS = an?.treatment, decided = trS ? Object.values(trS.decisions).filter(Boolean).length : 0;
+  const lvBox = (l: string | null, tent: boolean) => `<b class="lv ${l ? RL_CLASS[l] : 'ok'}">${l ? RL_IT[l] + (tent ? ' (da confermare)' : '') : 'Nessuno'}</b>`;
+  const residual = !an || !trS ? '' : `<section class="card"><h2>Rischio che resterebbe</h2><p class="small">Dopo le decisioni del piano; vale solo per ciò che la scansione ha letto.</p>
+<div class="resid"><div><span class="small">Oggi</span>${lvBox(an.risk.level, an.risk.tentative)}</div><span class="arr" aria-hidden="true">→</span><div><span class="small">Dopo il piano</span>${lvBox(trS.after.level, trS.after.tentative)}</div></div>
+<p class="small">${remRows.length ? `${decided} decise su ${remRows.length} azioni del piano` : 'Nessuna azione nel piano'}</p></section>`;
+  // Where to start: the first rows of the plan.
+  const startList = !first.length ? '' : `<section class="card"><h2>Da cui partire</h2><p class="small">Le prime azioni del piano: chiudono le cause più gravi${critFirst ? ` (${plural(critFirst, 'critica', 'critiche')})` : ''}.</p>
+<ul class="startl">${first.map((r, i) => `<li><span class="sev ${SEV_CLASS[r.severity]}">${esc(SEV_IT[r.severity])}</span><span><b>${i + 1}. ${esc(rowLabel(r))}</b><br><span class="small">Chiude ${plural(r.closes.length, 'causa', 'cause')}${r.closes.length ? `: ${esc(uniqS(r.closes.map(id => C.find(c => c.id === id)!.rule)).join(', '))}` : ''}</span></span>${goto('raccomandazioni', 'piano', 'Decidi →')}</li>`).join('')}</ul></section>`;
   const sintesi = !an ? '' : `
 <div id="decide">
 <div class="kpis">
-  <div class="stat hero ${levelClass}"><span class="label">Rischio generale</span><span class="level ${levelClass}">${esc(levelLabel)}</span><small>soglia di accettazione: ${THR_IT[an.threshold]}</small></div>
+  <div class="stat hero ${levelClass}"><span class="ring" aria-hidden="true">!</span><span class="hcol"><span class="label">Rischio generale</span><span class="level ${levelClass}">${esc(levelLabel)}</span><small>${esc(stake.length > 140 ? stake.slice(0, stake.lastIndexOf(' ', 137)) + '…' : stake)}</small></span></div>
   ${stat(`${above.length}<small> su ${an.risks.length}</small>`, 'rischi sopra la soglia', `soglia: ${THR_IT[an.threshold]}`, above.length ? 'crit' : '')}
   ${stat(String(lvN('critical')), lvN('critical') === 1 ? 'rischio critico' : 'rischi critici', (['high', 'medium', 'low'] as const).map(l => `${lvN(l)} ${LV_PL[l][lvN(l) === 1 ? 0 : 1]}`).join(' · '), lvN('critical') ? 'crit' : '')}
   ${stat(`${exposedPlatforms}<small> su ${platforms.length}</small>`, 'piattaforme con rischi sopra soglia', plural(subagents.length, 'agente in tutto', 'agenti in tutto'))}
-  ${stat(`${fullR.length + partR.length}<small> su ${ctlRules.length}</small>`, 'controlli tecnici valutati', partR.length || noneR.length ? `${partR.length} solo in parte, ${noneR.length} non valutati: elementi non visibili o domande senza risposta` : 'tutti per intero')}
+  ${stat(`${fullR.length + partR.length}<small> su ${ctlRules.length}</small>`, 'controlli tecnici valutati', partR.length || noneR.length ? `${partR.length} solo in parte, ${noneR.length} non valutati` : 'tutti per intero')}
   ${stat(String(ctlEval), ctlEval === 1 ? 'controllo con scostamento' : 'controlli con scostamento', normsTouched.join(', '))}
   ${stat(K?.answered ? `${K.score ?? '—'}<small>/100</small>` : '—', 'indice di conoscenza', K?.answered ? plural(K.counts.contradicted, 'convinzione da correggere', 'convinzioni da correggere') : answers && Object.keys(answers).some(k => k !== 'version' && k !== 'meta') ? 'blocco «Quanto conosci i tuoi agenti» senza risposte' : 'questionario non compilato')}
 </div>
-<p class="headline card">${esc(stake)}</p>
-<div class="dgrid">
-  <section class="card"><h2>Cosa si rischia</h2>${sayList ? `<ul class="risk-say">${sayList}</ul>` : '<p class="small">Nessun rischio sopra la soglia.</p>'}</section>
-  ${an.risks.length ? `<section class="card"><h2>Probabilità × impatto</h2><p class="small">Ogni casella dice il livello di rischio che rappresenta; quelle bordate contengono i rischi trovati.</p>${matrixOf(an.risks)}</section>` : ''}
+<div class="dgrid wide">
   ${heat}
-  <section class="card"><h2>Cosa fare</h2>${nextSteps.replace('<b>Cosa fare</b>: ', '') || '<p class="small">Nessuna azione da fare.</p>'}
-  ${prevLine ? `<p class="small basis">${prevLine}</p>` : ''}
-  <p class="small basis">${goto('raccomandazioni', 'piano', 'Piano di rimedio')} · ${goto('rischi', 'rischi', 'Registro dei rischi')} · ${goto('controlli', 'rilievi', 'Rilievi e controlli eseguiti')} · ${goto('metodo', 'metodo', 'Metodo e perimetro')}</p>
+  <div class="dcol">${sevBars}${residual}</div>
+</div>
+<div class="dgrid">
+  <section class="card"><h2>Cosa si rischia</h2><p class="small">${esc(stake)}</p>${sayList ? `<ul class="risk-say">${sayList}</ul>` : ''}</section>
+  ${an.risks.length ? `<section class="card"><h2>Probabilità × impatto</h2><p class="small">Ogni casella dice il livello di rischio che rappresenta; quelle bordate contengono i rischi trovati.</p>${matrixOf(an.risks)}</section>` : ''}
+</div>
+${startList}
+<section class="card"><h2>Altro</h2>${prevLine ? `<p class="small">${prevLine}</p>` : ''}
+  <p class="small">${goto('raccomandazioni', 'piano', 'Piano di rimedio')} · ${goto('rischi', 'rischi', 'Registro dei rischi')} · ${goto('controlli', 'rilievi', 'Rilievi e controlli eseguiti')} · ${goto('metodo', 'metodo', 'Metodo e perimetro')}</p>
   <div class="aibox"><button class="aibtn" type="button" data-ai-download="ai-doc">Scarica il report ottimizzato per AI</button>
     <p class="small">Lo stesso contenuto in testo semplice, scritto per essere letto da un assistente AI senza grafica né ripetizioni. ${assets.redacted ? 'Questa pagina è oscurata: anche il file lo è.' : 'Contiene i nomi reali di cartelle e account, mai valori di password o token.'}</p></div></section>
-</div>
 </div>`;
   // ---- Pieces of the other tabs (Tappa 6).
   const tilesBox = `<section><h2>Piattaforme e agenti</h2><p class="lead">I tre elementi della trifecta: quando sono presenti tutti e tre, basta un contenuto manipolato per far uscire i dati.</p>
@@ -788,7 +806,9 @@ ${annex}`;
     : 'Contiene identificatori personali (nomi di cartelle e repository, ID di sessione, percorsi): condividilo con attenzione, oppure rigeneralo con l’opzione --redact.';
 
   // Panels are tab-<id> so that #<id> in the address selects a tab without scrolling to it.
-  const tab = (id: string, label: string) => `<button role="tab" type="button" data-tab="${id}" aria-controls="tab-${id}">${label}</button>`;
+  const ICON: Record<string, string> = { questionario: '✎', sintesi: '◉', piano: '☰', rischi: '⚠', rilievi: '⌕', stato: '▦', conoscenza: '✦', norme: '§', metodo: 'ⓘ' };
+  const COUNT: Record<string, number> = { piano: remRows.length, rischi: an?.risks.length ?? 0, rilievi: OPEN.length };
+  const tab = (id: string, label: string) => `<button role="tab" type="button" data-tab="${id}" aria-controls="tab-${id}"><span class="ic" aria-hidden="true">${ICON[id] ?? ''}</span>${label}${COUNT[id] ? `<span class="n">${COUNT[id]}</span>` : ''}</button>`;
   const sep = (label: string) => `<span class="sep" role="presentation">${label}</span>`;
   // Overall risk in the header, next to the date: redrawn with the meta line when the answers change.
   const hdrRisk = an ? ` · <span class="hdr-risk ${levelClass}">Rischio ${esc(lcFirst(levelLabel))}</span>` : '';
@@ -806,12 +826,12 @@ ${annex}`;
 <aside class="side">
 <div class="brand">ASCESA<small>Assessment degli agenti AI</small></div>
 <nav class="tabs" role="tablist" aria-orientation="vertical" data-start="${hasAnswers ? 'sintesi' : 'questionario'}">${tab('questionario', 'Questionario')}${sep('Valutazione')}${tab('sintesi', 'Sintesi')}${tab('piano', 'Piano di rimedio')}${an ? tab('rischi', 'Rischi') : ''}${tab('rilievi', 'Rilievi')}${sep('Ambiente')}${tab('stato', 'Stato attuale')}${tab('conoscenza', 'Conoscenza')}${sep('Conformità')}${tab('norme', 'Compliance')}${sep('Altro')}${tab('metodo', 'About')}</nav>
-<p class="side-foot">Offline, sola lettura. Report ${REPORT_VERSION}</p>
+<p class="side-foot">${esc(scanOf)}<br>Report ${REPORT_VERSION} · offline</p>
 </aside>
 <main>
 <header>
-  <h1>Assessment degli agenti AI</h1>
-  <p class="meta">${esc(scanOf)} · ${esc(OS_IT[snap.host.os] ?? snap.host.os)} · ASCESA, motore ${esc(res.meta.engine_version)}${assets.redacted ? ' · <span class="chip info">oscurato</span>' : ''}${hdrRisk}</p>
+  <div class="htitle"><h1 id="vtitle">Assessment degli agenti AI</h1>
+  <p class="meta">${esc(scanOf)} · ${esc(OS_IT[snap.host.os] ?? snap.host.os)} · ASCESA, motore ${esc(res.meta.engine_version)}${assets.redacted ? ' · <span class="chip info">oscurato</span>' : ''}${hdrRisk}</p></div>
   <span class="hdr-sp"></span>
   <button class="btn" type="button" id="theme" aria-label="Tema chiaro o scuro">◐ Tema</button>
   <button class="btn" type="button" id="print">Stampa</button>

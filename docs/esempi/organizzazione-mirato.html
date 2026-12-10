@@ -498,19 +498,116 @@ body[data-sevf=crit] #tab-rilievi details.cause:not(.crit),body[data-sevf=high] 
 @media print{body[data-sevf] #tab-rilievi details.cause{display:block!important}}
 /* The overall risk is a result: hidden until the questionnaire is done or skipped. */
 body.gated .hdr-risk{display:none}
+/* ===== Mockup look (dashboard-stile): neutral surfaces, solid status badges with a shape, KPI tiles. ===== */
+:root{--paper:#F9F9F9;--surface:#FFFFFF;--ink:#191919;--ink-2:#666666;--rule:#E2E2E2;
+  --s-crit:#DC3C3D;--s-high:#F18A59;--s-med:#FBB315;--s-low:#9AA3AD;--s-ok:#0AAC23;--s-none:#E7E7E7;--accent:#257DE0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#0B0B0B;--surface:#191919;--ink:#EFEFEF;--ink-2:#9C9C9C;--rule:#2A2A2A;--s-none:#303030;--s-low:#6B7280;--accent:#338CED;--side:#050505;--side-on:#191919}}
+:root[data-theme="dark"]{--paper:#0B0B0B;--surface:#191919;--ink:#EFEFEF;--ink-2:#9C9C9C;--rule:#2A2A2A;--s-none:#303030;--s-low:#6B7280;--accent:#338CED;--side:#050505;--side-on:#191919}
+body{font-size:14px;line-height:1.45}
+h2{font-size:.98rem;font-weight:600;margin-bottom:2px}
+[role=tabpanel] .lead{font-size:.88rem}
+.small{font-size:.82rem}
+/* Sidebar: icons and counts. */
+nav.tabs button{display:flex;align-items:center;gap:10px;font-size:.92rem;font-weight:400}
+nav.tabs .ic{width:16px;text-align:center;opacity:.85}
+nav.tabs .n{margin-left:auto;font-size:.72rem;background:rgba(255,255,255,.1);border-radius:10px;padding:1px 7px}
+.side-foot{line-height:1.5}
+/* Header: the tab shown, then the scan. */
+.htitle{display:flex;flex-direction:column;flex:1 1 320px;min-width:0}
+.htitle h1{font-size:1.15rem}
+.app>main>header .meta{font-size:.8rem}
+.btn{border-radius:7px;font-size:.84rem}
+/* Badges: solid colour, white text, a shape before the word. */
+.sev{color:#fff!important;border-radius:5px;padding:2px 7px;font-size:.78rem}
+.sev.crit{background:var(--s-crit)}.sev.high{background:var(--s-high)}.sev.med{background:var(--s-med);color:#111!important}.sev.info{background:var(--s-low)}
+.sev.crit::before{content:"▲ "}.sev.high::before{content:"● "}.sev.med::before{content:"◆ "}.sev.info::before{content:"○ "}
+.chip{border-radius:5px}
+.chip.crit{background:var(--s-crit);color:#fff}.chip.high{background:var(--s-high);color:#fff}.chip.med{background:var(--s-med);color:#111}.chip.ok{background:var(--s-ok);color:#fff}
+.hdr-risk{color:#fff!important}.hdr-risk.crit{background:var(--s-crit)}.hdr-risk.high{background:var(--s-high)}.hdr-risk.med{background:var(--s-med);color:#111!important}.hdr-risk.info{background:var(--s-low)}.hdr-risk.ok{background:var(--s-ok)}
+/* Cards and KPI tiles. */
+.card,[role=tabpanel]>section,[role=tabpanel]>div>section{border-color:var(--rule);border-radius:10px;padding:16px 18px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.stat{padding:14px 16px;border-color:var(--rule)}
+.stat>span{order:-1;font-size:.8rem;color:var(--ink-2)}
+.stat b{font-size:1.75rem;font-weight:700;margin-top:4px}
+.stat b small{font-size:.5em}
+.stat>small{font-size:.76rem;margin-top:4px}
+.stat.crit b{color:var(--s-crit)}
+.kpis .stat.hero{flex-direction:row;align-items:center;gap:14px;border-left:1px solid var(--rule)}
+.kpis .stat.hero .ring{width:56px;height:56px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:1.4rem;font-weight:700;color:#fff;background:var(--s-low)}
+.kpis .stat.hero.crit .ring{background:var(--s-crit)}.kpis .stat.hero.high .ring{background:var(--s-high)}.kpis .stat.hero.med .ring{background:var(--s-med);color:#111}.kpis .stat.hero.ok .ring{background:var(--s-ok)}
+.hcol{display:flex;flex-direction:column;min-width:0}
+.hcol .label{font-size:.8rem;color:var(--ink-2)}
+.kpis .stat.hero .level{font-size:1.75rem;color:var(--ink)}
+.hcol small{color:var(--ink-2);font-size:.76rem;margin-top:2px}
+.dgrid.wide{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.dcol{display:flex;flex-direction:column;gap:16px}
+.dcol>section{margin:0}
+#decide>section.card{margin-top:16px}
+/* Heatmap with solid cells. */
+.heatwrap{overflow-x:auto}
+table.heat{width:100%}
+table.heat thead th{font-weight:500;color:var(--ink-2);font-size:.78rem;padding:2px 4px;cursor:help}
+table.heat tbody th{font-size:.82rem;padding:2px 8px 2px 0}
+table.heat td{height:30px;min-width:34px;padding:0;border-radius:4px}
+table.heat td.none{background:var(--s-none)}
+table.heat td.crit{background:var(--s-crit)}table.heat td.high{background:var(--s-high)}table.heat td.med{background:var(--s-med)}table.heat td.info{background:var(--s-low)}
+.hleg{font-size:.78rem;gap:14px}.hleg span::before{display:none}.hleg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.hleg i.crit{background:var(--s-crit)}.hleg i.high{background:var(--s-high)}.hleg i.med{background:var(--s-med)}.hleg i.none{background:var(--s-none)}
+/* Causes by severity. */
+.sevrow{display:grid;grid-template-columns:86px 1fr 28px;gap:10px;align-items:center;margin:9px 0}
+.sevtrack{display:flex;height:14px}.sevtrack i{display:block;border-radius:0 4px 4px 0}
+.sevtrack i.crit{background:var(--s-crit)}.sevtrack i.high{background:var(--s-high)}.sevtrack i.med{background:var(--s-med)}.sevtrack i.info{background:var(--s-low)}
+.sevrow b{text-align:right}
+/* Residual risk. */
+.resid{display:flex;align-items:center;gap:16px;margin:10px 0}
+.resid>div{flex:1;border:1px solid var(--rule);border-radius:8px;padding:12px;text-align:center;display:flex;flex-direction:column;gap:4px}
+.resid .lv{font-size:1.2rem}.resid .lv::before{content:"● "}
+.resid .lv.crit{color:var(--s-crit)}.resid .lv.high{color:var(--s-high)}.resid .lv.med{color:#B07D00}.resid .lv.info{color:var(--s-low)}.resid .lv.ok{color:var(--s-ok)}
+.resid .arr{font-size:1.3rem;color:var(--ink-2)}
+/* Where to start. */
+ul.startl{list-style:none;margin:8px 0 0;padding:0}
+ul.startl li{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--rule)}
+ul.startl li:first-child{border-top:0}
+ul.startl li>a{border:1px solid var(--rule);border-radius:7px;padding:5px 12px;color:var(--ink);text-decoration:none;font-size:.84rem;white-space:nowrap}
+ul.startl li>a:hover{border-color:var(--ink-2)}
+/* Tables. */
+.tablewrap{border-color:var(--rule)}
+th{background:none;text-transform:uppercase;letter-spacing:.04em;font-size:.72rem;font-weight:500}
+table.matrix th,table.heat th{text-transform:none;letter-spacing:0}
+td{padding:10px 12px}
+a{color:var(--accent)}
+@media (max-width:1100px){.dgrid.wide{grid-template-columns:1fr}}
+.htitle .meta{flex:none}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:12px}
+@media (min-width:1250px){.kpis{grid-template-columns:2.2fr repeat(6,minmax(0,1fr))}.kpis .stat.hero{grid-column:auto}}
+.app>main>header .htitle .meta{flex:none}
+@media (min-width:1250px){.kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}#decide .kpis{grid-template-columns:2.2fr repeat(6,minmax(0,1fr))}}
+.asibar i.crit,.sbar .crit,.sqs .crit,.sqleg .crit{background:var(--s-crit)}.asibar i.high{background:var(--s-high)}.asibar i.med,.sbar .med,.sqs .med,.sqleg .med{background:var(--s-med)}.asibar i.info,.sbar .none,.sqs .none,.sqleg .none{background:var(--s-low)}
+.sbar .na,.sqs .na,.sqleg .na{background:var(--s-none)}.sbar .ok,.sqs .ok,.sqleg .ok{background:var(--s-ok)}
+.nbig b.bad{color:var(--s-crit)}.ntag{border-color:var(--s-crit)}
+.chip.info{background:var(--s-none);color:var(--ink-2)}
+details.crit{border-left-color:var(--s-crit)}details.high{border-left-color:var(--s-high)}details.med{border-left-color:var(--s-med)}details.info{border-left-color:var(--s-low)}
+details{border-color:var(--rule);border-radius:0 10px 10px 0}
+.tile{border-color:var(--rule);border-radius:10px}.tile.crit{border-top-color:var(--s-crit)}.tile.high{border-top-color:var(--s-high)}.tile.med{border-top-color:var(--s-med)}.tile.ok{border-top-color:var(--s-ok)}
+.tile.crit .tsev{color:var(--s-crit)}.tile.high .tsev{color:#D9662E}
+.sevbar{height:30px;border-radius:6px}
+.sevbar .crit{background:var(--s-crit);color:#fff}.sevbar .high{background:var(--s-high);color:#fff}.sevbar .med{background:var(--s-med);color:#111}.sevbar .info{background:var(--s-low);color:#fff}
+table.matrix td.crit{background:color-mix(in srgb,var(--s-crit) 22%,var(--surface))}table.matrix td.high{background:color-mix(in srgb,var(--s-high) 22%,var(--surface))}table.matrix td.med{background:color-mix(in srgb,var(--s-med) 22%,var(--surface))}table.matrix td.info{background:var(--s-none)}
+.kpis .stat.hero.crit,.kpis .stat.hero.high,.kpis .stat.hero.med,.kpis .stat.hero.info,.kpis .stat.hero.ok{border-left:1px solid var(--rule)}
 </style>
 </head>
 <body>
 <div class="app">
 <aside class="side">
 <div class="brand">ASCESA<small>Assessment degli agenti AI</small></div>
-<nav class="tabs" role="tablist" aria-orientation="vertical" data-start="sintesi"><button role="tab" type="button" data-tab="questionario" aria-controls="tab-questionario">Questionario</button><span class="sep" role="presentation">Valutazione</span><button role="tab" type="button" data-tab="sintesi" aria-controls="tab-sintesi">Sintesi</button><button role="tab" type="button" data-tab="piano" aria-controls="tab-piano">Piano di rimedio</button><button role="tab" type="button" data-tab="rischi" aria-controls="tab-rischi">Rischi</button><button role="tab" type="button" data-tab="rilievi" aria-controls="tab-rilievi">Rilievi</button><span class="sep" role="presentation">Ambiente</span><button role="tab" type="button" data-tab="stato" aria-controls="tab-stato">Stato attuale</button><button role="tab" type="button" data-tab="conoscenza" aria-controls="tab-conoscenza">Conoscenza</button><span class="sep" role="presentation">Conformità</span><button role="tab" type="button" data-tab="norme" aria-controls="tab-norme">Compliance</button><span class="sep" role="presentation">Altro</span><button role="tab" type="button" data-tab="metodo" aria-controls="tab-metodo">About</button></nav>
-<p class="side-foot">Offline, sola lettura. Report 0.19.0</p>
+<nav class="tabs" role="tablist" aria-orientation="vertical" data-start="sintesi"><button role="tab" type="button" data-tab="questionario" aria-controls="tab-questionario"><span class="ic" aria-hidden="true">✎</span>Questionario</button><span class="sep" role="presentation">Valutazione</span><button role="tab" type="button" data-tab="sintesi" aria-controls="tab-sintesi"><span class="ic" aria-hidden="true">◉</span>Sintesi</button><button role="tab" type="button" data-tab="piano" aria-controls="tab-piano"><span class="ic" aria-hidden="true">☰</span>Piano di rimedio<span class="n">8</span></button><button role="tab" type="button" data-tab="rischi" aria-controls="tab-rischi"><span class="ic" aria-hidden="true">⚠</span>Rischi<span class="n">10</span></button><button role="tab" type="button" data-tab="rilievi" aria-controls="tab-rilievi"><span class="ic" aria-hidden="true">⌕</span>Rilievi<span class="n">15</span></button><span class="sep" role="presentation">Ambiente</span><button role="tab" type="button" data-tab="stato" aria-controls="tab-stato"><span class="ic" aria-hidden="true">▦</span>Stato attuale</button><button role="tab" type="button" data-tab="conoscenza" aria-controls="tab-conoscenza"><span class="ic" aria-hidden="true">✦</span>Conoscenza</button><span class="sep" role="presentation">Conformità</span><button role="tab" type="button" data-tab="norme" aria-controls="tab-norme"><span class="ic" aria-hidden="true">§</span>Compliance</button><span class="sep" role="presentation">Altro</span><button role="tab" type="button" data-tab="metodo" aria-controls="tab-metodo"><span class="ic" aria-hidden="true">ⓘ</span>About</button></nav>
+<p class="side-foot">Scansione dell’11 novembre 2026, 09:00 UTC<br>Report 0.19.0 · offline</p>
 </aside>
 <main>
 <header>
-  <h1>Assessment degli agenti AI</h1>
-  <p class="meta">Scansione dell’11 novembre 2026, 09:00 UTC · macOS · ASCESA, motore 0.14.4 · <span class="hdr-risk crit">Rischio critico</span></p>
+  <div class="htitle"><h1 id="vtitle">Assessment degli agenti AI</h1>
+  <p class="meta">Scansione dell’11 novembre 2026, 09:00 UTC · macOS · ASCESA, motore 0.14.4 · <span class="hdr-risk crit">Rischio critico</span></p></div>
   <span class="hdr-sp"></span>
   <button class="btn" type="button" id="theme" aria-label="Tema chiaro o scuro">◐ Tema</button>
   <button class="btn" type="button" id="print">Stampa</button>
@@ -519,26 +616,33 @@ body.gated .hdr-risk{display:none}
 <div id="tab-sintesi" role="tabpanel" data-title="Sintesi">
 <div id="decide">
 <div class="kpis">
-  <div class="stat hero crit"><span class="label">Rischio generale</span><span class="level crit">Critico</span><small>soglia di accettazione: medio</small></div>
+  <div class="stat hero crit"><span class="ring" aria-hidden="true">!</span><span class="hcol"><span class="label">Rischio generale</span><span class="level crit">Critico</span><small>Con la configurazione attuale, un contenuto scritto da altri (l’output di un comando, una pagina web e una issue o una pull request) può…</small></span></div>
   <div class="stat crit"><b>7<small> su 10</small></b><span>rischi sopra la soglia</span><small>soglia: medio</small></div>
   <div class="stat crit"><b>6</b><span>rischi critici</span><small>1 alto · 1 medio · 2 bassi</small></div>
   <div class="stat "><b>3<small> su 4</small></b><span>piattaforme con rischi sopra soglia</span><small>1 agente in tutto</small></div>
-  <div class="stat "><b>16<small> su 18</small></b><span>controlli tecnici valutati</span><small>1 solo in parte, 2 non valutati: elementi non visibili o domande senza risposta</small></div>
+  <div class="stat "><b>16<small> su 18</small></b><span>controlli tecnici valutati</span><small>1 solo in parte, 2 non valutati</small></div>
   <div class="stat "><b>9</b><span>controlli con scostamento</span><small>ISO/IEC 42001, GDPR, ISO/IEC 27001</small></div>
   <div class="stat "><b>48<small>/100</small></b><span>indice di conoscenza</span><small>2 convinzioni da correggere</small></div>
 </div>
-<p class="headline card">Con la configurazione attuale, un contenuto scritto da altri (l’output di un comando, una pagina web e una issue o una pull request) può far uscire credenziali e dati personali di clienti o di altre persone e far compiere azioni che non si annullano, senza che nessuno le approvi.</p>
+<div class="dgrid wide">
+  <section class="card" id="mappa"><h2>Dove sono i rischi</h2><p class="small">Gravità più alta per componente e regola. Passa sopra una cella per il dettaglio, clicca un nome per vederlo nel grafo.</p>
+<div class="heatwrap"><table class="heat"><thead><tr><th></th><th title="Legge contenuti non fidati, vede dati privati e può inviarli all’esterno">R1</th><th title="Contenuti non fidati arrivano attraverso un altro componente">R2</th><th title="Contenuti non fidati possono far compiere azioni irreversibili">R3</th><th title="Permessi più ampi del necessario">R4</th><th title="Strumento non classificato">R5</th><th title="Istruzioni modificabili da un componente esposto">R6</th><th title="Credenziale raggiungibile da un componente esposto">R7</th><th title="Sandbox configurata ma disattivata">R10</th><th title="Credenziale scritta in chiaro in un file di configurazione">R12</th></tr></thead><tbody><tr><th scope="row"><a href="#grafo" data-goto="stato" data-scroll="grafo" data-agent="claude-code">Assistente codice</a></th><td class="crit" title="Assistente codice · R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno: Critica"></td><td class="none" title="Assistente codice · R2 Contenuti non fidati arrivano attraverso un altro componente: nessuna causa"></td><td class="high" title="Assistente codice · R3 Contenuti non fidati possono far compiere azioni irreversibili: Alta"></td><td class="med" title="Assistente codice · R4 Permessi più ampi del necessario: Media"></td><td class="none" title="Assistente codice · R5 Strumento non classificato: nessuna causa"></td><td class="none" title="Assistente codice · R6 Istruzioni modificabili da un componente esposto: nessuna causa"></td><td class="high" title="Assistente codice · R7 Credenziale raggiungibile da un componente esposto: Alta"></td><td class="med" title="Assistente codice · R10 Sandbox configurata ma disattivata: Media"></td><td class="med" title="Assistente codice · R12 Credenziale scritta in chiaro in un file di configurazione: Media"></td></tr><tr><th scope="row"><a href="#grafo" data-goto="stato" data-scroll="grafo" data-agent="claude-desktop">Triage supporto</a></th><td class="crit" title="Triage supporto · R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno: Critica"></td><td class="crit" title="Triage supporto · R2 Contenuti non fidati arrivano attraverso un altro componente: Critica"></td><td class="high" title="Triage supporto · R3 Contenuti non fidati possono far compiere azioni irreversibili: Alta"></td><td class="none" title="Triage supporto · R4 Permessi più ampi del necessario: nessuna causa"></td><td class="none" title="Triage supporto · R5 Strumento non classificato: nessuna causa"></td><td class="none" title="Triage supporto · R6 Istruzioni modificabili da un componente esposto: nessuna causa"></td><td class="none" title="Triage supporto · R7 Credenziale raggiungibile da un componente esposto: nessuna causa"></td><td class="none" title="Triage supporto · R10 Sandbox configurata ma disattivata: nessuna causa"></td><td class="none" title="Triage supporto · R12 Credenziale scritta in chiaro in un file di configurazione: nessuna causa"></td></tr><tr><th scope="row"><a href="#grafo" data-goto="stato" data-scroll="grafo" data-agent="cursor">Assistente vendite</a></th><td class="crit" title="Assistente vendite · R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno: Critica"></td><td class="crit" title="Assistente vendite · R2 Contenuti non fidati arrivano attraverso un altro componente: Critica"></td><td class="high" title="Assistente vendite · R3 Contenuti non fidati possono far compiere azioni irreversibili: Alta"></td><td class="none" title="Assistente vendite · R4 Permessi più ampi del necessario: nessuna causa"></td><td class="none" title="Assistente vendite · R5 Strumento non classificato: nessuna causa"></td><td class="none" title="Assistente vendite · R6 Istruzioni modificabili da un componente esposto: nessuna causa"></td><td class="none" title="Assistente vendite · R7 Credenziale raggiungibile da un componente esposto: nessuna causa"></td><td class="none" title="Assistente vendite · R10 Sandbox configurata ma disattivata: nessuna causa"></td><td class="none" title="Assistente vendite · R12 Credenziale scritta in chiaro in un file di configurazione: nessuna causa"></td></tr><tr><th scope="row"><a href="#grafo" data-goto="stato" data-scroll="grafo" data-agent="ag-shop-reviewer">code-reviewer</a></th><td class="none" title="code-reviewer · R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno: nessuna causa"></td><td class="none" title="code-reviewer · R2 Contenuti non fidati arrivano attraverso un altro componente: nessuna causa"></td><td class="none" title="code-reviewer · R3 Contenuti non fidati possono far compiere azioni irreversibili: nessuna causa"></td><td class="none" title="code-reviewer · R4 Permessi più ampi del necessario: nessuna causa"></td><td class="none" title="code-reviewer · R5 Strumento non classificato: nessuna causa"></td><td class="high" title="code-reviewer · R6 Istruzioni modificabili da un componente esposto: Alta"></td><td class="none" title="code-reviewer · R7 Credenziale raggiungibile da un componente esposto: nessuna causa"></td><td class="none" title="code-reviewer · R10 Sandbox configurata ma disattivata: nessuna causa"></td><td class="none" title="code-reviewer · R12 Credenziale scritta in chiaro in un file di configurazione: nessuna causa"></td></tr><tr><th scope="row"><a href="#grafo" data-goto="stato" data-scroll="grafo" data-agent="vscode">Report automatici</a></th><td class="none" title="Report automatici · R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno: nessuna causa"></td><td class="none" title="Report automatici · R2 Contenuti non fidati arrivano attraverso un altro componente: nessuna causa"></td><td class="none" title="Report automatici · R3 Contenuti non fidati possono far compiere azioni irreversibili: nessuna causa"></td><td class="none" title="Report automatici · R4 Permessi più ampi del necessario: nessuna causa"></td><td class="none" title="Report automatici · R5 Strumento non classificato: nessuna causa"></td><td class="none" title="Report automatici · R6 Istruzioni modificabili da un componente esposto: nessuna causa"></td><td class="none" title="Report automatici · R7 Credenziale raggiungibile da un componente esposto: nessuna causa"></td><td class="none" title="Report automatici · R10 Sandbox configurata ma disattivata: nessuna causa"></td><td class="none" title="Report automatici · R12 Credenziale scritta in chiaro in un file di configurazione: nessuna causa"></td></tr></tbody></table></div>
+<p class="legend hleg"><span><i class="crit"></i>Critica</span><span><i class="high"></i>Alta</span><span><i class="med"></i>Media</span><span><i class="none"></i>Nessuna</span></p></section>
+  <div class="dcol"><section class="card"><h2>Cause per gravità</h2><p class="small">15 cause da sistemare, 20 rilievi in tutto</p>
+<div class="sevrow"><span class="sev crit">Critica</span><span class="sevtrack"><i class="crit" style="flex:5"></i><i style="flex:0"></i></span><b>5</b></div><div class="sevrow"><span class="sev high">Alta</span><span class="sevtrack"><i class="high" style="flex:5"></i><i style="flex:0"></i></span><b>5</b></div><div class="sevrow"><span class="sev med">Media</span><span class="sevtrack"><i class="med" style="flex:3"></i><i style="flex:2"></i></span><b>3</b></div><div class="sevrow"><span class="sev info">Info</span><span class="sevtrack"><i class="info" style="flex:1"></i><i style="flex:4"></i></span><b>1</b></div></section><section class="card"><h2>Rischio che resterebbe</h2><p class="small">Dopo le decisioni del piano; vale solo per ciò che la scansione ha letto.</p>
+<div class="resid"><div><span class="small">Oggi</span><b class="lv crit">Critico</b></div><span class="arr" aria-hidden="true">→</span><div><span class="small">Dopo il piano</span><b class="lv crit">Critico</b></div></div>
+<p class="small">0 decise su 8 azioni del piano</p></section></div>
+</div>
 <div class="dgrid">
-  <section class="card"><h2>Cosa si rischia</h2><ul class="risk-say"><li><b>Uscita di dati.</b> 3 piattaforme possono essere spinte da un contenuto esterno a inviare fuori credenziali, dati personali di clienti o di altre persone e dati economici.</li><li><b>Azioni irreversibili.</b> 3 piattaforme possono cancellare, sovrascrivere o pubblicare su istruzione di un contenuto esterno, senza un’approvazione verificata.</li><li><b>Comportamento alterato.</b> 1 agente segue istruzioni che un componente esposto può riscrivere: l’alterazione resterebbe valida a ogni avvio.</li><li><b>Credenziali.</b> 1 credenziale è scritta in chiaro in file di configurazione.</li></ul></section>
+  <section class="card"><h2>Cosa si rischia</h2><p class="small">Con la configurazione attuale, un contenuto scritto da altri (l’output di un comando, una pagina web e una issue o una pull request) può far uscire credenziali e dati personali di clienti o di altre persone e far compiere azioni che non si annullano, senza che nessuno le approvi.</p><ul class="risk-say"><li><b>Uscita di dati.</b> 3 piattaforme possono essere spinte da un contenuto esterno a inviare fuori credenziali, dati personali di clienti o di altre persone e dati economici.</li><li><b>Azioni irreversibili.</b> 3 piattaforme possono cancellare, sovrascrivere o pubblicare su istruzione di un contenuto esterno, senza un’approvazione verificata.</li><li><b>Comportamento alterato.</b> 1 agente segue istruzioni che un componente esposto può riscrivere: l’alterazione resterebbe valida a ogni avvio.</li><li><b>Credenziali.</b> 1 credenziale è scritta in chiaro in file di configurazione.</li></ul></section>
   <section class="card"><h2>Probabilità × impatto</h2><p class="small">Ogni casella dice il livello di rischio che rappresenta; quelle bordate contengono i rischi trovati.</p><table class="matrix" aria-label="Matrice probabilità per impatto"><thead><tr><th class="ax">Probabilità ↓ · Impatto →</th><th>Basso</th><th>Medio</th><th>Alto</th><th>Critico</th></tr></thead><tbody><tr><th>Critica</th><td class="mx med">Medio</td><td class="mx high">Alto</td><td class="mx crit">Critico</td><td class="mx crit here">Critico<br><small>3 rischi</small></td></tr><tr><th>Alta</th><td class="mx info">Basso</td><td class="mx med">Medio</td><td class="mx high">Alto</td><td class="mx crit here">Critico<br><small>3 rischi</small></td></tr><tr><th>Media</th><td class="mx info">Basso</td><td class="mx med">Medio</td><td class="mx med">Medio</td><td class="mx high here">Alto<br><small>1 rischio</small></td></tr><tr><th>Bassa</th><td class="mx info here">Basso<br><small>1 rischio</small></td><td class="mx info here">Basso<br><small>1 rischio</small></td><td class="mx info">Basso</td><td class="mx med here">Medio<br><small>1 rischio</small></td></tr></tbody></table></section>
-  <section class="card" id="mappa"><h2>Cause per componente</h2><p class="small">Cause da sistemare di ogni piattaforma e agente, per gravità. Clicca un nome per vederlo nel grafo.</p>
-<div class="tablewrap"><table class="heat"><thead><tr><th>Componente</th><th>Critica</th><th>Alta</th><th>Media</th><th>Info</th></tr></thead><tbody><tr><th scope="row"><a href="#grafo" data-goto="stato" data-scroll="grafo" data-agent="vscode">Report automatici</a></th><td class="none" title="Report automatici: nessuna causa critica"></td><td class="none" title="Report automatici: nessuna causa alta"></td><td class="none" title="Report automatici: nessuna causa media"></td><td class="none" title="Report automatici: nessuna causa info"></td></tr><tr><th scope="row"><a href="#grafo" data-goto="stato" data-scroll="grafo" data-agent="claude-code">Assistente codice</a></th><td class="crit" title="Assistente codice: 1 causa critica">1</td><td class="high" title="Assistente codice: 2 cause alta">2</td><td class="med" title="Assistente codice: 3 cause media">3</td><td class="none" title="Assistente codice: nessuna causa info"></td></tr><tr><th scope="row"><a href="#grafo" data-goto="stato" data-scroll="grafo" data-agent="claude-desktop">Triage supporto</a></th><td class="crit" title="Triage supporto: 2 cause critica">2</td><td class="high" title="Triage supporto: 1 causa alta">1</td><td class="none" title="Triage supporto: nessuna causa media"></td><td class="none" title="Triage supporto: nessuna causa info"></td></tr><tr><th scope="row"><a href="#grafo" data-goto="stato" data-scroll="grafo" data-agent="cursor">Assistente vendite</a></th><td class="crit" title="Assistente vendite: 2 cause critica">2</td><td class="high" title="Assistente vendite: 1 causa alta">1</td><td class="none" title="Assistente vendite: nessuna causa media"></td><td class="none" title="Assistente vendite: nessuna causa info"></td></tr><tr><th scope="row"><a href="#grafo" data-goto="stato" data-scroll="grafo" data-agent="ag-shop-reviewer">code-reviewer</a> <span class="small">agente</span></th><td class="none" title="code-reviewer: nessuna causa critica"></td><td class="high" title="code-reviewer: 1 causa alta">1</td><td class="none" title="code-reviewer: nessuna causa media"></td><td class="none" title="code-reviewer: nessuna causa info"></td></tr></tbody></table></div></section>
-  <section class="card"><h2>Cosa fare</h2><p class="small basis">le prime 3 azioni del piano riguardano 10 cause (5 critiche): Togli github da Assistente codice; Togli webhook da Assistente vendite; Scollega Gmail da Triage supporto. Per ognuna decidi se rimediare o accettare il rischio: <a href="#raccomandazioni" data-goto="piano" data-scroll="raccomandazioni">Piano di rimedio</a>.</p>
-  <p class="small basis">Rispetto alla scansione precedente: 10 rischi nuovi · 0 presenti anche prima · 0 non più presenti.</p>
-  <p class="small basis"><a href="#raccomandazioni" data-goto="piano" data-scroll="raccomandazioni">Piano di rimedio</a> · <a href="#rischi" data-goto="rischi" data-scroll="rischi">Registro dei rischi</a> · <a href="#controlli" data-goto="rilievi" data-scroll="controlli">Rilievi e controlli eseguiti</a> · <a href="#metodo" data-goto="metodo" data-scroll="metodo">Metodo e perimetro</a></p>
+</div>
+<section class="card"><h2>Da cui partire</h2><p class="small">Le prime azioni del piano: chiudono le cause più gravi (5 critiche).</p>
+<ul class="startl"><li><span class="sev crit">Critica</span><span><b>1. Togli github da Assistente codice</b><br><span class="small">Chiude 4 cause: R1, R3, R6, R7</span></span><a href="#raccomandazioni" data-goto="piano" data-scroll="raccomandazioni">Decidi →</a></li><li><span class="sev crit">Critica</span><span><b>2. Togli webhook da Assistente vendite</b><br><span class="small">Chiude 3 cause: R1, R2</span></span><a href="#raccomandazioni" data-goto="piano" data-scroll="raccomandazioni">Decidi →</a></li><li><span class="sev crit">Critica</span><span><b>3. Scollega Gmail da Triage supporto</b><br><span class="small">Chiude 3 cause: R1, R3</span></span><a href="#raccomandazioni" data-goto="piano" data-scroll="raccomandazioni">Decidi →</a></li></ul></section>
+<section class="card"><h2>Altro</h2><p class="small">Rispetto alla scansione precedente: 10 rischi nuovi · 0 presenti anche prima · 0 non più presenti.</p>
+  <p class="small"><a href="#raccomandazioni" data-goto="piano" data-scroll="raccomandazioni">Piano di rimedio</a> · <a href="#rischi" data-goto="rischi" data-scroll="rischi">Registro dei rischi</a> · <a href="#controlli" data-goto="rilievi" data-scroll="controlli">Rilievi e controlli eseguiti</a> · <a href="#metodo" data-goto="metodo" data-scroll="metodo">Metodo e perimetro</a></p>
   <div class="aibox"><button class="aibtn" type="button" data-ai-download="ai-doc">Scarica il report ottimizzato per AI</button>
     <p class="small">Lo stesso contenuto in testo semplice, scritto per essere letto da un assistente AI senza grafica né ripetizioni. Contiene i nomi reali di cartelle e account, mai valori di password o token.</p></div></section>
-</div>
 </div></div>
 <div id="tab-piano" role="tabpanel" data-title="Piano di rimedio"><section id="raccomandazioni"><h2>Piano di rimedio: 8 azioni consigliate</h2><p class="lead">Sono suggerimenti, dalla causa più grave: prima di applicarli guarda cosa cambiano e se vanno bene per come usi gli agenti. Per ogni azione scegli come gestisci il rischio.</p><p class="small"><b>Rimediato</b>: hai fatto la modifica; la prossima scansione lo verifica. <b>Accettato</b>: lasci le cose come stanno e accetti il rischio. <b>Non applicabile</b>: per qualunque motivo l’azione non si può applicare nel tuo caso; indicandolo ti assumi il rischio che resta.</p><div class="tablewrap"><table class="plan"><thead><tr><th>#</th><th>Gravità</th><th>Azione</th><th>Cosa chiude</th><th>Cosa perdi</th><th>Gestione del rischio</th></tr></thead><tbody><tr><td class="num">1</td><td><span class="sev crit">Critica</span></td><td><b>Togli github da Assistente codice</b><div class="chips"> <span class="chip info" title="Toglie uno strumento">evita il rischio</span></div></td>
 <td class="small">insieme alle azioni 4 e 5:<ul class="closes"><li><a href="#causa-R1-0374ba" data-goto="rilievi" data-scroll="causa-R1-0374ba"><span title="R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (Assistente codice)">R1 · Assistente codice</span></a></li><li><a href="#causa-R3-3f4a6f" data-goto="rilievi" data-scroll="causa-R3-3f4a6f"><span title="R3 Contenuti non fidati possono far compiere azioni irreversibili (Assistente codice)">R3 · Assistente codice</span></a></li><li><a href="#causa-R6-923dcf" data-goto="rilievi" data-scroll="causa-R6-923dcf"><span title="R6 Istruzioni modificabili da un componente esposto (code-reviewer)">R6 · code-reviewer</span></a></li><li><a href="#causa-R7-84113c" data-goto="rilievi" data-scroll="causa-R7-84113c"><span title="R7 Credenziale raggiungibile da un componente esposto (Assistente codice)">R7 · Assistente codice</span></a></li></ul></td><td class="small">Assistente codice non avrà più github e quello che permette di fare.</td>
@@ -3894,36 +3998,54 @@ ${d.outcomes.length ? `<h3>Cause della scansione precedente</h3><ul class="outco
   const first = remRows.slice(0, 3), closedFirst = [...new Set(first.flatMap(p => p.closes))];
   const critFirst = closedFirst.filter(id => C.find(c => c.id === id)?.severity === 'critical').length;
   const nextSteps = !first.length ? '' : `<p class="small basis"><b>Cosa fare</b>: ${first.length === 1 ? 'la prima azione del piano' : `le prime ${first.length} azioni del piano`} ${closedFirst.length ? `${first.length === 1 ? 'riguarda' : 'riguardano'} ${plural(closedFirst.length, 'causa', 'cause')}${critFirst ? ` (${critFirst} ${critFirst === 1 ? 'critica' : 'critiche'})` : ''}` : `${first.length === 1 ? 'riduce' : 'riducono'} l’esposizione`}: ${esc(first.map(rowLabel).join('; '))}. Per ognuna decidi se rimediare o accettare il rischio: ${goto('raccomandazioni', 'piano', 'Piano di rimedio')}.</p>`;
-  // Heatmap (dashboard): open causes of each platform and agent by severity; a cause counts once per component.
+  // Heatmap (dashboard): worst open cause of each platform and agent for each rule found.
   const fById = new Map(f.map(x => [x.id, x]));
   const causesOf = (id        ) => OPEN.filter(c => c.findings.some(fid => fById.get(fid)?.agent === id));
   const HSEV = SEV.filter(s => s !== 'review');
-  const heatRows = res.agents.map(a => ({ a, cs: causesOf(a.id) })).sort((x, y) => (x.a.parent ? 1 : 0) - (y.a.parent ? 1 : 0) || HSEV.findIndex(s => x.cs.some(c => c.severity === s)) - HSEV.findIndex(s => y.cs.some(c => c.severity === s)));
-  const heat = !OPEN.length ? '' : `<section class="card" id="mappa"><h2>Cause per componente</h2><p class="small">Cause da sistemare di ogni piattaforma e agente, per gravità. Clicca un nome per vederlo nel grafo.</p>
-<div class="tablewrap"><table class="heat"><thead><tr><th>Componente</th>${HSEV.map(s => `<th>${esc(SEV_IT[s])}</th>`).join('')}</tr></thead><tbody>${heatRows.map(({ a, cs }) => `<tr><th scope="row"><a href="#grafo" data-goto="stato" data-scroll="grafo" data-agent="${esc(a.id)}">${esc(a.name)}</a>${a.parent ? ` <span class="small">agente</span>` : ''}</th>${HSEV.map(s => { const n = cs.filter(c => c.severity === s).length;
-    return `<td class="${n ? SEV_CLASS[s] : 'none'}" title="${esc(a.name)}: ${n ? plural(n, 'causa', 'cause') + ' ' + SEV_IT[s].toLowerCase() : 'nessuna causa ' + SEV_IT[s].toLowerCase()}">${n || ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></section>`;
+  const worstIdx = (cs             ) => Math.min(99, ...cs.map(c => SEV.indexOf(c.severity)));
+  const heatRows = res.agents.map(a => ({ a, cs: causesOf(a.id) })).filter(r => r.cs.length).sort((x, y) => worstIdx(x.cs) - worstIdx(y.cs) || (x.a.parent ? 1 : 0) - (y.a.parent ? 1 : 0));
+  const heatRules = rules.rules.map(r => r.id).filter(id => heatRows.some(h => h.cs.some(c => c.rule === id)));
+  const heat = !heatRows.length ? '' : `<section class="card" id="mappa"><h2>Dove sono i rischi</h2><p class="small">Gravità più alta per componente e regola. Passa sopra una cella per il dettaglio, clicca un nome per vederlo nel grafo.</p>
+<div class="heatwrap"><table class="heat"><thead><tr><th></th>${heatRules.map(id => `<th title="${esc(t(id).title)}">${esc(id)}</th>`).join('')}</tr></thead><tbody>${heatRows.map(({ a, cs }) => `<tr><th scope="row"><a href="#grafo" data-goto="stato" data-scroll="grafo" data-agent="${esc(a.id)}">${esc(a.name)}</a></th>${heatRules.map(id => { const k = cs.filter(c => c.rule === id), w = HSEV.find(s => k.some(c => c.severity === s));
+    return `<td class="${w ? SEV_CLASS[w] : 'none'}" title="${esc(a.name)} · ${esc(id)} ${esc(t(id).title)}: ${w ? esc(SEV_IT[w]) : 'nessuna causa'}"></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
+<p class="legend hleg">${HSEV.filter(s => s !== 'low').map(s => `<span><i class="${SEV_CLASS[s]}"></i>${esc(SEV_IT[s])}</span>`).join('')}<span><i class="none"></i>Nessuna</span></p></section>`;
+  // Causes by severity: one bar each, with the badge (shape and word, not colour alone).
+  const sevMax = Math.max(1, ...HSEV.map(s => bySev[s] ?? 0));
+  const sevBars = !OPEN.length ? '' : `<section class="card"><h2>Cause per gravità</h2><p class="small">${plural(OPEN.length, 'causa da sistemare', 'cause da sistemare')}, ${plural(f.length, 'rilievo', 'rilievi')} in tutto</p>
+${HSEV.filter(s => bySev[s] || s !== 'low').map(s => `<div class="sevrow"><span class="sev ${SEV_CLASS[s]}">${esc(SEV_IT[s])}</span><span class="sevtrack"><i class="${SEV_CLASS[s]}" style="flex:${bySev[s] ?? 0}"></i><i style="flex:${sevMax - (bySev[s] ?? 0)}"></i></span><b>${bySev[s] ?? 0}</b></div>`).join('')}</section>`;
+  // The risk that would remain after the decisions taken in the plan.
+  const trS = an?.treatment, decided = trS ? Object.values(trS.decisions).filter(Boolean).length : 0;
+  const lvBox = (l               , tent         ) => `<b class="lv ${l ? RL_CLASS[l] : 'ok'}">${l ? RL_IT[l] + (tent ? ' (da confermare)' : '') : 'Nessuno'}</b>`;
+  const residual = !an || !trS ? '' : `<section class="card"><h2>Rischio che resterebbe</h2><p class="small">Dopo le decisioni del piano; vale solo per ciò che la scansione ha letto.</p>
+<div class="resid"><div><span class="small">Oggi</span>${lvBox(an.risk.level, an.risk.tentative)}</div><span class="arr" aria-hidden="true">→</span><div><span class="small">Dopo il piano</span>${lvBox(trS.after.level, trS.after.tentative)}</div></div>
+<p class="small">${remRows.length ? `${decided} decise su ${remRows.length} azioni del piano` : 'Nessuna azione nel piano'}</p></section>`;
+  // Where to start: the first rows of the plan.
+  const startList = !first.length ? '' : `<section class="card"><h2>Da cui partire</h2><p class="small">Le prime azioni del piano: chiudono le cause più gravi${critFirst ? ` (${plural(critFirst, 'critica', 'critiche')})` : ''}.</p>
+<ul class="startl">${first.map((r, i) => `<li><span class="sev ${SEV_CLASS[r.severity]}">${esc(SEV_IT[r.severity])}</span><span><b>${i + 1}. ${esc(rowLabel(r))}</b><br><span class="small">Chiude ${plural(r.closes.length, 'causa', 'cause')}${r.closes.length ? `: ${esc(uniqS(r.closes.map(id => C.find(c => c.id === id) .rule)).join(', '))}` : ''}</span></span>${goto('raccomandazioni', 'piano', 'Decidi →')}</li>`).join('')}</ul></section>`;
   const sintesi = !an ? '' : `
 <div id="decide">
 <div class="kpis">
-  <div class="stat hero ${levelClass}"><span class="label">Rischio generale</span><span class="level ${levelClass}">${esc(levelLabel)}</span><small>soglia di accettazione: ${THR_IT[an.threshold]}</small></div>
+  <div class="stat hero ${levelClass}"><span class="ring" aria-hidden="true">!</span><span class="hcol"><span class="label">Rischio generale</span><span class="level ${levelClass}">${esc(levelLabel)}</span><small>${esc(stake.length > 140 ? stake.slice(0, stake.lastIndexOf(' ', 137)) + '…' : stake)}</small></span></div>
   ${stat(`${above.length}<small> su ${an.risks.length}</small>`, 'rischi sopra la soglia', `soglia: ${THR_IT[an.threshold]}`, above.length ? 'crit' : '')}
   ${stat(String(lvN('critical')), lvN('critical') === 1 ? 'rischio critico' : 'rischi critici', (['high', 'medium', 'low']         ).map(l => `${lvN(l)} ${LV_PL[l][lvN(l) === 1 ? 0 : 1]}`).join(' · '), lvN('critical') ? 'crit' : '')}
   ${stat(`${exposedPlatforms}<small> su ${platforms.length}</small>`, 'piattaforme con rischi sopra soglia', plural(subagents.length, 'agente in tutto', 'agenti in tutto'))}
-  ${stat(`${fullR.length + partR.length}<small> su ${ctlRules.length}</small>`, 'controlli tecnici valutati', partR.length || noneR.length ? `${partR.length} solo in parte, ${noneR.length} non valutati: elementi non visibili o domande senza risposta` : 'tutti per intero')}
+  ${stat(`${fullR.length + partR.length}<small> su ${ctlRules.length}</small>`, 'controlli tecnici valutati', partR.length || noneR.length ? `${partR.length} solo in parte, ${noneR.length} non valutati` : 'tutti per intero')}
   ${stat(String(ctlEval), ctlEval === 1 ? 'controllo con scostamento' : 'controlli con scostamento', normsTouched.join(', '))}
   ${stat(K?.answered ? `${K.score ?? '—'}<small>/100</small>` : '—', 'indice di conoscenza', K?.answered ? plural(K.counts.contradicted, 'convinzione da correggere', 'convinzioni da correggere') : answers && Object.keys(answers).some(k => k !== 'version' && k !== 'meta') ? 'blocco «Quanto conosci i tuoi agenti» senza risposte' : 'questionario non compilato')}
 </div>
-<p class="headline card">${esc(stake)}</p>
-<div class="dgrid">
-  <section class="card"><h2>Cosa si rischia</h2>${sayList ? `<ul class="risk-say">${sayList}</ul>` : '<p class="small">Nessun rischio sopra la soglia.</p>'}</section>
-  ${an.risks.length ? `<section class="card"><h2>Probabilità × impatto</h2><p class="small">Ogni casella dice il livello di rischio che rappresenta; quelle bordate contengono i rischi trovati.</p>${matrixOf(an.risks)}</section>` : ''}
+<div class="dgrid wide">
   ${heat}
-  <section class="card"><h2>Cosa fare</h2>${nextSteps.replace('<b>Cosa fare</b>: ', '') || '<p class="small">Nessuna azione da fare.</p>'}
-  ${prevLine ? `<p class="small basis">${prevLine}</p>` : ''}
-  <p class="small basis">${goto('raccomandazioni', 'piano', 'Piano di rimedio')} · ${goto('rischi', 'rischi', 'Registro dei rischi')} · ${goto('controlli', 'rilievi', 'Rilievi e controlli eseguiti')} · ${goto('metodo', 'metodo', 'Metodo e perimetro')}</p>
+  <div class="dcol">${sevBars}${residual}</div>
+</div>
+<div class="dgrid">
+  <section class="card"><h2>Cosa si rischia</h2><p class="small">${esc(stake)}</p>${sayList ? `<ul class="risk-say">${sayList}</ul>` : ''}</section>
+  ${an.risks.length ? `<section class="card"><h2>Probabilità × impatto</h2><p class="small">Ogni casella dice il livello di rischio che rappresenta; quelle bordate contengono i rischi trovati.</p>${matrixOf(an.risks)}</section>` : ''}
+</div>
+${startList}
+<section class="card"><h2>Altro</h2>${prevLine ? `<p class="small">${prevLine}</p>` : ''}
+  <p class="small">${goto('raccomandazioni', 'piano', 'Piano di rimedio')} · ${goto('rischi', 'rischi', 'Registro dei rischi')} · ${goto('controlli', 'rilievi', 'Rilievi e controlli eseguiti')} · ${goto('metodo', 'metodo', 'Metodo e perimetro')}</p>
   <div class="aibox"><button class="aibtn" type="button" data-ai-download="ai-doc">Scarica il report ottimizzato per AI</button>
     <p class="small">Lo stesso contenuto in testo semplice, scritto per essere letto da un assistente AI senza grafica né ripetizioni. ${assets.redacted ? 'Questa pagina è oscurata: anche il file lo è.' : 'Contiene i nomi reali di cartelle e account, mai valori di password o token.'}</p></div></section>
-</div>
 </div>`;
   // ---- Pieces of the other tabs (Tappa 6).
   const tilesBox = `<section><h2>Piattaforme e agenti</h2><p class="lead">I tre elementi della trifecta: quando sono presenti tutti e tre, basta un contenuto manipolato per far uscire i dati.</p>
@@ -4368,7 +4490,9 @@ ${annex}`;
     : 'Contiene identificatori personali (nomi di cartelle e repository, ID di sessione, percorsi): condividilo con attenzione, oppure rigeneralo con l’opzione --redact.';
 
   // Panels are tab-<id> so that #<id> in the address selects a tab without scrolling to it.
-  const tab = (id        , label        ) => `<button role="tab" type="button" data-tab="${id}" aria-controls="tab-${id}">${label}</button>`;
+  const ICON                         = { questionario: '✎', sintesi: '◉', piano: '☰', rischi: '⚠', rilievi: '⌕', stato: '▦', conoscenza: '✦', norme: '§', metodo: 'ⓘ' };
+  const COUNT                         = { piano: remRows.length, rischi: an?.risks.length ?? 0, rilievi: OPEN.length };
+  const tab = (id        , label        ) => `<button role="tab" type="button" data-tab="${id}" aria-controls="tab-${id}"><span class="ic" aria-hidden="true">${ICON[id] ?? ''}</span>${label}${COUNT[id] ? `<span class="n">${COUNT[id]}</span>` : ''}</button>`;
   const sep = (label        ) => `<span class="sep" role="presentation">${label}</span>`;
   // Overall risk in the header, next to the date: redrawn with the meta line when the answers change.
   const hdrRisk = an ? ` · <span class="hdr-risk ${levelClass}">Rischio ${esc(lcFirst(levelLabel))}</span>` : '';
@@ -4386,12 +4510,12 @@ ${annex}`;
 <aside class="side">
 <div class="brand">ASCESA<small>Assessment degli agenti AI</small></div>
 <nav class="tabs" role="tablist" aria-orientation="vertical" data-start="${hasAnswers ? 'sintesi' : 'questionario'}">${tab('questionario', 'Questionario')}${sep('Valutazione')}${tab('sintesi', 'Sintesi')}${tab('piano', 'Piano di rimedio')}${an ? tab('rischi', 'Rischi') : ''}${tab('rilievi', 'Rilievi')}${sep('Ambiente')}${tab('stato', 'Stato attuale')}${tab('conoscenza', 'Conoscenza')}${sep('Conformità')}${tab('norme', 'Compliance')}${sep('Altro')}${tab('metodo', 'About')}</nav>
-<p class="side-foot">Offline, sola lettura. Report ${REPORT_VERSION}</p>
+<p class="side-foot">${esc(scanOf)}<br>Report ${REPORT_VERSION} · offline</p>
 </aside>
 <main>
 <header>
-  <h1>Assessment degli agenti AI</h1>
-  <p class="meta">${esc(scanOf)} · ${esc(OS_IT[snap.host.os] ?? snap.host.os)} · ASCESA, motore ${esc(res.meta.engine_version)}${assets.redacted ? ' · <span class="chip info">oscurato</span>' : ''}${hdrRisk}</p>
+  <div class="htitle"><h1 id="vtitle">Assessment degli agenti AI</h1>
+  <p class="meta">${esc(scanOf)} · ${esc(OS_IT[snap.host.os] ?? snap.host.os)} · ASCESA, motore ${esc(res.meta.engine_version)}${assets.redacted ? ' · <span class="chip info">oscurato</span>' : ''}${hdrRisk}</p></div>
   <span class="hdr-sp"></span>
   <button class="btn" type="button" id="theme" aria-label="Tema chiaro o scuro">◐ Tema</button>
   <button class="btn" type="button" id="print">Stampa</button>
@@ -4441,7 +4565,9 @@ window.ascesaGraph = function () {
 
   // Tabs
   const tabs = [...document.querySelectorAll('[role=tab]')];
-  const show = id => tabs.forEach(t => { const on = t.dataset.tab === id; t.setAttribute('aria-selected', on); $('tab-' + t.dataset.tab).hidden = !on; });
+  const show = id => { tabs.forEach(t => { const on = t.dataset.tab === id; t.setAttribute('aria-selected', on); $('tab-' + t.dataset.tab).hidden = !on; });
+    // The header names the tab shown.
+    const p = $('tab-' + id); if ($('vtitle') && p) $('vtitle').textContent = p.dataset.title; };
   tabs.forEach(t => { t.onclick = () => { show(t.dataset.tab); window.scrollTo(0, 0); try { history.replaceState(null, '', '#' + t.dataset.tab); } catch (e) { /* file: URLs */ } }; });
   // Severity filter of the findings: after a redraw the buttons show the choice still on the body.
   const sevf = document.body.dataset.sevf || '';

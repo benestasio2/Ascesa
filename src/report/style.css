@@ -491,3 +491,100 @@ body[data-sevf=crit] #tab-rilievi details.cause:not(.crit),body[data-sevf=high] 
 @media print{body[data-sevf] #tab-rilievi details.cause{display:block!important}}
 /* The overall risk is a result: hidden until the questionnaire is done or skipped. */
 body.gated .hdr-risk{display:none}
+/* ===== Mockup look (dashboard-stile): neutral surfaces, solid status badges with a shape, KPI tiles. ===== */
+:root{--paper:#F9F9F9;--surface:#FFFFFF;--ink:#191919;--ink-2:#666666;--rule:#E2E2E2;
+  --s-crit:#DC3C3D;--s-high:#F18A59;--s-med:#FBB315;--s-low:#9AA3AD;--s-ok:#0AAC23;--s-none:#E7E7E7;--accent:#257DE0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#0B0B0B;--surface:#191919;--ink:#EFEFEF;--ink-2:#9C9C9C;--rule:#2A2A2A;--s-none:#303030;--s-low:#6B7280;--accent:#338CED;--side:#050505;--side-on:#191919}}
+:root[data-theme="dark"]{--paper:#0B0B0B;--surface:#191919;--ink:#EFEFEF;--ink-2:#9C9C9C;--rule:#2A2A2A;--s-none:#303030;--s-low:#6B7280;--accent:#338CED;--side:#050505;--side-on:#191919}
+body{font-size:14px;line-height:1.45}
+h2{font-size:.98rem;font-weight:600;margin-bottom:2px}
+[role=tabpanel] .lead{font-size:.88rem}
+.small{font-size:.82rem}
+/* Sidebar: icons and counts. */
+nav.tabs button{display:flex;align-items:center;gap:10px;font-size:.92rem;font-weight:400}
+nav.tabs .ic{width:16px;text-align:center;opacity:.85}
+nav.tabs .n{margin-left:auto;font-size:.72rem;background:rgba(255,255,255,.1);border-radius:10px;padding:1px 7px}
+.side-foot{line-height:1.5}
+/* Header: the tab shown, then the scan. */
+.htitle{display:flex;flex-direction:column;flex:1 1 320px;min-width:0}
+.htitle h1{font-size:1.15rem}
+.app>main>header .meta{font-size:.8rem}
+.btn{border-radius:7px;font-size:.84rem}
+/* Badges: solid colour, white text, a shape before the word. */
+.sev{color:#fff!important;border-radius:5px;padding:2px 7px;font-size:.78rem}
+.sev.crit{background:var(--s-crit)}.sev.high{background:var(--s-high)}.sev.med{background:var(--s-med);color:#111!important}.sev.info{background:var(--s-low)}
+.sev.crit::before{content:"▲ "}.sev.high::before{content:"● "}.sev.med::before{content:"◆ "}.sev.info::before{content:"○ "}
+.chip{border-radius:5px}
+.chip.crit{background:var(--s-crit);color:#fff}.chip.high{background:var(--s-high);color:#fff}.chip.med{background:var(--s-med);color:#111}.chip.ok{background:var(--s-ok);color:#fff}
+.hdr-risk{color:#fff!important}.hdr-risk.crit{background:var(--s-crit)}.hdr-risk.high{background:var(--s-high)}.hdr-risk.med{background:var(--s-med);color:#111!important}.hdr-risk.info{background:var(--s-low)}.hdr-risk.ok{background:var(--s-ok)}
+/* Cards and KPI tiles. */
+.card,[role=tabpanel]>section,[role=tabpanel]>div>section{border-color:var(--rule);border-radius:10px;padding:16px 18px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.stat{padding:14px 16px;border-color:var(--rule)}
+.stat>span{order:-1;font-size:.8rem;color:var(--ink-2)}
+.stat b{font-size:1.75rem;font-weight:700;margin-top:4px}
+.stat b small{font-size:.5em}
+.stat>small{font-size:.76rem;margin-top:4px}
+.stat.crit b{color:var(--s-crit)}
+.kpis .stat.hero{flex-direction:row;align-items:center;gap:14px;border-left:1px solid var(--rule)}
+.kpis .stat.hero .ring{width:56px;height:56px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:1.4rem;font-weight:700;color:#fff;background:var(--s-low)}
+.kpis .stat.hero.crit .ring{background:var(--s-crit)}.kpis .stat.hero.high .ring{background:var(--s-high)}.kpis .stat.hero.med .ring{background:var(--s-med);color:#111}.kpis .stat.hero.ok .ring{background:var(--s-ok)}
+.hcol{display:flex;flex-direction:column;min-width:0}
+.hcol .label{font-size:.8rem;color:var(--ink-2)}
+.kpis .stat.hero .level{font-size:1.75rem;color:var(--ink)}
+.hcol small{color:var(--ink-2);font-size:.76rem;margin-top:2px}
+.dgrid.wide{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.dcol{display:flex;flex-direction:column;gap:16px}
+.dcol>section{margin:0}
+#decide>section.card{margin-top:16px}
+/* Heatmap with solid cells. */
+.heatwrap{overflow-x:auto}
+table.heat{width:100%}
+table.heat thead th{font-weight:500;color:var(--ink-2);font-size:.78rem;padding:2px 4px;cursor:help}
+table.heat tbody th{font-size:.82rem;padding:2px 8px 2px 0}
+table.heat td{height:30px;min-width:34px;padding:0;border-radius:4px}
+table.heat td.none{background:var(--s-none)}
+table.heat td.crit{background:var(--s-crit)}table.heat td.high{background:var(--s-high)}table.heat td.med{background:var(--s-med)}table.heat td.info{background:var(--s-low)}
+.hleg{font-size:.78rem;gap:14px}.hleg span::before{display:none}.hleg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.hleg i.crit{background:var(--s-crit)}.hleg i.high{background:var(--s-high)}.hleg i.med{background:var(--s-med)}.hleg i.none{background:var(--s-none)}
+/* Causes by severity. */
+.sevrow{display:grid;grid-template-columns:86px 1fr 28px;gap:10px;align-items:center;margin:9px 0}
+.sevtrack{display:flex;height:14px}.sevtrack i{display:block;border-radius:0 4px 4px 0}
+.sevtrack i.crit{background:var(--s-crit)}.sevtrack i.high{background:var(--s-high)}.sevtrack i.med{background:var(--s-med)}.sevtrack i.info{background:var(--s-low)}
+.sevrow b{text-align:right}
+/* Residual risk. */
+.resid{display:flex;align-items:center;gap:16px;margin:10px 0}
+.resid>div{flex:1;border:1px solid var(--rule);border-radius:8px;padding:12px;text-align:center;display:flex;flex-direction:column;gap:4px}
+.resid .lv{font-size:1.2rem}.resid .lv::before{content:"● "}
+.resid .lv.crit{color:var(--s-crit)}.resid .lv.high{color:var(--s-high)}.resid .lv.med{color:#B07D00}.resid .lv.info{color:var(--s-low)}.resid .lv.ok{color:var(--s-ok)}
+.resid .arr{font-size:1.3rem;color:var(--ink-2)}
+/* Where to start. */
+ul.startl{list-style:none;margin:8px 0 0;padding:0}
+ul.startl li{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--rule)}
+ul.startl li:first-child{border-top:0}
+ul.startl li>a{border:1px solid var(--rule);border-radius:7px;padding:5px 12px;color:var(--ink);text-decoration:none;font-size:.84rem;white-space:nowrap}
+ul.startl li>a:hover{border-color:var(--ink-2)}
+/* Tables. */
+.tablewrap{border-color:var(--rule)}
+th{background:none;text-transform:uppercase;letter-spacing:.04em;font-size:.72rem;font-weight:500}
+table.matrix th,table.heat th{text-transform:none;letter-spacing:0}
+td{padding:10px 12px}
+a{color:var(--accent)}
+@media (max-width:1100px){.dgrid.wide{grid-template-columns:1fr}}
+.htitle .meta{flex:none}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:12px}
+@media (min-width:1250px){.kpis{grid-template-columns:2.2fr repeat(6,minmax(0,1fr))}.kpis .stat.hero{grid-column:auto}}
+.app>main>header .htitle .meta{flex:none}
+@media (min-width:1250px){.kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}#decide .kpis{grid-template-columns:2.2fr repeat(6,minmax(0,1fr))}}
+.asibar i.crit,.sbar .crit,.sqs .crit,.sqleg .crit{background:var(--s-crit)}.asibar i.high{background:var(--s-high)}.asibar i.med,.sbar .med,.sqs .med,.sqleg .med{background:var(--s-med)}.asibar i.info,.sbar .none,.sqs .none,.sqleg .none{background:var(--s-low)}
+.sbar .na,.sqs .na,.sqleg .na{background:var(--s-none)}.sbar .ok,.sqs .ok,.sqleg .ok{background:var(--s-ok)}
+.nbig b.bad{color:var(--s-crit)}.ntag{border-color:var(--s-crit)}
+.chip.info{background:var(--s-none);color:var(--ink-2)}
+details.crit{border-left-color:var(--s-crit)}details.high{border-left-color:var(--s-high)}details.med{border-left-color:var(--s-med)}details.info{border-left-color:var(--s-low)}
+details{border-color:var(--rule);border-radius:0 10px 10px 0}
+.tile{border-color:var(--rule);border-radius:10px}.tile.crit{border-top-color:var(--s-crit)}.tile.high{border-top-color:var(--s-high)}.tile.med{border-top-color:var(--s-med)}.tile.ok{border-top-color:var(--s-ok)}
+.tile.crit .tsev{color:var(--s-crit)}.tile.high .tsev{color:#D9662E}
+.sevbar{height:30px;border-radius:6px}
+.sevbar .crit{background:var(--s-crit);color:#fff}.sevbar .high{background:var(--s-high);color:#fff}.sevbar .med{background:var(--s-med);color:#111}.sevbar .info{background:var(--s-low);color:#fff}
+table.matrix td.crit{background:color-mix(in srgb,var(--s-crit) 22%,var(--surface))}table.matrix td.high{background:color-mix(in srgb,var(--s-high) 22%,var(--surface))}table.matrix td.med{background:color-mix(in srgb,var(--s-med) 22%,var(--surface))}table.matrix td.info{background:var(--s-none)}
+.kpis .stat.hero.crit,.kpis .stat.hero.high,.kpis .stat.hero.med,.kpis .stat.hero.info,.kpis .stat.hero.ok{border-left:1px solid var(--rule)}

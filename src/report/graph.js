@@ -9,7 +9,9 @@ window.ascesaGraph = function () {
 
   // Tabs
   const tabs = [...document.querySelectorAll('[role=tab]')];
-  const show = id => tabs.forEach(t => { const on = t.dataset.tab === id; t.setAttribute('aria-selected', on); $('tab-' + t.dataset.tab).hidden = !on; });
+  const show = id => { tabs.forEach(t => { const on = t.dataset.tab === id; t.setAttribute('aria-selected', on); $('tab-' + t.dataset.tab).hidden = !on; });
+    // The header names the tab shown.
+    const p = $('tab-' + id); if ($('vtitle') && p) $('vtitle').textContent = p.dataset.title; };
   tabs.forEach(t => { t.onclick = () => { show(t.dataset.tab); window.scrollTo(0, 0); try { history.replaceState(null, '', '#' + t.dataset.tab); } catch (e) { /* file: URLs */ } }; });
   // Severity filter of the findings: after a redraw the buttons show the choice still on the body.
   const sevf = document.body.dataset.sevf || '';

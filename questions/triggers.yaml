@@ -4,13 +4,11 @@
 # Norms are not listed here: they come from the controls (controls are mapped once on every norm), so one answer
 # feeds every control and norm linked to it and no question is asked twice.
 # Placeholders: {name} the element, {platform} its platform, {n} a count.
-version: 0.2.0
+version: 0.2.1
 # Highest number of questions in the "targeted" level, gates and knowledge block excluded; the rest goes to "extended".
 targeted_cap: 15
 # Answers older than this (days before the scan) are reported and not reused.
 stale_days: 90
-# Seconds used for "about Y minutes": per question and per row of a table question.
-seconds: { question: 25, row: 6 }
 
 gates:
   - id: use

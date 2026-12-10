@@ -13,7 +13,7 @@ export interface Template {
   id: string; trigger?: TriggerKind; on?: string; level?: Level; area?: string; profile?: 'organisation'; norms_only?: string[];
   text: string; why: string; effect?: string; input: Input; options?: [string, string][] | 'stores'; key: string[]; controls?: string[];
 }
-export interface QuestionTable { version: string; targeted_cap: number; stale_days: number; seconds: { question: number; row: number }; gates: Template[]; questions: Template[] }
+export interface QuestionTable { version: string; targeted_cap: number; stale_days: number; gates: Template[]; questions: Template[] }
 
 export interface Question {
   id: string; template: string; level: Level; area?: string;
@@ -28,8 +28,8 @@ export interface Questionnaire {
   norms_off: string[];
   questions: Question[];
   counts: Record<Level, number>;
-  /* "X questions, about Y minutes" for each level the user can choose. */
-  size: Record<'base' | 'targeted' | 'extended', { questions: number; minutes: number }>;
+  /* "X questions" for each level the user can choose. */
+  size: Record<'base' | 'targeted' | 'extended', { questions: number }>;
 }
 /* A table question for the knowledge block: built by analysis.ts from the inventory. */
 /* trigger: the elements of this scan the question comes from. Options can be more (decoys, so the question does not
@@ -144,7 +144,7 @@ export function questionnaire(snap: Snapshot, res: Result, table: QuestionTable,
   targeted.slice(table.targeted_cap).forEach(q => { q.level = 'extended'; q.area = 'Domande oltre il tetto del livello Mirato'; });
   const by = (l: Level) => out.filter(q => q.level === l);
   const questions = [...by('gate'), ...by('knowledge'), ...targeted.filter(q => q.level === 'targeted'), ...targeted.filter(q => q.level === 'extended'), ...out.filter(q => q.level === 'extended' && !targeted.includes(q))];
-  const cost = (qs: Question[]) => ({ questions: qs.length, minutes: Math.max(1, Math.round(qs.reduce((n, q) => n + table.seconds.question + (q.rows?.length ?? 0) * table.seconds.row, 0) / 60)) });
+  const cost = (qs: Question[]) => ({ questions: qs.length });
   const base = questions.filter(q => q.level === 'gate' || q.level === 'knowledge');
   return { profile, norms_off: off, questions, counts: { gate: by('gate').length, knowledge: by('knowledge').length, targeted: by('targeted').length, extended: by('extended').length },
     size: { base: cost(base), targeted: cost(questions.filter(q => q.level !== 'extended')), extended: cost(questions) } };

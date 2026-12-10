@@ -2,6 +2,12 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Questionnaire levels without estimated time (engine 0.14.4, questions 0.2.1, report 0.18.6)
+The level choice shows only the number of questions ("Mirato: 20 domande"), no longer "about Y minutes": the estimate
+came from fixed seconds per question and per row, not from measured times. The `seconds` table is gone from
+`questions/triggers.yaml` and `size` in the questionnaire keeps only `questions`. The pilot still measures the real
+time of each tester.
+
 ## Package 0.2.2 (2026-12-09)
 The `publish.yml` workflow stages the package (`npm stage publish`, with provenance) instead of publishing it: the version goes public only when the maintainer approves it on npm with 2FA. The trusted publisher allows staging only, the npm default.
 

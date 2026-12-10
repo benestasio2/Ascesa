@@ -20,7 +20,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-12 19:30 UTC, sistema macOS.
 - Profilo: uso personale; questionario: base.
 - Piattaforme: Assistente blog, Assistente note; agenti costruiti dentro: 0; spazi (cartelle, repository, database): 2.
-- Versioni: motore 0.14.3, regole 0.12.4, report 0.18.5.
+- Versioni: motore 0.14.4, regole 0.12.4, report 0.18.6.
 
 ## Rischio generale
 

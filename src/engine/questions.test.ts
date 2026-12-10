@@ -63,7 +63,7 @@ test('3.9: the cap is respected and the questions left out are in the extended l
   // By risk: no extended question outranks a targeted one.
   const minT = Math.min(...qn.questions.filter(q => q.level === 'targeted').map(q => q.priority));
   assert.ok(over.every(q => q.priority <= minT));
-  assert.match(String(qn.size.targeted.minutes), /^\d+$/);
+  assert.deepEqual(Object.keys(qn.size.targeted), ['questions']);
 });
 
 test('3.9: an item without an answer does not enter the index', () => {

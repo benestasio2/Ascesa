@@ -162,10 +162,11 @@ test('2.5 and 2.6 regression: unverified catalog entries and unchecked keys are 
 });
 
 /* Tappa 3: what the page shows of the questionnaire. */
-test('3.4 and 3.7 regression: levels with size and time, the reason of every question, knowledge before the targeted ones', () => {
+test('3.4 and 3.7 regression: levels with the number of questions, the reason of every question, knowledge before the targeted ones', () => {
   const html = buildReport(mock()).html;
   const q = html.slice(html.indexOf('id="qtab"'), html.indexOf('id="tab-metodo"'));
-  assert.match(q, /Mirato<\/b> <span class="small">\d+ domande, circa \d+ minuti/);
+  assert.match(q, /Mirato<\/b> <span class="small">\d+ domande<\/span>/);
+  assert.ok(!/minuti/.test(q), 'no estimated time');
   const why = [...q.matchAll(/<p class="small qwhy">([^<]+)/g)].map(m => m[1]);
   assert.ok(why.length > 5 && why.every(w => w.trim().length > 10), 'every question says why');
   // Without locked answers the targeted step is hidden: it reveals the findings.

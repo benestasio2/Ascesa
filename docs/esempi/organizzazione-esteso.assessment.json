@@ -2,11 +2,11 @@
   "$schema": "https://ascesa.dev/schemas/assessment/1.0.0",
   "schema_version": "1.0.0",
   "versions": {
-    "engine": "0.14.3",
+    "engine": "0.14.4",
     "rules": "0.12.4",
     "controls": "0.4.0",
-    "questions": "0.2.0",
-    "report": "0.18.5",
+    "questions": "0.2.1",
+    "report": "0.18.6",
     "collector": "0.0.1-example"
   },
   "integrity": {
@@ -16,14 +16,14 @@
     "rules": "011adb28542bce4b75cc3185270c31380d99b953320c2f5487295bcf8d3d68e0",
     "advisories": "8f4b4ab4d5c9c38ce8d6819590d60d04c859fed5eb8efcf5f717324703c88326",
     "controls": "425f21766e9fa01220894a328f150afb199e49d415e7e04d82594478150cf9f2",
-    "questions": "b38f0b4135b614edbb7151de74fe1a0eb584cb080ee408e358297bc215fdf39d",
+    "questions": "3621182317d83655f8a3580cd5bbc8e8ec1884c0bca0aeb0935e7066cec07e47",
     "answers": "48b53d5e7768eb38dd7b5542dc2c5986081d2e00bd562f212138825f0ad53ef5",
     "files_read": 6
   },
   "redacted": false,
   "result": {
     "meta": {
-      "engine_version": "0.14.3",
+      "engine_version": "0.14.4",
       "rules_version": "0.12.4",
       "snapshot_hash": "8f4ab2cffa2bae5fc578a338d429b02b19c75e728ce8dbd42523650291ad8a5f",
       "catalog_hash": "98c6d2dc1c42d21c3835a883449637cc565cd45d73338c1cb72dc5e29aa62b6f",
@@ -5193,16 +5193,13 @@
       },
       "size": {
         "base": {
-          "questions": 16,
-          "minutes": 11
+          "questions": 16
         },
         "targeted": {
-          "questions": 25,
-          "minutes": 16
+          "questions": 25
         },
         "extended": {
-          "questions": 39,
-          "minutes": 22
+          "questions": 39
         }
       }
     },

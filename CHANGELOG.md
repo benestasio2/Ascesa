@@ -2,6 +2,10 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Package 0.3.0 (2026-12-10)
+Releases the dashboard (report 0.19.0) and the questionnaire levels without estimated time (engine 0.14.4, questions
+0.2.1). Snapshot, assessment and answers formats are unchanged. Summary: `RELEASE-NOTES.md`.
+
 ## Dashboard (report 0.19.0)
 The report keeps its content and becomes a dashboard, still one offline HTML file. Navigation moves to a sidebar
 grouped by Valutazione, Ambiente and Conformità; the header stays in view with date, overall risk (hidden until the

@@ -1,3 +1,27 @@
+# ASCESA 0.3.0: release notes
+
+```
+npx ascesa
+```
+
+The report becomes a dashboard, still one offline HTML file that sends nothing. Upgrading needs nothing: snapshot, assessment and answers formats are the same, and answers saved with earlier versions still load.
+
+## What is new
+
+- **Sidebar and header.** Tabs grouped by Valutazione, Ambiente and Conformità, with counts. The header shows the tab, the scan, the overall risk (hidden until the questionnaire is done or skipped), theme, print and the document for an AI assistant.
+- **Sintesi**: key figures, where the risks are (component × rule), causes by severity, the risk that would be left after the plan, the probability × impact matrix and where to start.
+- **Piano di rimedio**: a table with the decision in every row, a filter (all, to decide, decided) and "Salva decisioni".
+- **Rischi**: a matrix with the risks as numbered dots next to the register.
+- **Rilievi**: one row per cause with severity, finding, component, why and certainty; filters by severity and component.
+- **Stato attuale**: the graph in columns with relations that can be switched off, who reaches which folder, every tool with its capabilities.
+- **Conoscenza**: the knowledge index, where the scan contradicts your answers, the answers per question and component.
+- **Compliance** (it was Controlli e norme): one card per norm with the gaps found, also for norms that do not apply; all ten OWASP Agentic categories.
+- **Questionario**: progress per level; the levels show only the number of questions, no estimated time.
+- **About**: what each part of the anonymous summary says and what it is used for.
+- Dark theme, narrow screens and print reviewed; status colours readable and capability colours distinct for colour-blind readers.
+
+Engine 0.14.4, questions 0.2.1, report 0.19.0; rules, catalog and collector unchanged. Details in `CHANGELOG.md`.
+
 # ASCESA 0.2.2: release notes
 
 ASCESA is on npm. Run it with:

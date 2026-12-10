@@ -40,7 +40,7 @@ Versions 0.x may still change at every minor; version 1.0 of each component fixe
 
 ## How to cite
 
-> Polizzi, A. ASCESA: an evidence-based exposure self-assessment for AI agents. Version 0.2.2, specification 1.0. https://github.com/benestasio2/Ascesa
+> Polizzi, A. ASCESA: an evidence-based exposure self-assessment for AI agents. Version 0.3.0, specification 1.0. https://github.com/benestasio2/Ascesa
 
 For a result, also cite the SHA-256 fingerprints in `assessment.json` (`integrity`): they identify exactly the snapshot, catalog, rules and answers used. Data for reference managers in `CITATION.cff`.
 

@@ -2,6 +2,16 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Dashboard (report 0.19.0)
+The report keeps its content and becomes a dashboard, still one offline HTML file. Navigation moves to a sidebar
+grouped by Valutazione, Ambiente and Conformità; the header stays in view with date, overall risk (hidden until the
+questionnaire is done or skipped), theme and print buttons. Sections are cards. Sintesi: a row of key figures, what is at
+stake, the matrix, the causes of each platform and agent by severity, what to do. "Controlli e norme" is now
+Compliance: key figures, one card per norm with the gaps found (norms that do not apply are shown too, read on all
+their references), all ten OWASP Agentic categories with a bar per severity, squares per reference in each norm. Rilievi
+can be filtered by severity; the graph has a Reset button; About explains what each part of the anonymous summary says
+and what it is used for. Print and the questionnaire gate work as before.
+
 ## Questionnaire levels without estimated time (engine 0.14.4, questions 0.2.1, report 0.18.6)
 The level choice shows only the number of questions ("Mirato: 20 domande"), no longer "about Y minutes": the estimate
 came from fixed seconds per question and per row, not from measured times. The `seconds` table is gone from

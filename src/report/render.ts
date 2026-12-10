@@ -14,7 +14,7 @@ import { basisOf, basisParts, NOT_PROVEN, toConfirm } from './basis.ts';
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.18.6';
+export const REPORT_VERSION = '0.19.0';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -727,8 +727,12 @@ ${[...rows.values()].map(s => `<tr><td>${esc(s.source)}</td><td><code>${esc(s.lo
     .filter(Boolean).map(s => `<p class="small">${s}</p>`).join('');
   const onceNote = onceNote0 ? `<details class="plain"><summary>Elementi incerti e voci da confermare</summary>${onceNote0}</details>` : '';
   const expand = '<p class="expand"><button class="btn" type="button" data-expand="open">Espandi tutti</button> <button class="btn" type="button" data-expand="close">Comprimi tutti</button></p>';
+  // Filter by severity (dashboard): the choice sits on the body, so it survives a redraw.
+  const SEVF_PL: Record<string, string> = { crit: 'Critiche', high: 'Alte', med: 'Medie', info: 'Info' };
+  const sevPresent = uniqS(OPEN.map(c => SEV_CLASS[c.severity]));
+  const sevFilter = sevPresent.length > 1 ? `<div class="pick" role="group" aria-label="Filtra per gravità"><span class="small">Gravità:</span><button type="button" data-sevf="" aria-pressed="true">Tutte</button>${sevPresent.map(k => `<button type="button" data-sevf="${k}" aria-pressed="false">${SEVF_PL[k]} (${OPEN.filter(c => SEV_CLASS[c.severity] === k).length})</button>`).join('')}</div>` : '';
   const rilievi = `
-<section id="rilievi-cause"><h2>Rilievi</h2><p class="lead">${plural(res.causes.length, 'causa', 'cause')} (${plural(f.length, 'rilievo', 'rilievi')}), dalla più grave. I rilievi con la stessa causa sono raggruppati; gli identificativi sono in fondo a ogni causa.</p>${severityBox}${onceNote}${expand}${findings || '<p>Nessuno.</p>'}</section>
+<section id="rilievi-cause"><h2>Rilievi</h2><p class="lead">${plural(res.causes.length, 'causa', 'cause')} (${plural(f.length, 'rilievo', 'rilievi')}), dalla più grave. I rilievi con la stessa causa sono raggruppati; gli identificativi sono in fondo a ogni causa.</p>${severityBox}${sevFilter}${onceNote}${expand}${findings || '<p>Nessuno.</p>'}</section>
 ${controlsBox}
 ${res.possible_agents.length ? `<section><h2>Possibili agenti</h2><p class="lead">Un solo segnale: non li abbiamo valutati. Se sono agenti, confermalo nel questionario.</p><ul>${res.possible_agents.map(pa => `<li><b>${esc(pa.name)}</b> <code>${esc(pa.path)}</code> <span class="small">${esc(pa.evidence.map(e => SIGNAL_IT[e] ?? e).join(', '))}</span></li>`).join('')}</ul></section>` : ''}
 ${res.notes.length ? `<section><h2>Note</h2><ul>${res.notes.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}`;
@@ -740,12 +744,29 @@ ${res.notes.length ? `<section><h2>Note</h2><ul>${res.notes.map(x => `<li>${esc(
 ${trendChart}
 ${changes}
 ${trend}`;
+  // What each part of the anonymous summary says in this scan, and what it is used for (dashboard).
+  const contribTable = (k: Contribution) => {
+    const sum = (o: Record<string, number>) => Object.values(o).reduce((n, x) => n + x, 0);
+    const unk = k.unclassified.packages.length + sum(k.unclassified.other);
+    const cov = k.coverage.reduce((m, c) => { for (const [s, n] of Object.entries(c.status)) m[s] = (m[s] ?? 0) + n; return m; }, {} as Record<string, number>);
+    const qs = k.questionnaire?.questions ?? [], over = qs.reduce((n, q) => n + q.overclaim, 0), under = qs.reduce((n, q) => n + q.underclaim, 0);
+    const rows: [string, string, string][] = [
+      ['Strumenti che ASCESA non conosce', unk ? `${plural(k.unclassified.packages.length, 'pacchetto pubblico', 'pacchetti pubblici')}${sum(k.unclassified.other) ? `, ${sum(k.unclassified.other)} altri senza nome` : ''}` : 'nessuno', 'ampliare il catalogo, così le capacità non vanno dedotte'],
+      ['Copertura per fonte', Object.entries(cov).map(([s, n]) => `${n} ${STATUS_IT[s] ?? s}`).join(', ') || '—', 'correggere i punti in cui ASCESA non trova o non legge i file'],
+      ['Deduzioni incerte', String(sum(k.uncertain.by_source)), 'capire quali voci del catalogo reggono il risultato e vanno verificate'],
+      ['Rilievi per regola', `${k.findings.reduce((n, x) => n + x.total, 0)}, di cui ${k.findings.reduce((n, x) => n + x.uncertain, 0)} incerti`, 'trovare le regole che segnalano troppo o troppo poco'],
+      ['Questionario', k.questionnaire ? `${plural(over, 'risposta sovrastimata', 'risposte sovrastimate')}, ${plural(under, 'sottostimata', 'sottostimate')}` : 'non compilato', 'trovare le domande che si fraintendono'],
+      ['Versioni, sistema e piattaforme', `${OS_IT[k.os] ?? k.os}, ${k.clients.map(c => `${CLIENT_IT[c.kind] ?? c.kind}${c.version ? ' ' + c.version : ''}`).join(', ') || '—'}`, 'sapere dove gira ASCESA e non contare due volte lo stesso computer'],
+    ];
+    return `<div class="tablewrap"><table class="scale"><thead><tr><th>Cosa contiene</th><th>Nel tuo caso</th><th>A cosa serve</th></tr></thead><tbody>${rows.map(([a, b, c]) => `<tr><td><b>${esc(a)}</b></td><td>${esc(b)}</td><td class="small">${esc(c)}</td></tr>`).join('')}</tbody></table></div>`;
+  };
   // Anonymous contribution: shown here, never written by the scan. A file exists only if the person downloads it.
   const contribute = assets.contribution ? `<section id="contribuisci"><h2>Contribuisci a migliorare ASCESA</h2>
 <p class="lead">Se vuoi, puoi mandare un riepilogo anonimo di questa scansione: dice dove ASCESA ha fatto fatica (strumenti che non conosce, file che non è riuscito a leggere, cose che ha dovuto dedurre) e serve solo a migliorarlo. ASCESA non invia nulla da solo: il riepilogo parte solo se usi uno dei pulsanti qui sotto.</p>
 <p class="small">Non contiene nomi di cartelle, file, account, progetti o agenti, percorsi, contenuti, risposte al questionario né segreti. Gli unici nomi in chiaro sono quelli dei pacchetti pubblici che ASCESA non conosce: controllali qui sotto prima di inviare. Il codice <code>env</code> è anonimo e serve solo a non contare due volte lo stesso computer.</p>
 <div class="contrib-actions"><button class="aibtn" type="button" data-contrib="copy">Copia il riepilogo</button><button class="aibtn alt" type="button" data-contrib="issue">Apri una segnalazione su GitHub</button><button class="aibtn alt" type="button" data-contrib="download">Scarica il file</button><span class="small" id="contrib-msg" role="status"></span></div>
 <p class="small">Copia: da incollare in una mail o in un messaggio a chi ti ha consigliato ASCESA. GitHub: serve un account, la segnalazione si apre già compilata e la invii tu. Scarica: salva <code>contributo.json</code> da allegare.</p>
+${contribTable(assets.contribution)}
 <details class="plain"><summary>Contenuto esatto del riepilogo</summary><pre class="contrib">${esc(JSON.stringify(assets.contribution, null, 2))}</pre></details></section>` : '';
   const thanks = `<section id="grazie"><h2>Grazie</h2><p class="lead">Grazie per aver usato ASCESA. È un progetto open source e gratuito: ogni riepilogo inviato, segnalazione o strumento aggiunto al catalogo lo rende più preciso per chi lo usa dopo di te.</p></section>`;
   const metodoTab = `${thanks}

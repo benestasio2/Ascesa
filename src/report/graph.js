@@ -11,6 +11,9 @@ window.ascesaGraph = function () {
   const tabs = [...document.querySelectorAll('[role=tab]')];
   const show = id => tabs.forEach(t => { const on = t.dataset.tab === id; t.setAttribute('aria-selected', on); $('tab-' + t.dataset.tab).hidden = !on; });
   tabs.forEach(t => { t.onclick = () => { show(t.dataset.tab); window.scrollTo(0, 0); try { history.replaceState(null, '', '#' + t.dataset.tab); } catch (e) { /* file: URLs */ } }; });
+  // Severity filter of the findings: after a redraw the buttons show the choice still on the body.
+  const sevf = document.body.dataset.sevf || '';
+  document.querySelectorAll('[data-sevf]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.sevf === sevf)));
   // Header buttons: light or dark theme (the system one until chosen), print.
   if ($('theme')) $('theme').onclick = () => { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; };
   if ($('print')) $('print').onclick = () => window.print();
@@ -47,6 +50,8 @@ window.ascesaGraph = function () {
     window.ascesaDelegated = true;
     // Controls and norms: only the deviations, or everything. The choice sits on the body, so it survives a new render.
     document.addEventListener('click', e => {
+      const sf = e.target.closest && e.target.closest('[data-sevf]');
+      if (sf) { document.body.dataset.sevf = sf.dataset.sevf; document.querySelectorAll('[data-sevf]').forEach(x => x.setAttribute('aria-pressed', String(x === sf))); }
       const b = e.target.closest && e.target.closest('[data-cmpl]');
       if (b) document.body.classList.toggle('cmpl-all', b.dataset.cmpl === 'all');
       // OWASP table: a reference opens the list of its causes below its row.
@@ -311,6 +316,9 @@ window.ascesaGraph = function () {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', k === view);
       b.onclick = () => { setView(k); pick(); draw(); }; p.append(b);
     });
+    // Reset: back to the starting view, whatever was clicked or played.
+    const r = document.createElement('button'); r.type = 'button'; r.className = 'reset'; r.textContent = '↺ Reset';
+    r.onclick = () => { stopPlay(); $('graph').classList.remove('playing'); steps = null; at = -1; setView(ALL); pick(); draw(); }; p.append(r);
   }
 
   // Play: one run of the selected agent, step by step.

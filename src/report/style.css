@@ -485,3 +485,9 @@ table.heat a{color:var(--ink);text-decoration:none;font-weight:500}table.heat a:
 @media (max-width:700px){.asi{grid-template-columns:1fr auto}.asi>.asibar{display:none}.asilist{padding-left:0}.sqrow{grid-template-columns:1fr}}
 .ncard .nhead a{color:var(--ink)}
 .app>main>header .meta{flex:1 1 320px}.hdr-sp{display:none}
+.pick .reset{margin-left:auto;border-style:dashed}
+body[data-sevf=crit] #tab-rilievi details.cause:not(.crit),body[data-sevf=high] #tab-rilievi details.cause:not(.high),body[data-sevf=med] #tab-rilievi details.cause:not(.med),body[data-sevf=info] #tab-rilievi details.cause:not(.info){display:none}
+.pick>.small{align-self:center;margin-right:2px}
+@media print{body[data-sevf] #tab-rilievi details.cause{display:block!important}}
+/* The overall risk is a result: hidden until the questionnaire is done or skipped. */
+body.gated .hdr-risk{display:none}

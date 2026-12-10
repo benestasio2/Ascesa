@@ -34,7 +34,9 @@ export function questionnaire(a: Answers = { version: 2 }, qn?: Questionnaire, s
     if (q.input === 'matrix-text') return `<table class="qmatrix"><tbody>${(q.rows ?? []).map(([id, l]) => `<tr><td>${esc(l)}</td><td>${text([...q.key, id], l)}</td></tr>`).join('')}</tbody></table>`;
     return `<div>${radio(q, q.key, q.options ?? TRI)}</div>`;
   };
-  const one = (q: Question) => `<div class="q" data-level="${q.level}" data-q="${esc(q.id)}"><p class="qt">${esc(q.text)}</p><p class="small qwhy">${esc(q.why)}${q.effect ? ` <span class="qeffect">${esc(q.effect)}</span>` : ''}</p>${input(q)}</div>`;
+  // The level a question belongs to: context and knowledge are Base.
+  const lvOf = (q: Question) => (q.level === 'targeted' || q.level === 'extended' ? q.level : 'base');
+  const one = (q: Question) => `<div class="q" data-level="${q.level}" data-q="${esc(q.id)}"><span class="qlv lv-${lvOf(q)}">${LEVEL_IT[lvOf(q)]}</span><p class="qt">${esc(q.text)}</p><p class="small qwhy">${esc(q.why)}${q.effect ? ` <span class="qeffect">${esc(q.effect)}</span>` : ''}</p>${input(q)}</div>`;
   const by = (l: string) => qn.questions.filter(q => q.level === l);
   const areas = [...new Set(by('extended').map(q => q.area ?? 'Altre domande'))];
   const sz = qn.size;
@@ -48,6 +50,7 @@ export function questionnaire(a: Answers = { version: 2 }, qn?: Questionnaire, s
 ${stale ? '<p class="note">Le risposte salvate sono più vecchie della soglia di riuso: non sono state applicate. Rispondi di nuovo.</p>' : ''}
 <div class="qlevels" role="radiogroup" aria-label="Livello del questionario">${(['base', 'targeted', 'extended'] as const).map(l => `<label><input type="radio" name="qlevel" value="${l}" data-level-pick="1"${level === l ? ' checked' : ''}> <b>${LEVEL_IT[l]}</b> <span class="small">${sz[l].questions} domande</span></label>`).join('')}</div>
 <p class="small">Base: contesto e conoscenza. Mirato (consigliato): in più, al massimo le domande più rilevanti per i rischi trovati. Esteso: tutto il resto, per aree, saltabile a blocchi. Il report resta valido a qualunque punto ti fermi.</p>
+<div class="qprog">${(['base', 'targeted', 'extended'] as const).map(l => `<div class="stat" data-qp="${l}"><span class="lbl">${({ base: 'Domande di base', targeted: 'Domande mirate', extended: 'Domande estese' })[l]}</span><span class="v"><b>0</b><small> su ${qn.questions.filter(q => lvOf(q) === l).length}</small></span><span class="sevtrack"><i style="width:0%"></i></span></div>`).join('')}</div>
 <div class="qbar"><span id="qcount" data-total="${n}"></span><button class="btn" type="button" id="qsave">Scarica le risposte</button><button class="btn" type="button" id="qclear">Cancella le risposte</button></div>
 <p class="small">Chi risponde: ${text(['meta', 'responder'], 'Chi risponde')} Le risposte non vengono salvate da nessuna parte: per riusarle, scarica <b>answers.json</b> e rilancia la scansione, che lo prende dalla cartella dei download e lo copia in <code>ascesa-report</code>.</p><p class="small" id="qsaved" hidden></p>
 <form id="qform" data-locked="${locked ? '1' : ''}">

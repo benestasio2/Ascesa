@@ -16,6 +16,15 @@ window.ascesaGraph = function () {
   // Severity filter of the findings: after a redraw the buttons show the choice still on the body.
   const sevf = document.body.dataset.sevf || '';
   document.querySelectorAll('[data-sevf]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.sevf === sevf)));
+  // The other filters too (plan, compliance, component): the choice sits on the body and is shown again after a redraw.
+  const planf = document.body.dataset.planf || '';
+  document.querySelectorAll('[data-planf]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.planf === planf)));
+  const all = document.body.classList.contains('cmpl-all');
+  document.querySelectorAll('[data-cmpl]').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.cmpl === 'all') === all)));
+  window.ascesaCompf = () => { const v = document.body.dataset.compf || '';
+    document.querySelectorAll('[data-compf]').forEach(s => { s.value = v; });
+    document.querySelectorAll('details[data-ents]').forEach(d => d.classList.toggle('compoff', !!v && !d.dataset.ents.split(' ').includes(v))); };
+  window.ascesaCompf();
   // Header buttons: light or dark theme (the system one until chosen), print.
   if ($('theme')) $('theme').onclick = () => { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; };
   if ($('print')) $('print').onclick = () => window.print();
@@ -24,6 +33,8 @@ window.ascesaGraph = function () {
   const gated = document.body.classList.contains('gated');
   const start = document.querySelector('[role=tablist]').dataset.start;
   show(gated ? 'questionario' : tabs.some(t => '#' + t.dataset.tab === location.hash) ? location.hash.slice(1) : current ? current.dataset.tab : start);
+  // A tab named in the address opens at its top, also where a section inside it has the same id.
+  if (!current && tabs.some(t => '#' + t.dataset.tab === location.hash)) setTimeout(() => window.scrollTo(0, 0), 0);
   // Links to a tab, optionally to an element in it (a cause, the method): the element is opened and scrolled to.
   const reveal = id => {
     const t = id && $(id);
@@ -51,11 +62,16 @@ window.ascesaGraph = function () {
   if (!window.ascesaDelegated) {
     window.ascesaDelegated = true;
     // Controls and norms: only the deviations, or everything. The choice sits on the body, so it survives a new render.
+    document.addEventListener('change', e => {
+      if (e.target.matches && e.target.matches('[data-compf]')) { document.body.dataset.compf = e.target.value; window.ascesaCompf(); }
+    });
     document.addEventListener('click', e => {
       const sf = e.target.closest && e.target.closest('[data-sevf]');
       if (sf) { document.body.dataset.sevf = sf.dataset.sevf; document.querySelectorAll('[data-sevf]').forEach(x => x.setAttribute('aria-pressed', String(x === sf))); }
       const b = e.target.closest && e.target.closest('[data-cmpl]');
-      if (b) document.body.classList.toggle('cmpl-all', b.dataset.cmpl === 'all');
+      if (b) { document.body.classList.toggle('cmpl-all', b.dataset.cmpl === 'all'); document.querySelectorAll('[data-cmpl]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.cmpl === b.dataset.cmpl))); }
+      const pf = e.target.closest && e.target.closest('[data-planf]');
+      if (pf) { document.body.dataset.planf = pf.dataset.planf; document.querySelectorAll('[data-planf]').forEach(x => x.setAttribute('aria-pressed', String(x === pf))); }
       // OWASP table: a reference opens the list of its causes below its row.
       const o = e.target.closest && e.target.closest('[data-asi]');
       const row = o && document.getElementById('asi-' + o.dataset.asi);
@@ -167,134 +183,95 @@ window.ascesaGraph = function () {
     if (vis && !(vis.has(e.from) && vis.has(e.to))) return false;
     if (on && !on.has(e.from + '>' + e.to)) return false;
     // In the whole graph the parent is in each sub-agent's subtitle; the delegation lines would only cross everything.
-    if (view === ALL && e.type === 'delegates') return false;
     return !(both(e) && (e.type === 'syncs' ? e.from > e.to : nodes[e.from].kind === 'store'));
   });
 
-  // Layout (E1, E2): five columns on a grid of rows; labels wrap inside the node; between rows and between
-  // columns there are free corridors, and every edge runs only in them, so no edge passes under a node.
-  const W = 1100, NW = 168, GUT = 55, X = [0, 1, 2, 3, 4].map(i => 20 + NW / 2 + i * (NW + GUT)), GAP = 30, TOP = 20;
-  const wrap = (s, max, lines) => {
-    const out = []; let cur = '';
-    String(s).split(/\s+/).forEach(w => {
-      while (w.length > max) { if (cur) { out.push(cur); cur = ''; } out.push(w.slice(0, max)); w = w.slice(max); }
-      if (!cur) cur = w; else if ((cur + ' ' + w).length <= max) cur += ' ' + w; else { out.push(cur); cur = w; }
-    });
-    if (cur) out.push(cur);
-    return out.length > lines ? [...out.slice(0, lines - 1), out.slice(lines - 1).join(' ').slice(0, max - 1) + '…'] : out;
-  };
-  const colOf = n => (n.kind === 'source' || n.kind === 'grantee' ? 0 : n.kind === 'agent' ? (A[n.id].ingress === 'direct' && !A[n.id].parent ? 1 : 3) : n.kind === 'store' ? 2 : 4);
+  // Layout (dashboard): four columns with a heading (cloud and outside content, folders, platforms and Internet,
+  // agents), one row per element; curved lines coloured by kind of relation, each kind can be switched off.
+  const NW = 190, NH = 36, GAP = 14, TOP = 46, GUT = 130;
+  const SC = { critical: 'crit', high: 'high', medium: 'med', low: 'info', review: 'info' };
+  const COLS = ['Cloud e contenuti esterni', 'Cartelle', 'Piattaforme e Internet', 'Agenti'];
+  const colOf = n => (n.kind === 'source' || n.kind === 'grantee' ? 0 : n.kind === 'store' ? 1 : n.kind === 'agent' && A[n.id].parent ? 3 : 2);
+  const ET = { unt: 'contenuti non fidati', scr: 'scrive', let: 'viene letta da', ins: 'dà istruzioni', del: 'esegue l’agente', egr: 'invia all’esterno', syn: 'sincronizzata con' };
+  const kindOf = e => ({ untrusted: 'unt', writes: 'scr', reads: 'let', instructs: 'ins', delegates: 'del', egress: 'egr', syncs: 'syn' }[e.type] || 'let');
+  const off = window.ascesaOff = window.ascesaOff || new Set();
+  const sevRank = n => (n.kind === 'agent' && sevOf(n.id) ? D.sevOrder.indexOf(sevOf(n.id)) : 9);
+  const short = (s, max) => (String(s).length > max ? String(s).slice(0, max - 1) + '…' : String(s));
   function layout(ids) {
-    const cols = [[], [], [], [], []];
-    ids.map(id => nodes[id]).sort((x, y) => (x.label < y.label ? -1 : 1)).forEach(n => {
-      n.tl = wrap(n.label, 19, 3); n.sl = wrap(subOf(n), 25, 2); n.h = 12 + 17 * n.tl.length + 15 * n.sl.length;
-      cols[colOf(n)].push(n);
-    });
-    const rows = Math.max(1, ...cols.map(c => c.length)), rowH = Math.max(...ids.map(id => nodes[id].h), 44) + GAP, pos = {};
-    cols.forEach((c, i) => { const off = Math.floor((rows - c.length) / 2); c.forEach((n, j) => { pos[n.id] = { x: X[i], y: TOP + (off + j + 0.5) * rowH, c: i, r: off + j, n }; }); });
-    return { pos, rowH, H: TOP * 2 + rows * rowH };
+    const cols = [[], [], [], []];
+    ids.map(id => nodes[id]).sort((x, y) => sevRank(x) - sevRank(y) || (x.label < y.label ? -1 : 1)).forEach(n => cols[colOf(n)].push(n));
+    const used = [0, 1, 2, 3].filter(i => cols[i].length), xOf = {};
+    used.forEach((c, j) => { xOf[c] = 20 + NW / 2 + j * (NW + GUT); });
+    const W = Math.max(640, 40 + used.length * NW + Math.max(0, used.length - 1) * GUT);
+    const rows = Math.max(1, ...cols.map(c => c.length)), pos = {};
+    cols.forEach((c, i) => { const o = (rows - c.length) / 2; c.forEach((n, j) => { pos[n.id] = { x: xOf[i], y: TOP + (o + j) * (NH + GAP) + NH / 2, c: i, n }; }); });
+    return { pos, W, H: TOP + rows * (NH + GAP) + 6, used, xOf };
   }
-  // A polyline with rounded corners.
-  const rounded = pts => {
-    pts = pts.filter((p, i) => !i || p[0] !== pts[i - 1][0] || p[1] !== pts[i - 1][1]);
-    let d = `M${pts[0][0]},${pts[0][1]}`;
-    for (let i = 1; i < pts.length - 1; i++) {
-      const [px, py] = pts[i - 1], [x, y] = pts[i], [nx, ny] = pts[i + 1];
-      const r = Math.min(6, Math.hypot(x - px, y - py) / 2, Math.hypot(nx - x, ny - y) / 2);
-      const a = [x - Math.sign(x - px) * r, y - Math.sign(y - py) * r], b = [x + Math.sign(nx - x) * r, y + Math.sign(ny - y) * r];
-      d += ` L${a[0]},${a[1]} Q${x},${y} ${b[0]},${b[1]}`;
-    }
-    const l = pts[pts.length - 1];
-    return d + ` L${l[0]},${l[1]}`;
-  };
 
   // The text list of the connections (E6) mirrors the drawn edges; hovering or focusing an item lights its edge.
   const verb = (e, two) => (two ? (e.type === 'syncs' ? 'si sincronizza con' : 'legge e scrive') : D.edgeIt[e.type] || e.type);
   function draw() {
     const vis = visible(), on = lit(vis), svg = $('graph');
-    const es = drawable(vis, on);
+    const all = drawable(vis, on), es = all.filter(e => !off.has(kindOf(e)));
+    // Kinds of relation in this view: one chip each, to switch it off and on.
+    const gt = $('gtypes');
+    if (gt) {
+      gt.replaceChildren();
+      const lab = document.createElement('span'); lab.className = 'small'; lab.textContent = 'Relazioni:'; gt.append(lab);
+      Object.keys(ET).filter(k => all.some(e => kindOf(e) === k)).forEach(k => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'gtype ' + k; b.setAttribute('aria-pressed', String(!off.has(k)));
+        const s = document.createElementNS(NS, 'svg'); s.setAttribute('width', '22'); s.setAttribute('height', '8'); s.setAttribute('aria-hidden', 'true'); el('line', { x1: 1, y1: 4, x2: 21, y2: 4, class: 'ge ' + k }, s);
+        b.append(s, ' ' + ET[k]); b.onclick = () => { if (off.has(k)) off.delete(k); else off.add(k); draw(); }; gt.append(b);
+      });
+    }
     const linked = new Set(es.flatMap(e => [e.from, e.to]));
     const ids = Object.keys(nodes).filter(id => (!vis || vis.has(id)) && (linked.has(id) || id === view));
-    // Components with no line in this view are listed under the graph instead of floating in it (E4).
+
     const isolated = Object.keys(nodes).filter(id => (!vis || vis.has(id)) && !ids.includes(id));
-    const { pos, rowH, H } = layout(ids);
+    const { pos, W, H, used, xOf } = layout(ids);
     svg.replaceChildren(); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.classList.remove('playing');
     const defs = el('defs', {}, svg);
-    ['dat', 'unt', 'ins', 'egr'].forEach(k => { const m = el('marker', { id: 'm-' + k, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, defs); el('path', { d: 'M0,0 L10,5 L0,10 z', class: 'mk ' + k }, m); });
-    // Ports: the edges on one side of a node are spread along it, so they do not leave from one point.
-    const side = {}, lane = {};
-    const plan = es.map(e => {
-      const a = pos[e.from], b = pos[e.to];
-      const fwd = b.c > a.c;
-      const sa = fwd ? 'R' : 'L', sb = fwd ? 'L' : b.c < a.c ? 'R' : 'L';
-      (side[e.from + sa] = side[e.from + sa] || []).push(e); (side[e.to + sb] = side[e.to + sb] || []).push(e);
-      return { e, a, b, sa, sb };
-    });
-    const portY = (id, s, e) => { const arr = side[id + s], i = arr.indexOf(e), n = arr.length, h = pos[id].n.h; return pos[id].y + (n < 2 ? 0 : (i - (n - 1) / 2) * Math.min(8, (h - 16) / (n - 1))); };
-    // Lanes (1.12): the edges that share a corridor are spread evenly across its width, counted before drawing,
-    // so parallel edges never sit on top of each other.
-    const corridors = ({ a, b }) => b.c === a.c ? ['L' + a.c] : Math.abs(b.c - a.c) === 1 ? ['G' + Math.min(a.c, b.c)]
-      : ['G' + (b.c > a.c ? a.c : a.c - 1), 'G' + (b.c > a.c ? b.c - 1 : b.c), 'R' + (b.r + (a.r > b.r ? 1 : 0))];
-    const uses = {};
-    plan.forEach(pl => corridors(pl).forEach(k => { uses[k] = (uses[k] || 0) + 1; }));
-    const WIDTH = { L: 14, G: GUT - 14, R: GAP - 8 };
-    const laneOf = key => {
-      lane[key] = (lane[key] || 0) + 1;
-      const n = uses[key], i = lane[key] - 1;
-      return n < 2 ? 0 : (i - (n - 1) / 2) * Math.min(6, WIDTH[key[0]] / (n - 1));
-    };
-    const gutterR = c => X[c] + NW / 2 + GUT / 2, gutterL = c => X[c] - NW / 2 - (c ? GUT / 2 : 10);
+    Object.keys(ET).forEach(k => { const m = el('marker', { id: 'm-' + k, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse' }, defs); el('path', { d: 'M0,0 L10,5 L0,10 z', class: 'mk ' + k }, m); });
+    used.forEach(c => el('text', { x: xOf[c], y: 16, 'text-anchor': 'middle', class: 'gh' }, svg, COLS[c].toUpperCase()));
     const ge = el('g', {}, svg), items = [];
-    plan.forEach(pl => {
-      const { e, a, b, sa, sb } = pl, [k1, k2, k3] = corridors(pl);
-      const ya = portY(e.from, sa, e), yb = portY(e.to, sb, e);
-      const xa = sa === 'R' ? a.x + NW / 2 : a.x - NW / 2, xb = sb === 'L' ? b.x - NW / 2 : b.x + NW / 2;
-      let pts;
-      if (b.c === a.c) { const g = gutterL(a.c) + laneOf(k1); pts = [[xa, ya], [g, ya], [g, yb], [xb, yb]]; }
-      else if (Math.abs(b.c - a.c) === 1) { const g = (b.c > a.c ? gutterR(a.c) : gutterL(a.c)) + laneOf(k1); pts = [[xa, ya], [g, ya], [g, yb], [xb, yb]]; }
-      else {
-        const g1 = (b.c > a.c ? gutterR(a.c) : gutterL(a.c)) + laneOf(k1);
-        const g2 = (b.c > a.c ? gutterL(b.c) : gutterR(b.c)) + laneOf(k2);
-        // The corridor between rows nearest to the target, above it unless the source is below.
-        const yc = TOP + Number(k3.slice(1)) * rowH + laneOf(k3);
-        pts = [[xa, ya], [g1, ya], [g1, yc], [g2, yc], [g2, yb], [xb, yb]];
-      }
-      const k = e.type === 'instructs' ? 'ins' : e.type === 'egress' ? 'egr' : (nodes[e.from].tainted ? 'unt' : 'dat');
-      const two = both(e);
-      const p = el('path', Object.assign({ d: rounded(pts), class: 'ge ' + k, 'marker-end': `url(#m-${k})` }, two ? { 'marker-start': `url(#m-${k})` } : {}), ge);
-      p.dataset.k = e.from + '>' + e.to;
+    es.forEach(e => {
+      const a = pos[e.from], b = pos[e.to], k = kindOf(e), two = both(e);
+      let d;
+      if (a.c === b.c) { const x = a.x + NW / 2; d = `M${x},${a.y} C${x + 70},${a.y} ${x + 70},${b.y} ${x},${b.y}`; }
+      else { const fw = b.c > a.c, xa = a.x + (fw ? NW / 2 : -NW / 2), xb = b.x + (fw ? -NW / 2 : NW / 2), m = (xb - xa) / 2; d = `M${xa},${a.y} C${xa + m},${a.y} ${xb - m},${b.y} ${xb},${b.y}`; }
+      const p = el('path', Object.assign({ d, class: 'ge ' + k, 'marker-end': `url(#m-${k})` }, two ? { 'marker-start': `url(#m-${k})` } : {}), ge);
+      p.dataset.k = e.from + '>' + e.to; p.dataset.a = e.from; p.dataset.b = e.to;
       if (two) p.dataset.k2 = e.to + '>' + e.from;
       const txt = `${name(e.from)} ${verb(e, two)} ${name(e.to)}`;
       el('title', {}, p, txt);
       items.push({ k: p.dataset.k, txt, kind: k });
     });
     const gn = el('g', {}, svg);
+    // Hovering an element lights only its relations.
+    const focus = id => { svg.classList.toggle('hover', !!id); svg.querySelectorAll('.ge').forEach(p => p.classList.toggle('hl', !!id && (p.dataset.a === id || p.dataset.b === id))); };
     Object.values(pos).forEach(({ x, y, n }) => {
       const sev = n.kind === 'agent' ? sevOf(n.id) : null;
-      const g = el('g', { class: 'gn ' + n.kind + (n.tainted ? ' tainted' : '') + (n.id === view ? ' focus' : '') }, gn);
+      const g = el('g', { class: 'gn ' + n.kind + (n.tainted ? ' tainted' : '') + (n.id === view ? ' focus' : '') + (sev ? ' s-' + SC[sev] : '') }, gn);
       g.dataset.id = n.id;
-      el('rect', { x: x - NW / 2, y: y - n.h / 2, width: NW, height: n.h, rx: n.kind === 'agent' ? 18 : 6 }, g);
-      let ty = y - n.h / 2 + 6 + 14;
-      n.tl.forEach(l => { el('text', { x, y: ty, 'text-anchor': 'middle', class: 'gt' }, g, l); ty += 17; });
-      ty += 1;
-      n.sl.forEach(l => { el('text', { x, y: ty, 'text-anchor': 'middle', class: 'gs' + (sev === 'critical' ? ' crit' : '') }, g, l); ty += 15; });
-      el('title', {}, g, n.kind === 'grantee' ? n.label + ': ' + n.refs.join(', ') : n.label);
+      el('rect', { x: x - NW / 2, y: y - NH / 2, width: NW, height: NH, rx: n.kind === 'grantee' || n.kind === 'source' || n.kind === 'egress' ? NH / 2 : 8 }, g);
+      if (sev) el('circle', { cx: x - NW / 2 + 13, cy: y, r: 4.5, class: 'dot s-' + SC[sev] }, g);
+      el('text', { x: x - NW / 2 + (sev ? 24 : 12), y: y + 4.5, class: 'gt' }, g, short(n.label, 24));
+      el('title', {}, g, (n.kind === 'grantee' ? n.label + ': ' + n.refs.join(', ') : n.label) + ' · ' + subOf(n));
+      g.onmouseenter = () => focus(n.id); g.onmouseleave = () => focus(null);
       if (A[n.id]) { g.style.cursor = 'pointer'; g.onclick = () => { setView(n.id); pick(); draw(); }; }
     });
+
     svg.setAttribute('aria-label', `Grafo: ${Object.keys(pos).length} elementi e ${items.length} collegamenti.`);
     const ul = $('gpaths') || document.createElement('ul'); ul.replaceChildren();
-    const KIND = { unt: 'contenuti non fidati', ins: 'istruzioni', egr: 'invio all’esterno', dat: 'lettura e scrittura' };
+    const KIND = ET;
     items.forEach(it => {
       const li = document.createElement('li'); li.tabIndex = 0; li.textContent = `${it.txt} (${KIND[it.kind]})`;
       const hl = v => svg.querySelectorAll('.ge').forEach(p => p.classList.toggle('hl', v && (p.dataset.k === it.k)));
       li.onmouseenter = li.onfocus = () => hl(true); li.onmouseleave = li.onblur = () => hl(false);
       ul.append(li);
     });
-    // Legend (1.12): only the kinds of line in this view; with a single kind, a sentence instead of a legend.
+    // With a single kind of line, a sentence says it.
     const present = new Set(items.map(it => it.kind));
-    document.querySelectorAll('.glegend [data-k]').forEach(s => { s.hidden = !present.has(s.dataset.k); });
-    const lg = document.querySelector('.glegend');
-    if (lg) lg.hidden = present.size < 2;
     const one = present.size === 1 ? `Tutti i collegamenti di questa vista sono di tipo “${KIND[[...present][0]]}”. ` : '';
     $('gisol').textContent = one + (isolated.length ? `Senza collegamenti in questa vista: ${list(isolated.map(name))}. Non leggono né scrivono spazi usati da altri componenti${view === ALL ? ', oppure le loro capacità non sono visibili dal PC' : ''}.` : '');
     stopPlay(); steps = null;

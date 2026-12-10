@@ -5,7 +5,7 @@
 import type { Finding, Result } from '../engine/engine.ts';
 import type { Cap, RuleSet, Severity, Snapshot } from '../engine/types.ts';
 import type { Answers } from '../engine/answers.ts';
-import type { Analysis, Knowledge } from '../engine/analysis.ts';
+import type { Analysis, Knowledge, Quadrant } from '../engine/analysis.ts';
 import type { Risk } from '../engine/risk.ts';
 import type { Contribution } from '../engine/contribution.ts';
 import { levelOfScore } from '../engine/risk.ts';
@@ -354,14 +354,10 @@ ${HSEV.filter(s => bySev[s] || s !== 'low').map(s => `<div class="sevrow"><span 
   <div class="dcol">${sevBars}${residual}</div>
 </div>
 <div class="dgrid">
-  <section class="card"><h2>Cosa si rischia</h2><p class="small">${esc(stake)}</p>${sayList ? `<ul class="risk-say">${sayList}</ul>` : ''}</section>
+  <section class="card"><h2>Cosa si rischia</h2><p class="small">${esc(stake)}</p>${sayList ? `<ul class="risk-say">${sayList}</ul>` : ''}${prevLine ? `<p class="small">${prevLine}</p>` : ''}</section>
   ${an.risks.length ? `<section class="card"><h2>Probabilità × impatto</h2><p class="small">Ogni casella dice il livello di rischio che rappresenta; quelle bordate contengono i rischi trovati.</p>${matrixOf(an.risks)}</section>` : ''}
 </div>
 ${startList}
-<section class="card"><h2>Altro</h2>${prevLine ? `<p class="small">${prevLine}</p>` : ''}
-  <p class="small">${goto('raccomandazioni', 'piano', 'Piano di rimedio')} · ${goto('rischi', 'rischi', 'Registro dei rischi')} · ${goto('controlli', 'rilievi', 'Rilievi e controlli eseguiti')} · ${goto('metodo', 'metodo', 'Metodo e perimetro')}</p>
-  <div class="aibox"><button class="aibtn" type="button" data-ai-download="ai-doc">Scarica il report ottimizzato per AI</button>
-    <p class="small">Lo stesso contenuto in testo semplice, scritto per essere letto da un assistente AI senza grafica né ripetizioni. ${assets.redacted ? 'Questa pagina è oscurata: anche il file lo è.' : 'Contiene i nomi reali di cartelle e account, mai valori di password o token.'}</p></div></section>
 </div>`;
   // ---- Pieces of the other tabs (Tappa 6).
   const tilesBox = `<section><h2>Piattaforme e agenti</h2><p class="lead">I tre elementi della trifecta: quando sono presenti tutti e tre, basta un contenuto manipolato per far uscire i dati.</p>
@@ -379,11 +375,12 @@ ${subagents.length ? `<h3 class="grp">Agenti <span class="small">hanno istruzion
     : `riduce l’esposizione (${plural(r.findings, 'rilievo', 'rilievi')} in meno), non chiude cause`;
   const planRow = (r: Analysis['remediation'][0], i: number) => {
     const k = r.key, cur = tr?.decisions[k] ?? '';
-    const again = assets.prevTreatment?.[k] === 'remediated' ? '<p class="note">Dichiarato rimediato nello scan precedente ma ancora presente.</p>' : '';
+    const again = assets.prevTreatment?.[k] === 'remediated' ? '<div class="again">Dichiarato rimediato nello scan precedente ma ancora presente.</div>' : '';
     const loss = r.kind === 'cause' ? `Dipende dal rimedio che scegli tra quelli indicati nella ${goto('causa-' + r.cause, 'dettagli', 'causa')}.` : esc(r.loss.join(' ')) || '—';
-    return `<tr><td class="num">${i + 1}</td><td><span class="sev ${SEV_CLASS[r.severity]}">${esc(SEV_IT[r.severity])}</span></td><td><b>${esc(rowLabel(r))}</b>${r.combined || r.tentative || r.avoid ? `<div class="chips">${r.combined ? '<span class="chip info">modifiche da fare insieme</span>' : ''}${r.tentative ? ' <span class="chip deduced" title="Riguarda un elemento non letto nella configurazione (catalogo, traccia o risposta)">da confermare prima</span>' : ''}${r.avoid ? ' <span class="chip info" title="Toglie uno strumento">evita il rischio</span>' : ''}</div>` : ''}${again}</td>
-<td class="small">${closesText(r)}</td><td class="small">${loss}</td>
-<td><fieldset class="treat"><legend class="sr">Gestione del rischio per l’azione ${i + 1}</legend>${TREAT.map(([v, l]) => `<label><input type="radio" name="treat-${i}" value="${v}" data-treat="${esc(k)}"${cur === v ? ' checked' : ''}> ${l}</label>`).join('')}</fieldset></td></tr>`;
+    const notes = [r.tentative ? '<b>Da confermare prima</b>: riguarda un elemento non letto nella configurazione (catalogo, traccia o risposta)' : '', r.combined ? 'Modifiche da fare insieme' : '', r.avoid ? 'Evita il rischio: toglie uno strumento' : ''].filter(Boolean);
+    return `<tr data-dec="${cur ? 'yes' : 'no'}"><td class="num">${i + 1}</td><td><b>${esc(rowLabel(r))}</b>${notes.map(x => `<div class="small">${x}</div>`).join('')}${again}</td>
+<td><span class="sev ${SEV_CLASS[r.severity]}">${esc(SEV_IT[r.severity])}</span><div class="small">${closesText(r)}</div></td><td class="small">${loss}</td>
+<td><select data-treat="${esc(k)}" aria-label="Gestione del rischio per l’azione ${i + 1}">${TREAT.map(([v, l]) => `<option value="${v}"${cur === v ? ' selected' : ''}>${l}</option>`).join('')}</select></td></tr>`;
   };
   const riskLine = (r: Analysis['treatment']['accepted'][0]) => `<li><span class="sev ${RL_CLASS[r.level]}">${RL_IT[r.level]}</span> ${esc(riskTitle(r as Risk))}${r.above ? ' <span class="small">(sopra la soglia)</span>' : ''}</li>`;
   const lvTxt = (l: string | null, tent: boolean) => (l ? RL_IT[l] + (tent ? ' (da confermare)' : '') : 'Nessun rischio');
@@ -393,7 +390,9 @@ ${subagents.length ? `<h3 class="grp">Agenti <span class="small">hanno istruzion
 <p class="small basis"><b>Rischi accettati o non applicabili</b>: restano tali e quali, e restano nel registro dei rischi.</p>${tr.accepted.length ? `<ul class="risk-say">${tr.accepted.map(riskLine).join('')}</ul>` : '<p class="small">Nessuno.</p>'}
 <p class="small">Situazione ipotetica, come se le azioni segnate «Rimediato» fossero fatte: quella reale la dice la prossima scansione. Il rischio dopo i rimedi non conta i rischi accettati, che però non spariscono. Vale solo per ciò che la scansione ha letto: quello che non ha visto (per esempio connettori dell’account, routine e skill nel cloud) resta fuori, vedi «Cosa non abbiamo visto». Se poggia su azioni «da confermare prima», è da confermare anche la previsione.</p>
 <p><button class="btn" type="button" data-treat-save>Salva le decisioni</button> <span class="small" id="treat-msg" role="status"></span></p></section>`;
-  const recommendations = remRows.length ? `<section id="raccomandazioni"><h2>Piano di rimedio: ${plural(remRows.length, 'azione consigliata', 'azioni consigliate')}</h2><p class="lead">Sono suggerimenti, dalla causa più grave: prima di applicarli guarda cosa cambiano e se vanno bene per come usi gli agenti. Per ogni azione scegli come gestisci il rischio.</p><p class="small"><b>Rimediato</b>: hai fatto la modifica; la prossima scansione lo verifica. <b>Accettato</b>: lasci le cose come stanno e accetti il rischio. <b>Non applicabile</b>: per qualunque motivo l’azione non si può applicare nel tuo caso; indicandolo ti assumi il rischio che resta.</p><div class="tablewrap"><table class="plan"><thead><tr><th>#</th><th>Gravità</th><th>Azione</th><th>Cosa chiude</th><th>Cosa perdi</th><th>Gestione del rischio</th></tr></thead><tbody>${remRows.map(planRow).join('')}</tbody></table></div></section>${situation}`
+  const recommendations = remRows.length ? `<section id="raccomandazioni"><h2>Piano di rimedio: ${plural(remRows.length, 'azione consigliata', 'azioni consigliate')}</h2><p class="lead">Sono suggerimenti, dalla causa più grave: prima di applicarli guarda cosa cambiano e se vanno bene per come usi gli agenti. Per ogni azione scegli come gestisci il rischio.</p><div class="pick" role="group" aria-label="Azioni da mostrare"><span class="small">Mostra:</span><button type="button" data-planf="" aria-pressed="true">Tutte</button><button type="button" data-planf="no" aria-pressed="false">Da decidere (${remRows.filter(r => !tr?.decisions[r.key]).length})</button><button type="button" data-planf="yes" aria-pressed="false">Decise (${remRows.filter(r => tr?.decisions[r.key]).length})</button></div>
+<div class="tablewrap flat"><table class="plan list"><thead><tr><th>#</th><th>Azione</th><th>Cosa chiude</th><th>Cosa perdi</th><th>Gestione del rischio</th></tr></thead><tbody>${remRows.map(planRow).join('')}</tbody></table></div>
+<p class="small"><b>Rimediato</b>: hai fatto la modifica; la prossima scansione lo verifica. <b>Accettato</b>: lasci le cose come stanno e accetti il rischio. <b>Non applicabile</b>: per qualunque motivo l’azione non si può applicare nel tuo caso; indicandolo ti assumi il rischio che resta.</p></section>${situation}`
     : '<section id="raccomandazioni"><h2>Piano di rimedio</h2><p>Nessuna azione da fare: non ci sono cause aperte.</p></section>';
   const unseenBox = `<section><h2>Cosa non abbiamo visto</h2><p class="small">${esc(unseen.join(' · '))}. Il risultato vale solo per quello che abbiamo letto: ${goto('copertura', 'metodo', 'copertura')}.</p>${hasAnswers ? '<p class="small">Il report tiene conto delle risposte al questionario, segnate come conosciute.</p>' : '<p class="small">Il <a href="#questionario" data-goto="questionario">questionario</a> aggiunge quello che dal PC non si vede: chi altro scrive negli spazi con istruzioni, cosa fanno gli agenti nel cloud, il contesto per le norme.</p>'}</section>`;
   const severityBox = C.length ? `<p class="small basis">${plural(OPEN.length, 'causa da sistemare', 'cause da sistemare')} · ${plural(entities, 'componente coinvolto', 'componenti coinvolti')} · ${plural(f.length, 'rilievo', 'rilievi')} in tutto · <span class="chip observed">confermate</span> ${OPEN.length - uncertainC} · <span class="chip deduced">dipendono da elementi incerti</span> ${uncertainC}${known ? ` · <span class="chip known">conosciuto</span> ${known}` : ''}</p>${bar}
@@ -402,11 +401,11 @@ ${deducedOn.length ? `<p class="small basis deduced-note">Le capacità di ${esc(
   // ---- Grafo: drawn by graph.js. Line styles differ as well as colours (E3); the text list mirrors the drawing (E6).
   const sample = (k: string) => `<svg width="34" height="10" aria-hidden="true" focusable="false"><line x1="1" y1="5" x2="33" y2="5" class="ge ${k}"/></svg>`;
   const grafo = `
-<p class="lead">Chi legge cosa, chi scrive dove, da dove entrano i contenuti non fidati e da dove i dati possono essere inviati all’esterno.</p>
+<p class="small">Come si collegano cloud, cartelle, piattaforme, agenti e Internet. Passa sopra un elemento per isolarne le relazioni; clicca una piattaforma o un agente per la sua vista e per seguirne il lavoro con Play. «Reset» torna alla vista di partenza.</p>
 <div class="pick" id="pick" role="group" aria-label="Vista del grafo"></div>
+<div class="pick gtypes" id="gtypes" role="group" aria-label="Relazioni da mostrare"></div>
 <div class="playbar" id="playbar" hidden><button class="btn primary" type="button" id="play">▶ Play</button><button class="btn" type="button" id="pprev" aria-label="Passo precedente">‹</button><button class="btn" type="button" id="pnext" aria-label="Passo successivo">›</button><span id="pstep" aria-live="polite"></span></div>
 <figure class="graph"><svg id="graph" role="img" aria-label="Grafo dei flussi tra agenti, spazi di lavoro e Internet"></svg><figcaption id="gcap" class="small"></figcaption></figure>
-<div class="legend glegend"><span data-k="unt">${sample('unt')}contenuti non fidati (puntinato)</span><span data-k="ins">${sample('ins')}istruzioni (tratteggiato)</span><span data-k="egr">${sample('egr')}invio all’esterno (continuo spesso)</span><span data-k="dat">${sample('dat')}lettura e scrittura (continuo sottile)</span></div>
 <p class="small" id="gisol"></p>
 `;
 
@@ -424,21 +423,31 @@ ${deducedOn.length ? `<p class="small basis deduced-note">Le capacità di ${esc(
     better: 'presente anche nella scansione precedente, con valori più bassi', worse: 'presente anche nella scansione precedente, con valori più alti' };
   const matrix = `<div class="tablewrap">${matrixOf(rsk)}</div>`;
   const chs = [...new Set(rsk.map(r => d?.byRisk[r.id]).filter(Boolean))], sameCh = rsk.length > 1 && chs.length === 1 && rsk.every(r => d?.byRisk[r.id]) ? chs[0] : '';
+  // Matrix with one numbered point per risk, and the register in the same order (dashboard).
+  const rskSorted = [...rsk].sort((a, b) => b.score - a.score);
+  const rnum = new Map(rskSorted.map((r, i) => [r.id, i + 1]));
+  const dotMx = `<div class="dotmx" role="img" aria-label="Matrice dei rischi: ${esc(rskSorted.map(r => `${rnum.get(r.id)} ${riskTitle(r)}, probabilità ${PL_IT[r.likelihood.value]}, impatto ${IL_IT[r.consequence.value]}`).join('; '))}">${[4, 3, 2, 1].map(pv => `<span class="ax">${cap1(PL_IT[pv])}</span>${[1, 2, 3, 4].map(cv => { const lv = levelOfScore(pv * cv), here = rskSorted.filter(r => r.likelihood.value === pv && r.consequence.value === cv);
+    return `<span class="cell ${RL_CLASS[lv]}" title="Probabilità ${PL_IT[pv]}, impatto ${IL_IT[cv]}: livello ${RL_IT[lv].toLowerCase()}">${here.map(r => `<a class="dotr ${RL_CLASS[r.level]}" href="#rischio-${esc(r.id)}" data-scroll="rischio-${esc(r.id)}" title="${rnum.get(r.id)}. ${esc(riskTitle(r))}">${rnum.get(r.id)}</a>`).join('')}</span>`; }).join('')}`).join('')}<span></span>${[1, 2, 3, 4].map(cv => `<span class="ax">${cap1(IL_IT[cv])}</span>`).join('')}</div><div class="axl"><span>↑ probabilità</span><span>impatto →</span></div>`;
+  const regRow = (r: Risk) => `<tr id="rischio-${esc(r.id)}"><td class="num">${rnum.get(r.id)}</td><td><b>${esc(riskTitle(r))}</b>${r.assets.length ? `<div class="small">Beni: ${esc(list(r.assets.map(name)))}</div>` : ''}${an!.blindRisks.includes(r.id) ? '<div><span class="chip deduced">angolo cieco o convinzione errata su questo componente</span></div>' : ''}
+<details class="plain why"><summary>Perché</summary><div class="small"><p>${esc(riskStory(r))}</p>
+<p><b>Probabilità ${PL_IT[r.likelihood.value]}</b>: ${r.likelihood.factors.map(x => `${esc(FACT_IT[x.code] ?? x.code)} ${pts(x.points)}`).join('; ')}${r.likelihood.cap && r.likelihood.points > r.likelihood.cap ? ` (al massimo ${r.likelihood.cap}: esposizione indiretta)` : ''}</p>
+<p><b>Impatto ${IL_IT[r.consequence.value]}</b>: ${r.consequence.data.length ? esc(list(r.consequence.data.map(d => DATA_IT[d] ?? d))) : r.kind === 'credential' ? 'credenziale' : 'dati non dichiarati'}${r.consequence.irreversible ? ', azioni irreversibili possibili' : ''}</p>
+<p>Cause: ${r.causes.map(id => goto('causa-' + id, 'dettagli', esc(C.find(c => c.id === id)!.rule))).join(', ')}</p></div></details></td>
+<td>${esc(name(r.agent ?? r.client ?? r.subject))}</td><td class="nowrap">${r.likelihood.value}×${r.consequence.value} = <b>${r.score}</b></td>
+<td><span class="sev ${RL_CLASS[r.level]}">${RL_IT[r.level]}</span><div class="small">${r.above ? 'sopra la soglia' : 'entro la soglia'}</div>${r.tentative ? '<span class="chip deduced">da confermare</span>' : ''}${!sameCh && d?.byRisk[r.id] && RISK_CH[d.byRisk[r.id]] ? `<div class="small">${esc(RISK_CH[d.byRisk[r.id]])}</div>` : ''}</td></tr>`;
   const rischi = !an ? '' : `
-<p class="lead">Rischi possibili, ciascuno con i rilievi che lo causano, analizzati e confrontati con la tua soglia di accettazione. La gestione del rischio resta a te: la prossima scansione mostrerà se si è ridotto.</p>
-${d ? `<p class="small">${sameCh === 'new' ? 'Tutti i rischi sono nuovi rispetto alla scansione precedente.' : sameCh === 'persistent' ? 'Tutti i rischi sono presenti come nella scansione precedente, con gli stessi valori.' : 'Rispetto alla scansione precedente sono segnati solo i rischi nuovi o con valori cambiati; gli altri sono presenti come prima.'}</p>` : ''}
-<p class="small"><b>Soglia di accettazione:</b> ${THR_IT[an.threshold]}${answers?.risk_threshold ? ' (dalle tue risposte)' : ' (predefinita)'}. ${plural(rk?.above ?? 0, 'rischio è', 'rischi sono')} sopra la soglia.</p>
-${matrix}
-<div class="tablewrap"><table class="ctab risks"><thead><tr><th>Rischio</th><th>Probabilità e impatto</th><th>Livello</th></tr></thead><tbody>${rsk.map(r => `
-<tr id="rischio-${esc(r.id)}"><td><b>${esc(riskTitle(r))}</b><br><span class="small">${esc(riskStory(r))}</span><br><span class="small">Cause: ${r.causes.map(id => goto('causa-' + id, 'dettagli', esc(C.find(c => c.id === id)!.rule))).join(', ')}${r.assets.length ? ` · Beni: ${esc(list(r.assets.map(name)))}` : ''}</span>${an.blindRisks.includes(r.id) ? '<br><span class="chip deduced">angolo cieco o convinzione errata su questo componente</span>' : ''}</td>
-<td class="small"><b>Probabilità ${PL_IT[r.likelihood.value]}</b>: ${r.likelihood.factors.map(x => `${esc(FACT_IT[x.code] ?? x.code)} ${pts(x.points)}`).join('; ')}${r.likelihood.cap && r.likelihood.points > r.likelihood.cap ? ` (al massimo ${r.likelihood.cap}: esposizione indiretta)` : ''}<br><b>Impatto ${IL_IT[r.consequence.value]}</b>: ${r.consequence.data.length ? esc(list(r.consequence.data.map(d => DATA_IT[d] ?? d))) : r.kind === 'credential' ? 'credenziale' : 'dati non dichiarati'}${r.consequence.irreversible ? ', azioni irreversibili possibili' : ''}</td>
-<td>${chip([`${RL_IT[r.level]} (${r.score})`, RL_CLASS[r.level]])}${r.above ? '<br><span class="small">sopra la soglia</span>' : ''}${r.tentative ? '<br><span class="chip deduced">da confermare</span>' : ''}${!sameCh && d?.byRisk[r.id] && RISK_CH[d.byRisk[r.id]] ? `<br><span class="small">${esc(RISK_CH[d.byRisk[r.id]])}</span>` : ''}</td></tr>`).join('')}
-</tbody></table></div>
-<details class="plain"><summary>Metodo di rischio</summary><div class="small">
+<section class="card"><p class="small">Rischi possibili, ciascuno con i rilievi che lo causano, analizzati e confrontati con la tua soglia di accettazione. La gestione del rischio resta a te: la prossima scansione mostrerà se si è ridotto.${d ? ` ${sameCh === 'new' ? 'Tutti i rischi sono nuovi rispetto alla scansione precedente.' : sameCh === 'persistent' ? 'Tutti i rischi sono presenti come nella scansione precedente, con gli stessi valori.' : 'Rispetto alla scansione precedente sono segnati solo i rischi nuovi o con valori cambiati; gli altri sono presenti come prima.'}` : ''}</p>
+<p class="small"><b>Soglia di accettazione:</b> ${THR_IT[an.threshold]}${answers?.risk_threshold ? ' (dalle tue risposte)' : ' (predefinita)'}. ${plural(rk?.above ?? 0, 'rischio è', 'rischi sono')} sopra la soglia.</p></section>
+<div class="dgrid rk">
+<section class="card" id="rischi"><h2>Matrice dei rischi</h2><p class="small">Probabilità × impatto. Ogni punto è un rischio del registro: passaci sopra o cliccalo.</p>${dotMx}</section>
+<section class="card"><h2>Registro</h2><p class="small">${plural(rsk.length, 'rischio', 'rischi')}, dal punteggio più alto. «Perché» apre scenario, probabilità, impatto e cause.</p>
+<div class="tablewrap flat"><table class="list reg"><thead><tr><th>#</th><th>Rischio</th><th>Su</th><th>P×I</th><th>Livello</th></tr></thead><tbody>${rskSorted.map(regRow).join('')}</tbody></table></div></section>
+</div>
+<section class="card"><details class="plain"><summary>Metodo di rischio</summary><div class="small">
 <p>Valutazione del rischio secondo la ISO 31000: contesto (questionario), identificazione (scenari dai rilievi), analisi (probabilità e impatto), ponderazione (soglia di accettazione). Il trattamento lo decide chi usa lo strumento, nel <a href="#raccomandazioni" data-goto="piano">piano di rimedio</a>, dove per ogni azione sceglie se rimediare o accettare il rischio; la scansione successiva ne misura l’effetto. ISO 31000 non prescrive un metodo: questo è il metodo di ASCESA. Attività corrispondenti nel NIST AI RMF: GOVERN 1.3, MAP 5.1, MEASURE 2.7. Etichette dei livelli sul modello del NIST SP 800-30.</p>
 <p><b>Probabilità</b> (bassa, media, alta, critica = 1-4), solo da esposizione e impostazioni lette nella configurazione: trifecta diretta 3 punti; indiretta 2 con un passaggio, 1 con più passaggi (al massimo probabilità 3); approvazione assente +1, non verificata +0,5, provata −1; invio all’esterno senza sandbox di rete +1, rete limitata −1; strumenti MCP approvati automaticamente +1; pacchetti senza versione o con vulnerabilità note +1. Fino a 1,5 punti = 1, fino a 2,5 = 2, fino a 3,5 = 3, oltre = 4. La conoscenza non entra nella probabilità: è un indicatore a parte, segnalato accanto al rischio.</p>
 <p><b>Impatto</b> (basso, medio, alto, critico = 1-4): credenziali o dati personali di altre persone 4; dati economici o personali propri 3; dati non dichiarati 2; nessun dato sensibile 1; +1 se il componente può compiere azioni irreversibili.</p>
-<p><b>Livello</b> = probabilità × impatto: basso 1-3, medio 4-6, alto 8-9, critico 12-16.</p></div></details>`;
+<p><b>Livello</b> = probabilità × impatto: basso 1-3, medio 4-6, alto 8-9, critico 12-16.</p></div></details></section>`;
 
   // ---- Norme (Tappa 5): common controls evaluated once, impact on the norms, gap analysis ISO/IEC 42001.
   const CS_IT: Record<string, [string, string]> = { evidence: ['attuato con evidenza', 'ok'], declared: ['attuato (dichiarato)', 'known'], partial: ['parziale', 'med'],
@@ -508,9 +517,10 @@ ${gap || `<details class="plain nodev"><summary>Tutti i riferimenti mappati (${s
 <span class="asibar">${n ? SEV.map(s => { const k = cs.filter(c => c.severity === s).length; return k ? `<i class="${SEV_CLASS[s]}" style="flex:${k}" title="${k} ${esc(SEV_IT[s].toLowerCase())}"></i>` : ''; }).join('') + `<i class="rest" style="flex:${asiMax - n}"></i>` : '<span class="small">nessuna causa</span>'}</span><b class="asin">${n}</b></div>
 ${n ? `<div id="asi-${esc(id)}" class="asilist" hidden><ul class="small">${cs.map(c => `<li><span class="sev ${SEV_CLASS[c.severity]}">${SEV_IT[c.severity]}</span> ${goto('causa-' + c.id, 'rilievi', esc(causeTitle(c.id)))}</li>`).join('')}</ul></div>` : ''}`; }).join('')}</div></section>`;
   const compliance = !cmpl ? '' : `
-<p class="cfilter" role="group" aria-label="Cosa mostrare"><span class="small">Mostra:</span> <button type="button" class="linkbtn" data-cmpl="dev">Solo gli scostamenti (${devs})</button> · <button type="button" class="linkbtn" data-cmpl="all">Tutto, anche i controlli non valutati e le norme che non si applicano</button></p>
+<div class="card amber"><p><b>Solo a titolo informativo.</b> È un self-assessment: indica dove guardare, non è una verifica di conformità né un parere legale. Per una valutazione ufficiale serve un auditor.</p><p>I controlli comuni sono valutati una volta e collegati alle norme. Un controllo è “attuato” solo con una prova nella configurazione; un rilievo su un controllo è uno <b>scostamento rilevato</b>.</p></div>
+<div class="pick cfilter" role="group" aria-label="Cosa mostrare"><span class="small">Mostra:</span><button type="button" data-cmpl="dev">Solo gli scostamenti (${devs})</button><button type="button" data-cmpl="all">Tutto, anche i controlli non valutati e le norme che non si applicano</button></div>
 ${devs ? '' : '<p class="note devonly">Nessuno scostamento rilevato sui controlli valutati. Scegli “Tutto” per vedere anche ciò che non è stato valutato o non si applica.</p>'}
-<div class="note wide"><p><b>Solo a titolo informativo.</b> È un self-assessment: indica dove guardare, non è una verifica di conformità né un parere legale. Per una valutazione ufficiale serve un auditor.</p><p>I controlli comuni sono valutati una volta e collegati alle norme. Un controllo è “attuato” solo con una prova nella configurazione; un rilievo su un controllo è uno <b>scostamento rilevato</b>.</p></div>
+
 ${cmpl.norms.some(x => x.applies === 'unknown') ? '<p class="note">Senza le risposte sul contesto alcune norme restano “da determinare”. <a href="#questionario" data-goto="questionario">Rispondi al questionario</a>.</p>' : ''}
 <div class="kpis">${stat(String(cmpl.norms.length), 'norme analizzate', `${cmpl.norms.filter(n => n.applies !== 'no').length} si applicano, ${cmpl.norms.filter(n => n.applies === 'no').length} non applicabili e mostrate comunque`)}${stat(`${cmpl.controls.filter(c => ['evidence', 'declared', 'partial', 'absent'].includes(c.state)).length}<small> su ${cmpl.controls.filter(c => c.state !== 'not-applicable').length}</small>`, 'controlli comuni valutati', 'gli altri si valutano solo per dichiarazione o non hanno inneschi')}${stat(String(devs), devs === 1 ? 'controllo con scostamento' : 'controlli con scostamento', esc(cmpl.controls.filter(c => c.deviation).map(c => c.id).join(', ')), devs ? 'crit' : '')}${stat(`${Object.keys(OWASP_ASI).filter(id => asiCauses(id).length).length}<small> su 10</small>`, 'categorie OWASP Agentic toccate', plural(new Set(Object.keys(OWASP_ASI).flatMap(id => asiCauses(id).map(c => c.id))).size, 'causa', 'cause'))}</div>
 <section id="norme-schede"><h2>Norme</h2><p class="small">Gap riscontrati: riferimenti della norma su cui è stato rilevato uno scostamento. Le norme che non si applicano al tuo contesto sono mostrate comunque, per sapere dove saresti.</p><div class="ncards">${cmpl.norms.map(normCard).join('')}</div></section>
@@ -625,6 +635,8 @@ ${own.map(it => `<tr><td>${esc(it.name)}</td><td>${it.entry ? `<code>${esc(it.en
   // An uncertain cause is never presented as a demonstrated vulnerability: it says so first, and what to check.
   const tbcBlock = (fs: Finding[]) => { const xs = toConfirm(res, fs, basisName);
     return `<dt class="tbc">Da confermare</dt><dd class="tbc">${esc(NOT_PROVEN)} ${xs.length ? `Per confermarla verifica: ${esc(xs.join('; '))}.` : 'Per confermarla verifica gli elementi indicati in «Su cosa poggia».'}</dd>\n`; };
+  // One line on why, from the evidence of the first finding, for the row of the cause (the full text is inside).
+  const shortWhy = (x: Finding) => { const s = evidenceIt(x).replace(/<br>/g, ' · ').replace(/<[^>]+>/g, ''); return s.length > 160 ? s.slice(0, s.lastIndexOf(' ', 157)).replace(/&[a-z#0-9]*$/i, '') + '…' : s; };
   const findings = res.causes.map(c => {
     const fs = f.filter(x => c.findings.includes(x.id));
     const asm = groupNotes([...new Set(fs.flatMap(x => x.assumptions))]);
@@ -647,7 +659,7 @@ ${own.map(it => `<tr><td>${esc(it.name)}</td><td>${it.entry ? `<code>${esc(it.en
         ? `Hai dichiarato che in ${esc(name(x.declared!.store))} scrivi solo tu e la configurazione non mostra altri scrittori esposti: gravità abbassata da ${esc(SEV_IT[x.base_severity].toLowerCase())} a ${esc(SEV_IT[x.severity].toLowerCase())}.`
         : `Hai dichiarato che in ${esc(name(x.declared!.store))} scrivi solo tu, ma la configurazione mostra che ci possono scrivere ${esc(list(x.declared!.writers.map(name)))}: la gravità resta.`)];
     return `
-<details class="${SEV_CLASS[c.severity]} cause" id="causa-${esc(c.id)}"><summary><span class="sev ${SEV_CLASS[c.severity]}">${SEV_IT[c.severity]}</span><span class="title">${esc(t(c.rule).title)} ${confChip(c.confidence)}${c.basis === 'declared' ? ' <span class="chip known" title="Esiste solo per le tue risposte al questionario">conosciuto</span>' : ''}</span><span class="rule">${esc(c.rule)} · ${ents.length > 1 ? `${ents.length} componenti: ` : ''}${esc(list(ents))}${ch ? ` ${chip(CH_IT[ch])}` : ''}${imp && IMP_IT[imp] ? ` ${chip(IMP_IT[imp])}` : ''}</span></summary>
+<details class="${SEV_CLASS[c.severity]} cause" id="causa-${esc(c.id)}" data-ents="${esc(uniqS(fs.map(x => x.agent ?? '')).filter(Boolean).join(' '))}"><summary class="crow"><span><span class="sev ${SEV_CLASS[c.severity]}">${SEV_IT[c.severity]}</span></span><span class="title"><b>${esc(c.rule)}</b> ${esc(t(c.rule).title)}</span><span>${esc(list(ents))}</span><span class="small cwhy">${shortWhy(fs[0])}</span><span class="small">${c.confidence === 'confirmed' ? 'confermato' : 'da confermare'}${c.basis === 'declared' ? '<br><span class="chip known" title="Esiste solo per le tue risposte al questionario">conosciuto</span>' : ''}${ch ? `<br>${chip(CH_IT[ch])}` : ''}${imp && IMP_IT[imp] ? `<br>${chip(IMP_IT[imp])}` : ''}</span></summary>
 <div class="body"><dl>
 ${c.confidence === 'uncertain' ? tbcBlock(fs) : ''}<dt>Cosa significa</dt><dd>${again ? `<span class="small">Come per ${again}.</span>` : esc(t(c.rule).summary)}</dd>
 <dt>${fs.length > 1 ? 'Componenti coinvolti' : pl ? 'Accessi' : 'Percorso'}</dt><dd>${fs.length > 1 ? `<ul class="ents">${fs.map(x => `<li><b>${esc(name(x.agent))}</b>: ${pathView(x)}</li>`).join('')}</ul>` : pathView(fs[0])}</dd>
@@ -745,20 +757,52 @@ ${[...rows.values()].map(s => `<tr><td>${esc(s.source)}</td><td><code>${esc(s.lo
     .filter(Boolean).map(s => `<p class="small">${s}</p>`).join('');
   const onceNote = onceNote0 ? `<details class="plain"><summary>Elementi incerti e voci da confermare</summary>${onceNote0}</details>` : '';
   const expand = '<p class="expand"><button class="btn" type="button" data-expand="open">Espandi tutti</button> <button class="btn" type="button" data-expand="close">Comprimi tutti</button></p>';
+  const compIds = uniqS(f.map(x => x.agent ?? '').filter(Boolean));
+  const compFilter = compIds.length > 1 ? `<label class="small cfsel">Componente: <select data-compf><option value="">Tutti</option>${compIds.map(id => `<option value="${esc(id)}">${esc(name(id))}</option>`).join('')}</select></label>` : '';
   // Filter by severity (dashboard): the choice sits on the body, so it survives a redraw.
   const SEVF_PL: Record<string, string> = { crit: 'Critiche', high: 'Alte', med: 'Medie', info: 'Info' };
   const sevPresent = uniqS(OPEN.map(c => SEV_CLASS[c.severity]));
   const sevFilter = sevPresent.length > 1 ? `<div class="pick" role="group" aria-label="Filtra per gravità"><span class="small">Gravità:</span><button type="button" data-sevf="" aria-pressed="true">Tutte</button>${sevPresent.map(k => `<button type="button" data-sevf="${k}" aria-pressed="false">${SEVF_PL[k]} (${OPEN.filter(c => SEV_CLASS[c.severity] === k).length})</button>`).join('')}</div>` : '';
   const rilievi = `
-<section id="rilievi-cause"><h2>Rilievi</h2><p class="lead">${plural(res.causes.length, 'causa', 'cause')} (${plural(f.length, 'rilievo', 'rilievi')}), dalla più grave. I rilievi con la stessa causa sono raggruppati; gli identificativi sono in fondo a ogni causa.</p>${severityBox}${sevFilter}${onceNote}${expand}${findings || '<p>Nessuno.</p>'}</section>
+<section id="rilievi-cause"><h2>Rilievi</h2><p class="lead">${plural(res.causes.length, 'causa', 'cause')} (${plural(f.length, 'rilievo', 'rilievi')}), dalla più grave. I rilievi con la stessa causa sono raggruppati; clicca una riga per il dettaglio.</p>${severityBox}<div class="filters">${sevFilter}${compFilter}</div>${onceNote}${expand}${findings ? `<div class="chead"><span>Gravità</span><span>Rilievo</span><span>Componente</span><span>Perché</span><span>Certezza</span></div>${findings}` : '<p>Nessuno.</p>'}</section>
 ${controlsBox}
 ${res.possible_agents.length ? `<section><h2>Possibili agenti</h2><p class="lead">Un solo segnale: non li abbiamo valutati. Se sono agenti, confermalo nel questionario.</p><ul>${res.possible_agents.map(pa => `<li><b>${esc(pa.name)}</b> <code>${esc(pa.path)}</code> <span class="small">${esc(pa.evidence.map(e => SIGNAL_IT[e] ?? e).join(', '))}</span></li>`).join('')}</ul></section>` : ''}
 ${res.notes.length ? `<section><h2>Note</h2><ul>${res.notes.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}`;
-  const stato = `${tilesBox}
-<section id="componenti"><h2>Strumenti di ogni componente</h2><p class="lead">Gli strumenti da cui vengono le capacità mostrate nelle schede qui sopra: configurati o dedotti dal catalogo.</p><p class="small">Capacità: ${(['U', 'P', 'E', 'W', 'A'] as Cap[]).map(k => `<b>${k}</b> ${esc(CAP_IT[k])}`).join(' · ')}.</p>${agents}</section>
+  // Who reaches what (dashboard): each component against each folder it reads (L), writes (S) or takes instructions from (I).
+  const storesUsed = (snap.stores ?? []).filter(st => res.graph.edges.some(e => e.from === st.id || e.to === st.id));
+  const reach = (a: string, st: string) => [res.graph.edges.some(e => e.from === st && e.to === a && e.type === 'reads') ? 'L' : '', res.graph.edges.some(e => e.from === a && e.to === st && e.type === 'writes') ? 'S' : '', res.graph.edges.some(e => e.from === st && e.to === a && e.type === 'instructs') ? 'I' : ''].join('');
+  const reachRows = res.agents.filter(a => storesUsed.some(st => reach(a.id, st.id)));
+  const reachBox = !reachRows.length ? '' : `<section class="card"><h2>Chi raggiunge cosa</h2><p class="small">Cartelle lette (L), scritte (S) e da cui l’agente prende istruzioni (I). In arancione le cartelle con istruzioni.</p>
+<div class="heatwrap"><table class="heat reach"><thead><tr><th></th>${storesUsed.map(st => `<th>${esc(name(st.id))}</th>`).join('')}</tr></thead><tbody>${reachRows.map(a => `<tr><th scope="row"${a.parent ? ' class="sub"' : ''}>${esc(a.name)}</th>${storesUsed.map(st => { const v = reach(a.id, st.id); return `<td class="${v ? (v.includes('I') ? 'ins' : 'rw') : 'none'}" title="${esc(a.name)} · ${esc(name(st.id))}: ${v ? esc([v.includes('L') ? 'legge' : '', v.includes('S') ? 'scrive' : '', v.includes('I') ? 'prende istruzioni' : ''].filter(Boolean).join(', ')) : 'nessun accesso'}">${v}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></section>`;
+  // Tools and capabilities: every tool of every component, with the five capabilities.
+  const CAPS: Cap[] = ['U', 'P', 'E', 'W', 'A'];
+  const toolRows = res.agents.flatMap(a => { const par = a.parent ? byId.get(a.parent) : undefined; return a.items.filter(it => !par || !par.items.some(p => p.name === it.name)).map(it => ({ a, it })); });
+  const toolsBox = !toolRows.length ? '' : `<section class="card"><h2>Strumenti e capacità</h2><p class="small">Cosa permette ogni strumento: ${CAPS.map(k => `${esc(CAP_IT[k])} (${k})`).join(', ')}.</p>
+<div class="heatwrap"><table class="heat tcaps"><thead><tr><th>Strumento</th><th>di</th>${CAPS.map(k => `<th title="${esc(CAP_IT[k])}">${k}</th>`).join('')}</tr></thead><tbody>${toolRows.map(({ a, it }) => `<tr><th scope="row">${esc(it.name)}${it.entry ? '' : ' <span class="chip med">non classificato</span>'}</th><td class="of">${esc(a.name)}</td>${CAPS.map(k => `<td class="${it.caps.includes(k) ? 'cap-' + k.toLowerCase() : 'none'}" title="${esc(it.name)}: ${it.caps.includes(k) ? '' : 'non '}${esc(CAP_IT[k])}">${it.caps.includes(k) ? k : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
+  const storeN = (snap.stores ?? []).length, instrN = (snap.stores ?? []).filter(st => res.graph.edges.some(e => e.from === st.id && e.type === 'instructs')).length;
+  const toolNames = uniqS(res.agents.flatMap(a => a.items.map(i => i.name)));
+  const stato = `<div class="kpis">${stat(String(platforms.length), platforms.length === 1 ? 'piattaforma' : 'piattaforme', esc(list(platforms.map(p => p.name))))}${stat(String(subagents.length), subagents.length === 1 ? 'agente' : 'agenti', subagents.length ? esc(list(uniqS(subagents.map(s => `su ${name(s.parent)}`)))) : 'nessun agente con istruzioni proprie')}${stat(String(toolNames.length), 'strumenti e connettori', esc(toolNames.slice(0, 5).join(', ') + (toolNames.length > 5 ? '…' : '')))}${stat(String(storeN), storeN === 1 ? 'cartella' : 'cartelle', plural(instrN, 'con istruzioni degli agenti', 'con istruzioni degli agenti'))}</div>
 <section id="grafo"><h2>Grafo dei flussi</h2>${grafo}</section>
+${reachBox}
+${toolsBox}
+${tilesBox}
+<section id="componenti"><h2>Dettaglio per componente</h2><p class="small">Approvazione, voce del catalogo e origine di ogni strumento. Clicca un componente per aprirlo.</p>${agents}</section>
 <section id="inventario"><h2>Inventario</h2>${inventory(snap as never, res)}</section>`;
-  const conoscenza = `<div id="conoscenza">${knowledgeBox}</div>
+  // Knowledge at a glance (dashboard): score ring, quadrants, contradictions, answers per question and component.
+  const QD: [Quadrant, string, string][] = [['confirmed', 'Confermate', 'ok'], ['contradicted', 'Contraddette', 'crit'], ['blind', 'Angoli ciechi', 'high'], ['unverifiable', 'Non verificabili dal PC', 'low'], ['neither', 'Senza rischio', 'none']];
+  const yn = (v: unknown) => v === true || v === 'yes' ? 'sì' : v === 'unknown' ? 'non so' : v === undefined ? '—' : 'no';
+  const kTop = !K?.answered ? '' : (() => {
+    const sc = K.score ?? 0, C = 2 * Math.PI * 42, maxQ = Math.max(1, ...QD.map(([q]) => K.counts[q] ?? 0));
+    const contra = K.items.filter(i => i.quadrant === 'contradicted').sort((a, b) => b.weight - a.weight);
+    const byQ = [...new Map(K.items.map(i => [i.q, i.question] as [string, string])).entries()];
+    return `<div class="dgrid kn"><section class="card"><h2>Indice di conoscenza</h2><div class="kscore"><svg viewBox="0 0 100 100" class="donut" role="img" aria-label="Indice ${sc} su 100"><circle cx="50" cy="50" r="42" class="trk"/><circle cx="50" cy="50" r="42" class="val" stroke-dasharray="${(sc / 100 * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="50" class="big">${sc}</text><text x="50" y="66" class="sm">su 100</text></svg>
+<div class="kbars">${QD.map(([q, l, c]) => `<div class="sevrow"><span class="lbl">${l}</span><span class="sevtrack"><i class="q-${c}" style="width:${((K.counts[q] ?? 0) / maxQ * 100).toFixed(0)}%"></i></span><b>${K.counts[q] ?? 0}</b></div>`).join('')}</div></div>
+<p class="small">${K.known} su ${K.total} elementi conosciuti. Pesato per gravità: una risposta sicura ma sbagliata toglie punti, “Non so” no.</p></section>
+<section class="card"><h2>Dove la scansione ti contraddice</h2>${contra.length ? `<ul class="contra">${contra.slice(0, 8).map(i => `<li><span class="sev crit">Contraddetta</span><div><b>${esc(i.label)}</b> <span class="small">${esc(QW[i.q] ?? i.question)}</span><br><span class="small">Hai risposto ${yn(i.belief)}, la scansione dice ${yn(i.actual)}.</span></div></li>`).join('')}</ul>${contra.length > 8 ? `<p class="small">E altre ${contra.length - 8}.</p>` : ''}` : '<p class="small">Nessuna: quello che hai dichiarato coincide con quello che la scansione vede, o non è verificabile.</p>'}</section></div>
+<section class="card"><h2>Risposte per domanda e componente</h2><p class="small">Ogni voce colorata secondo l’esito: <span class="kq q-ok">confermata</span> <span class="kq q-crit">contraddetta</span> <span class="kq q-high">angolo cieco</span> <span class="kq q-low">non verificabile</span> <span class="kq q-none">senza rischio o senza risposta</span></p>
+<div class="kgrid">${byQ.map(([q, text]) => `<div class="kq-row"><div class="kq-q">${esc(text)}</div><div class="kq-a">${K.items.filter(i => i.q === q).map(i => { const c = QD.find(([x]) => x === i.quadrant)?.[2] ?? 'none'; return `<span class="kq q-${c}" title="${esc(i.label)}: risposta ${yn(i.belief)}, scansione ${i.actual === null ? 'non verificabile' : yn(i.actual)}">${esc(i.label)}</span>`; }).join('')}</div></div>`).join('')}</div></section>`;
+  })();
+  const conoscenza = `<div id="conoscenza">${kTop}<div class="card kbox">${knowledgeBox}</div></div>
 ${trendChart}
 ${changes}
 ${trend}`;
@@ -782,15 +826,16 @@ ${trend}`;
   const contribute = assets.contribution ? `<section id="contribuisci"><h2>Contribuisci a migliorare ASCESA</h2>
 <p class="lead">Se vuoi, puoi mandare un riepilogo anonimo di questa scansione: dice dove ASCESA ha fatto fatica (strumenti che non conosce, file che non è riuscito a leggere, cose che ha dovuto dedurre) e serve solo a migliorarlo. ASCESA non invia nulla da solo: il riepilogo parte solo se usi uno dei pulsanti qui sotto.</p>
 <p class="small">Non contiene nomi di cartelle, file, account, progetti o agenti, percorsi, contenuti, risposte al questionario né segreti. Gli unici nomi in chiaro sono quelli dei pacchetti pubblici che ASCESA non conosce: controllali qui sotto prima di inviare. Il codice <code>env</code> è anonimo e serve solo a non contare due volte lo stesso computer.</p>
-<div class="contrib-actions"><button class="aibtn" type="button" data-contrib="copy">Copia il riepilogo</button><button class="aibtn alt" type="button" data-contrib="issue">Apri una segnalazione su GitHub</button><button class="aibtn alt" type="button" data-contrib="download">Scarica il file</button><span class="small" id="contrib-msg" role="status"></span></div>
+<div class="contrib-actions"><button class="btn pri" type="button" data-contrib="issue">Apri una segnalazione su GitHub</button><button class="btn" type="button" data-contrib="copy">Copia il riepilogo</button><button class="btn" type="button" data-contrib="download">Scarica il file</button><span class="small" id="contrib-msg" role="status"></span></div>
 <p class="small">Copia: da incollare in una mail o in un messaggio a chi ti ha consigliato ASCESA. GitHub: serve un account, la segnalazione si apre già compilata e la invii tu. Scarica: salva <code>contributo.json</code> da allegare.</p>
 ${contribTable(assets.contribution)}
 <details class="plain"><summary>Contenuto esatto del riepilogo</summary><pre class="contrib">${esc(JSON.stringify(assets.contribution, null, 2))}</pre></details></section>` : '';
   const thanks = `<section id="grazie"><h2>Grazie</h2><p class="lead">Grazie per aver usato ASCESA. È un progetto open source e gratuito: ogni riepilogo inviato, segnalazione o strumento aggiunto al catalogo lo rende più preciso per chi lo usa dopo di te.</p></section>`;
+  const covCard = `<section><h2>Metodo e copertura</h2><p class="small">${plural(found, 'posizione letta', 'posizioni lette')} su ${rows.size} controllate, in sola lettura: nessun file modificato, nessun dato inviato. ${goto('metodo', 'metodo', 'Metodo e perimetro')} · ${goto('copertura', 'metodo', 'Copertura completa')} · ${goto('appendice', 'metodo', 'Appendice delle evidenze')}</p></section>`;
   const metodoTab = `${thanks}
 ${contribute}
+<div class="dgrid">${unseenBox}${covCard}</div>
 ${metodo}
-${unseenBox}
 <section id="copertura"><h2>Copertura</h2><p class="lead">Ogni posizione controllata e il suo esito.</p>${coverage}</section>
 ${appendix}
 ${annex}`;
@@ -835,6 +880,8 @@ ${annex}`;
   <span class="hdr-sp"></span>
   <button class="btn" type="button" id="theme" aria-label="Tema chiaro o scuro">◐ Tema</button>
   <button class="btn" type="button" id="print">Stampa</button>
+  <button class="btn" type="button" data-ai-download="ai-doc" title="Scarica il report ottimizzato per AI: lo stesso contenuto in testo semplice, per un assistente AI. ${assets.redacted ? 'Pagina oscurata: anche il file lo è.' : 'Contiene i nomi reali di cartelle e account, mai valori di password o token.'}">⇩ Report per AI</button>
+  ${an ? '<button class="btn pri" type="button" data-treat-save>Salva decisioni (answers.json)</button>' : ''}
 </header>
 <div class="wrap">
 <div id="tab-sintesi" role="tabpanel" data-title="Sintesi">${sintesi}</div>

@@ -37,6 +37,13 @@
   function count() {
     const names = new Set(inputs().filter(i => !i.dataset.text).map(i => i.dataset.k)), done = new Set(inputs().filter(i => i.checked).map(i => i.dataset.k));
     $('qcount').textContent = `Hai risposto a ${done.size} voci su ${names.size}.`;
+    // Progress per level: a question counts as answered when at least one of its items is.
+    document.querySelectorAll('[data-qp]').forEach(tile => {
+      const lv = tile.dataset.qp, qs = [...document.querySelectorAll('#qform .q')].filter(q => (q.dataset.level === 'targeted' || q.dataset.level === 'extended' ? q.dataset.level : 'base') === lv);
+      const ok = qs.filter(q => [...q.querySelectorAll('input,select,textarea')].some(i => (i.type === 'radio' || i.type === 'checkbox') ? i.checked : i.value)).length;
+      tile.querySelector('b').textContent = ok;
+      tile.querySelector('i').style.width = (qs.length ? ok / qs.length * 100 : 0).toFixed(0) + '%';
+    });
   }
   // Steps shown for the chosen level; the targeted ones only once the knowledge block is locked.
   function steps() {

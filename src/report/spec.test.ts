@@ -161,7 +161,7 @@ test('the situation after the decisions: to be confirmed when it rests on an act
   // Everything remediated: the prediction speaks only of the risks assessed, in the page and in the text for an assistant.
   const all = Object.fromEntries(buildReport(snap, base).an.remediation.map(r => [r.key, 'remediated']));
   const { html } = buildReport(snap, { ...base, treatment: all });
-  const tab = html.slice(html.indexOf('id="situazione"'), html.indexOf('data-treat-save'));
+  const tab = html.slice(html.indexOf('id="situazione"'), html.indexOf('data-treat-save', html.indexOf('id="situazione"')));
   assert.ok(tab.includes('tra i rischi valutati') && tab.includes('Vale solo per ciò che la scansione ha letto'));
   const md = aiDocument(snap, { ...base, treatment: all }, null);
   assert.ok(md.includes('non dire che l’ambiente è sicuro, i componenti della sezione «Cosa non è stato visto» restano fuori'));

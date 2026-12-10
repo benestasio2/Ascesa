@@ -126,10 +126,10 @@ test('1.11 regression: the annex lists the answers', () => {
   assert.ok(!annex.includes('accettat'));
 });
 
-test('1.12 regression: legend items carry their kind, so the page shows only the kinds drawn', () => {
+test('1.12 regression: the relations are chips the graph script builds from the kinds drawn', () => {
   const html = buildReport(mock()).html;
-  for (const k of ['unt', 'ins', 'egr', 'dat']) assert.ok(html.includes(`<span data-k="${k}">`));
-  assert.ok(html.includes('.glegend [data-k]'), 'the graph script filters the legend');
+  assert.ok(html.includes('id="gtypes"'), 'the place of the chips');
+  assert.ok(html.includes('window.ascesaOff') && html.includes("'gtype '"), 'the graph script makes one chip per kind drawn and switches it off');
 });
 
 const rulesCov = (cs: { rule: string; outcome: string }[]) => { const rs = [...new Set(cs.filter(c => c.outcome !== 'not-applicable').map(c => c.rule))];
@@ -182,7 +182,7 @@ test('4.5 and 4.7 regression: the Risks tab has threshold, matrix, register with
   const { html, an } = buildReport(mock());
   const tab = html.slice(html.indexOf('id="tab-rischi"'), html.indexOf('id="tab-norme"'));
   assert.ok(tab.includes('Soglia di accettazione:</b> medio (predefinita)'));
-  assert.ok(tab.includes('class="matrix"'));
+  assert.ok(tab.includes('class="dotmx"'));
   for (const r of an.risks) assert.ok(tab.includes(`id="rischio-${r.id}"`), r.id);
   assert.ok(!tab.includes('Residuo') && !tab.includes('Ridurre') && !tab.includes('riesame'), 'assessment, not risk management');
   assert.ok(tab.includes('NIST AI RMF') && tab.includes('SP 800-30') && tab.includes('ISO 31000'));

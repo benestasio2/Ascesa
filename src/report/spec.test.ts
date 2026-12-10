@@ -240,7 +240,7 @@ test('an inference is never presented as a demonstrated vulnerability', async ()
   assert.equal((ai.match(/incerta, non dimostrata \(per confermarla verifica: /g) ?? []).length, unc.length);
 });
 
-test('OWASP table in Controlli e norme: only the references hit, with the number of unique causes', async () => {
+test('OWASP in Compliance: all ten categories, those hit with the number of unique causes and the list of them', async () => {
   const snap = loadSnapshot(join(root, 'examples', 'mockup.snapshot.json'));
   const { html, res } = buildReport(snap, ex('mockup.answers.json'));
   const { loadRules } = await import('../engine/load.ts');
@@ -248,13 +248,14 @@ test('OWASP table in Controlli e norme: only the references hit, with the number
   const sec = html.match(/<section id="owasp">.*?<\/section>/s)![0];
   const hit = [...new Set(res.causes.flatMap(c => refsOf(c.rule)).filter(x => x.startsWith('OWASP ASI')))];
   assert.ok(hit.length);
-  for (let i = 1; i <= 10; i++) { const id = `OWASP ASI${String(i).padStart(2, '0')}`; assert.equal(sec.includes(`<b>${id}</b>`), hit.includes(id), id); }
-  // Each row: reference, description, number of causes whose rule cites it.
-  const rows = [...sec.matchAll(/<b>(OWASP ASI\d\d)<\/b><\/button><\/td><td>.*?<\/td><td>(\d+)<\/td>/g)].map(m => [m[1], Number(m[2])]);
-  assert.deepEqual(rows, hit.sort().map(id => [id, res.causes.filter(c => refsOf(c.rule).includes(id)).length]));
-  // A click on the reference opens, below its row, the list of its causes, each a link to its card.
-  for (const [id, n] of rows) {
-    const list = sec.match(new RegExp(`<tr id="asi-${String(id).slice(6)}" hidden>.*?</tr>`, 's'))![0];
+  for (let i = 1; i <= 10; i++) { const id = `OWASP ASI${String(i).padStart(2, '0')}`; assert.ok(sec.includes(`<b>${id}</b>`), id); assert.equal(sec.includes(`data-asi="${id.slice(6)}"`), hit.includes(id), id); }
+  // Each category: reference, description, number of causes whose rule cites it (0 when none).
+  const rows = [...sec.matchAll(/<b>(OWASP ASI\d\d)<\/b>.*?<b class="asin">(\d+)<\/b>/gs)].map(m => [m[1], Number(m[2])]);
+  assert.equal(rows.length, 10);
+  for (const [id, n] of rows) assert.equal(n, res.causes.filter(c => refsOf(c.rule).includes(String(id))).length, String(id));
+  // A click on a category hit opens, below it, the list of its causes, each a link to its card.
+  for (const [id, n] of rows.filter(r => r[1])) {
+    const list = sec.match(new RegExp(`<div id="asi-${String(id).slice(6)}" class="asilist" hidden>.*?</div>`, 's'))![0];
     assert.equal((list.match(/data-scroll="causa-/g) ?? []).length, n, String(id));
   }
 });

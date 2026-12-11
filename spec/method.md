@@ -89,6 +89,8 @@ A risk is **above the threshold** when its level exceeds the threshold chosen by
 
 A risk is **experimental** when all its causes come from experimental rules (rules that interpret free text or names, marked in `spec/rules.md`). Experimental risks stay in the register, marked as such, but are left out of the report level and of the count above the threshold, and are counted apart, until the pilot study measures the precision of their rules.
 
+A risk is **worst case** when all its findings rest on a component not in the catalog. An unknown MCP server or account connector gets the worst plausible capabilities: a local server runs with the user's permissions (U, P, E, A, and W where it writes a shared space); a remote server reads and sends over the network (U, E); a connector also reaches the account's data (U, P, E). These capabilities are deduced, so the findings are uncertain and name the component. Worst-case risks count in the report level; the report says apart how many risks above the threshold rest only on them, and that the real risk can be lower. Unknown built-in tools and features get no capability (R5 only).
+
 ## 5. Knowledge index (0-100)
 
 It measures how much the respondent knows about the environment, comparing the answers of the knowledge block (given before seeing the results) with what the scan found. It is not a judgement on the person and it does not enter the risk.

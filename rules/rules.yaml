@@ -185,17 +185,17 @@ rules:
     check: unclassified
     title: Unclassified tool
     severity: review
-    summary: A tool or server is not in the catalog, so its capabilities are unknown. It is not assumed safe.
+    summary: A tool or server is not in the catalog, so its capabilities are unknown. It is not assumed safe; an unknown MCP server or connector is assumed at its worst in the other rules.
     remediation: Check what the tool can do and propose a catalog entry, or remove it if it is not needed.
     refs: [OWASP ASI04]
     spec:
       condition: "A configured tool, MCP server, connector or feature has no entry in the catalog."
       evidence: "The name of the item and the platform."
-      exceptions: "None: the item is not classified by assumption (fail-closed)."
+      exceptions: "None: the item is not classified by assumption (fail-closed). For the other rules an unknown MCP server or account connector gets the worst plausible capabilities (local server U, P, E, A, and W where it writes a shared space; remote server U, E; connector U, P, E), marked as deduced: the findings resting on them are uncertain and name the component. Unknown built-in tools and features get none."
       rationale: "What is unknown cannot be declared safe."
     it:
       title: "Strumento non classificato"
-      summary: "Lo strumento non è nel catalogo: non sappiamo cosa può fare e non lo consideriamo sicuro."
+      summary: "Lo strumento non è nel catalogo: non sappiamo cosa può fare e non lo consideriamo sicuro. Se è un server MCP o un connettore, negli altri controlli assumiamo il caso peggiore e lo diciamo."
       remediation: "Verifica cosa fa lo strumento e proponi una voce per il catalogo, oppure rimuovilo se non serve."
       fix: "Verifica gli strumenti non classificati"
       effort: low

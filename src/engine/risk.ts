@@ -26,6 +26,8 @@ export interface Risk {
   tentative: boolean;
   /* Rests only on causes of experimental rules: listed, not counted in the level of the report. */
   experimental?: true;
+  /* Rests only on findings that assume the worst case for components not in the catalog: counted, said apart. */
+  worst_case?: true;
 }
 export const LEVELS: RiskLevel[] = ['low', 'medium', 'high', 'critical'];
 export const levelOfScore = (s: number): RiskLevel => (s >= 12 ? 'critical' : s >= 8 ? 'high' : s >= 4 ? 'medium' : 'low');
@@ -140,7 +142,8 @@ export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel
     out.push({ id: `RK-${key.replace(/[^\w|.-]/g, '').slice(0, 60)}`, kind: g.kind, agent: g.agent, client: g.client, subject: g.subject, causes: g.causes, assets,
       likelihood: { points, value, factors, ...(cap ? { cap } : {}) }, consequence: { value: consequence, data, irreversible },
       score, level, above,
-      tentative: cs.every(c => c.confidence === 'uncertain'), ...(cs.every(c => c.experimental) ? { experimental: true as const } : {}) });
+      tentative: cs.every(c => c.confidence === 'uncertain'), ...(cs.every(c => c.experimental) ? { experimental: true as const } : {}),
+      ...(fs.length && fs.every(f => f.worst_case?.length) ? { worst_case: true as const } : {}) });
   }
   return out.sort((x, y) => y.score - x.score || (x.id < y.id ? -1 : 1));
 }
@@ -153,6 +156,7 @@ export function riskLevel(all: Risk[]) {
   const worst = rs[0] ?? null;
   const confirmed = rs.find(r => !r.tentative) ?? null;
   return { level: worst?.level ?? null, tentative: !!worst && worst.tentative && (!confirmed || confirmed.level !== worst.level),
-    confirmed: confirmed?.level ?? null, above: rs.filter(r => r.above).length, cause: worst, experimental: all.length - rs.length };
+    confirmed: confirmed?.level ?? null, above: rs.filter(r => r.above).length, cause: worst, experimental: all.length - rs.length,
+    worst_case: rs.filter(r => r.above && r.worst_case).length };
 }
 export type { Severity };

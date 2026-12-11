@@ -122,9 +122,17 @@ test('a routine grant on the folder holding instructions makes them contaminable
   assert.deepEqual(f.path, ['grant:g1', 'vault', 'cc']);
 });
 
-test('an unknown server is reported, not assumed safe', () => {
+test('an unknown server is reported, not assumed safe: the worst case is assumed and said so', () => {
   const s: Snapshot = { ...base({ builtin_tools: [], mcp_servers: ['m'] }), mcp_servers: [{ id: 'm', name: 'mystery', client: 'cc' }] };
-  assert.deepEqual(rulesOf(s), ['R5:cc:review']);
+  const res = run(s);
+  assert.ok(res.findings.some(f => f.rule === 'R5' && f.severity === 'review'));
+  const r1 = res.findings.find(f => f.rule === 'R1')!;
+  assert.ok(r1, 'a local server runs with the permissions of the user: worst case U, P, E');
+  assert.deepEqual([r1.confidence, r1.worst_case], ['uncertain', ['mystery']], 'deduced, never confirmed');
+  assert.ok(r1.assumptions.some(a => a.includes('caso peggiore')));
+  assert.ok(res.agents[0].items.find(i => i.name === 'mystery')!.worst_case);
+  // Only what is read in the configuration: no worst case, so nothing beyond R5.
+  assert.deepEqual(assess(s, catalog, rules, { strict: true, inner: true }).findings.map(f => f.rule), ['R5']);
 });
 
 test('R4 regression: least privilege rests on the answers; without them it is not evaluated, never passed', () => {

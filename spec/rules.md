@@ -68,7 +68,7 @@ Check: `unclassified`
 - **Evidence required.** The name of the item and the platform.
 - **Severity.** To review.
 - **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
-- **Exceptions.** None: the item is not classified by assumption (fail-closed).
+- **Exceptions.** None: the item is not classified by assumption (fail-closed). For the other rules an unknown MCP server or account connector gets the worst plausible capabilities (local server U, P, E, A, and W where it writes a shared space; remote server U, E; connector U, P, E), marked as deduced: the findings resting on them are uncertain and name the component. Unknown built-in tools and features get none.
 - **Rationale.** What is unknown cannot be declared safe.
 - **Sources.** OWASP ASI04
 - **Remedy.** Check what the tool can do and propose a catalog entry, or remove it if it is not needed.

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r05-limite-caso-peggiore-remoto",
+  "title": "Server remoto sconosciuto: caso peggiore di rete (contenuti di altri e invio), nessuna azione irreversibile assunta",
+  "rule": "R5",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R5",
+        "agent": "cc"
+      },
+      {
+        "rule": "R1",
+        "agent": "cc"
+      }
+    ],
+    "absent": [
+      "R3"
+    ]
+  }
+}

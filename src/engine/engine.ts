@@ -71,6 +71,8 @@ export type Source = 'config' | 'catalog' | 'trace' | 'declared';
 export interface Item {
   id: string; client: string; kind: CatalogEntry['kind']; name: string;
   entry: string | null; tools: string[] | null; paths: string[]; caps: Cap[]; source: Source;
+  /* Not in the catalog: an MCP server or an account connector gets the worst plausible capabilities, said so. */
+  worst?: 'local' | 'remote' | 'connector';
 }
 export interface Approval { status: 'yes' | 'no' | 'partial' | 'unverified'; evidence: { file: string; key: string; value: string }[] }
 export interface AgentResult {
@@ -79,7 +81,7 @@ export interface AgentResult {
   reads: string[]; writes: string[]; instruction_stores: string[]; per_action_approval: boolean; approval: Approval;
   /* A sub-agent with all its client's tools: same exposure as the client, so the agent-level rules are reported once, on the client. */
   inherits: boolean; runs_on: string[];
-  items: { id: string; name: string; entry: string | null; caps: Cap[]; source: Source }[];
+  items: { id: string; name: string; entry: string | null; caps: Cap[]; source: Source; worst_case?: true }[];
 }
 export interface Edge { from: string; to: string; type: 'reads' | 'writes' | 'instructs' | 'delegates' | 'egress' | 'syncs' }
 export interface Finding {
@@ -98,6 +100,8 @@ export interface Finding {
   declared?: { store: string; effect: 'lowered' | 'contradicted'; writers: string[] };
   /* Catalog entries the finding rests on that have no declared source (2.5): their capabilities are not verified. */
   unverified?: string[];
+  /* Components not in the catalog the finding rests on: their capabilities are the worst case, deduced, not known. */
+  worst_case?: string[];
   /* The rule is experimental: the finding is shown but does not set the level of the report. */
   experimental?: true;
 }
@@ -168,8 +172,9 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       && (!e.match.url_hosts || (!!host && e.match.url_hosts.some(h => lc(h) === lc(host))))
       && !!(e.match.names || e.match.packages || e.match.url_hosts)) ?? null;
   const items: Item[] = [];
-  const add = (c: Client, kind: CatalogEntry['kind'], name: string, entry: CatalogEntry | null, tools: string[] | null, paths: string[], source: Source = 'config') => {
-    if (!opts.strict || source === 'config') items.push({ id: `${c.id}:${entry ? entry.id : lc(name)}`, client: c.id, kind, name, entry: entry?.id ?? null, tools, paths, caps: [], source });
+  const add = (c: Client, kind: CatalogEntry['kind'], name: string, entry: CatalogEntry | null, tools: string[] | null, paths: string[], source: Source = 'config', remote = false) => {
+    const worst = entry ? undefined : kind === 'account-connector' ? 'connector' as const : kind === 'mcp-server' ? (remote ? 'remote' as const : 'local' as const) : undefined;
+    if (!opts.strict || source === 'config') items.push({ id: `${c.id}:${entry ? entry.id : lc(name)}`, client: c.id, kind, name, entry: entry?.id ?? null, tools, paths, caps: [], source, ...(worst ? { worst } : {}) });
   };
   for (const c of [...snap.clients].sort((a, b) => cmp(a.id, b.id))) {
     const deny = c.permissions?.deny ?? [];
@@ -189,7 +194,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     for (const [f, on] of Object.entries(c.features ?? {}).sort((a, b) => cmp(a[0], b[0]))) if (on) add(c, 'client-feature', f, match('client-feature', c, f), null, []);
     for (const ac of c.account_connectors ?? []) add(c, 'account-connector', ac.name, match('account-connector', c, ac.name), null, [], ac.evidence === 'trace' ? 'trace' : ac.evidence === 'declared' ? 'declared' : 'config');
     for (const m of (snap.mcp_servers ?? []).filter(m => m.client === c.id))
-      add(c, 'mcp-server', m.name, match('mcp-server', c, m.name, m.package, m.url_host), null, m.allowed_paths ?? []);
+      add(c, 'mcp-server', m.name, match('mcp-server', c, m.name, m.package, m.url_host), null, m.allowed_paths ?? [], 'config', !!m.url_host);
     // Servers configured but not approved do not run: not assessed, but the report says what approving them would add.
     const CAP_IT: Record<Cap, string> = { U: 'contenuti scritti da altri', P: 'lettura di dati privati', E: 'invio all’esterno', W: 'scrittura in spazi condivisi', A: 'azioni irreversibili' };
     for (const pm of c.pending_mcp ?? []) {
@@ -202,7 +207,8 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   const entryOf = (it: Item) => (it.entry ? entries.get(it.entry)! : null);
   const toolNames = (it: Item) => it.tools ?? entryOf(it)?.tools?.flatMap(t => t.names) ?? [];
   const condApplies = (it: Item, tools?: string[]) => !tools || (it.tools === null && !entryOf(it)?.tools) || toolNames(it).some(n => tools.includes(n));
-  const canWrite = (it: Item) => (entryOf(it)?.conditions ?? []).some(k => k.when === 'writes-shared-store' && condApplies(it, k.tools));
+  // An unknown local server runs with the user's permissions: it is assumed to write where its paths reach.
+  const canWrite = (it: Item) => (it.worst === 'local' && !opts.strict) || (entryOf(it)?.conditions ?? []).some(k => k.when === 'writes-shared-store' && condApplies(it, k.tools));
   const reach = (it: Item) => storesUnder(it.paths);
   const grants = [...(snap.grants ?? [])].filter(g => !opts.strict || g.grantee.kind !== 'other').sort((a, b) => cmp(a.id, b.id));
   const granteeId = (g: { id: string }) => `grant:${g.id}`;
@@ -217,9 +223,16 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     'reads-shared-store': it => reach(it).some(s => writersOf(s).some(p => p !== it.client)),
     'no-allowed-paths': it => it.kind === 'mcp-server' && it.paths.length === 0,
   };
+  /* Worst case for a component not in the catalog (decided 2026-12-11): a local server runs with the user's
+     permissions (U, P, E, A, and W where it writes a shared space); a remote server reads and sends over the network
+     (U, E); an account connector also reaches the account's data (U, P, E). Deduced: never in strict mode, so the
+     findings resting on it are uncertain. */
+  const worstOf = (it: Item): Cap[] => !it.worst || opts.strict ? []
+    : it.worst === 'remote' ? ['E', 'U'] : it.worst === 'connector' ? ['E', 'P', 'U']
+    : capsSorted(new Set<Cap>(['U', 'P', 'E', 'A', ...(pred['writes-shared-store'](it) ? ['W' as Cap] : [])]));
   const capsOf = (it: Item): Cap[] => {
     const e = entryOf(it);
-    if (!e) return [];
+    if (!e) return worstOf(it);
     const caps = new Set<Cap>();
     const listed = e.tools ?? [];
     listed.filter(t => !it.tools || t.names.some(n => it.tools!.includes(n))).forEach(t => t.capabilities.forEach(x => caps.add(x)));
@@ -348,7 +361,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       taint_path: origin.has(n.id) ? pathTo(n.id) : [], indirect_path: indirect(n.id),
       reads: readsOf(n), writes: writesOf(n), instruction_stores: n.instr, per_action_approval: approval(n.client, n), approval: approvalOf(n.client, n),
       inherits: !!n.inherits, runs_on: n.runs_on ?? ['local'],
-      items: n.items.map(it => ({ id: it.id, name: it.name, entry: it.entry, caps: it.caps, source: it.source })),
+      items: n.items.map(it => ({ id: it.id, name: it.name, entry: it.entry, caps: it.caps, source: it.source, ...(it.worst && it.caps.length ? { worst_case: true as const } : {}) })),
     };
   });
 
@@ -647,6 +660,17 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
         ...stores.filter(s => s.missing && (x.path.includes(s.id) || x.evidence.includes(s.id))).map(s => `La cartella ${s.label ?? s.location} non esiste più, ma la configurazione la nomina ancora: oggi non espone niente; se qualcuno crea una cartella con quel nome, il permesso torna valido. Togli il riferimento dalle impostazioni.`)]);
       const unv = uniq(x.evidence.map(id => entryOfItem.get(id)).filter((e): e is string => !!e && !!entries.get(e) && entryState(entries.get(e)!, snap.collected_at) !== 'verified'));
       if (unv.length) x.unverified = unv;
+      // Unknown components assumed at their worst: named in the evidence, or, when none is, those that make a component a source or a writer.
+      const worstIts = involved.flatMap(id => { const its = byId.get(id)!.items.filter(it => it.worst_case), named = its.filter(it => x.evidence.includes(it.id));
+        return named.length ? named : x.evidence.length ? [] : its.filter(it => it.caps.includes('U') || it.caps.includes('W')); });
+      // R5 itself says the component is unknown: no assumption to add there.
+      const worstNames = x.rule === 'R5' ? [] : uniq(worstIts.map(it => it.name)).sort(cmp);
+      if (worstNames.length) {
+        x.worst_case = worstNames;
+        const WHAT: Record<Cap, string> = { U: 'legga contenuti scritti da altri', P: 'veda dati privati', E: 'invii dati all’esterno', W: 'scriva in spazi condivisi', A: 'compia azioni irreversibili' };
+        const said = (n: string) => { const w = capsSorted(new Set(worstIts.filter(it => it.name === n).flatMap(it => it.caps))).map(c => WHAT[c]); return w.length > 1 ? `${w.slice(0, -1).join(', ')} e ${w[w.length - 1]}` : w[0]; };
+        x.assumptions = uniq([...x.assumptions, ...worstNames.map(n => `«${n}» non è nel catalogo di ASCESA: si assume il caso peggiore, cioè che ${said(n)}. Il rischio reale può essere più basso: verifica cosa fa e proponi una voce per il catalogo.`)]);
+      }
     }
   }
   // Spaces declared "only I write here" (M2). The declaration sits beside the evidence: it never raises confidence,

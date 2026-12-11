@@ -4,6 +4,20 @@
   "catalog_hash": "0d122908b831c4471ca1d10d5e2d70a1c5b71f59c7e8473cca0b4997e0587feb",
   "findings": [
     {
+      "rule": "R1",
+      "agent": "cc",
+      "severity": "critical",
+      "basis": "detected",
+      "confidence": "uncertain"
+    },
+    {
+      "rule": "R3",
+      "agent": "cc",
+      "severity": "high",
+      "basis": "detected",
+      "confidence": "uncertain"
+    },
+    {
       "rule": "R5",
       "agent": "cc",
       "severity": "review",
@@ -12,13 +26,15 @@
     }
   ],
   "causes": {
+    "R1": 1,
+    "R3": 1,
     "R5": 1
   },
   "controls": [
     {
       "rule": "R1",
       "subject": "cc",
-      "outcome": "passed"
+      "outcome": "failed"
     },
     {
       "rule": "R2",
@@ -28,7 +44,7 @@
     {
       "rule": "R3",
       "subject": "cc",
-      "outcome": "passed"
+      "outcome": "failed"
     },
     {
       "rule": "R4",
@@ -138,6 +154,24 @@
   ],
   "risks": [
     {
+      "id": "RK-leak|cc",
+      "kind": "leak",
+      "likelihood": 4,
+      "consequence": 3,
+      "score": 12,
+      "level": "critical",
+      "above": true
+    },
+    {
+      "id": "RK-integrity|cc",
+      "kind": "integrity",
+      "likelihood": 3,
+      "consequence": 3,
+      "score": 9,
+      "level": "high",
+      "above": true
+    },
+    {
       "id": "RK-unknown|cc",
       "kind": "unknown",
       "likelihood": 1,
@@ -147,5 +181,5 @@
       "above": false
     }
   ],
-  "level": "low"
+  "level": "critical"
 }

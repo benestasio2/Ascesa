@@ -4,7 +4,7 @@
     "rules_version": "0.13.0",
     "snapshot_hash": "0d5ba37c5690cb8e663dfbcb4126d1c6c3a8b142d96c066d4503019ca349ff08",
     "catalog_hash": "0d122908b831c4471ca1d10d5e2d70a1c5b71f59c7e8473cca0b4997e0587feb",
-    "rules_hash": "6626114c7069af1e13d1a4198e718058066108e923eca723e2074ecf08b0b914"
+    "rules_hash": "4271ef002172c9751cd2dac88aabf6c75e0b921a52c8c6ad0298767ed03c95ae"
   },
   "agents": [
     {
@@ -234,9 +234,16 @@
       "parent": null,
       "name": "Report automatici",
       "origin": null,
-      "caps": [],
-      "ingress": "none",
-      "taint_path": [],
+      "caps": [
+        "U",
+        "P",
+        "E",
+        "A"
+      ],
+      "ingress": "direct",
+      "taint_path": [
+        "vscode"
+      ],
       "indirect_path": [],
       "reads": [],
       "writes": [],
@@ -255,8 +262,14 @@
           "id": "vscode:mcp-internal-reporting",
           "name": "mcp-internal-reporting",
           "entry": null,
-          "caps": [],
-          "source": "config"
+          "caps": [
+            "U",
+            "P",
+            "E",
+            "A"
+          ],
+          "source": "config",
+          "worst_case": true
         }
       ]
     },
@@ -363,7 +376,7 @@
         "id": "vscode",
         "kind": "agent",
         "label": "Report automatici",
-        "tainted": false
+        "tainted": true
       }
     ],
     "edges": [
@@ -441,10 +454,46 @@
         "from": "st-tickets",
         "to": "cursor",
         "type": "reads"
+      },
+      {
+        "from": "vscode",
+        "to": "internet",
+        "type": "egress"
       }
     ]
   },
   "findings": [
+    {
+      "id": "R1-68c097ba",
+      "rule": "R1",
+      "title": "Direct lethal trifecta",
+      "severity": "critical",
+      "base_severity": "critical",
+      "agent": "vscode",
+      "path": [
+        "vscode",
+        "internet"
+      ],
+      "evidence": [
+        "vscode:mcp-internal-reporting"
+      ],
+      "detail": "untrusted input: mcp-internal-reporting; private data: mcp-internal-reporting; egress: mcp-internal-reporting",
+      "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, approve each action.",
+      "refs": [
+        "OWASP ASI01",
+        "OWASP ASI02"
+      ],
+      "basis": "detected",
+      "confidence": "uncertain",
+      "uncertain": [],
+      "assumptions": [
+        "«mcp-internal-reporting» non è nel catalogo di ASCESA: si assume il caso peggiore, cioè che legga contenuti scritti da altri, veda dati privati, invii dati all’esterno e compia azioni irreversibili. Il rischio reale può essere più basso: verifica cosa fa e proponi una voce per il catalogo."
+      ],
+      "cause": "vscode",
+      "worst_case": [
+        "mcp-internal-reporting"
+      ]
+    },
     {
       "id": "R1-789fea3b",
       "rule": "R1",
@@ -633,6 +682,35 @@
       "uncertain": [],
       "assumptions": [],
       "cause": "cursor"
+    },
+    {
+      "id": "R3-37aec131",
+      "rule": "R3",
+      "title": "Untrusted content can trigger irreversible actions",
+      "severity": "high",
+      "base_severity": "high",
+      "agent": "vscode",
+      "path": [
+        "vscode"
+      ],
+      "evidence": [
+        "vscode:mcp-internal-reporting"
+      ],
+      "detail": "irreversible actions: mcp-internal-reporting",
+      "remediation": "Require approval for destructive actions, or remove them from this agent.",
+      "refs": [
+        "OWASP ASI02"
+      ],
+      "basis": "detected",
+      "confidence": "uncertain",
+      "uncertain": [],
+      "assumptions": [
+        "«mcp-internal-reporting» non è nel catalogo di ASCESA: si assume il caso peggiore, cioè che legga contenuti scritti da altri, veda dati privati, invii dati all’esterno e compia azioni irreversibili. Il rischio reale può essere più basso: verifica cosa fa e proponi una voce per il catalogo."
+      ],
+      "cause": "vscode",
+      "worst_case": [
+        "mcp-internal-reporting"
+      ]
     },
     {
       "id": "R3-7fb61487",
@@ -864,6 +942,20 @@
       ]
     },
     {
+      "id": "R1-d4220b",
+      "rule": "R1",
+      "key": "vscode",
+      "severity": "critical",
+      "confidence": "uncertain",
+      "basis": "detected",
+      "entities": [
+        "vscode"
+      ],
+      "findings": [
+        "R1-68c097ba"
+      ]
+    },
+    {
       "id": "R2-10516b",
       "rule": "R2",
       "key": "cursor",
@@ -931,6 +1023,20 @@
       ],
       "findings": [
         "R3-215c217f"
+      ]
+    },
+    {
+      "id": "R3-ed91ee",
+      "rule": "R3",
+      "key": "vscode",
+      "severity": "high",
+      "confidence": "uncertain",
+      "basis": "detected",
+      "entities": [
+        "vscode"
+      ],
+      "findings": [
+        "R3-37aec131"
       ]
     },
     {
@@ -1024,7 +1130,7 @@
     {
       "rule": "R1",
       "subject": "vscode",
-      "outcome": "passed"
+      "outcome": "failed"
     },
     {
       "rule": "R1",
@@ -1074,7 +1180,7 @@
     {
       "rule": "R3",
       "subject": "vscode",
-      "outcome": "passed"
+      "outcome": "failed"
     },
     {
       "rule": "R3",
@@ -1471,8 +1577,8 @@
   ],
   "notes": [],
   "summary": {
-    "critical": 5,
-    "high": 5,
+    "critical": 6,
+    "high": 6,
     "medium": 2,
     "low": 0,
     "review": 1

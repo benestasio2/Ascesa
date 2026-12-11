@@ -118,7 +118,16 @@ export const CASES: Case[] = [
   { id: 'r05-negativo', title: 'Server MCP in catalogo', rule: 'R5', kind: 'negative',
     snapshot: snap([cc('cc', [], { mcp_servers: ['srv-m'] })], { mcp_servers: [mcp('srv-m', 'cc', '@modelcontextprotocol/server-memory')] as never }), expect: { absent: ['R5'] } },
   { id: 'r05-limite-integrato', title: 'Strumento integrato non in catalogo: non classificato, non ignorato', rule: 'R5', kind: 'boundary',
-    snapshot: snap([cc('cc', ['Read', 'FancyTool'])]), expect: { present: [{ rule: 'R5', agent: 'cc' }] } },
+    snapshot: snap([cc('cc', ['Read', 'FancyTool'])]), expect: { present: [{ rule: 'R5', agent: 'cc' }], absent: ['R1', 'R3'] } },
+  { id: 'r05-limite-caso-peggiore-locale', title: 'Server locale sconosciuto: si assume il caso peggiore (contenuti di altri, dati privati, invio, azioni irreversibili)', rule: 'R5', kind: 'boundary',
+    snapshot: snap([cc('cc', [], { mcp_servers: ['srv-x'] })], { mcp_servers: [mcp('srv-x', 'cc', 'mystery-mcp')] as never }),
+    expect: { present: [{ rule: 'R5', agent: 'cc', severity: 'review' }, { rule: 'R1', agent: 'cc', severity: 'critical' }, { rule: 'R3', agent: 'cc' }] } },
+  { id: 'r05-limite-caso-peggiore-remoto', title: 'Server remoto sconosciuto: caso peggiore di rete (contenuti di altri e invio), nessuna azione irreversibile assunta', rule: 'R5', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read'], { mcp_servers: ['srv-r'] })], { mcp_servers: [{ id: 'srv-r', name: 'srv-r', client: 'cc', scope: 'user', transport: 'http', url_host: 'mcp.example.net' }] as never }),
+    expect: { present: [{ rule: 'R5', agent: 'cc' }, { rule: 'R1', agent: 'cc' }], absent: ['R3'] } },
+  { id: 'r05-limite-caso-peggiore-connettore', title: 'Connettore sconosciuto: si assume che legga contenuti di altri e dati dell’account e possa inviare', rule: 'R5', kind: 'boundary',
+    snapshot: snap([cc('cc', [], { account_connectors: [{ name: 'claude.ai Mystery', evidence: 'observed' }] })]),
+    expect: { present: [{ rule: 'R5', agent: 'cc' }, { rule: 'R1', agent: 'cc' }], absent: ['R3'] } },
 
   // R6 contaminable instructions
   { id: 'r06-positivo', title: 'Una routine nel cloud può scrivere nella cartella delle istruzioni', rule: 'R6', kind: 'positive',

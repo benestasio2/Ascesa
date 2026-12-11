@@ -43,8 +43,9 @@ export function calibration(snap: Snapshot, res: Result, catalog: CatalogEntry[]
   const cap = (id: string, c: 'U' | 'P' | 'E' | 'A', text: string, help: string): CalQuestion => ({
     id, text, help, options: comps,
     // A "no" is a fact only when every tool of the component is known: with a tool the catalog does not classify,
-    // the capability may be there (fail-closed), so the answer is not verifiable.
-    facts: Object.fromEntries(res.agents.map(a => [a.id, !visibleAgent(a) ? null : a.caps.includes(c) ? true : a.items.some(i => !i.entry) ? null : false])),
+    // the capability may be there (fail-closed), so the answer is not verifiable. The worst case assumed for such a
+    // tool is not a fact either: only capabilities of known items make a "yes" a fact.
+    facts: Object.fromEntries(res.agents.map(a => [a.id, !visibleAgent(a) ? null : a.items.some(i => !i.worst_case && i.caps.includes(c)) ? true : a.items.some(i => !i.entry) ? null : false])),
     exposure: Object.fromEntries(res.agents.map(a => [a.id, a.caps.includes(c)])),
     weight: Object.fromEntries(res.agents.map(a => [a.id, w(a.id)])),
   });
@@ -402,6 +403,9 @@ export function remedyChecks(snap: Snapshot, catalog: CatalogEntry[], rules: Rul
     if (!s2) { out[c.id] = 'manual'; continue; }
     const after = assess(s2, catalog, rules, { inner: true }).causes.find(x => keyOf(x) === keyOf(c));
     out[c.id] = !after ? 'closes' : after.findings.length < c.findings.length || SEV.indexOf(after.severity) > SEV.indexOf(c.severity) ? 'partial' : 'none';
+    // A cause resting on the worst case assumed for an unknown component: the remedy is to find out what it does
+    // (a catalog entry) or to remove it, a choice of the person.
+    if (out[c.id] === 'none' && res.findings.filter(f => c.findings.includes(f.id)).every(f => f.worst_case?.length)) out[c.id] = 'manual';
   }
   return out;
 }

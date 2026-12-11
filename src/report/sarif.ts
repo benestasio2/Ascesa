@@ -21,7 +21,7 @@ export function sarif(res: Result, rules: RuleSet, version: string): Record<stri
         message: { text: `${f.confidence === 'uncertain' ? 'Da confermare (non dimostrato, poggia su elementi incerti): ' : ''}${rules.rules.find(r => r.id === f.rule)?.it?.title ?? f.title}: ${f.path.map(p => name.get(p) ?? p).join(' → ')}` },
         locations: [{ logicalLocations: [{ name: name.get(f.agent ?? '') ?? f.agent ?? f.path[0], fullyQualifiedName: f.path.join('/'), kind: 'module' }] }],
         partialFingerprints: { ascesaFinding: f.id, ascesaCause: `${f.rule}|${f.cause}` },
-        properties: { severity: f.severity, base_severity: f.base_severity, confidence: f.confidence, basis: f.basis, cause: f.cause, evidence: f.evidence, ...(f.experimental ? { experimental: true } : {}), ...(f.unverified ? { unverified_catalog_entries: f.unverified } : {}) },
+        properties: { severity: f.severity, base_severity: f.base_severity, confidence: f.confidence, basis: f.basis, cause: f.cause, evidence: f.evidence, ...(f.experimental ? { experimental: true } : {}), ...(f.unverified ? { unverified_catalog_entries: f.unverified } : {}), ...(f.worst_case ? { worst_case_components: f.worst_case } : {}) },
       })),
     }],
   };

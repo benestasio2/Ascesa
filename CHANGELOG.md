@@ -40,6 +40,14 @@ Unreleased. First step of the plan in `ROADMAP.md` (phase A).
 - **Codex web search seen by default.** Codex turns web search on by default (cached mode); the collector listed it
   only when turned on explicitly, so untrusted input (U) could be missing. Now it is off only with
   `web_search = "disabled"` or, without that key, an older flag set to false.
+- **Unknown components: worst case, said so** (phase B). An MCP server or account connector not in the catalog gets
+  the worst plausible capabilities instead of none: a local server U, P, E, A (and W where it writes a shared space),
+  a remote server U and E, a connector U, P and E. They are deduced: the findings are uncertain, name the component
+  (`worst_case`) and explain the assumption; the risks resting only on them are marked "caso peggiore" and count in
+  the level, with a sentence next to it saying how many and that the real risk can be lower. The remedy of such a
+  cause is to check the component (manual). Unknown built-in tools and features get no capability. Method change:
+  three conformance cases gain R1 and R3 from an unknown server, three new cases cover local, remote and connector.
+  Result and assessment schemas 1.1.0 gain the optional `worst_case` fields.
 - **Rules have a status.** R17, R18, R20 and R22 interpret free text or names and are `experimental`: their findings and
   risks are listed and marked, but they do not set the report level or the count above the threshold, and are counted
   apart, until the pilot study measures their precision. A new rule of that kind starts experimental. Method change:

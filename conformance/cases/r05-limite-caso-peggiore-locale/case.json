@@ -1,0 +1,25 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r05-limite-caso-peggiore-locale",
+  "title": "Server locale sconosciuto: si assume il caso peggiore (contenuti di altri, dati privati, invio, azioni irreversibili)",
+  "rule": "R5",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R5",
+        "agent": "cc",
+        "severity": "review"
+      },
+      {
+        "rule": "R1",
+        "agent": "cc",
+        "severity": "critical"
+      },
+      {
+        "rule": "R3",
+        "agent": "cc"
+      }
+    ]
+  }
+}

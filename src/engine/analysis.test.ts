@@ -133,9 +133,9 @@ test('approval of each action: a plan step only where a file sets it, measured b
   assert.equal(sev(after), 'high', 'the engine measures the effect: R1 reduced by the approval of each action');
   const st = plan(cc, catalog, rules, r1, interventions(cc, r1, catalog)).steps;
   assert.ok(st[0].ids.includes('approval:claude-code') && !st[0].avoid, 'a mitigation comes before removing the connector');
-  // Codex CLI: approval_policy = "untrusted".
+  // Codex CLI: not proposed until the collector follows the current approval_policy values.
   const cx = mk('codex-cli', 'bypass', [{ file: '~/.codex/config.toml', key: 'approval_policy', value: 'never' }]);
-  assert.ok(interventions(cx, assess(cx, catalog, rules), catalog).some(i => i.id === 'approval:codex-cli' && i.label.includes('approval_policy = untrusted')));
+  assert.ok(!interventions(cx, assess(cx, catalog, rules), catalog).some(i => i.id.startsWith('approval:')));
   // Already asking: no step. A client whose approval no file sets (Claude Desktop): no step either.
   const ok = mk('claude-code', 'ask', [{ file: '~/.claude/settings.json', key: 'permissions.defaultMode', value: 'default' }]);
   assert.ok(!interventions(ok, assess(ok, catalog, rules), catalog).some(i => i.id.startsWith('approval:')));

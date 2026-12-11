@@ -60,8 +60,8 @@ Unreleased. First step of the plan in `ROADMAP.md` (phase A).
   vulnerabilities stay limited to the packages of the catalog. Four conformance cases with a fictitious list.
 - **Approval of each action as a plan step.** Removing a tool was the only change the plan could propose for some
   risks (a connector that sends out, web search next to it). The plan now proposes first "Conferma di ogni azione su
-  <platform>" where a file sets it and the next scan reads it back: Claude Code (`permissions.defaultMode = default`)
-  and Codex CLI (`approval_policy = untrusted`). Its effect is measured as for the other changes: R1 goes from critical
+  <platform>" where a file sets it and the next scan reads it back: Claude Code (`permissions.defaultMode = default`).
+  Not Codex CLI yet: `untrusted` is retired, the collector is aligned first. Its effect is measured as for the other changes: R1 goes from critical
   to high, the risk factor of the approval drops. Not proposed for clients whose approval no file sets (Claude Desktop,
   VS Code): the plan proposes only changes the engine can simulate and the next scan can check. A step that lowers the
   severity without closing a cause says so.

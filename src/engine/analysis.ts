@@ -181,7 +181,6 @@ const EFFORT = { low: 1, medium: 2, high: 3 };
 /* The key that sets the approval of each action, by client kind, as the collector reads it back. */
 const APPROVAL_KEY: Record<string, { key: string; value: string; file: string }> = {
   'claude-code': { key: 'permissions.defaultMode', value: 'default', file: '~/.claude/settings.json' },
-  'codex-cli': { key: 'approval_policy', value: 'untrusted', file: '~/.codex/config.toml' },
 };
 
 /* Changes the user could make, each one a transformation of a copy of the snapshot: nothing on the machine changes. */
@@ -197,7 +196,8 @@ export function interventions(snap: Snapshot, res: Result, catalog: CatalogEntry
       if (!(c.sandbox?.enabled && c.sandbox.network?.restricted)) out.push({ id: `sandbox:${c.id}`, label: `Sandbox attiva con rete limitata su ${a.name}`, effort: 'medium',
         loss: `I comandi di ${a.name} girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi.` });
     }
-    // Approval of each action, only where a file sets it and the next scan reads it back (Claude Code, Codex CLI).
+    // Approval of each action, only where a file sets it and the next scan reads it back (Claude Code). Not Codex CLI
+    // until its collector is aligned with the current approval_policy values (ROADMAP: permission settings).
     const ap = APPROVAL_KEY[c.kind];
     if (ap && a.approval.status !== 'yes') out.push({ id: `approval:${c.id}`, label: `Conferma di ogni azione su ${a.name} (${ap.key} = ${ap.value})`, effort: 'low',
       loss: `${a.name} si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento.` });

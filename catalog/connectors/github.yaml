@@ -3,8 +3,13 @@ kind: account-connector
 title: GitHub connector of a web account
 match:
   names: [GitHub, claude.ai GitHub]
-capabilities: [U, P]
-notes: "Reads repositories, issues and pull requests of the account: private code (P) and text written by others in issues and pull requests of shared or public repositories (U). Write tools, where the connector has them, to be reviewed."
-refs: [OWASP ASI01]
-reviewed: 2026-11-22
-status: draft
+capabilities: [U, P, E, W, A]
+notes: "Aligned to the GitHub remote MCP server (worst case): private code (P), text written by others in issues and pull requests (U), and the write, publish and delete tools of that server. Not checked from inside an account."
+refs: [OWASP ASI01, OWASP ASI02]
+reviewed: 2026-12-11
+status: reviewed
+reviewer: "Andrea Polizzi"
+source:
+  kind: documentation
+  name: "README of the repository github/github-mcp-server (remote server section), v2.3.0"
+  version: "2026-12-11"

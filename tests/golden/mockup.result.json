@@ -3,7 +3,7 @@
     "engine_version": "0.15.0",
     "rules_version": "0.13.0",
     "snapshot_hash": "0d5ba37c5690cb8e663dfbcb4126d1c6c3a8b142d96c066d4503019ca349ff08",
-    "catalog_hash": "e014a5c9799500fe63b85fef7f384c933af4025017e654e4ae466d1b70aa4d3d",
+    "catalog_hash": "3760ea9f07de5587aa799048b8960268e35b42007fb6cb7844a879dc9fec7ca9",
     "rules_hash": "6626114c7069af1e13d1a4198e718058066108e923eca723e2074ecf08b0b914"
   },
   "agents": [
@@ -505,10 +505,7 @@
         }
       ],
       "assumptions": [],
-      "cause": "claude-desktop",
-      "unverified": [
-        "connector-gmail"
-      ]
+      "cause": "claude-desktop"
     },
     {
       "id": "R1-fb9080d0",
@@ -611,10 +608,7 @@
         }
       ],
       "assumptions": [],
-      "cause": "claude-desktop",
-      "unverified": [
-        "connector-gmail"
-      ]
+      "cause": "claude-desktop"
     },
     {
       "id": "R3-215c217f",
@@ -694,10 +688,7 @@
         }
       ],
       "assumptions": [],
-      "cause": "claude-desktop",
-      "unverified": [
-        "connector-gmail"
-      ]
+      "cause": "claude-desktop"
     },
     {
       "id": "R6-9a1becb3",

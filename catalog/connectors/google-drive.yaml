@@ -3,20 +3,25 @@ kind: account-connector
 title: Google Drive connector of a web account
 match:
   names: [Google Drive, claude.ai Google Drive]
-capabilities: [P]
+capabilities: [U, P]
 tools:
-  - names: [search_files, read_file_content, download_file_content, get_file_metadata, get_file_permissions, list_recent_files]
-    capabilities: [P]
+  - names: [search_files, read_file_content, download_file_content, get_file_metadata, get_file_permissions, list_recent_files, list_file_revisions, list_shared_drives, get_shared_drive_metadata]
+    capabilities: [U, P]
   - names: [create_file, update_file, copy_file]
     capabilities: [W]
-  - names: [share_file]
+  - names: [share_file, request_access]
     capabilities: [E]
   - names: [trash_file]
     capabilities: [A]
-conditions:
-  - when: reads-shared-store
-    add: [U]
-    note: Folders shared with others carry words you did not write.
-notes: Sharing a file is egress. Not visible in local configuration.
-reviewed: 2026-11-12
-status: draft
+notes: "Search and reading include the files shared with the user, so reading is untrusted input. Sharing a file is egress. Not visible in local configuration. The tool list shows names only: capabilities are read from the names."
+criteria:
+  U: "Files shared with the user and shared drives carry words the user did not write; their revisions can hold changes made by others."
+  E: "share_file changes who can open a file; request_access sends a request to the owner of a file."
+refs: [OWASP ASI01]
+reviewed: 2026-12-11
+status: reviewed
+reviewer: "Andrea Polizzi"
+source:
+  kind: documentation
+  name: "Tool list of the connector as shown in a claude.ai chat"
+  version: "2026-12-11"

@@ -131,6 +131,23 @@ approvazioni), di VS Code (tool della modalità agente, approvazioni, sandbox de
 
 Restano in bozza gli 11 connettori dell'account.
 
+## Quarto giro (11/12/2026): connettori dell'account
+
+**58 voci su 63 sono `reviewed`.** Fonte per Gmail, Google Drive e Claude Docs: l'elenco dei tool visto da una chat
+claude.ai con i connettori attivi (per Gmail, Drive e cinque tool di Claude Docs solo i nomi: capacità lette dai nomi).
+
+- **Gmail**: aggiunti i tool mancanti. `forward` è P ed E da solo: fa uscire una mail privata senza che il modello la
+  legga. Archiviare e segnare come spam sono W, non A: si annullano e la mail resta cercabile (criterio scritto).
+- **Google Drive**: U sempre sui tool di lettura, perché la ricerca include i file condivisi da altri. La condizione
+  sulle cartelle condivise non scattava mai per un connettore. Effetto: Drive da solo ha U, P ed E (trifecta).
+  `request_access` è E.
+- **Claude Docs**: capacità per tool. Lettura U, P (documenti e commenti di altri); scrittura W; `delete` A; nessuna E,
+  perché non esiste un tool di condivisione.
+- **GitHub, Atlassian, Linear**: allineati ai server remoti già rivisti (GitHub U, P, E, W, A; Atlassian U, P, E, W, A;
+  Linear U, P, W), con una nota che non sono stati controllati da un account.
+- I due test che contavano su una voce in bozza ora usano una scansione con data lontana, così non dipendono dallo
+  stato del catalogo.
+
 ## Come approvare una voce
 
 1. Apri la voce e controlla le capacità sulla fonte indicata in `source`.

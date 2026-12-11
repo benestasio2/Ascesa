@@ -152,7 +152,8 @@ test('2.3 regression: the page declares the source and the date of the archive o
 });
 
 test('2.5 and 2.6 regression: unverified catalog entries and unchecked keys are said so', () => {
-  const html = buildReport(mock(), { version: 1, context: { use: 'personal' } }).html;
+  // A scan long after every review: all catalog entries are expired, whatever the catalog holds today.
+  const html = buildReport({ ...mock(), collected_at: '2099-01-01T00:00:00Z' }, { version: 1, context: { use: 'personal' } }).html;
   const det = html.slice(html.indexOf('id="tab-rilievi"'), html.indexOf('id="controlli"'));
   // Said once above the causes, not in every card.
   assert.ok(det.split('Voci del catalogo non verificate').length === 2, 'catalog entries not verified, once');

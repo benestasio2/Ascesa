@@ -107,8 +107,9 @@ test('catalog entries: verified only when reviewed on a declared source in the l
   assert.equal(entryState({ ...e, ...src, status: 'reviewed', reviewed: '2026-01-01' }, '2026-07-03T00:00:00Z'), 'verified');
   assert.equal(entryState({ ...e, ...src, status: 'reviewed', reviewed: '2026-01-01' }, '2026-07-04T00:00:00Z'), 'expired');
   // Findings name the entries they rest on that are not verified; once all are verified, none.
+  // A scan long after every review makes all entries expired, whatever the catalog holds today.
   const s = mock(), at = s.collected_at!.slice(0, 10);
-  assert.ok(assess(s, catalog, rules).findings.some(f => f.unverified?.length));
+  assert.ok(assess({ ...s, collected_at: '2099-01-01T00:00:00Z' }, catalog, rules).findings.some(f => f.unverified?.length));
   const ok = catalog.map(x => ({ ...x, ...src, status: 'reviewed' as const, reviewed: at }));
   assert.ok(assess(s, ok, rules).findings.every(f => !f.unverified));
 });

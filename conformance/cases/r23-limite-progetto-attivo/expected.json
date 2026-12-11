@@ -1,7 +1,7 @@
 {
   "$schema": "https://ascesa.dev/schemas/conformance-expected/1.0.0",
   "rules_version": "0.13.0",
-  "catalog_hash": "e014a5c9799500fe63b85fef7f384c933af4025017e654e4ae466d1b70aa4d3d",
+  "catalog_hash": "3760ea9f07de5587aa799048b8960268e35b42007fb6cb7844a879dc9fec7ca9",
   "findings": [
     {
       "rule": "R23",

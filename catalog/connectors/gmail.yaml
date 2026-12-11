@@ -5,15 +5,25 @@ match:
   names: [Gmail, claude.ai Gmail]
 capabilities: [U, P]
 tools:
-  - names: [search_threads, get_thread, get_message, list_labels, list_drafts, get_draft]
+  - names: [search_threads, get_thread, get_message, list_labels, list_drafts, get_draft, download_gmail_attachment]
     capabilities: [U, P]
-  - names: [send_message, reply, forward]
+  - names: [send_message, reply]
     capabilities: [E]
-  - names: [create_draft, update_draft, label_message, label_thread, create_label]
+  - names: [forward]
+    capabilities: [P, E]
+  - names: [create_draft, update_draft, label_message, label_thread, unlabel_message, unlabel_thread, update_message_labels, apply_sensitive_message_label, apply_sensitive_thread_label, create_label, update_label, mark_message_spam, mark_thread_spam, unmark_message_spam, unmark_thread_spam, untrash_message, untrash_thread]
     capabilities: [W]
   - names: [trash_message, trash_thread, delete_draft, delete_label]
     capabilities: [A]
-notes: Anyone can write to a mailbox, so reading mail is untrusted input. Not visible in local configuration.
+notes: "Anyone can write to a mailbox, so reading mail is untrusted input. Not visible in local configuration. The tool list shows names only: capabilities are read from the names."
+criteria:
+  E: "forward sends a private message to any address without the model reading it, so it is P and E on its own."
+  A: "Archiving (removing the INBOX label) and marking as spam are W, not A: they can be undone and the message stays searchable. Moving to the trash is A: the message is deleted after 30 days."
 refs: [OWASP ASI01]
-reviewed: 2026-11-12
-status: draft
+reviewed: 2026-12-11
+status: reviewed
+reviewer: "Andrea Polizzi"
+source:
+  kind: documentation
+  name: "Tool list of the connector as shown in a claude.ai chat"
+  version: "2026-12-11"

@@ -3,6 +3,13 @@ kind: account-connector
 title: "Linear connector of a web account"
 match:
   names: ["Linear", "claude.ai Linear"]
-capabilities: ["U", "P", "W"]
-reviewed: 2026-11-13
-status: draft
+capabilities: [U, P, W]
+notes: "Aligned to the Linear remote MCP server: issues and comments written by others (U), create and update tools (W). Not checked from inside an account."
+refs: [OWASP ASI01, OWASP ASI02]
+reviewed: 2026-12-11
+status: reviewed
+reviewer: "Andrea Polizzi"
+source:
+  kind: documentation
+  name: "Linear documentation: MCP server"
+  version: "2026-12-11"

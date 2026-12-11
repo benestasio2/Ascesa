@@ -3,7 +3,22 @@ kind: account-connector
 title: Claude Docs connector of a web account
 match:
   names: [Claude Docs, claude.ai Claude Docs]
-capabilities: [P, W]
-notes: Reads and writes documents of the account; documents can be shared and commented by others. Tool-level capabilities to be reviewed.
-reviewed: 2026-11-12
-status: draft
+capabilities: [U, P]
+tools:
+  - names: [read, query, export, guide]
+    capabilities: [U, P]
+  - names: [create, update, batch]
+    capabilities: [W]
+  - names: [delete]
+    capabilities: [A]
+notes: "Reads and writes documents of the account; documents can be shared and commented by others. There is no sharing tool: sharing is left to the user. A reply to a comment in a shared document reaches others, but is not counted as egress. Five tools are known by name only."
+criteria:
+  U: "Documents shared by others and comments on the user's documents are written by other people."
+refs: [OWASP ASI01]
+reviewed: 2026-12-11
+status: reviewed
+reviewer: "Andrea Polizzi"
+source:
+  kind: documentation
+  name: "Tool list of the connector as shown in a claude.ai chat"
+  version: "2026-12-11"

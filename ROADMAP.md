@@ -26,6 +26,7 @@ Phases, in order:
 
 ## Next
 
+- Severity of a finding and level of its risk side by side: the list of findings shows the severity of the rule (the direct trifecta stays "alta" with approval of every action) while the risk, which sets the level of the report, can be medium. Show them so that a reader who is not technical does not take them for a contradiction, for example the risk level next to the finding and the severity explained as "how serious the combination is in itself".
 - Network sandbox and local MCP servers: the Claude Code sandbox restricts the shell, not the MCP servers, which run as their own processes. Check whether the "restricted network" point should still lower the likelihood when the egress comes from a local server.
 - Codex web search: it is on by default (cached mode), while the collector counts it only when turned on explicitly, so untrusted input (U) can be missing. Fix first: it is an underestimate.
 - Permission settings of Codex and VS Code: `approval_policy` untrusted is retired and on-failure deprecated in Codex; VS Code has new permission levels (Allow all, `chat.defaultConfiguration`) and terminal sandbox settings (`chat.agent.sandbox.enabled`, network allowed by default). Align the collector.

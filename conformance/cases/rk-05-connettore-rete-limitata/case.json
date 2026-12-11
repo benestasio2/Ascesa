@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "rk-05-connettore-rete-limitata",
+  "title": "Esempio E: stesso connettore con la rete limitata: il connettore invia dal cloud, la probabilità non scende",
+  "rule": "risk",
+  "kind": "risk",
+  "expect": {
+    "risks": [
+      {
+        "id": "RK-leak|cc",
+        "likelihood": 2,
+        "consequence": 3,
+        "level": "medium"
+      }
+    ]
+  }
+}

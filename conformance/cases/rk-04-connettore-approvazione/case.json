@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "rk-04-connettore-approvazione",
+  "title": "Esempio D: connettore Gmail con approvazione di ogni azione: la sandbox non conta, il rischio è medio",
+  "rule": "risk",
+  "kind": "risk",
+  "expect": {
+    "risks": [
+      {
+        "id": "RK-leak|cc",
+        "likelihood": 2,
+        "consequence": 3,
+        "level": "medium"
+      }
+    ]
+  }
+}

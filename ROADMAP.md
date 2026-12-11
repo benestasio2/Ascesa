@@ -26,6 +26,7 @@ Phases, in order:
 
 ## Next
 
+- Network sandbox and local MCP servers: the Claude Code sandbox restricts the shell, not the MCP servers, which run as their own processes. Check whether the "restricted network" point should still lower the likelihood when the egress comes from a local server.
 - Codex web search: it is on by default (cached mode), while the collector counts it only when turned on explicitly, so untrusted input (U) can be missing. Fix first: it is an underestimate.
 - Permission settings of Codex and VS Code: `approval_policy` untrusted is retired and on-failure deprecated in Codex; VS Code has new permission levels (Allow all, `chat.defaultConfiguration`) and terminal sandbox settings (`chat.agent.sandbox.enabled`, network allowed by default). Align the collector.
 - Deprecated tools and packages in the remediation plan.

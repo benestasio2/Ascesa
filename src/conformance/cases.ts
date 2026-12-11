@@ -348,4 +348,10 @@ export const CASES: Case[] = [
     snapshot: snap([cc('cc', ['Read'], { mcp_servers: ['srv-m'], auto_approved_mcp: [{ file: SETTINGS, key: 'enableAllProjectMcpServers', value: 'true' }] })],
       { mcp_servers: [mcp('srv-m', 'cc', '@modelcontextprotocol/server-memory')] as never, secrets: [{ id: 'sec-1', name: 'API_TOKEN', kind: 'env', client: 'cc', mcp_server: 'srv-m', file: '~/.claude.json' }] as never }),
     expect: { risks: [{ id: 'RK-credential|.claude.json', likelihood: 2, consequence: 4, level: 'high' }] } },
+  { id: 'rk-04-connettore-approvazione', title: 'Esempio D: connettore Gmail con approvazione di ogni azione: la sandbox non conta, il rischio è medio', rule: 'risk', kind: 'risk',
+    snapshot: snap([cc('cc', ['Read'], { account_connectors: [{ name: 'claude.ai Gmail', evidence: 'trace' }], permissions: ASK })]),
+    expect: { risks: [{ id: 'RK-leak|cc', likelihood: 2, consequence: 3, level: 'medium' }] } },
+  { id: 'rk-05-connettore-rete-limitata', title: 'Esempio E: stesso connettore con la rete limitata: il connettore invia dal cloud, la probabilità non scende', rule: 'risk', kind: 'risk',
+    snapshot: snap([cc('cc', ['Read'], { account_connectors: [{ name: 'claude.ai Gmail', evidence: 'trace' }], permissions: ASK, sandbox: { present: true, enabled: true, network: { restricted: true } } })], {}, 'macos'),
+    expect: { risks: [{ id: 'RK-leak|cc', likelihood: 2, consequence: 3, level: 'medium' }] } },
 ];

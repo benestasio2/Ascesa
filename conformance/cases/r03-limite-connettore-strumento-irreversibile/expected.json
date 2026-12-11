@@ -146,15 +146,6 @@
   ],
   "risks": [
     {
-      "id": "RK-leak|cc",
-      "kind": "leak",
-      "likelihood": 4,
-      "consequence": 3,
-      "score": 12,
-      "level": "critical",
-      "above": true
-    },
-    {
       "id": "RK-integrity|cc",
       "kind": "integrity",
       "likelihood": 3,
@@ -162,7 +153,16 @@
       "score": 9,
       "level": "high",
       "above": true
+    },
+    {
+      "id": "RK-leak|cc",
+      "kind": "leak",
+      "likelihood": 3,
+      "consequence": 3,
+      "score": 9,
+      "level": "high",
+      "above": true
     }
   ],
-  "level": "critical"
+  "level": "high"
 }

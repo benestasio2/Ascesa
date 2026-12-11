@@ -32,6 +32,11 @@ Unreleased. First step of the plan in `ROADMAP.md` (phase A).
 - Fifth pass: all 63 entries reviewed. The connectors of Asana, Google Calendar and Notion get per-tool capabilities
   from the official MCP documentation (U, P, E, W, A); Canva U, P, E, W; Slack gains W. Commenting in a work tool
   counts as E: the text reaches other people. Creating a calendar event sends email to any address.
+- **Network sandbox and account connectors.** The network sandbox acts only on what runs on the computer; an account
+  connector sends from the cloud. Its egress no longer adds the "no network sandbox" point to the likelihood of a
+  leak, nor takes the "restricted network" point away. Method change: a connector with approval of every action gives
+  a medium leak risk instead of high (new risk cases `rk-04` and `rk-05`); with its tools pre-approved, high instead
+  of critical (three R3 connector cases).
 - **Rules have a status.** R17, R18, R20 and R22 interpret free text or names and are `experimental`: their findings and
   risks are listed and marked, but they do not set the report level or the count above the threshold, and are counted
   apart, until the pilot study measures their precision. A new rule of that kind starts experimental. Method change:

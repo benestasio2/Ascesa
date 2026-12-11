@@ -48,8 +48,8 @@ Settings, for `leak`, `integrity` and `instructions`:
 | `approval-no` | +1 | the platform acts without approval, proved |
 | `approval-unverified` | +0.5 | approval not verified or partial |
 | `approval-yes` | −1 | approval of every action, proved |
-| `no-network-sandbox` | +1 | `leak` only, component with E, network not restricted |
-| `network-restricted` | −1 | `leak` only, sandbox on with restricted network, outside native Windows |
+| `no-network-sandbox` | +1 | `leak` only, component with E from something that runs on the computer, network not restricted |
+| `network-restricted` | −1 | `leak` only, sandbox on with restricted network, outside native Windows, and no E from an account connector |
 
 For all the scenarios of the platform: `auto-mcp` +1 (R14 open), `supply` +1 (R11 or R16 open).
 
@@ -129,6 +129,9 @@ Likelihood: 2 (one step) − 1 (approval) − 1 (restricted network) = 0 → **1
 
 **C. Plain-text credential with automatic approval of servers** (`rk-03-credenziale`). A configuration file holds a token; the same platform approves MCP servers automatically.
 Likelihood: 1 (latent) + 1 (`auto-mcp`) = 2 → **2**. Impact: credential → **4**. Score 8 → **high**. The automatic approval, with no other scenarios on the platform, also forms a `weakness` risk of its own (2 × 2 = 4, medium).
+
+**C2. Account connector with approval** (`rk-04-connettore-approvazione`, `rk-05-connettore-rete-limitata`). Claude Code with the file tools and the Gmail connector; approval of every action proved. The connector sends from the cloud, so the network sandbox neither raises nor lowers the likelihood, whether it is off or on.
+Likelihood: 3 (direct) − 1 (approval) = 2 → **2**. Impact: 2 (data not declared) + 1 (irreversible actions) = **3**. Score 6 → **medium**. Without approval the likelihood is 4 and the risk critical.
 
 **D. Knowledge index.** Six items that expose, all answered: four known, one "don't know", one contradicted. Plus two neutral items.
 Total = 6; index = round(100 × (4 − 1) / 6) = **50**.

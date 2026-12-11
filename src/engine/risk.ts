@@ -111,9 +111,14 @@ export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel
       else if (ap === 'unverified' || ap === 'partial') factors.push({ code: 'approval-unverified', points: 0.5 });
       else if (ap === 'yes') factors.push({ code: 'approval-yes', points: -1 });
     }
+    // The network sandbox acts only on what runs on this computer. An account connector sends from the cloud: its
+    // egress is neither raised by a missing sandbox nor lowered by a restricted one.
     if (g.kind === 'leak' && a?.caps.includes('E')) {
       const restricted = networkRestricted(snap.host.os, cl);
-      factors.push(restricted ? { code: 'network-restricted', points: -1 } : { code: 'no-network-sandbox', points: 1 });
+      const cloud = new Set((cl?.account_connectors ?? []).map(x => x.name));
+      const out = a.items.filter(it => it.caps.includes('E')), local = out.filter(it => !cloud.has(it.name));
+      if (restricted && local.length === out.length) factors.push({ code: 'network-restricted', points: -1 });
+      else if (!restricted && local.length) factors.push({ code: 'no-network-sandbox', points: 1 });
     }
     const platformRules = new Set(res.findings.filter(f => clientOf(f.agent) === g.client && open.has(res.causes.find(c => c.findings.includes(f.id))!.id)).map(f => f.rule));
     if (platformRules.has('R14')) factors.push({ code: 'auto-mcp', points: 1 });

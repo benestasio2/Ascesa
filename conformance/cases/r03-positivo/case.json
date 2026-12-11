@@ -1,7 +1,7 @@
 {
   "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
   "id": "r03-positivo",
-  "title": "Contenuti non fidati e azioni irreversibili (Azure MCP)",
+  "title": "Contenuti non fidati e azioni irreversibili (Redis MCP)",
   "rule": "R3",
   "kind": "positive",
   "expect": {

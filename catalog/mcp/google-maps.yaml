@@ -4,6 +4,11 @@ title: "Google Maps MCP server"
 match:
   packages: ["@modelcontextprotocol/server-google-maps"]
 capabilities: ["U"]
-notes: "Places and reviews are written by anyone."
-reviewed: 2026-11-13
-status: draft
+notes: "Places and reviews are written by anyone. Deprecated upstream: the package is marked no longer maintained in its registry (checked 2026-12-11)."
+reviewed: 2026-12-11
+status: reviewed
+reviewer: "Andrea Polizzi"
+source:
+  kind: documentation
+  name: "README of the archived server in modelcontextprotocol/servers-archived (src/google-maps)"
+  version: "0.6.2"

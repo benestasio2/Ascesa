@@ -5,6 +5,16 @@ match:
   packages: ["@executeautomation/playwright-mcp-server"]
 capabilities: ["U", "P", "E", "A"]
 refs: ["OWASP ASI01", "OWASP ASI02"]
-notes: "Community browser automation server: per its README it interacts with pages, takes screenshots, generates test code, scrapes pages and runs JavaScript in a real browser. The README (1.0.12, last release 2025-12-12) does not list the tools: their list is on the project's documentation site, not read yet. Same capabilities as a browser until then."
+notes: "Community browser automation server (last release 2025-12-12): navigates, fills forms, uploads files, runs JavaScript in the page, and sends HTTP requests to any address."
 reviewed: 2026-12-11
-status: draft
+status: reviewed
+reviewer: "Andrea Polizzi"
+source:
+  kind: documentation
+  name: "Supported tools pages of the repository executeautomation/mcp-playwright (playwright-web and playwright-api)"
+  version: "1.0.12"
+criteria:
+  U: "Navigates to any page and reads what others wrote there."
+  P: "Uses the browser session and uploads local files (playwright_upload_file)."
+  E: "Playwright_post, Playwright_put and Playwright_patch send requests with any body to any address."
+  A: "Playwright_delete sends DELETE requests; Playwright_evaluate runs JavaScript in the page."

@@ -4,6 +4,11 @@ title: "Linear remote MCP"
 match:
   url_hosts: ["mcp.linear.app"]
 capabilities: ["U", "P", "W"]
-notes: "Issues can be written by others in the workspace."
-reviewed: 2026-11-13
-status: draft
+notes: "Issues can be written by others in the workspace. The documentation describes tools to find, create and update issues, projects and comments, without listing them. A read-only address (/mcp/readonly) and read-only scopes exist; ASCESA does not tell them apart yet."
+reviewed: 2026-12-11
+status: reviewed
+reviewer: "Andrea Polizzi"
+source:
+  kind: documentation
+  name: "Linear documentation: MCP server"
+  version: "2026-12-11"

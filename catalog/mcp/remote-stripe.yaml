@@ -1,0 +1,19 @@
+id: mcp-remote-stripe
+kind: mcp-server
+title: "Stripe remote MCP"
+match:
+  url_hosts: ["mcp.stripe.com"]
+capabilities: ["P", "W", "A"]
+refs: ["OWASP ASI02"]
+notes: "Payment data and actions. Relevant to PCI DSS. Some actions need a confirmation in the Stripe Dashboard; the permissions depend on the OAuth environment or the agent API key."
+reviewed: 2026-12-11
+status: reviewed
+reviewer: "Andrea Polizzi"
+source:
+  kind: documentation
+  name: "Stripe documentation: MCP (tools)"
+  version: "2026-12-11"
+criteria:
+  P: "stripe_api_read reads customers, payments and balances with any GET method of the API."
+  W: "stripe_api_write creates and updates customers, invoices, subscriptions and payment links."
+  A: "send_money and transfer_money move money; stripe_api_write can create refunds, void invoices and cancel subscriptions."

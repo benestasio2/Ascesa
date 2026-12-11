@@ -17,6 +17,10 @@ Unreleased. First step of the plan in `ROADMAP.md` (phase A).
   application). Playwright is split: `@playwright/mcp` reviewed (its `browser_run_code_unsafe` is as powerful as a
   shell), `@executeautomation/playwright-mcp-server` in a new draft entry. Azure and Sentry stay draft until their
   full tool lists are checked.
+- Second pass: 46 of 63 entries reviewed. Azure gains E (SMS and email); Sentry gets per-tool capabilities (W, and A
+  for deletions, resolving issues and changing alerts); the Atlassian remote server gains E (public links, sharing)
+  and A (deletions, merges, permission changes); the Figma remote server gains U, W and A. New entry for the Stripe
+  remote server. The R3 conformance cases use Redis instead of Azure, so that R1 does not mix in.
 - **Rules have a status.** R17, R18, R20 and R22 interpret free text or names and are `experimental`: their findings and
   risks are listed and marked, but they do not set the report level or the count above the threshold, and are counted
   apart, until the pilot study measures their precision. A new rule of that kind starts experimental. Method change:

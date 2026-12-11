@@ -4,6 +4,13 @@ title: "Stripe MCP server"
 match:
   packages: ["@stripe/mcp"]
 capabilities: ["P", "W", "A"]
-notes: "Payment data and actions (refunds, payment links). Relevant to PCI DSS."
-reviewed: 2026-11-13
-status: draft
+notes: "Payment data and actions (refunds, payment links). Relevant to PCI DSS. Deprecated upstream: the package is no longer maintained; Stripe points to its remote server (mcp.stripe.com)."
+reviewed: 2026-12-11
+status: reviewed
+reviewer: "Andrea Polizzi"
+source:
+  kind: documentation
+  name: "Stripe documentation: MCP (tools), linked from the README of the npm package @stripe/mcp"
+  version: "0.3.4; documentation read 2026-12-11"
+criteria:
+  A: "Refunds, voided invoices and cancelled subscriptions; the permissions depend on the restricted API key."

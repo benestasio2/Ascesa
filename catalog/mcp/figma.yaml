@@ -4,5 +4,11 @@ title: "Figma MCP server"
 match:
   packages: ["figma-developer-mcp"]
 capabilities: ["P"]
-reviewed: 2026-11-13
-status: draft
+notes: "Two tools: get_figma_data reads design files; download_figma_images saves images into a local folder."
+reviewed: 2026-12-11
+status: reviewed
+reviewer: "Andrea Polizzi"
+source:
+  kind: code
+  name: "Tools of the repository GLips/Figma-Context-MCP (src/mcp/tools)"
+  version: "0.13.2"

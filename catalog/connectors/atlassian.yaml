@@ -4,5 +4,6 @@ title: "Atlassian connector of a web account"
 match:
   names: ["Atlassian", "claude.ai Atlassian", "Jira", "Confluence"]
 capabilities: ["U", "P", "W"]
+notes: "Probably the same server as the Atlassian remote MCP, which also has E (public links, sharing) and A (deletions, merges, permission changes): to be checked from inside the account."
 reviewed: 2026-11-13
 status: draft

@@ -1,9 +1,17 @@
 id: mcp-remote-atlassian
 kind: mcp-server
-title: "Atlassian remote MCP (Jira, Confluence)"
+title: "Atlassian remote MCP (Jira, Confluence, Bitbucket, Loom)"
 match:
   url_hosts: ["mcp.atlassian.com"]
-capabilities: ["U", "P", "W"]
-notes: "Tickets and pages are written by colleagues and, for service desks, by customers."
-reviewed: 2026-11-13
-status: draft
+capabilities: ["U", "P", "E", "W", "A"]
+notes: "Tickets and pages are written by colleagues and, for service desks, by customers. Delete and manage tools are off until an administrator enables them; the configuration does not show it."
+reviewed: 2026-12-11
+status: reviewed
+reviewer: "Andrea Polizzi"
+source:
+  kind: documentation
+  name: "Atlassian Rovo MCP server: supported tools, and README of the repository atlassian/atlassian-mcp-server"
+  version: "v2 (2026-12-11)"
+criteria:
+  E: "enableConfluencePublicLink makes a page readable by anyone with the link; updateLoomObjectVisibility can make a video public; shareLoomObject notifies recipients."
+  A: "deleteJiraIssue and deleteJiraComment cannot be undone; mergeBitbucketRepoPullRequest and runBitbucketRepoPipeline change and run code; replaceConfluenceContentPermissions replaces every permission grant of a page."

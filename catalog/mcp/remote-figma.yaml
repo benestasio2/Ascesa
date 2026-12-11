@@ -3,6 +3,16 @@ kind: mcp-server
 title: "Figma remote MCP"
 match:
   url_hosts: ["mcp.figma.com"]
-capabilities: ["P"]
-reviewed: 2026-11-13
-status: draft
+capabilities: ["U", "P", "W", "A"]
+reviewed: 2026-12-11
+status: reviewed
+reviewer: "Andrea Polizzi"
+source:
+  kind: documentation
+  name: "Figma MCP server documentation: tools and prompts"
+  version: "2026-12-11"
+criteria:
+  U: "get_comments reads comments written by collaborators."
+  P: "Reads design files, libraries and variables of the account."
+  W: "Creates and edits files other people open (use_figma, generate_figma_design, upload_assets)."
+  A: "use_figma can delete content; update_generative_plugin and update_shader build and deploy."

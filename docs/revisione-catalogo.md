@@ -89,6 +89,28 @@ Viste durante la lettura, non aggiunte:
 
 Restano da rivedere 28 voci: le 25 senza fonte, Azure, Sentry e la nuova voce ExecuteAutomation.
 
+## Secondo giro (11/12/2026): fonti nuove
+
+**46 voci su 63 sono `reviewed`.** Fonti: documentazione dei vendor (Stripe, Atlassian, Figma, Linear, Zapier, Azure)
+e codice o documentazione dei repository (Sentry, Notion, Figma npm, ExecuteAutomation, Google Maps).
+
+- **Confermate**: Notion (A confermata: cancellazione di blocchi e cestino), Google Maps, Figma npm, Playwright
+  ExecuteAutomation (anche con tool HTTP verso qualunque indirizzo), Linear remoto, Zapier remoto (l'agente può
+  abilitare da solo nuove azioni).
+- **Corrette**:
+  - Azure: + E, perché invia SMS ed email.
+  - Sentry: capacità per tool. W per 19 tool di scrittura; A per cancellazioni, chiusura di issue e modifica di avvisi
+    e monitor, stesso criterio di GitHub; E per l'invio di feedback a Sentry.
+  - Atlassian remoto: + E (link pubblici, condivisioni) e + A (cancellazioni, merge, pipeline, sostituzione dei
+    permessi).
+  - Figma remoto: + U (commenti), + W (scrive file condivisi), + A (cancella, pubblica plugin).
+- **Voce nuova**: Stripe remoto (`mcp.stripe.com`), P, W, A: muove denaro.
+- **Nota sul connettore Atlassian**: probabilmente sottostima come il server remoto, da verificare dall'account.
+- **Effetto sui risultati**: con Azure che ora ha E, il caso di conformità `r03-positivo` mostrava anche R1. I casi R3
+  ora usano Redis (P, A, senza E), così R3 resta isolata; i risultati attesi sono invariati.
+
+Restano in bozza 17 voci: gli 11 connettori dell'account, le 4 funzioni di Claude Desktop, Codex e VS Code.
+
 ## Come approvare una voce
 
 1. Apri la voce e controlla le capacità sulla fonte indicata in `source`.

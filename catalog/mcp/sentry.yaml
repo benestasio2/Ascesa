@@ -4,10 +4,22 @@ title: "Sentry MCP server"
 match:
   packages: ["mcp-server-sentry", "@sentry/mcp-server"]
 capabilities: ["U", "P"]
-notes: "Error reports contain data sent by users of the monitored application. mcp-server-sentry (PyPI) has had no release since 2025-01-14. Review pending: the README of @sentry/mcp-server (4.8.0) shows only the search tools; the full tool list is not checked yet."
+tools:
+  - names: [add_issue_note, add_team_to_project, approve_snapshot, create_alert_rule, create_dashboard, create_dsn, create_metric_monitor, create_monitor, create_project, create_team, create_uptime_monitor, link_issue, unlink_issue, onboarding_status_update, remove_team_from_project, update_attribute, update_dashboard, update_dsn, update_project]
+    capabilities: [U, P, W]
+  - names: [delete_alert_rule, delete_dashboard, delete_metric_monitor, delete_monitor_environment, delete_uptime_monitor, update_issue, update_alert_rule, update_metric_monitor, update_uptime_monitor]
+    capabilities: [U, P, A, W]
+  - names: [submit_feedback_to_sentry_team]
+    capabilities: [E]
+notes: "Error reports, user feedback and session replays contain data sent by users of the monitored application. mcp-server-sentry (PyPI, last release 2025-01-14) has only get_sentry_issue."
 reviewed: 2026-12-11
-status: draft
+status: reviewed
+reviewer: "Andrea Polizzi"
 source:
-  kind: documentation
-  name: "README of the repository getsentry/sentry-mcp and of the PyPI package mcp-server-sentry"
-  version: "@sentry/mcp-server 4.8.0; mcp-server-sentry 2025.1.14"
+  kind: code
+  name: "Tool catalog of the repository getsentry/sentry-mcp (packages/mcp-core/src/tools/catalog)"
+  version: "@sentry/mcp-server 4.8.0 (main at 4.9.0-dev.0)"
+criteria:
+  U: "Error messages, user feedback and replays are written by the users of the monitored application."
+  P: "Events, replays and user reports carry personal data of those users."
+  A: "Deleting alert rules, monitors and dashboards cannot be undone; resolving or ignoring an issue and changing alert rules or monitors can be undone in theory, but takes a problem out of view, as for the security alerts of GitHub."

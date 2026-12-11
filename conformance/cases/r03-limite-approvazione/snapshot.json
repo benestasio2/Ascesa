@@ -37,7 +37,7 @@
         "enabled": null
       },
       "mcp_servers": [
-        "srv-azure"
+        "srv-redis"
       ]
     }
   ],
@@ -47,12 +47,12 @@
   },
   "mcp_servers": [
     {
-      "id": "srv-azure",
-      "name": "srv-azure",
+      "id": "srv-redis",
+      "name": "srv-redis",
       "client": "cc",
       "scope": "user",
       "transport": "stdio",
-      "package": "@azure/mcp"
+      "package": "@modelcontextprotocol/server-redis"
     }
   ]
 }

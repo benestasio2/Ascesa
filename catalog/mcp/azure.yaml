@@ -3,11 +3,16 @@ kind: mcp-server
 title: "Azure MCP server"
 match:
   packages: ["@azure/mcp"]
-capabilities: ["P", "A"]
-notes: "Review pending: tools that publish data (for example uploads to public storage) not checked yet; if present, E is missing."
+capabilities: ["P", "E", "A"]
+notes: "A 'Read only' start option removes write operations; ASCESA does not read it yet."
 reviewed: 2026-12-11
-status: draft
+status: reviewed
+reviewer: "Andrea Polizzi"
 source:
   kind: documentation
-  name: "README of the npm package @azure/mcp"
-  version: "3.0.3"
+  name: "Azure MCP Server tools index (learn.microsoft.com) and README of the npm package @azure/mcp"
+  version: "3.0.3; tools index updated 2026-10-16"
+criteria:
+  P: "Reads cloud resources, databases, storage and Key Vault (secret values after a confirmation)."
+  E: "Azure Communication Services sends SMS and email."
+  A: "Deletes virtual machines, disks and settings; deploys resources."

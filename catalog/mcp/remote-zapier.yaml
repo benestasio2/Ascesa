@@ -5,5 +5,13 @@ match:
   url_hosts: ["mcp.zapier.com"]
 capabilities: ["U", "P", "E", "W", "A"]
 notes: "Gives access to every action of the connected apps: capabilities depend on what is enabled in Zapier."
-reviewed: 2026-11-13
-status: draft
+reviewed: 2026-12-11
+status: reviewed
+reviewer: "Andrea Polizzi"
+source:
+  kind: documentation
+  name: "Zapier MCP documentation: quickstart and how tools work"
+  version: "2026-12-11"
+criteria:
+  E: "execute_zapier_write_action sends messages and writes records in the connected apps."
+  A: "In the default (agentic) mode the agent can enable new actions by itself (enable_zapier_action, auto_provision_mcp) on every connected app; write_code_action runs generated code."

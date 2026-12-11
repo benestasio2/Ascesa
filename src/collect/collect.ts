@@ -13,7 +13,7 @@ import { credentialStores, gitTrust, projectsAround } from './credentials.ts';
 import type { Env } from './util.ts';
 import { root } from '../engine/load.ts';
 
-export const COLLECTOR_VERSION = '0.10.3';
+export const COLLECTOR_VERSION = '0.10.4';
 
 export function currentEnv(): Env {
   const home = homedir();

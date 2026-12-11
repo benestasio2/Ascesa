@@ -189,7 +189,10 @@ export function codexCli(b: Builder) {
   const approval = typeof cfg.approval_policy === 'string' ? cfg.approval_policy : undefined;
   const profiles = Object.keys(obj(cfg.profiles));
   if (profiles.length) cov.log('codex-cli', file, 'found', `${profiles.length} profiles can change approval and sandbox when chosen: the top level is assessed`);
-  const web = obj(cfg.tools).web_search === true || cfg.web_search_request === true;
+  // Web search is on by default ("cached": results from an index of pages written by anyone; "live" fetches them).
+  // Off only with web_search = "disabled", or, without the top-level key, with an older flag set to false.
+  const ws = cfg.web_search, old = [obj(cfg.tools).web_search, cfg.web_search_request, obj(cfg.features).web_search_request];
+  const web = typeof ws === 'string' ? ws !== 'disabled' : typeof ws === 'boolean' ? ws : !old.includes(false);
   b.clients.push({
     id, kind: 'codex-cli', label: 'Codex CLI', config_files: [rel],
     builtin_tools: ['apply_patch', 'shell', ...(web ? ['web_search'] : [])],

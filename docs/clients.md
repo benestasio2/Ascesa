@@ -31,7 +31,7 @@ Nothing here is read from the network; nothing is executed; values of env, heade
 | Windsurf | MCP servers only | `~\.codeium\windsurf\mcp_config.json` | same | same | absent here | |
 | Continue | recognised, not read | `~\.continue\config.yaml` (`config.json` older) | same | same | absent here | |
 | Gemini CLI | MCP servers only | `~\.gemini\settings.json` | same | same | absent here | |
-| Codex CLI | yes | `~\.codex\config.toml` | same | same | absent here | TOML, read since collector 0.6.0: `approval_policy`, `sandbox_mode`, `[sandbox_workspace_write]` (`network_access`, `writable_roots`), `[projects."<path>"]`, `[mcp_servers.<name>]`; profiles logged, not applied |
+| Codex CLI | yes | `~\.codex\config.toml` | same | same | absent here | TOML, read since collector 0.6.0: `approval_policy`, `sandbox_mode`, `[sandbox_workspace_write]` (`network_access`, `writable_roots`), `[projects."<path>"]`, `[mcp_servers.<name>]`, `web_search` (on by default since collector 0.10.4; off only when `"disabled"` or an older flag is false); profiles logged, not applied |
 | Zed | no | `%APPDATA%\Zed\settings.json` | `~/.config/zed/settings.json` | same | absent here | `context_servers` |
 | Goose | no | `%APPDATA%\Block\goose\config\config.yaml` | `~/.config/goose/config.yaml` | same | absent here | |
 | LM Studio | MCP servers only | `~\.lmstudio\mcp.json` | same | same | absent here | |

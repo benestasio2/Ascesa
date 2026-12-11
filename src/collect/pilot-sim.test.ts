@@ -120,6 +120,15 @@ test('pilot 02: Codex CLI is read: approval policy, sandbox with open network, w
     assert.equal(a.approval.status, 'no', 'on-request lets the model run commands without asking');
     assert.ok(res.findings.some(f => f.rule === 'R6' && f.path[0] === 'codex-cli'), 'Codex can write the instructions of a Claude Code project');
   } finally { rmSync(h, { recursive: true, force: true }); }
+  // Web search is on by default; off only when disabled, also with the older flags.
+  for (const [toml, on] of [['approval_policy = "never"', true], ['web_search = "live"', true], ['web_search = "disabled"', false],
+    ['[tools]\nweb_search = false', false], ['[features]\nweb_search_request = false', false]] as const) {
+    const { h: hw, snap: sw } = home(put => put('.codex/config.toml', toml + '\n'));
+    try {
+      const tools = sw.clients.find(c => c.id === 'codex-cli')!.builtin_tools ?? [];
+      assert.equal(tools.includes('web_search'), on, `web search with: ${toml}`);
+    } finally { rmSync(hw, { recursive: true, force: true }); }
+  }
   // A broken TOML file is unparsable, not half read.
   const { h: h2, snap: s2 } = home(put => put('.codex/config.toml', 'approval_policy = "never"\n[mcp_servers.x\ncommand = "npx"'));
   try {

@@ -2,7 +2,7 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
-## Verifiable catalog and experimental rules (engine 0.15.0, rules 0.13.0, report 0.20.0, schemas 1.1.0, catalog entry 0.2.0)
+## Verifiable catalog and experimental rules (engine 0.15.0, collector 0.10.4, rules 0.13.0, report 0.20.0, schemas 1.1.0, catalog entry 0.2.0)
 Unreleased. First step of the plan in `ROADMAP.md` (phase A).
 - **Catalog entries have a status.** `draft`: capabilities proposed, not checked on a source; `reviewed`: checked by a
   person, with `source` (document or code and the version examined) and `reviewer`, both required. An entry is verified
@@ -37,6 +37,9 @@ Unreleased. First step of the plan in `ROADMAP.md` (phase A).
   leak, nor takes the "restricted network" point away. Method change: a connector with approval of every action gives
   a medium leak risk instead of high (new risk cases `rk-04` and `rk-05`); with its tools pre-approved, high instead
   of critical (three R3 connector cases).
+- **Codex web search seen by default.** Codex turns web search on by default (cached mode); the collector listed it
+  only when turned on explicitly, so untrusted input (U) could be missing. Now it is off only with
+  `web_search = "disabled"` or, without that key, an older flag set to false.
 - **Rules have a status.** R17, R18, R20 and R22 interpret free text or names and are `experimental`: their findings and
   risks are listed and marked, but they do not set the report level or the count above the threshold, and are counted
   apart, until the pilot study measures their precision. A new rule of that kind starts experimental. Method change:

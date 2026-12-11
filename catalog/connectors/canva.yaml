@@ -3,6 +3,25 @@ kind: account-connector
 title: "Canva connector of a web account"
 match:
   names: ["Canva", "claude.ai Canva"]
-capabilities: ["P", "W"]
-reviewed: 2026-11-13
-status: draft
+capabilities: [U, P]
+tools:
+  - names: [search-designs, get-design, get-design-pages, get-design-content, get-presenter-notes, get-export-formats, get-create-design-async-job, get-generate-image-job, get-separate-image-layers-job, get-design-thumbnail, get-assets, get-brand-template-dataset, get-design-dataset, search-brand-templates, list-brand-kits, list-comments, list-replies, search-folders, list-folder-items, resolve-shortlink, help]
+    capabilities: [U, P]
+  - names: [create-upload-url, autofill-design, create-design-from-brand-template, create-brand-template-draft, generate-design, create-design-from-candidate, create-design, copy-design, merge-designs, export-design, generate-image, remove-background, separate-image-layers, create-folder, move-item-to-folder, resize-design, start-editing-transaction, perform-editing-operations, commit-editing-transaction, cancel-editing-transaction]
+    capabilities: [W]
+  - names: [upload-asset-from-url, import-design-from-url]
+    capabilities: [U, E, W]
+  - names: [comment-on-design, reply-to-comment, publish-brand-template]
+    capabilities: [E, W]
+notes: "Assumed to be the official Canva MCP server. The documentation lists tool names only: capabilities are read from the names. No tool deletes a design."
+criteria:
+  U: "Comments and designs of the team are written by other people; imports read any web address."
+  E: "Comments reach collaborators; a published brand template reaches the team; imports send requests to any address."
+refs: [OWASP ASI01]
+reviewed: 2026-12-11
+status: reviewed
+reviewer: "Andrea Polizzi"
+source:
+  kind: documentation
+  name: "Canva developers: MCP tools and rate limits"
+  version: "2026-12-11"

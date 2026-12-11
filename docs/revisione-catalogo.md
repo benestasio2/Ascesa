@@ -148,6 +148,18 @@ claude.ai con i connettori attivi (per Gmail, Drive e cinque tool di Claude Docs
 - I due test che contavano su una voce in bozza ora usano una scansione con data lontana, così non dipendono dallo
   stato del catalogo.
 
+## Quinto giro (11/12/2026): ultimi connettori
+
+**63 voci su 63 sono `reviewed`.** Fonti: documentazione ufficiale dei server MCP di Asana (10/12/2026), Canva (solo
+nomi dei tool), Google Calendar, Notion e Slack (elenco parziale, senza nomi esatti). Si assume che il connettore di
+claude.ai sia lo stesso server; è scritto nella nota di ogni voce.
+
+- Asana, Google Calendar, Notion: U, P, E, W, A. Canva: U, P, E, W (nessuna cancellazione). Slack: U, P, E, W (solo
+  capacità della voce intera).
+- Criterio: commentare in uno strumento di lavoro è E, come pubblicare su Slack, perché il testo arriva ad altre persone.
+  Fa eccezione Claude Docs (risposte ai commenti su documenti dell'utente).
+- Google Calendar: creare o modificare un evento manda email a qualunque indirizzo con testo libero, quindi E.
+
 ## Come approvare una voce
 
 1. Apri la voce e controlla le capacità sulla fonte indicata in `source`.

@@ -3,7 +3,13 @@ kind: account-connector
 title: "Slack connector of a web account"
 match:
   names: ["Slack", "claude.ai Slack"]
-capabilities: ["U", "P", "E"]
-notes: "Messages are written by colleagues and guests; posting is egress."
-reviewed: 2026-11-13
-status: draft
+capabilities: [U, P, E, W]
+notes: "Assumed to be the official Slack MCP server. Messages are written by colleagues and guests; sending and scheduling messages, creating channels, sharing canvases and uploading files are egress; lists and to-dos are writes. The documentation does not give exact tool names and lists no deletion."
+refs: [OWASP ASI01]
+reviewed: 2026-12-11
+status: reviewed
+reviewer: "Andrea Polizzi"
+source:
+  kind: documentation
+  name: "Slack developers: Slack MCP server overview"
+  version: "2026-12-11"

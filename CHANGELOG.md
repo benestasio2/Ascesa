@@ -29,6 +29,9 @@ Unreleased. First step of the plan in `ROADMAP.md` (phase A).
   capabilities from the tool list of a claude.ai chat: Gmail `forward` is P and E; Google Drive reading is always U
   (files shared with the user), so the connector alone has U, P and E; Claude Docs reading is U and P, delete A. The
   GitHub, Atlassian and Linear connectors are aligned to their remote MCP servers (GitHub and Atlassian gain E, W, A).
+- Fifth pass: all 63 entries reviewed. The connectors of Asana, Google Calendar and Notion get per-tool capabilities
+  from the official MCP documentation (U, P, E, W, A); Canva U, P, E, W; Slack gains W. Commenting in a work tool
+  counts as E: the text reaches other people. Creating a calendar event sends email to any address.
 - **Rules have a status.** R17, R18, R20 and R22 interpret free text or names and are `experimental`: their findings and
   risks are listed and marked, but they do not set the report level or the count above the threshold, and are counted
   apart, until the pilot study measures their precision. A new rule of that kind starts experimental. Method change:

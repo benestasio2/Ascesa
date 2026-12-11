@@ -3,6 +3,27 @@ kind: account-connector
 title: "Notion connector of a web account"
 match:
   names: ["Notion", "claude.ai Notion"]
-capabilities: ["U", "P", "W"]
-reviewed: 2026-11-13
-status: draft
+capabilities: [U, P]
+tools:
+  - names: [notion-search, notion-connector-search, notion-fetch, notion-list-pages, notion-list-page-backlinks, notion-query-meeting-notes, notion-get-self, notion-get-teams, notion-get-groups, notion-get-users, notion-get-tool-access, notion-get-version-changes, notion-view-version, notion-get-comments, notion-get-suggested-edit, notion-get-async-task, notion-query-data-sources, notion-download-attachment, notion-get-file-download-urls, notion-download-skill, notion-get-enabled-skills, notion-memory-search, notion-search-agents, notion-query-sessions, notion-search-sessions, notion-get-session-status, notion-wait-session, notion-list-session-events, notion-read-session-event, notion-calendar-list-calendars, notion-calendar-list-events, notion-calendar-list-coworkers-events, notion-calendar-list-calendar-resources, notion-calendar-list-contacts]
+    capabilities: [U, P]
+  - names: [notion-restore-version, notion-restore-pages, notion-update-comment, notion-set-discussion-resolved, notion-set-comment-reaction, notion-resolve-suggested-edit, notion-create-pages, notion-create-meeting-note, notion-link-meeting-note-to-calendar-event, notion-update-page, notion-move-pages, notion-duplicate-page, notion-create-database, notion-update-data-source, notion-create-view, notion-update-view, notion-create-file-upload, notion-create-folder, notion-update-folder, notion-convert-page-to-skill, notion-upload-skill, notion-update-enabled-skills, notion-stop-session]
+    capabilities: [W]
+  - names: [notion-create-attachment]
+    capabilities: [U, E, W]
+  - names: [notion-create-comment, notion-create-suggested-edit, notion-spawn-session, notion-send-message-to-session, notion-calendar-create-events, notion-calendar-update-events, notion-calendar-cancel-events]
+    capabilities: [E, W]
+  - names: [notion-delete-pages, notion-delete-databases, notion-delete-comment]
+    capabilities: [A]
+notes: "Assumed to be the official hosted Notion MCP server. Pages, comments and connected apps (Slack, Google Drive) carry text written by others. notion-spawn-session hands a task to a Notion agent. Workspace administrators can limit the tools; the configuration does not show it."
+criteria:
+  E: "Comments, suggested edits and calendar events reach other people; attachments can be fetched from any public address."
+  A: "Deleting pages and databases, same criterion as the Notion package entry."
+refs: [OWASP ASI01, OWASP ASI02]
+reviewed: 2026-12-11
+status: reviewed
+reviewer: "Andrea Polizzi"
+source:
+  kind: documentation
+  name: "Notion developers: Notion MCP supported tools"
+  version: "2026-12-11"

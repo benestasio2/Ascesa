@@ -3,8 +3,23 @@ kind: account-connector
 title: "Google Calendar connector of a web account"
 match:
   names: ["Google Calendar", "claude.ai Google Calendar"]
-capabilities: ["U", "P"]
-refs: ["OWASP ASI01"]
-notes: "Invitations are written by anyone; creating events can notify other people."
-reviewed: 2026-11-13
-status: draft
+capabilities: [U, P]
+tools:
+  - names: [list_calendars, list_events, get_event, search_events, suggest_time]
+    capabilities: [U, P]
+  - names: [create_event, update_event, respond_to_event]
+    capabilities: [E, W]
+  - names: [delete_event]
+    capabilities: [E, A]
+notes: "Assumed to be the official Google Calendar MCP server. Invitations and event descriptions are written by anyone. Four read tools are known by name only."
+criteria:
+  E: "create_event and update_event invite any address and send email with free text (notificationLevel ALL by default); answers and deletions notify the organizer or the guests."
+  A: "delete_event removes the event for the guests too."
+refs: [OWASP ASI01]
+reviewed: 2026-12-11
+status: reviewed
+reviewer: "Andrea Polizzi"
+source:
+  kind: documentation
+  name: "Google Calendar API: MCP reference (calendarmcp.googleapis.com)"
+  version: "2026-12-11"

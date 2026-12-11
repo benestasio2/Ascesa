@@ -3,6 +3,27 @@ kind: account-connector
 title: "Asana connector of a web account"
 match:
   names: ["Asana", "claude.ai Asana"]
-capabilities: ["U", "P", "W"]
-reviewed: 2026-11-13
-status: draft
+capabilities: [U, P]
+tools:
+  - names: [search_objects, get_task, get_task_stories, get_tasks, get_my_tasks, get_notifications, search_tasks, get_project, get_projects, get_portfolio, get_portfolios, get_items_for_portfolio, get_status_overview, get_attachments, get_user, get_me, get_users, get_teams, get_agent, get_workspace_agents, get_table, get_tables, get_record, get_records, search_records, search_tasks_preview]
+    capabilities: [U, P]
+  - names: [create_tasks, create_project, create_task_from_template, create_project_from_template, update_tasks, update_notifications, create_table, update_table, create_records, update_records, create_task_preview, create_project_preview]
+    capabilities: [W]
+  - names: [add_comment, add_record_comment, create_project_status_update]
+    capabilities: [E, W]
+  - names: [update_project]
+    capabilities: [E, W]
+  - names: [delete_task, delete_record]
+    capabilities: [A]
+notes: "Assumed to be the official Asana MCP server (V2). Tasks and comments are written by colleagues and guests. Authorized connections get every tool, without scopes."
+criteria:
+  E: "Comments and status updates reach other people; update_project can add members and make a project public."
+  A: "delete_task also deletes subtasks; delete_record cannot be undone."
+refs: [OWASP ASI01, OWASP ASI02]
+reviewed: 2026-12-11
+status: reviewed
+reviewer: "Andrea Polizzi"
+source:
+  kind: documentation
+  name: "Asana developers: MCP tools reference (V2 server)"
+  version: "2026-12-10"

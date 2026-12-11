@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ascesa.dev/schemas/malicious/1",
+  "title": "ASCESA list of known malicious packages",
+  "description": "Known malicious packages (OSV MAL- entries of npm and PyPI). The tool ships it compressed as advisories/malicious.txt.gz (one entry per line: ecosystem, package, id, versions) and updates it only on purpose (npm run malicious:update); a conformance case that needs one brings its own in this JSON form. The report always declares the date of the list.",
+  "type": "object", "additionalProperties": false,
+  "required": ["updated", "source", "digest", "entries"],
+  "properties": {
+    "updated": { "description": "Date of the last update.", "type": "string", "format": "date" },
+    "source": { "type": "string" },
+    "digest": { "description": "SHA-256 of the list: names it in the repeatability hash of the rules.", "type": "string" },
+    "entries": { "type": "array", "items": {
+      "type": "object", "additionalProperties": false, "required": ["ecosystem", "package", "id", "versions"],
+      "properties": {
+        "ecosystem": { "enum": ["npm", "PyPI"] },
+        "package": { "type": "string" },
+        "id": { "type": "string" },
+        "versions": { "description": "\"*\" for every version, otherwise the affected versions.", "anyOf": [{ "const": "*" }, { "type": "array", "items": { "type": "string" } }] }
+      } } }
+  }
+}

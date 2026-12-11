@@ -23,11 +23,11 @@ const sortedJson = (x: unknown) => JSON.stringify(x, (_k, v) => (Array.isArray(v
 
 test('7.7 determinism: same inputs, same bytes; elements in another order, same result', () => {
   for (const c of CASES) {
-    const a = runCase(c.snapshot, catalog, rules, c.answers, c.advisories), b = runCase(structuredClone(c.snapshot), catalog, rules, c.answers, c.advisories);
+    const a = runCase(c.snapshot, catalog, rules, c.answers, c.advisories, c.malicious), b = runCase(structuredClone(c.snapshot), catalog, rules, c.answers, c.advisories, c.malicious);
     assert.equal(JSON.stringify(a), JSON.stringify(b), c.id);
     const shuffled = { ...structuredClone(c.snapshot), clients: [...c.snapshot.clients].reverse(), stores: [...(c.snapshot.stores ?? [])].reverse(),
       mcp_servers: [...(c.snapshot.mcp_servers ?? [])].reverse(), secrets: [...(c.snapshot.secrets ?? [])].reverse(), grants: [...(c.snapshot.grants ?? [])].reverse() };
-    assert.equal(sortedJson(runCase(shuffled, catalog, rules, c.answers, c.advisories)), sortedJson(a), `${c.id}: order of the elements`);
+    assert.equal(sortedJson(runCase(shuffled, catalog, rules, c.answers, c.advisories, c.malicious)), sortedJson(a), `${c.id}: order of the elements`);
   }
 });
 

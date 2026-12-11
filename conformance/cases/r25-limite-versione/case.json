@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r25-limite-versione",
+  "title": "Elenco limitato a una versione: colpita solo quella",
+  "rule": "R25",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R25",
+        "agent": "cc"
+      }
+    ],
+    "controls": [
+      {
+        "rule": "R25",
+        "subject": "srv-a",
+        "outcome": "failed"
+      },
+      {
+        "rule": "R25",
+        "subject": "srv-b",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

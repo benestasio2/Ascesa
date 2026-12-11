@@ -1,0 +1,12 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r25-limite-ecosistema",
+  "title": "Stesso nome in un altro ecosistema (uvx, PyPI): non è lo stesso pacchetto",
+  "rule": "R25",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R25"
+    ]
+  }
+}

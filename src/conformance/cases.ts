@@ -3,7 +3,7 @@
    The files in conformance/cases/ are written from these definitions (npm run conformance -- --write) together with
    the result of the reference implementation; the test checks that the result keeps the intent. Fictitious data only. */
 import type { Answers } from '../engine/answers.ts';
-import type { Advisories, Client, Snapshot } from '../engine/types.ts';
+import type { Advisories, Client, Malicious, Snapshot } from '../engine/types.ts';
 
 export type Kind = 'positive' | 'negative' | 'boundary' | 'risk';
 export interface Expect {
@@ -18,7 +18,7 @@ export interface Expect {
   /* Risks: id with likelihood, consequence and level. */
   risks?: { id: string; likelihood: number; consequence: number; level: string }[];
 }
-export interface Case { id: string; title: string; rule: string; kind: Kind; snapshot: Snapshot; answers?: Answers; advisories?: Advisories; expect: Expect }
+export interface Case { id: string; title: string; rule: string; kind: Kind; snapshot: Snapshot; answers?: Answers; advisories?: Advisories; malicious?: Malicious; expect: Expect }
 
 const AT = '2026-11-01T09:00:00Z';
 const SETTINGS = '~/.claude/settings.json';
@@ -36,6 +36,10 @@ const mcp = (id: string, client: string, pkg: string, more: Record<string, unkno
 const ADV: Advisories = { schema_version: 1, updated: '2026-11-01', source: 'conformance', packages_checked: ['@netlify/mcp'],
   advisories: [{ id: 'GHSA-conf-0001', package: '@netlify/mcp', ecosystem: 'npm', summary: 'fictitious advisory', severity: 'critical', published: '2026-01-01', ranges: [{ introduced: '1.0.0', fixed: '1.4.0' }] },
     { id: 'GHSA-conf-0002', package: '@netlify/mcp', ecosystem: 'npm', summary: 'fictitious advisory, no fix', severity: 'medium', published: '2026-02-01', ranges: [{ introduced: '2.0.0', last_affected: '2.1.0' }] }] } as Advisories;
+
+const MAL: Malicious = { updated: '2026-11-01', source: 'conformance', digest: 'conformance-0001', entries: [
+  { ecosystem: 'npm', package: 'evil-mcp-helper', id: 'MAL-conf-0001', versions: '*' },
+  { ecosystem: 'npm', package: 'popular-mcp', id: 'MAL-conf-0002', versions: ['2.0.1'] }] };
 
 /* Two platforms sharing ~/shared: "writer" reads the web and edits there, "reader" reads there and can send out (Netlify MCP: P, E, A). */
 const shared = (writerTools: string[], readerTools: string[]) => snap([
@@ -242,6 +246,21 @@ export const CASES: Case[] = [
   { id: 'r16-limite-senza-versione', title: 'Versione non leggibile: non valutata', rule: 'R16', kind: 'boundary', advisories: ADV,
     snapshot: snap([cc('cc', [], { mcp_servers: ['srv-n'] })], { mcp_servers: [mcp('srv-n', 'cc', '@netlify/mcp', { pinned: false })] as never }),
     expect: { absent: ['R16'], controls: [{ rule: 'R16', subject: 'srv-n', outcome: 'not-evaluated' }] } },
+
+  // R25 known malicious package
+  { id: 'r25-positivo', title: 'Pacchetto malevolo in tutte le versioni: critico', rule: 'R25', kind: 'positive', malicious: MAL,
+    snapshot: snap([cc('cc', [], { mcp_servers: ['srv-e'] })], { mcp_servers: [mcp('srv-e', 'cc', 'evil-mcp-helper', { command: 'npx' })] as never }),
+    expect: { present: [{ rule: 'R25', agent: 'cc', severity: 'critical' }] } },
+  { id: 'r25-negativo', title: 'Pacchetto non nell’elenco', rule: 'R25', kind: 'negative', malicious: MAL,
+    snapshot: snap([cc('cc', [], { mcp_servers: ['srv-m'] })], { mcp_servers: [mcp('srv-m', 'cc', '@modelcontextprotocol/server-memory', { command: 'npx' })] as never }),
+    expect: { absent: ['R25'], controls: [{ rule: 'R25', subject: 'srv-m', outcome: 'passed' }] } },
+  { id: 'r25-limite-versione', title: 'Elenco limitato a una versione: colpita solo quella', rule: 'R25', kind: 'boundary', malicious: MAL,
+    snapshot: snap([cc('cc', [], { mcp_servers: ['srv-a', 'srv-b'] })], { mcp_servers: [mcp('srv-a', 'cc', 'popular-mcp', { command: 'npx', pinned: true, version: '2.0.1' }),
+      mcp('srv-b', 'cc', 'popular-mcp', { command: 'npx', pinned: true, version: '2.0.2' })] as never }),
+    expect: { present: [{ rule: 'R25', agent: 'cc' }], controls: [{ rule: 'R25', subject: 'srv-a', outcome: 'failed' }, { rule: 'R25', subject: 'srv-b', outcome: 'passed' }] } },
+  { id: 'r25-limite-ecosistema', title: 'Stesso nome in un altro ecosistema (uvx, PyPI): non è lo stesso pacchetto', rule: 'R25', kind: 'boundary', malicious: MAL,
+    snapshot: snap([cc('cc', [], { mcp_servers: ['srv-p'] })], { mcp_servers: [mcp('srv-p', 'cc', 'evil-mcp-helper', { command: 'uvx' })] as never }),
+    expect: { absent: ['R25'] } },
 
   // R17 instructions that run downloaded code
   { id: 'r17-positivo', title: 'Una skill fa scaricare ed eseguire uno script; la piattaforma ha la shell', rule: 'R17', kind: 'positive',

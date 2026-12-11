@@ -48,6 +48,13 @@ Unreleased. First step of the plan in `ROADMAP.md` (phase A).
   cause is to check the component (manual). Unknown built-in tools and features get no capability. Method change:
   three conformance cases gain R1 and R3 from an unknown server, three new cases cover local, remote and connector.
   Result and assessment schemas 1.1.0 gain the optional `worst_case` fields.
+- **Known malicious packages, for every package** (phase B, rule R25, rules 0.14.0). The package of every MCP server, in
+  the catalog or not, is checked against the OSV list of known malicious packages of npm and PyPI (OpenSSF Malicious
+  Packages, about 238,000 entries), shipped compressed as `advisories/malicious.txt.gz` (2.3 MB) and updated only with
+  `npm run malicious:update`. Critical, its own supply risk (likelihood and impact 4). An entry limited to some versions
+  counts only for a fixed version among them; the ecosystem comes from the command (npx: npm, uvx: PyPI). The page
+  carries only the entries of the packages in the snapshot; the rules hash names the list by its digest. Known
+  vulnerabilities stay limited to the packages of the catalog. Four conformance cases with a fictitious list.
 - **Rules have a status.** R17, R18, R20 and R22 interpret free text or names and are `experimental`: their findings and
   risks are listed and marked, but they do not set the report level or the count above the threshold, and are counted
   apart, until the pilot study measures their precision. A new rule of that kind starts experimental. Method change:

@@ -32,6 +32,7 @@
     "examples": "node --disable-warning=ExperimentalWarning src/tools/examples.ts",
     "page-check": "node --disable-warning=ExperimentalWarning src/tools/page-check.ts",
     "advisories:update": "node --disable-warning=ExperimentalWarning src/tools/advisories-update.ts",
+    "malicious:update": "node --disable-warning=ExperimentalWarning src/tools/malicious-update.ts",
     "validate": "node src/tools/validate.ts",
     "assess": "node src/cli/assess.ts",
     "test": "node --disable-warning=ExperimentalWarning --test src/**/*.test.ts",

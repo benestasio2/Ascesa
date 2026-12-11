@@ -5,7 +5,7 @@ import { applyAnswers } from '../engine/answers.ts';
 import type { Answers } from '../engine/answers.ts';
 import { analyse } from '../engine/analysis.ts';
 import type { Context2 } from '../engine/analysis.ts';
-import { assess } from '../engine/engine.ts';
+import { assess, narrowMalicious } from '../engine/engine.ts';
 import { loadCatalog, loadControls, loadQuestions, loadRules, root } from '../engine/load.ts';
 import { staleAnswers } from '../engine/questions.ts';
 import { contributionOf } from '../engine/contribution.ts';
@@ -37,7 +37,8 @@ export const readJsonIf = <T>(file: string | undefined): T | undefined => (file 
 export function buildReport(original: Snapshot, originalAnswers?: Answers, redact?: { salt: string; username?: string }, ctx: Context2 = {}, extra: { ai?: string; aiAnon?: string; env?: string } = {}) {
   const snap = redact ? redactSnapshot(original, redact.salt, redact.username) : original;
   const answers0 = redact ? redactAnswers(originalAnswers, redact.salt) : originalAnswers;
-  const catalog = loadCatalog(), rules = loadRules(), controls = loadControls(), questions = loadQuestions();
+  // The page carries only the malicious-package entries of the packages in this snapshot, not the whole list.
+  const catalog = loadCatalog(), rules = narrowMalicious(loadRules(), original), controls = loadControls(), questions = loadQuestions();
   // Answers older than the threshold are reported and not reused (3.8).
   const stale = staleAnswers(answers0, (snap as { collected_at?: string }).collected_at, questions.stale_days);
   const answers = stale ? undefined : answers0;

@@ -1,0 +1,21 @@
+{
+  "updated": "2026-11-01",
+  "source": "conformance",
+  "digest": "conformance-0001",
+  "entries": [
+    {
+      "ecosystem": "npm",
+      "package": "evil-mcp-helper",
+      "id": "MAL-conf-0001",
+      "versions": "*"
+    },
+    {
+      "ecosystem": "npm",
+      "package": "popular-mcp",
+      "id": "MAL-conf-0002",
+      "versions": [
+        "2.0.1"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r25-positivo",
+  "title": "Pacchetto malevolo in tutte le versioni: critico",
+  "rule": "R25",
+  "kind": "positive",
+  "expect": {
+    "present": [
+      {
+        "rule": "R25",
+        "agent": "cc",
+        "severity": "critical"
+      }
+    ]
+  }
+}

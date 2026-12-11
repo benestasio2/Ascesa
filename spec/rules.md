@@ -1,4 +1,4 @@
-# Rules 0.13.0
+# Rules 0.14.0
 
 Normative text of the rules. Page generated from `rules/rules.yaml` with `npm run spec-doc`: do not edit it by hand. License CC BY-SA 4.0.
 
@@ -319,3 +319,16 @@ Check: `git-trust-all`
 - **Rationale.** The check on the owner of the repository exists precisely to avoid running configurations and hooks written by others.
 - **Sources.** OWASP ASI05
 - **Remedy.** Remove safe.directory = * and list only the folders that need it.
+
+## R25 · Known malicious package
+
+Check: `known-malicious`
+
+- **Condition.** The package of an MCP server (npm or PyPI, from the command that starts it) is in the included list of known malicious packages, for every version or for the configured one.
+- **Evidence required.** The server, the package and the identifier of the OSV entry.
+- **Severity.** Critical.
+- **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** An entry limited to some versions counts only when the configured version is one of them: a package run without a fixed version is not reported for them. Without the list the rule is not evaluated. The list is updated only with an explicit command.
+- **Rationale.** A malicious package is not a weakness that someone may exploit: its code is already the attack.
+- **Sources.** OWASP ASI04
+- **Remedy.** Remove the server from the configuration, stop it, and treat the computer as compromised (credentials, tokens and keys it could read).

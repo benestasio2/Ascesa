@@ -3,7 +3,7 @@
    Conservative: inside an agent the context is shared (any input can drive any tool); between agents
    contamination travels only along explicit edges (shared stores, instruction files, delegation, grants).
    Everything configured counts as usable: the snapshot cannot tell what a task actually uses. */
-import type { Cap, CatalogEntry, Check, Client, Predicate, Rule, RuleSet, Severity, Snapshot, Store } from './types.ts';
+import type { Cap, CatalogEntry, Check, Client, Malicious, MaliciousEntry, Predicate, Rule, RuleSet, Severity, Snapshot, Store } from './types.ts';
 import { sha256 } from './sha256.ts';
 
 export const ENGINE_VERSION = '0.15.0';
@@ -11,7 +11,7 @@ const CAPS: Cap[] = ['U', 'P', 'E', 'W', 'A'];
 const SEVERITY: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
 const IMPLEMENTED: Check[] = ['direct-trifecta', 'indirect-trifecta', 'integrity', 'latent-capability', 'unclassified', 'contaminable-instructions', 'reachable-secret', 'shared-identity', 'folder-grant', 'disabled-sandbox',
   'unpinned-package', 'plaintext-credential', 'no-approval', 'auto-approved-mcp', 'no-owner', 'known-vulnerability',
-  'download-and-run', 'read-only-claim', 'multi-project-reach', 'embedded-instructions', 'usable-credentials', 'production-identity', 'forgotten-credentials', 'git-trust-all'];
+  'download-and-run', 'read-only-claim', 'multi-project-reach', 'embedded-instructions', 'usable-credentials', 'production-identity', 'forgotten-credentials', 'git-trust-all', 'known-malicious'];
 const INTERNET = 'internet';
 /* Whether the sandbox of a platform runs. The Claude Code sandbox does not run on native Windows, whatever the settings;
    other platforms (Codex CLI) have their own Windows sandbox, so the exception is not general. */
@@ -126,6 +126,28 @@ export interface Result {
 }
 
 export interface Control { rule: string; subject: string; outcome: 'passed' | 'failed' | 'not-applicable' | 'not-evaluated'; note?: string }
+
+/* Known malicious packages: the ecosystem from the command that starts the server; when the command does not say,
+   a scoped name is npm and a plain one is looked up in both. Indexed once per list, not at every run of the engine. */
+const NPM_CMD = ['npx', 'npm', 'node', 'bunx', 'bun', 'pnpm', 'pnpx', 'yarn'], PY_CMD = ['uvx', 'uv', 'pip', 'pipx', 'python', 'python3', 'py'];
+export const ecosystemsOf = (m: { command?: string; package?: string }): string[] => {
+  const c = lc((m.command ?? '').replace(/\.(exe|cmd)$/i, ''));
+  return NPM_CMD.includes(c) ? ['npm'] : PY_CMD.includes(c) ? ['PyPI'] : m.package?.startsWith('@') ? ['npm'] : ['npm', 'PyPI'];
+};
+const malIndex = new WeakMap<object, Map<string, MaliciousEntry[]>>();
+const pyName = (n: string) => n.toLowerCase().replace(/[-_.]+/g, '-');
+const malKey = (eco: string, name: string) => `${eco}|${eco === 'PyPI' ? pyName(name) : name}`;
+const entriesFor = (mal: Malicious, m: { command?: string; package?: string }): MaliciousEntry[] => {
+  let idx = malIndex.get(mal);
+  if (!idx) { idx = new Map(); for (const e of mal.entries) { const k = malKey(e.ecosystem, e.package); idx.set(k, [...(idx.get(k) ?? []), e]); } malIndex.set(mal, idx); }
+  return m.package ? ecosystemsOf(m).flatMap(eco => idx!.get(malKey(eco, m.package!)) ?? []) : [];
+};
+// A version-specific entry counts only when the configured version is one of those listed.
+export const maliciousOf = (mal: Malicious | undefined, m: { command?: string; package?: string; version?: string }): MaliciousEntry[] =>
+  !mal ? [] : entriesFor(mal, m).filter(e => e.versions === '*' || (!!m.version && e.versions.includes(m.version)));
+/* Only the entries that concern the packages of a snapshot: what the page carries instead of the whole list. */
+export const narrowMalicious = (rules: RuleSet, snap: Snapshot): RuleSet => (!rules.malicious ? rules : { ...rules,
+  malicious: { ...rules.malicious, entries: [...new Set((snap.mcp_servers ?? []).flatMap(m => entriesFor(rules.malicious!, m)))] } });
 
 /* Version inside a range of an advisory: numeric comparison of the dotted parts, pre-release tags ignored. */
 const vparts = (v: string) => v.replace(/^v/, '').split(/[.+-]/).slice(0, 3).map(x => parseInt(x, 10) || 0);
@@ -486,6 +508,9 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     'known-vulnerability': () => servers.filter(m => m.package && m.version).flatMap(m => advisories.filter(a => lc(a.package) === lc(m.package!) && a.ranges.some(r => affects(m.version!, r)))
       .map(a => ({ agent: m.client, path: [m.client, m.id, a.id], evidence: [m.id, a.id], detail: `${m.package} ${m.version}: ${a.id}${a.aliases?.length ? ` (${a.aliases.join(', ')})` : ''} ${a.summary}`,
         ...(['critical', 'high', 'medium', 'low'].includes(a.severity) ? { severity: a.severity as Severity } : {}) }))),
+    // R25: the package of a server is a known malicious package (every version, or the configured one).
+    'known-malicious': () => servers.flatMap(m => maliciousOf(rules.malicious, m).map(e => ({ agent: m.client, path: [m.client, m.id], evidence: [m.id, e.id],
+      detail: `${m.package}${m.version ? ` ${m.version}` : ''}: ${e.id} (${e.ecosystem}, ${e.versions === '*' ? 'every version' : 'this version'})` }))),
     // R17: an instruction file or a skill tells the platform to run code it downloads, and the platform can run commands.
     'download-and-run': () => [...(snap.instructions ?? []), ...(snap.skills ?? [])].filter(x => (x.signals ?? []).includes('download-run'))
       .sort((a, b) => cmp(a.id, b.id)).flatMap(x => { const a = agents.find(y => y.id === x.client && !y.parent);
@@ -554,7 +579,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   const causeKey = (rule: string, check: Check, h: { agent: string | null; path: string[]; evidence: string[] }) =>
     rule === 'R6' ? `${h.evidence[0]}|${h.evidence[1]}` : rule === 'R9' ? `${h.agent}|${h.path[h.path.length - 1]}`
       // A file with credentials is one thing to fix; a vulnerable package is one per server; missing owners are one cause.
-      : check === 'plaintext-credential' ? `${h.agent}|${h.evidence[1]}` : check === 'known-vulnerability' ? `${h.evidence[0]}` : check === 'no-owner' ? 'owners'
+      : check === 'plaintext-credential' ? `${h.agent}|${h.evidence[1]}` : check === 'known-vulnerability' || check === 'known-malicious' ? `${h.evidence[0]}` : check === 'no-owner' ? 'owners'
       : `${h.agent ?? h.path.join('>')}`;
   const findings: Finding[] = [];
   const not_evaluated: Result['not_evaluated'] = [];
@@ -600,6 +625,8 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     'no-owner': () => owned.map(o => ({ subject: o.id, state: ownersDeclared ? 'ok' as const : 'ne' as const, ...(ownersDeclared ? {} : { note: 'nessun responsabile dichiarato nel questionario' }) })),
     'known-vulnerability': () => (servers.filter(m => m.package).length ? servers.filter(m => m.package).map(m => ({ subject: m.id, state: !rules.advisories ? 'ne' as const : m.version ? 'ok' as const : 'ne' as const,
       ...(!rules.advisories ? { note: 'archivio delle vulnerabilità non disponibile' } : m.version ? {} : { note: 'versione non fissata o non leggibile: non confrontabile' }) })) : none('nessun pacchetto MCP')),
+    'known-malicious': () => (servers.filter(m => m.package).length ? servers.filter(m => m.package).map(m => ({ subject: m.id, state: rules.malicious ? 'ok' as const : 'ne' as const,
+      ...(rules.malicious ? {} : { note: 'elenco dei pacchetti malevoli non disponibile' }) })) : none('nessun pacchetto MCP')),
     'download-and-run': () => plat.map(a => { const has = [...(snap.instructions ?? []), ...(snap.skills ?? [])].some(x => x.client === a.id);
       return { subject: a.id, state: has ? 'ok' as const : 'na' as const, ...(has ? {} : { note: 'nessun file di istruzioni o skill letto' }) }; }),
     'multi-project-reach': () => (projects.length >= 2 ? plat.map(a => ({ subject: a.id, state: 'ok' as const })) : none('meno di due progetti riconosciuti nella configurazione')),
@@ -612,7 +639,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     'read-only-claim': () => { const subs = agents.filter(a => a.parent && (snap.agents ?? []).some(x => x.id === a.id && x.defined_by === 'subagent-file'));
       return subs.length ? subs.map(a => ({ subject: a.id, state: 'ok' as const })) : none('nessun agente definito in un file'); },
   };
-  const failedOn = (rule: Rule, h: Hit) => (rule.check === 'latent-capability' ? h.agent! : rule.check === 'reachable-secret' || rule.check === 'unpinned-package' || rule.check === 'known-vulnerability' ? h.evidence[0]
+  const failedOn = (rule: Rule, h: Hit) => (rule.check === 'latent-capability' ? h.agent! : rule.check === 'reachable-secret' || rule.check === 'unpinned-package' || rule.check === 'known-vulnerability' || rule.check === 'known-malicious' ? h.evidence[0]
     : rule.check === 'shared-identity' || rule.check === 'no-owner' ? h.path[0] : h.agent ?? h.path[0]);
   const controls: Control[] = [];
   for (const r of rules.rules as Rule[]) {
@@ -704,7 +731,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   ].sort((a, b) => cmp(a.id, b.id));
 
   return {
-    meta: { engine_version: ENGINE_VERSION, rules_version: rules.version, snapshot_hash: opts.inner ? '' : sha256(canonical(snap)), catalog_hash: hashOf(catalog, () => [...catalog].sort((a, b) => cmp(a.id, b.id))), rules_hash: hashOf(rules, () => rules) },
+    meta: { engine_version: ENGINE_VERSION, rules_version: rules.version, snapshot_hash: opts.inner ? '' : sha256(canonical(snap)), catalog_hash: hashOf(catalog, () => [...catalog].sort((a, b) => cmp(a.id, b.id))), rules_hash: hashOf(rules, () => (rules.malicious ? { ...rules, malicious: { updated: rules.malicious.updated, source: rules.malicious.source, digest: rules.malicious.digest } } : rules)) },
     agents, possible_agents, graph: { nodes: graphNodes, edges: sorted }, findings, causes, not_evaluated, controls, notes,
     summary: Object.fromEntries(SEVERITY.map(s => [s, findings.filter(f => f.severity === s).length])) as Record<Severity, number>,
   };

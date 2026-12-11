@@ -67,7 +67,7 @@ controls:
   - id: CC-06
     area: "Fornitori"
     title: "Componenti di terzi controllati e aggiornati"
-    rules: [R5, R11, R16]
+    rules: [R5, R11, R16, R25]
     proof: packages-pinned
     question: "I fornitori delle piattaforme AI, dei connettori e dei server sono valutati e regolati da accordi su sicurezza e dati?"
     maps:

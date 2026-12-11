@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r25-negativo",
+  "title": "Pacchetto non nell’elenco",
+  "rule": "R25",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R25"
+    ],
+    "controls": [
+      {
+        "rule": "R25",
+        "subject": "srv-m",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

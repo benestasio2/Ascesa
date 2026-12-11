@@ -36,6 +36,8 @@ const SENS4 = ['credentials', 'third'], SENS3 = ['economic', 'personal'];
 /* Which risk a cause belongs to. Weaknesses of a platform (settings) are contributing causes of its risks. */
 const SCENARIO: Record<string, RiskKind> = { R1: 'leak', R2: 'leak', R7: 'leak', R3: 'integrity', R6: 'instructions', R9: 'cloud', R12: 'credential',
   R8: 'accountability', R5: 'unknown', R15: 'governance', R17: 'integrity',
+  // A known malicious package runs its code whenever the server starts: a risk of its own, not a weakness.
+  R25: 'supply',
   // Credentials the agents can use, or left in reached folders; an identity of production turns mistakes into changes
   // of the real environment.
   R21: 'credential', R23: 'credential', R22: 'integrity', R20: 'instructions' };
@@ -106,6 +108,7 @@ export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel
     // Credentials of the home folder a platform uses (R21): as exposed as the platform that uses them.
     else if (g.kind === 'credential' && rules.has('R21') && a && a.ingress !== 'none') factors.push(a.ingress === 'direct' ? { code: 'exposure-direct', points: 3 } : { code: 'exposure-indirect-1', points: 2 });
     else factors.push({ code: 'exposure-latent', points: 1 });
+    if (rules.has('R25')) factors.push({ code: 'known-malicious', points: 3 });
     // Settings of the platform.
     const ap = a?.approval.status ?? (cl ? res.agents.find(x => x.id === cl.id)?.approval.status : undefined);
     if (['leak', 'integrity', 'instructions'].includes(g.kind) && ap) {
@@ -132,7 +135,8 @@ export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel
     // not declared 2, declared not sensitive 1); +1 for irreversible actions on the scenarios that act.
     const assets = [...new Set(fs.flatMap(storesOf))].sort();
     const data = [...new Set(assets.flatMap(s => opts.storeData?.[s] ?? []))].sort();
-    const base = g.kind === 'credential' ? 4 : g.kind === 'governance' ? 1
+    // A malicious package runs with the permissions of the user: as bad as a stolen credential.
+    const base = g.kind === 'credential' || rules.has('R25') ? 4 : g.kind === 'governance' ? 1
       : data.some(d => SENS4.includes(d)) ? 4 : data.some(d => SENS3.includes(d)) ? 3
       : assets.length && assets.every(s => (opts.storeData?.[s] ?? []).length && opts.storeData![s].every(d => d === 'none')) ? 1 : 2;
     const irreversible = ['leak', 'integrity', 'instructions'].includes(g.kind) && !!a?.caps.includes('A');

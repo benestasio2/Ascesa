@@ -422,7 +422,7 @@ ${deducedOn.length ? `<p class="small basis deduced-note">Le capacità di ${esc(
 
   // ---- Rischi (Tappa 4): register, matrix, method.
   const FACT_IT: Record<string, string> = { 'exposure-direct': 'contenuti non fidati letti direttamente', 'exposure-indirect-1': 'contenuti non fidati attraverso un passaggio',
-    'exposure-indirect-2': 'contenuti non fidati attraverso due o più passaggi', 'exposure-cloud': 'accesso dal cloud', 'exposure-latent': 'esposizione latente',
+    'exposure-indirect-2': 'contenuti non fidati attraverso due o più passaggi', 'exposure-cloud': 'accesso dal cloud', 'exposure-latent': 'esposizione latente', 'known-malicious': 'pacchetto malevolo noto',
     'approval-no': 'nessuna approvazione (provata)', 'approval-unverified': 'nessuna conferma obbligatoria per ogni azione', 'approval-yes': 'approvazione di ogni azione (provata)',
     'no-network-sandbox': 'invio all’esterno senza sandbox di rete', 'network-restricted': 'rete limitata (provata)', 'auto-mcp': 'strumenti MCP approvati automaticamente',
     supply: 'pacchetti senza versione fissata o con vulnerabilità note' };
@@ -585,6 +585,8 @@ ${cmpl.norms.filter(n => n.applies !== 'no').map(normSection).join('')}`;
       case 'R15': return `${esc(name(x.path[0]))}: nessun responsabile dichiarato nel questionario.`;
       case 'R16': { const m = (snap.mcp_servers ?? []).find(y => y.id === x.evidence[0]), ad = rules.advisories?.advisories.find(y => y.id === x.evidence[1]);
         return `<code>${esc(m?.package ?? '')}</code> ${esc(m?.version ?? '')}: avviso <code>${esc(x.evidence[1])}</code>${ad?.aliases?.length ? ` (${esc(ad.aliases.join(', '))})` : ''}${ad?.ranges[0]?.fixed ? `, corretto dalla versione ${esc(ad.ranges[0].fixed)}` : ''}. Archivio ${esc(rules.advisories?.source ?? '')}, aggiornato al ${esc(rules.advisories?.updated ?? '')}.`; }
+      case 'R25': { const m = (snap.mcp_servers ?? []).find(y => y.id === x.evidence[0]), e = rules.malicious?.entries.find(y => y.id === x.evidence[1]);
+        return `<code>${esc(m?.package ?? '')}</code>${m?.version ? ` ${esc(m.version)}` : ''}: segnalato come malevolo in <code>${esc(x.evidence[1])}</code>${e ? (e.versions === '*' ? ', in tutte le versioni' : ', in questa versione') : ''}. Elenco ${esc(rules.malicious?.source ?? '')}, aggiornato al ${esc(rules.malicious?.updated ?? '')}.`; }
       case 'R17': { const f = [...(snap.instructions ?? []), ...(snap.skills ?? [])].find(y => y.id === x.evidence[0]); return `<code>${esc(f?.path ?? x.evidence[0])}</code> dice di scaricare codice ed eseguirlo; il testo non è stato conservato.`; }
       case 'R18': { const ag = (snap.agents ?? []).find(y => y.id === x.agent); return `${esc(ag?.name ?? x.agent ?? '')} si descrive di sola lettura, ma ${ag?.tools ? `ha gli strumenti <code>${esc(ag.tools.join(', '))}</code>` : 'ha tutti gli strumenti della piattaforma'}.`; }
       default: return esc(x.detail);
@@ -688,7 +690,7 @@ ${fs.some(x => x.severity !== x.base_severity) ? `<dt>Gravità</dt><dd>ridotta d
   // Controls run (2.1): every rule with the outcome on each subject. No findings means something only next to this list.
   const adv = rules.advisories;
   const controlsBox = `<section id="controlli"><h2>Controlli eseguiti</h2><p class="lead">${coverageLine} I controlli falliti sono le cause elencate sopra. “Superato” vale solo per ciò che la configurazione mostra; un componente non visibile dal computer è “non valutato”, mai superato.</p>
-<p class="small">${adv ? `Vulnerabilità note: archivio ${esc(adv.source)}, aggiornato al ${esc(adv.updated)}, ${plural(adv.advisories.length, 'avviso', 'avvisi')} per ${plural(adv.packages_checked.length, 'pacchetto', 'pacchetti')} del catalogo. Un avviso pubblicato dopo quella data non è nel confronto.` : 'Archivio delle vulnerabilità note non disponibile: il confronto delle versioni non è stato fatto.'}</p>
+<p class="small">${adv ? `Vulnerabilità note: archivio ${esc(adv.source)}, aggiornato al ${esc(adv.updated)}, ${plural(adv.advisories.length, 'avviso', 'avvisi')} per ${plural(adv.packages_checked.length, 'pacchetto', 'pacchetti')} del catalogo. Un avviso pubblicato dopo quella data non è nel confronto.` : 'Archivio delle vulnerabilità note non disponibile: il confronto delle versioni non è stato fatto.'} ${rules.malicious ? `Pacchetti malevoli noti: elenco ${esc(rules.malicious.source)}, aggiornato al ${esc(rules.malicious.updated)}, controllato su tutti i pacchetti dei server, anche fuori dal catalogo.` : 'Elenco dei pacchetti malevoli non disponibile: il controllo non è stato fatto.'}</p>
 <details class="plain"><summary>Esito di ogni controllo</summary><div class="tablewrap"><table class="scale"><thead><tr><th>Regola</th><th>Controllo</th><th>Esito per elemento</th></tr></thead><tbody>${rules.rules.map(r => {
     const mine = ctl.filter(k => k.rule === r.id);
     const groups = new Map<string, { o: string; note?: string; subs: string[] }>();

@@ -30,7 +30,7 @@ test('7.6: snapshots and answers of the cases match their schemas, so another im
   ajv.addFormat('date-time', /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/);
   ajv.addFormat('date', /^\d{4}-\d{2}-\d{2}$/);
   const schema = (n: string) => ajv.compile(JSON.parse(readFileSync(join(root, 'schemas', n), 'utf8')));
-  const snapOk = schema('snapshot.schema.json'), ansOk = schema('answers.schema.json'), advOk = schema('advisories.schema.json');
+  const snapOk = schema('snapshot.schema.json'), ansOk = schema('answers.schema.json'), advOk = schema('advisories.schema.json'), malOk = schema('malicious.schema.json');
   const caseOk = schema('conformance-case.schema.json'), expOk = schema('conformance-expected.schema.json');
   for (const c of CASES) {
     for (const [f, ok] of [['case.json', caseOk], ['expected.json', expOk]] as const) {
@@ -40,6 +40,7 @@ test('7.6: snapshots and answers of the cases match their schemas, so another im
     assert.ok(snapOk(c.snapshot), `${c.id}: ${JSON.stringify(snapOk.errors?.slice(0, 2))}`);
     if (c.answers) assert.ok(ansOk(c.answers), `${c.id}: ${JSON.stringify(ansOk.errors?.slice(0, 2))}`);
     if (c.advisories) assert.ok(advOk(c.advisories), `${c.id}: ${JSON.stringify(advOk.errors?.slice(0, 2))}`);
+    if (c.malicious) assert.ok(malOk(c.malicious), `${c.id}: ${JSON.stringify(malOk.errors?.slice(0, 2))}`);
   }
 });
 

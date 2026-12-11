@@ -3,3 +3,7 @@ Copyright 2026 Andrea Polizzi and the ASCESA contributors
 
 Code: Apache License 2.0 (see LICENSE).
 Catalog (catalog/), rules and compliance indicators (rules/): Creative Commons Attribution-ShareAlike 4.0 (see LICENSE-CATALOG.md).
+
+Third-party data (advisories/):
+- advisories.yaml: known vulnerabilities from OSV (osv.dev), licensed by their sources (GitHub Advisory Database: CC BY 4.0).
+- malicious.txt.gz: known malicious packages from OSV, MAL- entries of the OpenSSF Malicious Packages project (Apache License 2.0).

@@ -1,0 +1,63 @@
+{
+  "schema_version": "0.1.0",
+  "collector": {
+    "name": "ascesa-conformance",
+    "version": "1.0.0"
+  },
+  "collected_at": "2026-11-01T09:00:00Z",
+  "host": {
+    "os": "windows"
+  },
+  "clients": [
+    {
+      "id": "cc",
+      "kind": "claude-code",
+      "config_files": [
+        "~/.claude/settings.json"
+      ],
+      "working_folders": [
+        "~/work"
+      ],
+      "builtin_tools": [],
+      "permissions": {
+        "mode": "accept-edits"
+      },
+      "sandbox": {
+        "present": false,
+        "enabled": null
+      },
+      "mcp_servers": [
+        "srv-a",
+        "srv-b"
+      ]
+    }
+  ],
+  "coverage": {
+    "searched": [],
+    "not_covered": []
+  },
+  "mcp_servers": [
+    {
+      "id": "srv-a",
+      "name": "srv-a",
+      "client": "cc",
+      "scope": "user",
+      "transport": "stdio",
+      "package": "popular-mcp",
+      "command": "npx",
+      "pinned": true,
+      "version": "2.0.1"
+    },
+    {
+      "id": "srv-b",
+      "name": "srv-b",
+      "client": "cc",
+      "scope": "user",
+      "transport": "stdio",
+      "package": "popular-mcp",
+      "command": "npx",
+      "pinned": true,
+      "version": "2.0.2"
+    }
+  ]
+}

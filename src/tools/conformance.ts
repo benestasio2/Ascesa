@@ -22,12 +22,13 @@ export function caseFiles(c: Case): Record<string, string> {
     'snapshot.json': json(c.snapshot),
     ...(c.answers ? { 'answers.json': json(c.answers) } : {}),
     ...(c.advisories ? { 'advisories.json': json(c.advisories) } : {}),
+    ...(c.malicious ? { 'malicious.json': json(c.malicious) } : {}),
   };
 }
 
 const read = (dir: string, f: string) => (existsSync(join(dir, f)) ? JSON.parse(readFileSync(join(dir, f), 'utf8')) : undefined);
 export function runDir(dir: string) {
-  return runCase(read(dir, 'snapshot.json'), loadCatalog(), loadRules(), read(dir, 'answers.json'), read(dir, 'advisories.json'));
+  return runCase(read(dir, 'snapshot.json'), loadCatalog(), loadRules(), read(dir, 'answers.json'), read(dir, 'advisories.json'), read(dir, 'malicious.json'));
 }
 
 if (process.argv[1]?.endsWith('conformance.ts')) {

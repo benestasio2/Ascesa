@@ -2,13 +2,14 @@
    holds: the findings without their ids (an implementation detail), the causes per rule, the outcome of every
    technical check, the risks and the level. The rules are used without the archive of known vulnerabilities of the
    package: a case that needs one brings its own (advisories.json), so the expected results do not move when the
-   archive is updated. Pure apart from reading catalog and rules. */
+   archive is updated. The same for the list of known malicious packages (malicious.json). Pure apart from reading
+   catalog and rules. */
 import { analyse } from '../engine/analysis.ts';
 import { applyAnswers } from '../engine/answers.ts';
 import type { Answers } from '../engine/answers.ts';
 import { assess } from '../engine/engine.ts';
 import type { Expect } from './cases.ts';
-import type { Advisories, CatalogEntry, RuleSet, Snapshot } from '../engine/types.ts';
+import type { Advisories, CatalogEntry, Malicious, RuleSet, Snapshot } from '../engine/types.ts';
 
 export const EXPECTED_SCHEMA = 'https://ascesa.dev/schemas/conformance-expected/1.0.0';
 
@@ -21,9 +22,9 @@ export interface Expected {
   level: string | null;
 }
 
-export function runCase(snapshot: Snapshot, catalog: CatalogEntry[], rules: RuleSet, answers?: Answers, advisories?: Advisories): Expected {
-  const { advisories: _drop, ...base } = rules;
-  const set: RuleSet = advisories ? { ...base, advisories } : base;
+export function runCase(snapshot: Snapshot, catalog: CatalogEntry[], rules: RuleSet, answers?: Answers, advisories?: Advisories, malicious?: Malicious): Expected {
+  const { advisories: _drop, malicious: _dropM, ...base } = rules;
+  const set: RuleSet = { ...base, ...(advisories ? { advisories } : {}), ...(malicious ? { malicious } : {}) };
   const declared = applyAnswers(snapshot, answers);
   const res = assess(declared, catalog, set);
   const an = analyse(declared, catalog, set, res, answers);

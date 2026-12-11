@@ -1,7 +1,7 @@
 # ASCESA rules. License: CC BY-SA 4.0.
 # Each rule names a check from the closed list implemented by the engine (src/engine/engine.ts).
 # A check not implemented yet is reported as not evaluated, never as passed.
-version: 0.13.0
+version: 0.14.0
 rules:
   - id: R1
     check: direct-trifecta
@@ -657,3 +657,24 @@ rules:
       check: "Git non si fida in blocco di tutti i repository."
       fixes:
         - note: "Nel file .gitconfig della cartella utente, nella sezione [safe], sostituisci directory = * con le singole cartelle che servono."
+  - id: R25
+    check: known-malicious
+    title: Known malicious package
+    severity: critical
+    summary: The package of an MCP server is listed as malicious in OSV (OpenSSF Malicious Packages), in every version or in the configured one. Its code runs with the permissions of the user whenever the server starts.
+    remediation: Remove the server from the configuration, stop it, and treat the computer as compromised (credentials, tokens and keys it could read).
+    refs: [OWASP ASI04]
+    spec:
+      condition: "The package of an MCP server (npm or PyPI, from the command that starts it) is in the included list of known malicious packages, for every version or for the configured one."
+      evidence: "The server, the package and the identifier of the OSV entry."
+      exceptions: "An entry limited to some versions counts only when the configured version is one of them: a package run without a fixed version is not reported for them. Without the list the rule is not evaluated. The list is updated only with an explicit command."
+      rationale: "A malicious package is not a weakness that someone may exploit: its code is already the attack."
+    it:
+      title: "Pacchetto malevolo noto"
+      summary: "Il pacchetto di un server MCP è segnalato come malevolo nell’elenco pubblico OSV (OpenSSF Malicious Packages), in tutte le versioni o in quella configurata. Il suo codice gira con i tuoi permessi ogni volta che il server parte."
+      remediation: "Togli il server dalla configurazione e fermalo. Considera il computer compromesso: cambia le credenziali, i token e le chiavi che il pacchetto poteva leggere."
+      fix: "Togli il pacchetto malevolo e cambia le credenziali"
+      effort: medium
+      check: "Nessun pacchetto dei server MCP è nell’elenco dei pacchetti malevoli."
+      fixes:
+        - note: "Togli il server dal file di configurazione indicato, chiudi le app che lo avviano e cambia le credenziali raggiungibili dal computer."

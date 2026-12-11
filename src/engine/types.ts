@@ -24,7 +24,7 @@ export interface Selector { name: string; value: string }
 export interface CredentialStore { id: string; kind: string; path: string; plaintext: boolean; identities: string[]; default_identity?: string; helper?: string }
 /* version: of the package, when the configuration fixes it. pinned: true when a version is fixed, false when the
    runner takes whatever is latest at each start; absent when the server is not a package run by a runner (2.2). */
-export interface McpServer { id: string; name: string; client: string; scope?: string; package?: string; version?: string; pinned?: boolean; url_host?: string; allowed_paths?: string[]; tools?: string[]; provenance?: string; credential_selectors?: Selector[] }
+export interface McpServer { id: string; name: string; client: string; scope?: string; command?: string; package?: string; version?: string; pinned?: boolean; url_host?: string; allowed_paths?: string[]; tools?: string[]; provenance?: string; credential_selectors?: Selector[] }
 export interface Instruction { id: string; client: string; path: string; store?: string; mentions?: string[]; signals?: string[] }
 export interface Skill { id: string; client: string; name: string; path?: string; store?: string; signals?: string[] }
 export interface SubAgent { id: string; client: string; name: string; defined_by: string; origin: string; path?: string; store?: string; instructions?: string[]; skills?: string[]; tools?: string[]; claims_read_only?: boolean; signals?: string[]; nickname?: string; runs_on?: ('local' | 'cloud-routine' | 'web-chat')[]; evidence?: string[]; confidence?: 'recognised' | 'possible'; owner?: string;
@@ -68,7 +68,7 @@ export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'review';
 export type Check = 'direct-trifecta' | 'indirect-trifecta' | 'integrity' | 'latent-capability'
   | 'unclassified' | 'contaminable-instructions' | 'reachable-secret' | 'shared-identity' | 'folder-grant' | 'disabled-sandbox'
   | 'unpinned-package' | 'plaintext-credential' | 'no-approval' | 'auto-approved-mcp' | 'no-owner' | 'known-vulnerability' | 'download-and-run' | 'read-only-claim' | 'multi-project-reach' | 'embedded-instructions'
-  | 'usable-credentials' | 'production-identity' | 'forgotten-credentials' | 'git-trust-all';
+  | 'usable-credentials' | 'production-identity' | 'forgotten-credentials' | 'git-trust-all' | 'known-malicious';
 export interface Rule {
   id: string; check: Check; title: string; severity: Severity;
   /* experimental: shown, but it does not set the level of the report until the pilot measures its precision. */
@@ -87,4 +87,7 @@ export interface Patch { sandbox?: true; deny?: string[]; mode?: 'ask'; revoke_s
 export interface Advisory { id: string; aliases?: string[]; package: string; ecosystem: string; summary: string; severity: string; published: string;
   ranges: { introduced: string; fixed?: string; last_affected?: string }[] }
 export interface Advisories { schema_version: number; updated: string; source: string; packages_checked: string[]; advisories: Advisory[] }
-export interface RuleSet { version: string; rules: Rule[]; advisories?: Advisories }
+/* Known malicious packages (OSV MAL- entries): shipped with the tool, updated on purpose. versions "*" = every version. */
+export interface MaliciousEntry { ecosystem: string; package: string; id: string; versions: '*' | string[] }
+export interface Malicious { updated: string; source: string; digest: string; entries: MaliciousEntry[] }
+export interface RuleSet { version: string; rules: Rule[]; advisories?: Advisories; malicious?: Malicious }

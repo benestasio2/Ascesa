@@ -111,7 +111,8 @@
           "id": { "type": "string" }, "rule": { "type": "string" }, "key": { "type": "string" },
           "severity": { "$ref": "#/$defs/severity" }, "confidence": { "enum": ["confirmed", "uncertain"] }, "basis": { "enum": ["detected", "declared"] },
           "entities": { "type": "array", "items": { "type": "string" } }, "findings": { "type": "array", "items": { "type": "string" } },
-          "experimental": { "description": "Cause of an experimental rule: open, not counted in the level.", "const": true }
+          "experimental": { "description": "Cause of an experimental rule: open, not counted in the level.", "const": true },
+          "worst_case": { "description": "Every finding rests on the worst case assumed for a component not in the catalog: open, shown with its level, not counted in the level of the report.", "const": true }
         }
       }
     },

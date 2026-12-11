@@ -98,12 +98,12 @@ test('7.7 coherence: every number in the summary of the report is the one in ass
   const stats = [...s.matchAll(/<div class="stat[^"]*"><b>(.*?)<\/b><span>(.*?)<\/span>(?:<small>(.*?)<\/small>)?/g)].map(m => ({ n: m[1].replace(/<small>|<\/small>/g, ''), label: m[2], sub: m[3] ?? '' }));
   const get = (label: string) => stats.find(x => x.label.includes(label))!;
   const an = doc.analysis, res = doc.result;
-  assert.equal(get('sopra la soglia').n, `${an.risks.filter(r => r.above).length} su ${an.risks.length}`);
+  assert.equal(get('sopra la soglia').n, `${an.risks.filter(r => r.above && !r.experimental && !r.worst_case).length} su ${an.risks.length}`);
   const lv = (l: string) => an.risks.filter(r => r.level === l).length;
   assert.equal(get('critic').n, String(lv('critical')));
   assert.ok(get('critic').sub.startsWith(`${lv('high')} alt`) && get('critic').sub.includes(`${lv('medium')} medi`) && get('critic').sub.includes(`${lv('low')} bass`));
   const plat = res.agents.filter(a => !a.parent);
-  assert.equal(get('piattaforme').n, `${plat.filter(p => an.risks.some(r => r.above && r.client === p.id)).length} su ${plat.length}`);
+  assert.equal(get('piattaforme').n, `${plat.filter(p => an.risks.some(r => r.above && !r.experimental && !r.worst_case && r.client === p.id)).length} su ${plat.length}`);
   // A control is a rule: evaluated (in full or in part) over the rules that apply.
   { const rs = [...new Set(res.controls.filter(c => c.outcome !== 'not-applicable').map(c => c.rule))];
     assert.equal(get('controlli tecnici').n, `${rs.filter(r => res.controls.some(c => c.rule === r && (c.outcome === 'passed' || c.outcome === 'failed'))).length} su ${rs.length}`); }

@@ -11,7 +11,10 @@ is worth. Decisions taken on 2026-12-11:
   or the tool list of a package; a person reviews it before it becomes `reviewed`. The scan uses only the YAML files.
 - **Unknown components: worst case, said so.** A component not in the catalog gets the worst plausible capabilities,
   marked as deduced, and the report says that the risk shown is the worst case: a local server runs with the user's
-  permissions (U, P, E, W, A); a remote server is at least U and E. In the level these risks count, on a separate line.
+  permissions (U, P, E, W, A); a remote server is at least U and E. Revised the same day: these risks are listed with
+  their level and the label "componente sconosciuto", but do not set the level of the report; next to the level the
+  report says how many components are unknown and what the level would be in the worst case. No false alarm in the
+  level, no unknown left unseen.
 - **Separate catalog after 1.0.** Versioned on its own, updated with an explicit command, published as a dataset.
 
 Phases, in order:

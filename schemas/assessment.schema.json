@@ -85,7 +85,8 @@
           "properties": { "level": { "anyOf": [{ "$ref": "#/$defs/level" }, { "type": "null" }] }, "tentative": { "type": "boolean" },
             "confirmed": { "anyOf": [{ "$ref": "#/$defs/level" }, { "type": "null" }] }, "above": { "type": "integer", "minimum": 0 },
             "experimental": { "description": "Risks resting only on experimental rules: listed, left out of the level and of above.", "type": "integer", "minimum": 0 },
-            "worst_case": { "description": "Risks above the threshold that rest only on the worst case assumed for components not in the catalog: counted, said apart.", "type": "integer", "minimum": 0 },
+            "worst_case": { "description": "Risks resting only on the worst case assumed for components not in the catalog: listed, left out of the level and of above.", "type": "integer", "minimum": 0 },
+            "worst_case_level": { "description": "The level the report would reach if the worst-case risks were real, when higher than the level; otherwise null.", "anyOf": [{ "$ref": "#/$defs/level" }, { "type": "null" }] },
             "cause": { "anyOf": [{ "$ref": "#/$defs/risk" }, { "type": "null" }] } }
         },
         "threshold": { "$ref": "#/$defs/level" },
@@ -126,7 +127,7 @@
         "above": { "description": "Above the threshold chosen by the user.", "type": "boolean" },
         "tentative": { "description": "Rests only on causes that depend on uncertain elements.", "type": "boolean" },
         "experimental": { "description": "Rests only on causes of experimental rules: listed, not counted in the level.", "const": true },
-        "worst_case": { "description": "Rests only on findings that assume the worst case for components not in the catalog: counted in the level, said apart.", "const": true }
+        "worst_case": { "description": "Rests only on findings that assume the worst case for components not in the catalog: listed with its level, not counted in the level of the report.", "const": true }
       }
     },
     "knowledge": {

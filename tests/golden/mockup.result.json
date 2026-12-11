@@ -953,7 +953,8 @@
       ],
       "findings": [
         "R1-68c097ba"
-      ]
+      ],
+      "worst_case": true
     },
     {
       "id": "R2-10516b",
@@ -1037,7 +1038,8 @@
       ],
       "findings": [
         "R3-37aec131"
-      ]
+      ],
+      "worst_case": true
     },
     {
       "id": "R6-923dcf",

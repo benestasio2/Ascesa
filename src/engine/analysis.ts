@@ -555,9 +555,10 @@ export function diff(prev: Previous, res: Result, rs: Risk[] = []): Diff {
 /* ---------- Level and the whole analysis ---------- */
 
 /* Level (D-2): the worst open confirmed cause; a worse open cause resting on uncertain elements makes it "to be confirmed".
-   Accepted risks still valid are not open. Causes of experimental rules stay open but do not set the level. */
+   Accepted risks still valid are not open. Causes of experimental rules, and causes resting only on the worst case
+   assumed for an unknown component, stay open but do not set the level. */
 export function levelOf(res: Result) {
-  const open = res.causes, counted = open.filter(c => !c.experimental);
+  const open = res.causes, counted = open.filter(c => !c.experimental && !c.worst_case);
   const all = SEV.find(s => counted.some(c => c.severity === s)) ?? null;
   const conf = SEV.find(s => counted.some(c => c.severity === s && c.confidence === 'confirmed')) ?? null;
   return { severity: all, confirmed: conf, tentative: !!all && all !== conf, open };

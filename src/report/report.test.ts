@@ -211,7 +211,7 @@ test('6.1 and 6.2 regression: tabs in the new order; the summary has overall ris
   assert.deepEqual(tabs, ['questionario', 'sintesi', 'piano', 'rischi', 'rilievi', 'stato', 'conoscenza', 'norme', 'metodo']);
   const s = section(html, 'tab-sintesi', 'tab-piano');
   assert.ok(s.includes('Rischio generale') && s.includes('Cosa si rischia'));
-  assert.ok(s.includes(`${an.risks.filter(r => r.above && !r.experimental).length}<small> su ${an.risks.length}</small>`));
+  assert.ok(s.includes(`${an.risks.filter(r => r.above && !r.experimental && !r.worst_case).length}<small> su ${an.risks.length}</small>`));
   for (const w of ['Bassa', 'Media', 'Alta', 'Critica', 'Basso', 'Medio', 'Alto', 'Critico']) assert.ok(s.includes(`>${w}<`), w);
   assert.ok(!/[Mm]olto alt/.test(html), 'the top level is called critico');
   assert.ok(!s.includes('class="cause"') && !s.includes('class="tile') && !s.includes('class="actions'), 'no details in the summary');

@@ -110,6 +110,8 @@ export interface Cause {
   id: string; rule: string; key: string; severity: Severity; confidence: 'confirmed' | 'uncertain'; basis: 'detected' | 'declared';
   entities: string[]; findings: string[];
   experimental?: true;
+  /* Every finding rests on the worst case assumed for an unknown component: listed with its level, not counted. */
+  worst_case?: true;
 }
 export interface Result {
   meta: { engine_version: string; rules_version: string; snapshot_hash: string; catalog_hash: string; rules_hash: string };
@@ -721,6 +723,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     c.entities = uniq([...c.entities, ...(x.agent ? [x.agent] : [])]);
     c.findings.push(x.id);
   }
+  for (const c of causes) if (c.findings.every(id => findings.find(f => f.id === id)?.worst_case?.length)) c.worst_case = true;
   causes.sort((a, b) => SEVERITY.indexOf(a.severity) - SEVERITY.indexOf(b.severity) || cmp(a.rule, b.rule) || cmp(a.id, b.id));
 
   const graphNodes: Result['graph']['nodes'] = [

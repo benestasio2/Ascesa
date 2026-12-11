@@ -26,7 +26,8 @@ export interface Risk {
   tentative: boolean;
   /* Rests only on causes of experimental rules: listed, not counted in the level of the report. */
   experimental?: true;
-  /* Rests only on findings that assume the worst case for components not in the catalog: counted, said apart. */
+  /* Rests only on findings that assume the worst case for components not in the catalog: listed with its level, not
+     counted in the level of the report; the report says what the level would be in the worst case. */
   worst_case?: true;
 }
 export const LEVELS: RiskLevel[] = ['low', 'medium', 'high', 'critical'];
@@ -154,13 +155,15 @@ export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel
 
 /* Level of the report from the risks (4.5): the worst risk; "to be confirmed" when it rests on uncertain causes only
    and a confirmed risk would set a lower level. Risks of experimental rules only are left out of the level and of the
-   count above the threshold, and counted apart (experimental). */
+   count above the threshold, and counted apart (experimental). So are the risks resting only on the worst case assumed
+   for unknown components (decided 2026-12-11): counted apart (worst_case), with the level the report would reach if
+   they were real (worst_case_level), so that an unknown neither raises the level nor goes unseen. */
 export function riskLevel(all: Risk[]) {
-  const rs = all.filter(r => !r.experimental);
+  const rs = all.filter(r => !r.experimental && !r.worst_case), wc = all.filter(r => !r.experimental && r.worst_case);
   const worst = rs[0] ?? null;
   const confirmed = rs.find(r => !r.tentative) ?? null;
   return { level: worst?.level ?? null, tentative: !!worst && worst.tentative && (!confirmed || confirmed.level !== worst.level),
     confirmed: confirmed?.level ?? null, above: rs.filter(r => r.above).length, cause: worst, experimental: all.length - rs.length,
-    worst_case: rs.filter(r => r.above && r.worst_case).length };
+    worst_case: wc.length, worst_case_level: wc[0] && (!worst || LEVELS.indexOf(wc[0].level) > LEVELS.indexOf(worst.level)) ? wc[0].level : null };
 }
 export type { Severity };

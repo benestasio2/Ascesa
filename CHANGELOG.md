@@ -43,11 +43,14 @@ Unreleased. First step of the plan in `ROADMAP.md` (phase A).
 - **Unknown components: worst case, said so** (phase B). An MCP server or account connector not in the catalog gets
   the worst plausible capabilities instead of none: a local server U, P, E, A (and W where it writes a shared space),
   a remote server U and E, a connector U, P and E. They are deduced: the findings are uncertain, name the component
-  (`worst_case`) and explain the assumption; the risks resting only on them are marked "caso peggiore" and count in
-  the level, with a sentence next to it saying how many and that the real risk can be lower. The remedy of such a
-  cause is to check the component (manual). Unknown built-in tools and features get no capability. Method change:
-  three conformance cases gain R1 and R3 from an unknown server, three new cases cover local, remote and connector.
-  Result and assessment schemas 1.1.0 gain the optional `worst_case` fields.
+  (`worst_case`) and explain the assumption. The risks and causes resting only on them are listed with their level
+  and the label "componente sconosciuto", but do not set the level of the report nor the count above the threshold:
+  under the overall risk and in the explanation of the level the report names the unknown components and the level it
+  would reach in the worst case (`worst_case_level`). So an unknown component neither raises the level on a guess nor
+  goes unseen. The remedy of such a cause is to check the component (manual). Unknown built-in tools and features get
+  no capability. Method change: three conformance cases gain R1 and R3 from an unknown server, three new cases cover
+  local, remote and connector; the level of the cases with unknown servers now comes from the known risks. Result and
+  assessment schemas 1.1.0 gain the optional `worst_case` and `worst_case_level` fields.
 - **Known malicious packages, for every package** (phase B, rule R25, rules 0.14.0). The package of every MCP server, in
   the catalog or not, is checked against the OSV list of known malicious packages of npm and PyPI (OpenSSF Malicious
   Packages, about 238,000 entries), shipped compressed as `advisories/malicious.txt.gz` (2.3 MB) and updated only with

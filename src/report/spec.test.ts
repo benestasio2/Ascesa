@@ -126,7 +126,7 @@ test('document for an AI assistant: redacted, with the rules for the assistant, 
   const md = aiDocument(snap, answers, { salt: 'test-salt', username: 'someone' });
   const { res, an } = buildReport(snap, answers);
   assert.ok(md.includes('## Istruzioni per l’assistente') && md.includes('non dire che l’ambiente è sicuro'));
-  assert.ok(md.includes(`Rischi sopra la soglia (medio): ${an.risks.filter(r => r.above && !r.experimental).length} su ${an.risks.length}`));
+  assert.ok(md.includes(`Rischi sopra la soglia (medio): ${an.risks.filter(r => r.above && !r.experimental && !r.worst_case).length} su ${an.risks.length}`));
   for (const r of new Set(res.causes.map(c => c.rule))) assert.ok(md.includes(`(${r})`), r);
   for (const s of snap.stores ?? []) assert.ok(!md.includes(s.location), `leaks ${s.location}`);
   assert.ok(md.length < 40000, 'short enough for a chat');

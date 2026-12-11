@@ -13,7 +13,8 @@ tools:
 notes: WebFetch can carry data out in the URL it requests.
 refs: [OWASP ASI01]
 reviewed: 2026-12-11
-status: draft
+status: reviewed
+reviewer: "Andrea Polizzi"
 source:
   kind: documentation
   name: "Claude Code tools reference (code.claude.com/docs)"

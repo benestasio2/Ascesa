@@ -71,6 +71,24 @@ Viste durante la lettura, non aggiunte:
   `RemoteTrigger` (crea attività pianificate nel cloud), `SendUserFile`, `PushNotification`, `REPL` (Code Mode).
 - **Supabase in sola lettura**: oggi ASCESA non legge `read_only=true`. Serve un predicato nuovo.
 
+## Revisione con Andrea (11/12/2026)
+
+**34 voci su 62 sono `reviewed`** (revisore Andrea Polizzi). Decisioni prese durante la revisione:
+
+- **GitHub**: archiviare un avviso di sicurezza (code scanning, Dependabot, secret scanning) resta **A**. Si annulla in
+  teoria, ma toglie dalla vista una vulnerabilità. Il criterio è scritto nella voce.
+- **Playwright divisa in due**: `mcp-playwright` (`@playwright/mcp`, rivista; `browser_run_code_unsafe` equivale a una
+  shell, criteri scritti, condizione W aggiunta) e `mcp-playwright-executeautomation` (nuova, in bozza: il README non
+  elenca i tool).
+- **Supabase**: aggiunta **U**. Le righe scritte dagli utenti dell'applicazione tornano nelle query. Criteri scritti.
+- **Desktop Commander**: nota sull'uso dalle chat web con i comandi eseguiti sul computer.
+- **Restano in bozza** con una nota su cosa manca: Azure (tool che pubblicano dati, quindi E, non controllati) e Sentry
+  (il README mostra solo i tool di ricerca).
+- **In roadmap**: lettura dei flag di sola lettura dei server (GitHub `--read-only` e `--toolsets`, Supabase
+  `read_only=true`), conservando solo la presenza del flag.
+
+Restano da rivedere 28 voci: le 25 senza fonte, Azure, Sentry e la nuova voce ExecuteAutomation.
+
 ## Come approvare una voce
 
 1. Apri la voce e controlla le capacità sulla fonte indicata in `source`.

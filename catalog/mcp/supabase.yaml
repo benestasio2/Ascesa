@@ -3,11 +3,17 @@ kind: mcp-server
 title: "Supabase MCP server"
 match:
   packages: ["@supabase/mcp-server-supabase"]
-capabilities: ["P", "W", "A"]
+capabilities: ["U", "P", "W", "A"]
 notes: "Can run SQL and change the project; rows written by app users are untrusted content. A read-only mode (read_only=true) removes the mutating tools; ASCESA does not read it yet."
 reviewed: 2026-12-11
-status: draft
+status: reviewed
+reviewer: "Andrea Polizzi"
 source:
   kind: documentation
   name: "README of the repository supabase-community/supabase-mcp"
   version: "@supabase/mcp-server-supabase 0.21.0"
+criteria:
+  U: "Rows written by the users of the application (sign-ups, forms, messages) come back in query results: content written by others."
+  P: "Reads the project database, often with personal data of the application's users."
+  W: "Writes rows other agents and the application read back."
+  A: "Runs SQL that changes or drops data and changes the project configuration."

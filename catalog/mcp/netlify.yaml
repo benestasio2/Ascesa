@@ -6,7 +6,8 @@ match:
 capabilities: ["P", "E", "A"]
 notes: "Deploying publishes content on the internet: egress."
 reviewed: 2026-12-11
-status: draft
+status: reviewed
+reviewer: "Andrea Polizzi"
 source:
   kind: documentation
   name: "README of the repository netlify/netlify-mcp and of the npm package @netlify/mcp"

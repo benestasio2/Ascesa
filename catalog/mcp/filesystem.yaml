@@ -17,7 +17,8 @@ conditions:
     note: Without allowed paths the server refuses to start; if it starts, treat the whole home folder as an open drawer.
 refs: [OWASP ASI02]
 reviewed: 2026-12-11
-status: draft
+status: reviewed
+reviewer: "Andrea Polizzi"
 source:
   kind: documentation
   name: "README of the npm package @modelcontextprotocol/server-filesystem"

@@ -16,7 +16,8 @@ conditions:
     tools: [Edit, Write, NotebookEdit]
 notes: "Editing a file is not counted as destructive (A): it is reversible, all the more inside a git repository. Deletion goes through the shell."
 reviewed: 2026-12-11
-status: draft
+status: reviewed
+reviewer: "Andrea Polizzi"
 source:
   kind: documentation
   name: "Claude Code tools reference (code.claude.com/docs)"

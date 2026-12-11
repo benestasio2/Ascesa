@@ -12,7 +12,8 @@ tools:
 refs: ["OWASP ASI01"]
 notes: "Issues and merge requests can be written by others. Writing to a remote repository is egress. Deprecated upstream: the package is marked no longer maintained in its registry (checked 2026-12-11)."
 reviewed: 2026-12-11
-status: draft
+status: reviewed
+reviewer: "Andrea Polizzi"
 source:
   kind: documentation
   name: "README of the npm package @modelcontextprotocol/server-gitlab"

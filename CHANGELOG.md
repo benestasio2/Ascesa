@@ -13,6 +13,10 @@ Unreleased. First step of the plan in `ROADMAP.md` (phase A).
   the URL readers of Exa, Tavily and the Everything test server; `delete_file` of Obsidian as irreversible; tool
   names of SQLite; `Monitor` of Claude Code as a shell. Deprecated packages are noted. The other 25 entries have no
   usable source yet. They become `reviewed` only after a person checks them.
+- Review with the maintainer: 34 of 62 entries are `reviewed`. Supabase gains U (rows written by the users of the
+  application). Playwright is split: `@playwright/mcp` reviewed (its `browser_run_code_unsafe` is as powerful as a
+  shell), `@executeautomation/playwright-mcp-server` in a new draft entry. Azure and Sentry stay draft until their
+  full tool lists are checked.
 - **Rules have a status.** R17, R18, R20 and R22 interpret free text or names and are `experimental`: their findings and
   risks are listed and marked, but they do not set the report level or the count above the threshold, and are counted
   apart, until the pilot study measures their precision. A new rule of that kind starts experimental. Method change:

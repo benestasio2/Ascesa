@@ -6,7 +6,8 @@ match:
 capabilities: []
 notes: "Time and time zones only."
 reviewed: 2026-12-11
-status: draft
+status: reviewed
+reviewer: "Andrea Polizzi"
 source:
   kind: documentation
   name: "README of the PyPI package mcp-server-time"

@@ -6,7 +6,8 @@ match:
 capabilities: ["P"]
 notes: "Read-only queries; the database is reachable with the credentials in its connection string. Deprecated upstream: the package is marked no longer maintained in its registry (checked 2026-12-11)."
 reviewed: 2026-12-11
-status: draft
+status: reviewed
+reviewer: "Andrea Polizzi"
 source:
   kind: documentation
   name: "README of the npm package @modelcontextprotocol/server-postgres"

@@ -15,7 +15,8 @@ conditions:
 refs: [OWASP ASI02, OWASP ASI05]
 notes: Deny rules on shell commands by pattern are partial; only an enabled sandbox is a boundary.
 reviewed: 2026-12-11
-status: draft
+status: reviewed
+reviewer: "Andrea Polizzi"
 source:
   kind: documentation
   name: "Claude Code tools reference (code.claude.com/docs)"

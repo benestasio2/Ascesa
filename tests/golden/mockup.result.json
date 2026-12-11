@@ -3,7 +3,7 @@
     "engine_version": "0.15.0",
     "rules_version": "0.13.0",
     "snapshot_hash": "0d5ba37c5690cb8e663dfbcb4126d1c6c3a8b142d96c066d4503019ca349ff08",
-    "catalog_hash": "4016d22146cce106f60afee9242a06da92ef0378cc2ae62f782d092535c17934",
+    "catalog_hash": "673123d79634cc7abab76d2fade7f016611510919c5fc47237287c1717d170e7",
     "rules_hash": "6626114c7069af1e13d1a4198e718058066108e923eca723e2074ecf08b0b914"
   },
   "agents": [
@@ -472,13 +472,7 @@
       "confidence": "confirmed",
       "uncertain": [],
       "assumptions": [],
-      "cause": "claude-code",
-      "unverified": [
-        "claude-code-files",
-        "claude-code-shell",
-        "claude-code-web",
-        "mcp-github"
-      ]
+      "cause": "claude-code"
     },
     {
       "id": "R1-aab509c5",
@@ -513,8 +507,7 @@
       "assumptions": [],
       "cause": "claude-desktop",
       "unverified": [
-        "connector-gmail",
-        "mcp-sqlite"
+        "connector-gmail"
       ]
     },
     {
@@ -543,12 +536,7 @@
       "confidence": "confirmed",
       "uncertain": [],
       "assumptions": [],
-      "cause": "cursor",
-      "unverified": [
-        "mcp-fetch",
-        "mcp-filesystem",
-        "mcp-sqlite"
-      ]
+      "cause": "cursor"
     },
     {
       "id": "R2-384b1e83",
@@ -586,12 +574,7 @@
         }
       ],
       "assumptions": [],
-      "cause": "cursor",
-      "unverified": [
-        "mcp-fetch",
-        "mcp-filesystem",
-        "mcp-sqlite"
-      ]
+      "cause": "cursor"
     },
     {
       "id": "R2-5b5317c8",
@@ -630,8 +613,7 @@
       "assumptions": [],
       "cause": "claude-desktop",
       "unverified": [
-        "connector-gmail",
-        "mcp-sqlite"
+        "connector-gmail"
       ]
     },
     {
@@ -656,10 +638,7 @@
       "confidence": "confirmed",
       "uncertain": [],
       "assumptions": [],
-      "cause": "cursor",
-      "unverified": [
-        "mcp-sqlite"
-      ]
+      "cause": "cursor"
     },
     {
       "id": "R3-7fb61487",
@@ -684,11 +663,7 @@
       "confidence": "confirmed",
       "uncertain": [],
       "assumptions": [],
-      "cause": "claude-code",
-      "unverified": [
-        "claude-code-shell",
-        "mcp-github"
-      ]
+      "cause": "claude-code"
     },
     {
       "id": "R3-c057d324",
@@ -721,8 +696,7 @@
       "assumptions": [],
       "cause": "claude-desktop",
       "unverified": [
-        "connector-gmail",
-        "mcp-sqlite"
+        "connector-gmail"
       ]
     },
     {

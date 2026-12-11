@@ -7,7 +7,8 @@ capabilities: [U, E]
 notes: Fetches any URL; data can leave in the URL itself.
 refs: [OWASP ASI01]
 reviewed: 2026-12-11
-status: draft
+status: reviewed
+reviewer: "Andrea Polizzi"
 source:
   kind: documentation
   name: "README of the PyPI package mcp-server-fetch"

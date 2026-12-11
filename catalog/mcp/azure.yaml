@@ -4,6 +4,7 @@ title: "Azure MCP server"
 match:
   packages: ["@azure/mcp"]
 capabilities: ["P", "A"]
+notes: "Review pending: tools that publish data (for example uploads to public storage) not checked yet; if present, E is missing."
 reviewed: 2026-12-11
 status: draft
 source:

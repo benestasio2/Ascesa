@@ -2,13 +2,22 @@ id: mcp-playwright
 kind: mcp-server
 title: "Playwright browser MCP server"
 match:
-  packages: ["@playwright/mcp", "@executeautomation/playwright-mcp-server"]
+  packages: ["@playwright/mcp"]
 capabilities: ["U", "P", "E", "A"]
-refs: ["OWASP ASI01", "OWASP ASI02"]
-notes: "A browser reads pages written by anyone, can use logged-in sessions, submit forms and navigate anywhere. Checked on @playwright/mcp; the README of @executeautomation/playwright-mcp-server (1.0.12) does not list its tools."
+conditions:
+  - when: writes-shared-store
+    add: ["W"]
+refs: ["OWASP ASI01", "OWASP ASI02", "OWASP ASI05"]
+notes: "A browser reads pages written by anyone, can use logged-in sessions, submit forms, upload local files and navigate anywhere. With --extension it drives the user's own Chrome; with --isolated the profile stays in memory (neither option is read yet)."
 reviewed: 2026-12-11
-status: draft
+status: reviewed
+reviewer: "Andrea Polizzi"
 source:
   kind: documentation
   name: "README of the npm package @playwright/mcp"
   version: "0.0.87"
+criteria:
+  U: "Navigates to any page and reads what others wrote there."
+  P: "Reads cookies, local storage and pages of logged-in sessions; uploads files from the computer (browser_file_upload)."
+  E: "Submits forms and requests any address: data can leave in the request."
+  A: "browser_run_code_unsafe runs arbitrary JavaScript in the server process on the computer (the documentation calls it RCE-equivalent): as powerful as a shell."

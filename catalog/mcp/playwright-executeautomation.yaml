@@ -1,0 +1,10 @@
+id: mcp-playwright-executeautomation
+kind: mcp-server
+title: "Playwright browser MCP server (ExecuteAutomation)"
+match:
+  packages: ["@executeautomation/playwright-mcp-server"]
+capabilities: ["U", "P", "E", "A"]
+refs: ["OWASP ASI01", "OWASP ASI02"]
+notes: "Community browser automation server: per its README it interacts with pages, takes screenshots, generates test code, scrapes pages and runs JavaScript in a real browser. The README (1.0.12, last release 2025-12-12) does not list the tools: their list is on the project's documentation site, not read yet. Same capabilities as a browser until then."
+reviewed: 2026-12-11
+status: draft

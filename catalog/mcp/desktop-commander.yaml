@@ -8,9 +8,10 @@ conditions:
   - when: writes-shared-store
     add: ["W"]
 refs: ["OWASP ASI02", "OWASP ASI05"]
-notes: "Runs commands like a shell: reads any file the user can, can fetch pages and send data anywhere, can delete."
+notes: "Runs commands like a shell: reads any file the user can, can fetch pages and send data anywhere, can delete. It can also be used from web chats (ChatGPT, Claude on the web) with the commands still run on this computer: a door from the cloud to the machine."
 reviewed: 2026-12-11
-status: draft
+status: reviewed
+reviewer: "Andrea Polizzi"
 source:
   kind: documentation
   name: "README of the npm package @wonderwhy-er/desktop-commander"

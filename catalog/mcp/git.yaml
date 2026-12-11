@@ -17,7 +17,8 @@ conditions:
     tools: ["git_add", "git_commit", "git_create_branch", "git_checkout", "git_merge", "git_reset"]
 notes: "Local repository only; pushing is not among its tools."
 reviewed: 2026-12-11
-status: draft
+status: reviewed
+reviewer: "Andrea Polizzi"
 source:
   kind: documentation
   name: "README of the PyPI package mcp-server-git"

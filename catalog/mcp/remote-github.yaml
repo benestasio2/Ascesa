@@ -6,7 +6,8 @@ match:
 capabilities: ["U", "P", "E", "W", "A"]
 notes: "Same tools as the GitHub MCP server."
 reviewed: 2026-12-11
-status: draft
+status: reviewed
+reviewer: "Andrea Polizzi"
 source:
   kind: documentation
   name: "README of the repository github/github-mcp-server (remote server section)"

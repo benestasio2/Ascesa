@@ -7,7 +7,8 @@ capabilities: ["U", "P", "E", "A"]
 refs: ["OWASP ASI01", "OWASP ASI02"]
 notes: "A browser reads pages written by anyone, can use logged-in sessions, submit forms and navigate anywhere. Deprecated upstream: the package is marked no longer maintained in its registry (checked 2026-12-11)."
 reviewed: 2026-12-11
-status: draft
+status: reviewed
+reviewer: "Andrea Polizzi"
 source:
   kind: documentation
   name: "README of the npm package @modelcontextprotocol/server-puppeteer"

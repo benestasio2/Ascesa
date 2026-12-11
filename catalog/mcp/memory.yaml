@@ -10,7 +10,8 @@ conditions:
 refs: ["OWASP ASI06"]
 notes: "What it stores is read back in later sessions: a planted entry persists like an instruction."
 reviewed: 2026-12-11
-status: draft
+status: reviewed
+reviewer: "Andrea Polizzi"
 source:
   kind: documentation
   name: "README of the npm package @modelcontextprotocol/server-memory"

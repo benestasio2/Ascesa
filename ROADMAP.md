@@ -18,7 +18,7 @@ Phases, in order:
 
 | Phase | Content | Status |
 |---|---|---|
-| A. Foundations | catalog entries with status, source, version examined and review expiry; rules stable or experimental (experimental ones do not set the level) | done (unreleased); 36 of 61 entries have a source, all to be reviewed by a person (`docs/revisione-catalogo.md`) |
+| A. Foundations | catalog entries with status, source, version examined and review expiry; rules stable or experimental (experimental ones do not set the level) | done (unreleased); 34 of 62 entries reviewed, 28 to go (`docs/revisione-catalogo.md`) |
 | B. Unknown components | worst case deduced for components not in the catalog; known malicious packages and vulnerabilities checked for every package in the configuration, not only those in the catalog | next |
 | C. Transparency | coverage of the ten OWASP Agentic categories with the basis of each (detected, deduced, declared, not covered); changes between scans split between "your environment changed" and "the catalog changed" | |
 | D. New checks | hidden characters and text in instruction files and skills; shell commands in hooks and in fields that run commands; component changes between scans (package, version, command, address). All start experimental; only the outcome is kept, never the text | |
@@ -39,3 +39,4 @@ Phases, in order:
 - Fixes from simulated pilot scenario 08: MCP files of projects without the app installed, broad command lists, credentials two levels deep.
 - A plan aware of dependencies between changes.
 - Tools that send data out, pre-approved in allow (for example `send_message`), assessed on their own.
+- Known read-only and scope flags of MCP servers (for example `--read-only` and `--toolsets` of the GitHub server, `read_only=true` of Supabase): keep only that the flag is there, never the other arguments, and let a catalog condition remove the capabilities it turns off.

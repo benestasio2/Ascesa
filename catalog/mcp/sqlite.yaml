@@ -17,7 +17,8 @@ conditions:
     tools: [write_query, create_table]
 notes: "Last release 2025-04-25."
 reviewed: 2026-12-11
-status: draft
+status: reviewed
+reviewer: "Andrea Polizzi"
 source:
   kind: documentation
   name: "README of the PyPI package mcp-server-sqlite"

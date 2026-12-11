@@ -16,8 +16,11 @@ tools:
 notes: "Issues and pull requests can be written by anyone on public repositories. Writing to a public repository is egress. @modelcontextprotocol/server-github (2025.4.8) is archived upstream and unmaintained."
 refs: [OWASP ASI01, OWASP ASI02]
 reviewed: 2026-12-11
-status: draft
+status: reviewed
+reviewer: "Andrea Polizzi"
 source:
   kind: documentation
   name: "README of the repository github/github-mcp-server"
   version: "v2.3.0"
+criteria:
+  A: "Deleting a repository cannot be undone; merging brings code into the main branch and often starts automatic deploys; dismissing a code scanning, Dependabot or secret scanning alert can be undone in theory, but it takes a vulnerability out of view and nobody reopens what they do not see. delete_file is recoverable from git history and stays here for consistency with the other servers."

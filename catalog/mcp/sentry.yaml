@@ -4,7 +4,7 @@ title: "Sentry MCP server"
 match:
   packages: ["mcp-server-sentry", "@sentry/mcp-server"]
 capabilities: ["U", "P"]
-notes: "Error reports contain data sent by users of the monitored application. mcp-server-sentry (PyPI) has had no release since 2025-01-14."
+notes: "Error reports contain data sent by users of the monitored application. mcp-server-sentry (PyPI) has had no release since 2025-01-14. Review pending: the README of @sentry/mcp-server (4.8.0) shows only the search tools; the full tool list is not checked yet."
 reviewed: 2026-12-11
 status: draft
 source:

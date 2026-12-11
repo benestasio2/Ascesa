@@ -5,4 +5,9 @@ match:
   url_hosts: ["api.githubcopilot.com"]
 capabilities: ["U", "P", "E", "W", "A"]
 notes: "Same tools as the GitHub MCP server."
-reviewed: 2026-11-13
+reviewed: 2026-12-11
+status: draft
+source:
+  kind: documentation
+  name: "README of the repository github/github-mcp-server (remote server section)"
+  version: "v2.3.0"

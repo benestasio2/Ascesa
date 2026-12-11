@@ -8,3 +8,4 @@ capabilities: [P, W]
 notes: Lets remote sessions and cloud routines work on granted local folders. The grants are listed in the snapshot; a grant can outlive a disabled routine.
 refs: [OWASP ASI03]
 reviewed: 2026-11-12
+status: draft

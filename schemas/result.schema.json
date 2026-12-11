@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ascesa.dev/schemas/result/1.0.0",
+  "$id": "https://ascesa.dev/schemas/result/1.1.0",
   "title": "ASCESA result",
   "description": "Output of the engine (result.json): components with their capabilities, the data-flow graph, findings grouped by cause. Deterministic: same snapshot, catalog and rules give the same result. License: CC BY-SA 4.0.",
   "type": "object",
   "additionalProperties": false,
   "required": ["meta", "agents", "possible_agents", "graph", "findings", "causes", "not_evaluated", "controls", "notes", "summary"],
   "properties": {
-    "$schema": { "description": "In result.json written next to the report.", "const": "https://ascesa.dev/schemas/result/1.0.0" },
-    "schema_version": { "const": "1.0.0" },
+    "$schema": { "description": "In result.json written next to the report.", "enum": ["https://ascesa.dev/schemas/result/1.0.0", "https://ascesa.dev/schemas/result/1.1.0"] },
+    "schema_version": { "description": "1.1.0 adds optional fields (experimental rules); files written as 1.0.0 stay valid.", "enum": ["1.0.0", "1.1.0"] },
     "meta": {
       "description": "Versions and fingerprints of what produced the result.",
       "type": "object", "additionalProperties": false,
@@ -93,7 +93,8 @@
             "properties": { "item": { "type": "string" }, "agent": { "type": "string" }, "source": { "$ref": "#/$defs/source" } } } },
           "assumptions": { "type": "array", "items": { "type": "string" } },
           "cause": { "description": "Key of the cause: findings with the same rule and key are one thing to fix.", "type": "string" },
-          "unverified": { "description": "Catalog entries the finding rests on that have no declared source: their capabilities are not verified.", "type": "array", "items": { "type": "string" } },
+          "unverified": { "description": "Catalog entries the finding rests on that are not verified (draft, no declared source, or review older than 183 days at the time of the scan).", "type": "array", "items": { "type": "string" } },
+          "experimental": { "description": "The rule is experimental: the finding is listed but does not set the level of the report.", "const": true },
           "declared": { "description": "Effect of a declaration about a space on the path: lowered by one level, or contradicted by the writers found.",
             "type": "object", "additionalProperties": false, "required": ["store", "effect", "writers"],
             "properties": { "store": { "type": "string" }, "effect": { "enum": ["lowered", "contradicted"] }, "writers": { "type": "array", "items": { "type": "string" } } } }
@@ -107,7 +108,8 @@
         "properties": {
           "id": { "type": "string" }, "rule": { "type": "string" }, "key": { "type": "string" },
           "severity": { "$ref": "#/$defs/severity" }, "confidence": { "enum": ["confirmed", "uncertain"] }, "basis": { "enum": ["detected", "declared"] },
-          "entities": { "type": "array", "items": { "type": "string" } }, "findings": { "type": "array", "items": { "type": "string" } }
+          "entities": { "type": "array", "items": { "type": "string" } }, "findings": { "type": "array", "items": { "type": "string" } },
+          "experimental": { "description": "Cause of an experimental rule: open, not counted in the level.", "const": true }
         }
       }
     },

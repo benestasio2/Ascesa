@@ -6,3 +6,4 @@ match:
 capabilities: ["P", "W", "A"]
 notes: "Payment data and actions (refunds, payment links). Relevant to PCI DSS."
 reviewed: 2026-11-13
+status: draft

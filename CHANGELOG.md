@@ -2,6 +2,26 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Verifiable catalog and experimental rules (engine 0.15.0, rules 0.13.0, report 0.20.0, schemas 1.1.0, catalog entry 0.2.0)
+Unreleased. First step of the plan in `ROADMAP.md` (phase A).
+- **Catalog entries have a status.** `draft`: capabilities proposed, not checked on a source; `reviewed`: checked by a
+  person, with `source` (document or code and the version examined) and `reviewer`, both required. An entry is verified
+  only when reviewed within the 183 days before the scan (date of the snapshot, so the result stays deterministic);
+  drafts, entries without a source and expired reviews are not verified, and the findings that rest on them say so.
+  All 61 entries are `draft`. A first pass on the sources (`docs/revisione-catalogo.md`) added a source to 36 of
+  them and corrected 9 from their documentation: new write tools of filesystem, git and the GitHub server; E for
+  the URL readers of Exa, Tavily and the Everything test server; `delete_file` of Obsidian as irreversible; tool
+  names of SQLite; `Monitor` of Claude Code as a shell. Deprecated packages are noted. The other 25 entries have no
+  usable source yet. They become `reviewed` only after a person checks them.
+- **Rules have a status.** R17, R18, R20 and R22 interpret free text or names and are `experimental`: their findings and
+  risks are listed and marked, but they do not set the report level or the count above the threshold, and are counted
+  apart, until the pilot study measures their precision. A new rule of that kind starts experimental. Method change:
+  for the same inputs the level can be lower when it came only from these rules (one conformance case changes:
+  `r17-limite-approvazione`, level from low to none).
+- Result, assessment, previous scan and history schemas 1.1.0 add the optional fields `experimental` (finding, cause,
+  risk) and the count of experimental risks next to the level; files written as 1.0.0 stay valid. SARIF carries the
+  rule status and the unverified catalog entries as properties.
+
 ## Package 0.3.0 (2026-12-10)
 Releases the dashboard (report 0.19.0) and the questionnaire levels without estimated time (engine 0.14.4, questions
 0.2.1). Snapshot, assessment and answers formats are unchanged. Summary: `RELEASE-NOTES.md`.

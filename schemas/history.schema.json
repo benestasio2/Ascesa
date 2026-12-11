@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ascesa.dev/schemas/history/1.0.0",
+  "$id": "https://ascesa.dev/schemas/history/1.1.0",
   "title": "ASCESA history",
   "description": "history.json: one line per scan of the same environment, for the trend. Plain lists written before 1.0.0 are still read. License: CC BY-SA 4.0.",
   "type": "object",
   "additionalProperties": false,
   "required": ["$schema", "schema_version", "entries"],
   "properties": {
-    "$schema": { "const": "https://ascesa.dev/schemas/history/1.0.0" },
-    "schema_version": { "const": "1.0.0" },
+    "$schema": { "enum": ["https://ascesa.dev/schemas/history/1.0.0", "https://ascesa.dev/schemas/history/1.1.0"] },
+    "schema_version": { "description": "1.1.0 adds optional fields (experimental rules); files written as 1.0.0 stay valid.", "enum": ["1.0.0", "1.1.0"] },
     "entries": { "type": "array", "items": { "$ref": "#/$defs/entry" } }
   },
   "$defs": {

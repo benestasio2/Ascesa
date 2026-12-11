@@ -7,5 +7,10 @@ capabilities: ["P", "A"]
 conditions:
   - when: writes-shared-store
     add: ["W"]
-notes: "Can set and delete keys."
-reviewed: 2026-11-13
+notes: "Can set and delete keys. Deprecated upstream: the package is marked no longer maintained in its registry (checked 2026-12-11)."
+reviewed: 2026-12-11
+status: draft
+source:
+  kind: documentation
+  name: "README of the npm package @modelcontextprotocol/server-redis"
+  version: "2025.4.25"

@@ -16,3 +16,4 @@ tools:
 notes: Anyone can write to a mailbox, so reading mail is untrusted input. Not visible in local configuration.
 refs: [OWASP ASI01]
 reviewed: 2026-11-12
+status: draft

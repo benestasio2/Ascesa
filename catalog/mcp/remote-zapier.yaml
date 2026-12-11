@@ -6,3 +6,4 @@ match:
 capabilities: ["U", "P", "E", "W", "A"]
 notes: "Gives access to every action of the connected apps: capabilities depend on what is enabled in Zapier."
 reviewed: 2026-11-13
+status: draft

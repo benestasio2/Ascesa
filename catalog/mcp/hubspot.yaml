@@ -5,4 +5,9 @@ match:
   packages: ["@hubspot/mcp-server"]
 capabilities: ["U", "P", "W"]
 notes: "CRM records include content written by contacts (emails, forms)."
-reviewed: 2026-11-13
+reviewed: 2026-12-11
+status: draft
+source:
+  kind: documentation
+  name: "README of the npm package @hubspot/mcp-server"
+  version: "0.4.0"

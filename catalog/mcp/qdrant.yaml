@@ -4,7 +4,7 @@ title: Qdrant MCP server
 match:
   packages: [mcp-server-qdrant]
 # qdrant-find reads what was stored in the vector database (often chunks of private documents); qdrant-store adds
-# new entries, which other agents using the same collection read back. No source yet: capabilities not verified.
+# new entries, which other agents using the same collection read back.
 capabilities: [P]
 tools:
   - names: [qdrant-find]
@@ -15,4 +15,9 @@ conditions:
   - when: writes-shared-store
     add: [W]
     tools: [qdrant-store]
-reviewed: 2026-11-23
+reviewed: 2026-12-11
+status: draft
+source:
+  kind: documentation
+  name: "README of the PyPI package mcp-server-qdrant"
+  version: "0.8.1"

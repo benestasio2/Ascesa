@@ -155,7 +155,7 @@ test('2.5 and 2.6 regression: unverified catalog entries and unchecked keys are 
   const html = buildReport(mock(), { version: 1, context: { use: 'personal' } }).html;
   const det = html.slice(html.indexOf('id="tab-rilievi"'), html.indexOf('id="controlli"'));
   // Said once above the causes, not in every card.
-  assert.ok(det.split('Voci del catalogo senza fonte dichiarata').length === 2, 'catalog entries without a source, once');
+  assert.ok(det.split('Voci del catalogo non verificate').length === 2, 'catalog entries not verified, once');
   assert.ok(det.includes('verificata sulla documentazione il 2026-11-14'));
   // A remedy for another operating system is not shown: the mockup runs on macOS.
   assert.ok(!det.includes('Su Windows nativo'));
@@ -210,7 +210,7 @@ test('6.1 and 6.2 regression: tabs in the new order; the summary has overall ris
   assert.deepEqual(tabs, ['questionario', 'sintesi', 'piano', 'rischi', 'rilievi', 'stato', 'conoscenza', 'norme', 'metodo']);
   const s = section(html, 'tab-sintesi', 'tab-piano');
   assert.ok(s.includes('Rischio generale') && s.includes('Cosa si rischia'));
-  assert.ok(s.includes(`${an.risks.filter(r => r.above).length}<small> su ${an.risks.length}</small>`));
+  assert.ok(s.includes(`${an.risks.filter(r => r.above && !r.experimental).length}<small> su ${an.risks.length}</small>`));
   for (const w of ['Bassa', 'Media', 'Alta', 'Critica', 'Basso', 'Medio', 'Alto', 'Critico']) assert.ok(s.includes(`>${w}<`), w);
   assert.ok(!/[Mm]olto alt/.test(html), 'the top level is called critico');
   assert.ok(!s.includes('class="cause"') && !s.includes('class="tile') && !s.includes('class="actions'), 'no details in the summary');

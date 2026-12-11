@@ -6,3 +6,4 @@ match:
 capabilities: ["U", "P", "E"]
 notes: "Messages are written by colleagues and guests; posting is egress."
 reviewed: 2026-11-13
+status: draft

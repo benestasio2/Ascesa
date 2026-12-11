@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ascesa.dev/schemas/rules/0.2.0",
+  "$id": "https://ascesa.dev/schemas/rules/0.3.0",
   "title": "ASCESA rules",
   "description": "Rules applied by the engine. Each rule names a check from a closed list implemented in code; texts are ours, frameworks only by identifier. License: CC BY-SA 4.0.",
   "type": "object",
@@ -18,6 +18,7 @@
           "check": { "enum": ["direct-trifecta", "indirect-trifecta", "integrity", "latent-capability", "unclassified", "contaminable-instructions", "reachable-secret", "shared-identity", "folder-grant", "disabled-sandbox", "unpinned-package", "plaintext-credential", "no-approval", "auto-approved-mcp", "no-owner", "known-vulnerability", "download-and-run", "read-only-claim", "multi-project-reach", "embedded-instructions", "usable-credentials", "production-identity", "forgotten-credentials", "git-trust-all"] },
           "title": { "type": "string" },
           "severity": { "$ref": "#/$defs/severity" },
+          "status": { "description": "stable (default): counts in the level of the report. experimental: the condition interprets free text or names; its findings are listed but do not set the level until the pilot study measures its precision. A new rule starts experimental.", "enum": ["stable", "experimental"] },
           "reduced_by": { "description": "Compensating control found in the configuration. per-action-approval: the client asks before every action and the shell is not broadly allowed.", "enum": ["per-action-approval"] },
           "reduced_severity": { "$ref": "#/$defs/severity" },
           "summary": { "type": "string" },

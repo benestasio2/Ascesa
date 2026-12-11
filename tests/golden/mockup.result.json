@@ -1,10 +1,10 @@
 {
   "meta": {
-    "engine_version": "0.14.4",
-    "rules_version": "0.12.4",
+    "engine_version": "0.15.0",
+    "rules_version": "0.13.0",
     "snapshot_hash": "0d5ba37c5690cb8e663dfbcb4126d1c6c3a8b142d96c066d4503019ca349ff08",
-    "catalog_hash": "98c6d2dc1c42d21c3835a883449637cc565cd45d73338c1cb72dc5e29aa62b6f",
-    "rules_hash": "011adb28542bce4b75cc3185270c31380d99b953320c2f5487295bcf8d3d68e0"
+    "catalog_hash": "4016d22146cce106f60afee9242a06da92ef0378cc2ae62f782d092535c17934",
+    "rules_hash": "6626114c7069af1e13d1a4198e718058066108e923eca723e2074ecf08b0b914"
   },
   "agents": [
     {
@@ -55,7 +55,7 @@
         },
         {
           "id": "claude-code:claude-code-shell",
-          "name": "Claude Code shell (Bash, PowerShell)",
+          "name": "Claude Code shell (Bash, PowerShell, Monitor)",
           "entry": "claude-code-shell",
           "caps": [
             "U",
@@ -462,7 +462,7 @@
         "claude-code:claude-code-web",
         "claude-code:mcp-github"
       ],
-      "detail": "untrusted input: Claude Code shell (Bash, PowerShell), Claude Code web tools, github; private data: Claude Code file tools, Claude Code shell (Bash, PowerShell), github; egress: Claude Code shell (Bash, PowerShell), Claude Code web tools, github",
+      "detail": "untrusted input: Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github; private data: Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor), github; egress: Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github",
       "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, approve each action.",
       "refs": [
         "OWASP ASI01",
@@ -675,7 +675,7 @@
         "claude-code:claude-code-shell",
         "claude-code:mcp-github"
       ],
-      "detail": "irreversible actions: Claude Code shell (Bash, PowerShell), github",
+      "detail": "irreversible actions: Claude Code shell (Bash, PowerShell, Monitor), github",
       "remediation": "Require approval for destructive actions, or remove them from this agent.",
       "refs": [
         "OWASP ASI02"

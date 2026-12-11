@@ -5,15 +5,20 @@ match:
   packages: ["mcp-server-git"]
 capabilities: ["P"]
 tools:
-  - names: ["git_status", "git_diff", "git_diff_staged", "git_diff_unstaged", "git_log", "git_show", "git_branch"]
+  - names: ["git_status", "git_diff", "git_diff_staged", "git_diff_unstaged", "git_log", "git_show", "git_branch", "git_remote"]
     capabilities: ["P"]
-  - names: ["git_add", "git_commit", "git_create_branch", "git_checkout"]
+  - names: ["git_add", "git_commit", "git_create_branch", "git_checkout", "git_merge"]
     capabilities: ["P"]
   - names: ["git_reset"]
     capabilities: ["P", "A"]
 conditions:
   - when: writes-shared-store
     add: ["W"]
-    tools: ["git_add", "git_commit", "git_create_branch", "git_checkout", "git_reset"]
+    tools: ["git_add", "git_commit", "git_create_branch", "git_checkout", "git_merge", "git_reset"]
 notes: "Local repository only; pushing is not among its tools."
-reviewed: 2026-11-13
+reviewed: 2026-12-11
+status: draft
+source:
+  kind: documentation
+  name: "README of the PyPI package mcp-server-git"
+  version: "2026.12.11"

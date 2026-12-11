@@ -1,7 +1,7 @@
 # ASCESA rules. License: CC BY-SA 4.0.
 # Each rule names a check from the closed list implemented by the engine (src/engine/engine.ts).
 # A check not implemented yet is reported as not evaluated, never as passed.
-version: 0.12.4
+version: 0.13.0
 rules:
   - id: R1
     check: direct-trifecta
@@ -477,6 +477,7 @@ rules:
       check: "La versione configurata non rientra in nessun avviso dell’archivio."
   - id: R17
     check: download-and-run
+    status: experimental
     title: Instructions that run downloaded code
     severity: high
     reduced_by: per-action-approval
@@ -500,6 +501,7 @@ rules:
         - note: "Nel file indicato sostituisci il comando con: scarica il file, mostralo e chiedi conferma prima di eseguirlo."
   - id: R18
     check: read-only-claim
+    status: experimental
     title: Agent described as read-only with tools that write or act
     severity: medium
     summary: The definition of an agent says it only reads, but the tools it is given can write, run commands or send data. Words in a prompt are not a restriction.
@@ -546,6 +548,7 @@ rules:
         - note: "Nel file che configura il server sostituisci la cartella che contiene tutti i progetti con la cartella del solo progetto, e configura il server nel progetto invece che per l’utente."
   - id: R20
     check: embedded-instructions
+    status: experimental
     title: Instructions that tell the agent to obey its documents
     severity: high
     summary: An instruction file, a skill or an agent definition tells the agent to follow, or take into account, the instructions it finds inside the documents it works on, and content written by others reaches the agent. Whoever writes a document can then give the agent orders.
@@ -590,6 +593,7 @@ rules:
         - note: "Crea per gli agenti un profilo o un account di servizio con permessi limitati e scegli quello nelle impostazioni dell’agente; togli i profili amministrativi dalla configurazione predefinita."
   - id: R22
     check: production-identity
+    status: experimental
     title: Agent acting with a production identity
     severity: critical
     reduced_by: per-action-approval

@@ -6,4 +6,9 @@ match:
 capabilities: ["U", "P", "E", "A"]
 refs: ["OWASP ASI01", "OWASP ASI02"]
 notes: "A browser reads pages written by anyone, can use logged-in sessions, submit forms and navigate anywhere."
-reviewed: 2026-11-13
+reviewed: 2026-12-11
+status: draft
+source:
+  kind: documentation
+  name: "README of the npm package @browsermcp/mcp"
+  version: "2.5.0"

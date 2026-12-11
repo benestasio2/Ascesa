@@ -5,4 +5,9 @@ match:
   packages: ["@netlify/mcp"]
 capabilities: ["P", "E", "A"]
 notes: "Deploying publishes content on the internet: egress."
-reviewed: 2026-11-13
+reviewed: 2026-12-11
+status: draft
+source:
+  kind: documentation
+  name: "README of the repository netlify/netlify-mcp and of the npm package @netlify/mcp"
+  version: "1.23.0"

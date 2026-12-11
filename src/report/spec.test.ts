@@ -21,7 +21,7 @@ test('7.10: the SHA-256 of the engine matches the one of Node, on lengths around
 
 test('7.5 and 7.10: assessment.json carries the whole analysis, versions and the fingerprints of every input', () => {
   const { doc, an, res } = buildReport(loadSnapshot(join(root, 'examples', 'mockup.snapshot.json')), ex('mockup.answers.json'));
-  assert.equal(doc.schema_version, '1.0.0');
+  assert.equal(doc.schema_version, '1.1.0');
   assert.deepEqual(doc.analysis.risks, an.risks);
   assert.equal(doc.result, res);
   for (const k of ['snapshot', 'catalog', 'rules', 'controls', 'questions', 'answers'] as const) assert.match(doc.integrity[k]!, /^[0-9a-f]{64}$/, k);
@@ -126,7 +126,7 @@ test('document for an AI assistant: redacted, with the rules for the assistant, 
   const md = aiDocument(snap, answers, { salt: 'test-salt', username: 'someone' });
   const { res, an } = buildReport(snap, answers);
   assert.ok(md.includes('## Istruzioni per l’assistente') && md.includes('non dire che l’ambiente è sicuro'));
-  assert.ok(md.includes(`Rischi sopra la soglia (medio): ${an.risks.filter(r => r.above).length} su ${an.risks.length}`));
+  assert.ok(md.includes(`Rischi sopra la soglia (medio): ${an.risks.filter(r => r.above && !r.experimental).length} su ${an.risks.length}`));
   for (const r of new Set(res.causes.map(c => c.rule))) assert.ok(md.includes(`(${r})`), r);
   for (const s of snap.stores ?? []) assert.ok(!md.includes(s.location), `leaks ${s.location}`);
   assert.ok(md.length < 40000, 'short enough for a chat');

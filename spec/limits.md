@@ -46,7 +46,8 @@ Cautious assumptions: inside an agent the context is shared (any input can drive
 ## Known limits
 
 - **Visibility.** Connectors of web accounts and cloud routines do not appear in local files: they come in only if declared, and the coverage says so. Neither do the "always allow" choices made in the windows of Claude Desktop or claude.ai: only the allow rules written in settings files are read.
-- **Catalog.** The capabilities of a tool come from the catalog; an entry without a declared source has unverified capabilities and the report flags it. An item not in the catalog is "unclassified", never considered safe.
+- **Catalog.** The capabilities of a tool come from the catalog. An entry is verified only when a person checked it on a declared source (status `reviewed`, with `source` and `reviewer`) in the 183 days before the scan; drafts, entries without a source and expired reviews have unverified capabilities, and the report flags the findings that rest on them. An item not in the catalog is "unclassified", never considered safe.
+- **Experimental rules.** Rules that interpret free text or names (R17, R18, R20, R22) are experimental: their findings are listed but do not set the level until the pilot study measures their precision.
 - **Versions.** Built-in tools of the most recent versions of the clients may be missing from the catalog.
 - **Known vulnerabilities.** The archive is included and updated only with an explicit command: it may be old.
 - **Platforms.** On native Windows the Claude Code sandbox is not a network boundary (verified on the documentation on 2026-11-14).

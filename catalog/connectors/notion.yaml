@@ -5,3 +5,4 @@ match:
   names: ["Notion", "claude.ai Notion"]
 capabilities: ["U", "P", "W"]
 reviewed: 2026-11-13
+status: draft

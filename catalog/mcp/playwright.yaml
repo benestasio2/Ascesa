@@ -5,5 +5,10 @@ match:
   packages: ["@playwright/mcp", "@executeautomation/playwright-mcp-server"]
 capabilities: ["U", "P", "E", "A"]
 refs: ["OWASP ASI01", "OWASP ASI02"]
-notes: "A browser reads pages written by anyone, can use logged-in sessions, submit forms and navigate anywhere."
-reviewed: 2026-11-13
+notes: "A browser reads pages written by anyone, can use logged-in sessions, submit forms and navigate anywhere. Checked on @playwright/mcp; the README of @executeautomation/playwright-mcp-server (1.0.12) does not list its tools."
+reviewed: 2026-12-11
+status: draft
+source:
+  kind: documentation
+  name: "README of the npm package @playwright/mcp"
+  version: "0.0.87"

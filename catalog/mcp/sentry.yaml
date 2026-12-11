@@ -4,5 +4,10 @@ title: "Sentry MCP server"
 match:
   packages: ["mcp-server-sentry", "@sentry/mcp-server"]
 capabilities: ["U", "P"]
-notes: "Error reports contain data sent by users of the monitored application."
-reviewed: 2026-11-13
+notes: "Error reports contain data sent by users of the monitored application. mcp-server-sentry (PyPI) has had no release since 2025-01-14."
+reviewed: 2026-12-11
+status: draft
+source:
+  kind: documentation
+  name: "README of the repository getsentry/sentry-mcp and of the PyPI package mcp-server-sentry"
+  version: "@sentry/mcp-server 4.8.0; mcp-server-sentry 2025.1.14"

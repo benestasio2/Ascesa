@@ -68,14 +68,14 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
   // What each cause rests on, in four kinds: an assistant read "incerta" as doubt on what was actually found.
   const basisName = (id: string) => { const g = grantOf.get(id); return g ? (g.grantee.kind === 'other' ? 'altri scrittori dichiarati nel questionario' : `permessi a ${(GRANTEE_IT[g.grantee.kind] ?? [g.grantee.kind, g.grantee.kind])[1]}`) : nm(id); };
   const basisMd = (ids: string[]) => basisParts(basisOf(res, res.findings.filter(f => ids.includes(f.id)), basisName), 10).map(([k, v]) => `${k.toLowerCase()}: ${v}`).join('; ');
-  const above = an.risks.filter(r => r.above);
+  const above = an.risks.filter(r => r.above && !r.experimental);
   p('## Rischio generale', '',
-    `**${an.risk.level ? LV[an.risk.level] : 'nessun rischio rilevato'}**${an.risk.tentative ? ' (da confermare: il rischio peggiore poggia su elementi incerti)' : ''}. Rischi sopra la soglia (${LV[an.threshold]}): ${above.length} su ${an.risks.length}.`, '',
+    `**${an.risk.level ? LV[an.risk.level] : 'nessun rischio rilevato'}**${an.risk.tentative ? ' (da confermare: il rischio peggiore poggia su elementi incerti)' : ''}. Rischi sopra la soglia (${LV[an.threshold]}): ${above.length} su ${an.risks.length}.${an.risk.experimental ? ` ${an.risk.experimental} rischi vengono solo da regole sperimentali (interpretano testi o nomi): sono elencati ma non contano nel livello; trattali come segnalazioni da verificare.` : ''}`, '',
     'Livello = probabilità × impatto. Probabilità solo dall’esposizione e dalle impostazioni lette; impatto dai dati dichiarati negli spazi toccati e dalle azioni irreversibili.', '');
 
   if (an.risks.length) {
     p('## Rischi', '', '| Livello | Probabilità | Impatto | Scenario | Dove | Fattori della probabilità | Sopra soglia |', '|---|---|---|---|---|---|---|');
-    for (const r of an.risks) p(`| ${LV[r.level]}${r.tentative ? ' (da confermare)' : ''} | ${PL[r.likelihood.value]} | ${IL[r.consequence.value]} | ${KIND[r.kind] ?? r.kind} | ${cell(r.kind === 'credential' && r.agent ? `${nm(r.agent)} · ${r.subject}` : nm(r.agent ?? r.subject))} | ${cell(r.likelihood.factors.map(f => `${FACTOR[f.code] ?? f.code} ${f.points > 0 ? '+' : ''}${String(f.points).replace('.', ',')}`).join('; '))} | ${r.above ? 'sì' : 'no'} |`);
+    for (const r of an.risks) p(`| ${LV[r.level]}${r.tentative ? ' (da confermare)' : ''}${r.experimental ? ' (sperimentale, non conta nel livello)' : ''} | ${PL[r.likelihood.value]} | ${IL[r.consequence.value]} | ${KIND[r.kind] ?? r.kind} | ${cell(r.kind === 'credential' && r.agent ? `${nm(r.agent)} · ${r.subject}` : nm(r.agent ?? r.subject))} | ${cell(r.likelihood.factors.map(f => `${FACTOR[f.code] ?? f.code} ${f.points > 0 ? '+' : ''}${String(f.points).replace('.', ',')}`).join('; '))} | ${r.above ? 'sì' : 'no'} |`);
     p('');
   }
 

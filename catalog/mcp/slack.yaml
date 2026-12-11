@@ -10,5 +10,10 @@ tools:
   - names: ["slack_post_message", "slack_reply_to_thread", "slack_add_reaction"]
     capabilities: ["E", "W"]
 refs: ["OWASP ASI01"]
-notes: "Anyone in the workspace, and guests, write the messages it reads."
-reviewed: 2026-11-13
+notes: "Anyone in the workspace, and guests, write the messages it reads. @modelcontextprotocol/server-slack is deprecated upstream; @zencoderai/slack-mcp-server (0.0.1) has the same tools."
+reviewed: 2026-12-11
+status: draft
+source:
+  kind: documentation
+  name: "README of the npm package @modelcontextprotocol/server-slack"
+  version: "2025.4.25"

@@ -5,3 +5,4 @@ match:
   url_hosts: ["mcp.figma.com"]
 capabilities: ["P"]
 reviewed: 2026-11-13
+status: draft

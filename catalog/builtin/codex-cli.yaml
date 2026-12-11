@@ -23,3 +23,4 @@ conditions:
 refs: [OWASP ASI02, OWASP ASI05]
 notes: "The sandbox of workspace-write limits writes to the workspace and the writable roots; reads are not limited. approval_policy on-request and on-failure let the model run commands without asking."
 reviewed: 2026-11-22
+status: draft

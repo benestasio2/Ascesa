@@ -5,5 +5,10 @@ match:
   packages: ["@modelcontextprotocol/server-brave-search", "@brave/brave-search-mcp-server"]
 capabilities: ["U"]
 refs: ["OWASP ASI01"]
-notes: "Results are written by anyone; the query itself leaves the machine."
-reviewed: 2026-11-13
+notes: "Results are written by anyone; the query itself leaves the machine. @modelcontextprotocol/server-brave-search (0.6.2) is deprecated upstream; @brave/brave-search-mcp-server replaces it."
+reviewed: 2026-12-11
+status: draft
+source:
+  kind: documentation
+  name: "README of the npm package @brave/brave-search-mcp-server"
+  version: "2.2.0"

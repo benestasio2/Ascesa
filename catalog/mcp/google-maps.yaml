@@ -6,3 +6,4 @@ match:
 capabilities: ["U"]
 notes: "Places and reviews are written by anyone."
 reviewed: 2026-11-13
+status: draft

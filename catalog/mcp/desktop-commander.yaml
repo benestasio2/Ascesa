@@ -9,4 +9,9 @@ conditions:
     add: ["W"]
 refs: ["OWASP ASI02", "OWASP ASI05"]
 notes: "Runs commands like a shell: reads any file the user can, can fetch pages and send data anywhere, can delete."
-reviewed: 2026-11-13
+reviewed: 2026-12-11
+status: draft
+source:
+  kind: documentation
+  name: "README of the npm package @wonderwhy-er/desktop-commander"
+  version: "0.3.5"

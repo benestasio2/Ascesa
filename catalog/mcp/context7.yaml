@@ -5,4 +5,9 @@ match:
   packages: ["@upstash/context7-mcp"]
 capabilities: ["U"]
 notes: "Library documentation is written by third parties."
-reviewed: 2026-11-13
+reviewed: 2026-12-11
+status: draft
+source:
+  kind: documentation
+  name: "README of the npm package @upstash/context7-mcp"
+  version: "4.9.9"

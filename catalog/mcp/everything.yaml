@@ -4,5 +4,13 @@ title: "Everything (test) MCP server"
 match:
   packages: ["@modelcontextprotocol/server-everything"]
 capabilities: []
-notes: "Test server for MCP clients; it should not be configured in daily use."
-reviewed: 2026-11-13
+tools:
+  - names: ["gzip-file-as-resource"]
+    capabilities: ["U", "E"]
+notes: "Test server for MCP clients; it should not be configured in daily use. gzip-file-as-resource fetches any public URL it is given (U, and data can leave in the URL: E)."
+reviewed: 2026-12-11
+status: draft
+source:
+  kind: documentation
+  name: "README of the npm package @modelcontextprotocol/server-everything"
+  version: "2.4.1"

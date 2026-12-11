@@ -4,7 +4,20 @@ title: "Obsidian vault MCP server"
 match:
   packages: ["mcp-obsidian"]
 capabilities: ["P"]
+tools:
+  - names: ["list_files_in_vault", "list_files_in_dir", "get_file_contents", "search"]
+    capabilities: ["P"]
+  - names: ["patch_content", "append_content"]
+    capabilities: ["P"]
+  - names: ["delete_file"]
+    capabilities: ["P", "A"]
 conditions:
   - when: writes-shared-store
     add: ["W"]
-reviewed: 2026-11-13
+    tools: ["patch_content", "append_content", "delete_file"]
+reviewed: 2026-12-11
+status: draft
+source:
+  kind: documentation
+  name: "README of the PyPI package mcp-obsidian"
+  version: "0.2.3"

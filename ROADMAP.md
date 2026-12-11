@@ -2,6 +2,28 @@
 
 No dates: ASCESA is a personal open source project. This is a direction, not a promise. What is covered today is in the [README](README.md#scope); what stays out is in [`spec/out-of-scope-1.0.md`](spec/out-of-scope-1.0.md). Proposals are welcome as issues ([`CONTRIBUTING.md`](CONTRIBUTING.md)).
 
+## Plan: catalog and coverage
+
+The catalog is where ASCESA's knowledge lives: the more reliable, fresh, complete and precise it is, the more the report
+is worth. Decisions taken on 2026-12-11:
+
+- **Language models may help write the catalog, never judge.** A developer script drafts an entry from the documentation
+  or the tool list of a package; a person reviews it before it becomes `reviewed`. The scan uses only the YAML files.
+- **Unknown components: worst case, said so.** A component not in the catalog gets the worst plausible capabilities,
+  marked as deduced, and the report says that the risk shown is the worst case: a local server runs with the user's
+  permissions (U, P, E, W, A); a remote server is at least U and E. In the level these risks count, on a separate line.
+- **Separate catalog after 1.0.** Versioned on its own, updated with an explicit command, published as a dataset.
+
+Phases, in order:
+
+| Phase | Content | Status |
+|---|---|---|
+| A. Foundations | catalog entries with status, source, version examined and review expiry; rules stable or experimental (experimental ones do not set the level) | done (unreleased); 36 of 61 entries have a source, all to be reviewed by a person (`docs/revisione-catalogo.md`) |
+| B. Unknown components | worst case deduced for components not in the catalog; known malicious packages and vulnerabilities checked for every package in the configuration, not only those in the catalog | next |
+| C. Transparency | coverage of the ten OWASP Agentic categories with the basis of each (detected, deduced, declared, not covered); changes between scans split between "your environment changed" and "the catalog changed" | |
+| D. New checks | hidden characters and text in instruction files and skills; shell commands in hooks and in fields that run commands; component changes between scans (package, version, command, address). All start experimental; only the outcome is kept, never the text | |
+| In parallel | draft script with a language model; growth towards the 100-150 most used servers, from anonymous contributions and the pilot; share of classified servers in the pilot as the measure | |
+
 ## Next
 
 - Deprecated tools and packages in the remediation plan.

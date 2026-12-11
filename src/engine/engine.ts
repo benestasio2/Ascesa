@@ -6,7 +6,7 @@
 import type { Cap, CatalogEntry, Check, Client, Predicate, Rule, RuleSet, Severity, Snapshot, Store } from './types.ts';
 import { sha256 } from './sha256.ts';
 
-export const ENGINE_VERSION = '0.14.4';
+export const ENGINE_VERSION = '0.15.0';
 const CAPS: Cap[] = ['U', 'P', 'E', 'W', 'A'];
 const SEVERITY: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
 const IMPLEMENTED: Check[] = ['direct-trifecta', 'indirect-trifecta', 'integrity', 'latent-capability', 'unclassified', 'contaminable-instructions', 'reachable-secret', 'shared-identity', 'folder-grant', 'disabled-sandbox',
@@ -98,11 +98,14 @@ export interface Finding {
   declared?: { store: string; effect: 'lowered' | 'contradicted'; writers: string[] };
   /* Catalog entries the finding rests on that have no declared source (2.5): their capabilities are not verified. */
   unverified?: string[];
+  /* The rule is experimental: the finding is shown but does not set the level of the report. */
+  experimental?: true;
 }
 /* Findings with the same cause (same rule and same thing to fix) grouped; finding ids stay traceable inside. */
 export interface Cause {
   id: string; rule: string; key: string; severity: Severity; confidence: 'confirmed' | 'uncertain'; basis: 'detected' | 'declared';
   entities: string[]; findings: string[];
+  experimental?: true;
 }
 export interface Result {
   meta: { engine_version: string; rules_version: string; snapshot_hash: string; catalog_hash: string; rules_hash: string };
@@ -125,6 +128,17 @@ const vparts = (v: string) => v.replace(/^v/, '').split(/[.+-]/).slice(0, 3).map
 const vcmp = (a: string, b: string) => { const x = vparts(a), y = vparts(b); for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) - (y[i] ?? 0); return 0; };
 export const affects = (version: string, r: { introduced: string; fixed?: string; last_affected?: string }) =>
   vcmp(version, r.introduced) >= 0 && (r.fixed ? vcmp(version, r.fixed) < 0 : r.last_affected ? vcmp(version, r.last_affected) <= 0 : true);
+
+/* State of a catalog entry at the time of the scan (2.5): verified only when reviewed on a declared source in the
+   last REVIEW_DAYS days; otherwise draft, no source, or review expired. Deterministic: the date is the snapshot's. */
+export const REVIEW_DAYS = 183;
+export type EntryState = 'verified' | 'draft' | 'no-source' | 'expired';
+export const entryState = (e: CatalogEntry, at?: string): EntryState => {
+  if (e.status !== 'reviewed') return 'draft';
+  if (!e.source || !e.reviewer) return 'no-source';
+  const age = at ? (Date.parse(at.slice(0, 10)) - Date.parse(e.reviewed)) / 86_400_000 : 0;
+  return age > REVIEW_DAYS ? 'expired' : 'verified';
+};
 
 /* opts.strict: only what was read in the configuration (no deduced, trace or declared elements); used to tell
    confirmed findings from uncertain ones. opts.inner: a re-run inside assess, which does not re-run again. */
@@ -545,6 +559,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
         rule: r.id, title: r.title, severity: reduced ? r.reduced_severity! : sev, base_severity: sev,
         agent: h.agent, path: h.path, evidence: h.evidence, detail: h.detail + (reduced ? '; severity reduced: approval of each action' : ''),
         remediation: r.remediation, refs: r.refs ?? [], basis: 'detected', confidence: 'confirmed', uncertain: [], assumptions: [], cause: causeKey(r.id, r.check, h),
+        ...(r.status === 'experimental' ? { experimental: true as const } : {}),
       });
     }
   }
@@ -630,7 +645,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
         ...viaRepo,
         ...syncedOn.map(s => `${s.label ?? s.location} è una cartella sincronizzata con un servizio cloud: può scriverci chi la condivide. Va verificato con chi è condivisa, non dato per certo.`),
         ...stores.filter(s => s.missing && (x.path.includes(s.id) || x.evidence.includes(s.id))).map(s => `La cartella ${s.label ?? s.location} non esiste più, ma la configurazione la nomina ancora: oggi non espone niente; se qualcuno crea una cartella con quel nome, il permesso torna valido. Togli il riferimento dalle impostazioni.`)]);
-      const unv = uniq(x.evidence.map(id => entryOfItem.get(id)).filter((e): e is string => !!e && !entries.get(e)?.source));
+      const unv = uniq(x.evidence.map(id => entryOfItem.get(id)).filter((e): e is string => !!e && !!entries.get(e) && entryState(entries.get(e)!, snap.collected_at) !== 'verified'));
       if (unv.length) x.unverified = unv;
     }
   }
@@ -648,7 +663,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   for (const x of findings) {
     const k = `${x.rule}|${x.cause}`;
     let c = causes.find(y => `${y.rule}|${y.key}` === k);
-    if (!c) { c = { id: `${x.rule}-${fnv(k).slice(0, 6)}`, rule: x.rule, key: x.cause, severity: x.severity, confidence: x.confidence, basis: x.basis, entities: [], findings: [] }; causes.push(c); }
+    if (!c) { c = { id: `${x.rule}-${fnv(k).slice(0, 6)}`, rule: x.rule, key: x.cause, severity: x.severity, confidence: x.confidence, basis: x.basis, entities: [], findings: [], ...(x.experimental ? { experimental: true as const } : {}) }; causes.push(c); }
     if (SEVERITY.indexOf(x.severity) < SEVERITY.indexOf(c.severity)) c.severity = x.severity;
     if (x.confidence === 'confirmed') c.confidence = 'confirmed';
     if (x.basis === 'detected') c.basis = 'detected';

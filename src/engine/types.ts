@@ -39,6 +39,7 @@ export interface Identity { id: string; kind: string; label?: string }
 
 export interface Snapshot {
   schema_version: string;
+  collected_at?: string;
   host: { os: string };
   clients: Client[];
   agents?: SubAgent[]; mcp_servers?: McpServer[]; instructions?: Instruction[]; skills?: Skill[];
@@ -57,6 +58,8 @@ export interface CatalogEntry {
   conditions?: { when: Predicate; add?: Cap[]; remove?: Cap[]; tools?: string[]; note?: string }[];
   refs?: string[];
   reviewed: string;
+  /* draft: capabilities proposed, not checked on a source; reviewed: checked on the source named below. */
+  status: 'draft' | 'reviewed';
   /* Provenance (2.5): without a source the entry is not verified. */
   source?: { kind: 'documentation' | 'code'; name: string; version: string }; reviewer?: string; criteria?: Partial<Record<Cap, string>>;
 }
@@ -68,6 +71,8 @@ export type Check = 'direct-trifecta' | 'indirect-trifecta' | 'integrity' | 'lat
   | 'usable-credentials' | 'production-identity' | 'forgotten-credentials' | 'git-trust-all';
 export interface Rule {
   id: string; check: Check; title: string; severity: Severity;
+  /* experimental: shown, but it does not set the level of the report until the pilot measures its precision. */
+  status?: 'stable' | 'experimental';
   reduced_by?: 'per-action-approval'; reduced_severity?: Severity;
   summary: string; remediation: string; refs?: string[];
   /* Normative text (7.2): condition, evidence required, exceptions, rationale. */

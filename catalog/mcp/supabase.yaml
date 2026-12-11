@@ -4,5 +4,10 @@ title: "Supabase MCP server"
 match:
   packages: ["@supabase/mcp-server-supabase"]
 capabilities: ["P", "W", "A"]
-notes: "Can run SQL and change the project; rows written by app users are untrusted content."
-reviewed: 2026-11-13
+notes: "Can run SQL and change the project; rows written by app users are untrusted content. A read-only mode (read_only=true) removes the mutating tools; ASCESA does not read it yet."
+reviewed: 2026-12-11
+status: draft
+source:
+  kind: documentation
+  name: "README of the repository supabase-community/supabase-mcp"
+  version: "@supabase/mcp-server-supabase 0.21.0"

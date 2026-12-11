@@ -22,3 +22,4 @@ conditions:
 refs: [OWASP ASI02, OWASP ASI05]
 notes: "Listed when agent mode is on (chat.agent.enabled). The terminal has no network boundary here; auto-approved commands in chat.tools.terminal.autoApprove are specific, so they do not cancel the approval of the others."
 reviewed: 2026-11-22
+status: draft

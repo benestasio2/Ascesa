@@ -1,9 +1,9 @@
 id: claude-code-shell
 kind: builtin-tool
-title: Claude Code shell (Bash, PowerShell)
+title: Claude Code shell (Bash, PowerShell, Monitor)
 match:
   client_kinds: [claude-code]
-  names: [Bash, PowerShell]
+  names: [Bash, PowerShell, Monitor]
 # Reads any file the user can and can delete or overwrite: P and A always.
 capabilities: [P, A]
 conditions:
@@ -14,4 +14,9 @@ conditions:
     add: [W]
 refs: [OWASP ASI02, OWASP ASI05]
 notes: Deny rules on shell commands by pattern are partial; only an enabled sandbox is a boundary.
-reviewed: 2026-11-12
+reviewed: 2026-12-11
+status: draft
+source:
+  kind: documentation
+  name: "Claude Code tools reference (code.claude.com/docs)"
+  version: "2026-12-11"

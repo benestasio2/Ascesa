@@ -24,6 +24,8 @@ export interface Risk {
   score: number; level: RiskLevel; above: boolean;
   /* Rests only on causes that depend on uncertain elements. */
   tentative: boolean;
+  /* Rests only on causes of experimental rules: listed, not counted in the level of the report. */
+  experimental?: true;
 }
 export const LEVELS: RiskLevel[] = ['low', 'medium', 'high', 'critical'];
 export const levelOfScore = (s: number): RiskLevel => (s >= 12 ? 'critical' : s >= 8 ? 'high' : s >= 4 ? 'medium' : 'low');
@@ -133,17 +135,19 @@ export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel
     out.push({ id: `RK-${key.replace(/[^\w|.-]/g, '').slice(0, 60)}`, kind: g.kind, agent: g.agent, client: g.client, subject: g.subject, causes: g.causes, assets,
       likelihood: { points, value, factors, ...(cap ? { cap } : {}) }, consequence: { value: consequence, data, irreversible },
       score, level, above,
-      tentative: cs.every(c => c.confidence === 'uncertain') });
+      tentative: cs.every(c => c.confidence === 'uncertain'), ...(cs.every(c => c.experimental) ? { experimental: true as const } : {}) });
   }
   return out.sort((x, y) => y.score - x.score || (x.id < y.id ? -1 : 1));
 }
 
 /* Level of the report from the risks (4.5): the worst risk; "to be confirmed" when it rests on uncertain causes only
-   and a confirmed risk would set a lower level. */
-export function riskLevel(rs: Risk[]) {
+   and a confirmed risk would set a lower level. Risks of experimental rules only are left out of the level and of the
+   count above the threshold, and counted apart (experimental). */
+export function riskLevel(all: Risk[]) {
+  const rs = all.filter(r => !r.experimental);
   const worst = rs[0] ?? null;
   const confirmed = rs.find(r => !r.tentative) ?? null;
   return { level: worst?.level ?? null, tentative: !!worst && worst.tentative && (!confirmed || confirmed.level !== worst.level),
-    confirmed: confirmed?.level ?? null, above: rs.filter(r => r.above).length, cause: worst };
+    confirmed: confirmed?.level ?? null, above: rs.filter(r => r.above).length, cause: worst, experimental: all.length - rs.length };
 }
 export type { Severity };

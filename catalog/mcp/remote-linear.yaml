@@ -6,3 +6,4 @@ match:
 capabilities: ["U", "P", "W"]
 notes: "Issues can be written by others in the workspace."
 reviewed: 2026-11-13
+status: draft

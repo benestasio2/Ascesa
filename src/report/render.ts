@@ -14,7 +14,7 @@ import { basisOf, basisParts, NOT_PROVEN, toConfirm } from './basis.ts';
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.19.0';
+export const REPORT_VERSION = '0.20.0';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -95,10 +95,12 @@ export function render(snap: Snap, res: Result, rules: RuleSet,
   const entities = new Set(OPEN.flatMap(c => c.entities)).size;
   const uncertainC = OPEN.filter(c => c.confidence === 'uncertain').length;
   // Level (D-2): the worst confirmed cause; a worse cause that rests on uncertain elements is shown "to be confirmed".
-  const worstAll = SEV.find(s => OPEN.some(c => c.severity === s));
-  const worstConf = SEV.find(s => OPEN.some(c => c.severity === s && c.confidence === 'confirmed'));
+  // Causes of experimental rules are listed but do not set the level.
+  const COUNTED = OPEN.filter(c => !c.experimental);
+  const worstAll = SEV.find(s => COUNTED.some(c => c.severity === s));
+  const worstConf = SEV.find(s => COUNTED.some(c => c.severity === s && c.confidence === 'confirmed'));
   const tentative = !!worstAll && worstAll !== worstConf;
-  const levelCause = worstAll ? OPEN.find(c => c.severity === worstAll && (tentative || c.confidence === 'confirmed'))! : null;
+  const levelCause = worstAll ? COUNTED.find(c => c.severity === worstAll && (tentative || c.confidence === 'confirmed'))! : null;
   const levelText = !worstAll ? 'Nessuna esposizione' : LEVEL_IT[worstAll] + (tentative ? ' (da confermare)' : '');
   const levelWhy = levelCause ? `${LEVEL_IT[worstAll!]} perché${tentative ? ', se gli elementi incerti sono veri,' : ''} ${esc(list(levelCause.entities.map(name)) || 'un componente')}: ${esc(lcFirst(t(levelCause.rule).title))}.${tentative ? ` Dipende da elementi incerti; con i soli elementi confermati il livello sarebbe ${worstConf ? esc(LEVEL_IT[worstConf].toLowerCase()) : 'nessuna esposizione'}.` : ''}` : 'Nessuna causa trovata nelle configurazioni lette.';
   // Risks (Tappa 4): the level of the report comes from them (4.5) when the analysis is there.
@@ -129,9 +131,12 @@ export function render(snap: Snap, res: Result, rules: RuleSet,
   const THR_IT: Record<string, string> = { low: 'basso', medium: 'medio', high: 'alto' };
   const levelClass = rk?.level ? RL_CLASS[rk.level] : worstAll ? SEV_CLASS[worstAll] : 'ok';
   const levelLabel = !an ? levelText : rk?.level ? RL_IT[rk.level] + (rk.tentative ? ' (da confermare)' : '') : 'Nessun rischio';
-  const levelReason = rk?.cause
+  // Experimental rules (shown, not counted): said next to the level so that nobody misses them.
+  const expN = an ? (an.risk.experimental ?? 0) : OPEN.length - COUNTED.length;
+  const expNote = expN ? ` ${an ? plural(expN, 'rischio viene', 'rischi vengono') : plural(expN, 'causa viene', 'cause vengono')} da regole sperimentali: ${expN === 1 ? 'è elencato' : 'sono elencati'} ma non ${expN === 1 ? 'conta' : 'contano'} nel livello finché lo studio pilota non ne misura la precisione.` : '';
+  const levelReason = (rk?.cause
     ? `${RL_IT[rk.level!]} perché il rischio più alto è “${esc(riskTitle(rk.cause))}”: probabilità ${PL_IT[rk.cause.likelihood.value]}, impatto ${IL_IT[rk.cause.consequence.value]}. ${plural(rk.above, 'rischio è', 'rischi sono')} sopra la soglia di accettazione (${THR_IT[an!.threshold]}).${rk.tentative ? ` Il rischio più alto dipende da elementi incerti; con i soli confermati il livello sarebbe ${rk.confirmed ? RL_IT[rk.confirmed].toLowerCase() : 'nessun rischio'}.` : ''}`
-    : levelWhy;
+    : levelWhy) + expNote;
   // Capabilities deduced from the catalog instead of read in the configuration (C2).
   const deducedOn = platforms.filter(p => p.items.some(i => i.source === 'catalog'));
   // Agents of the cloud account: what they can do is not visible from this machine, so it is shown as unknown, not as "no".
@@ -284,7 +289,7 @@ ${d.outcomes.length ? `<h3>Cause della scansione precedente</h3><ul class="outco
     return `<td class="mx ${RL_CLASS[lv]}${n ? ' here' : ''}">${RL_IT[lv]}${n ? `<br><small>${plural(n, 'rischio', 'rischi')}</small>` : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
   // ---- Sintesi (Tappa 6): the page for whoever decides. Overall risk, what is at stake with this configuration,
   // key numbers, the matrix. No details: those are in the other tabs.
-  const above = (an?.risks ?? []).filter(r => r.above);
+  const above = (an?.risks ?? []).filter(r => r.above && !r.experimental);
   const ofKind = (k: string) => above.filter(r => r.kind === k);
   const DATA_S: Record<string, string> = { credentials: 'credenziali', third: 'dati personali di clienti o di altre persone', economic: 'dati economici', personal: 'dati personali propri' };
   const dataOfRisks = (rs: Risk[]) => [...new Set(rs.flatMap(r => r.consequence.data))].map(d => DATA_S[d]).filter((x): x is string => !!x);
@@ -436,7 +441,7 @@ ${deducedOn.length ? `<p class="small basis deduced-note">Le capacità di ${esc(
 <p><b>Impatto ${IL_IT[r.consequence.value]}</b>: ${r.consequence.data.length ? esc(list(r.consequence.data.map(d => DATA_IT[d] ?? d))) : r.kind === 'credential' ? 'credenziale' : 'dati non dichiarati'}${r.consequence.irreversible ? ', azioni irreversibili possibili' : ''}</p>
 <p>Cause: ${r.causes.map(id => goto('causa-' + id, 'dettagli', esc(C.find(c => c.id === id)!.rule))).join(', ')}</p></div></details></td>
 <td>${esc(name(r.agent ?? r.client ?? r.subject))}</td><td class="nowrap">${r.likelihood.value}×${r.consequence.value} = <b>${r.score}</b></td>
-<td><span class="sev ${RL_CLASS[r.level]}">${RL_IT[r.level]}</span><div class="small">${r.above ? 'sopra la soglia' : 'entro la soglia'}</div>${r.tentative ? '<span class="chip deduced">da confermare</span>' : ''}${!sameCh && d?.byRisk[r.id] && RISK_CH[d.byRisk[r.id]] ? `<div class="small">${esc(RISK_CH[d.byRisk[r.id]])}</div>` : ''}</td></tr>`;
+<td><span class="sev ${RL_CLASS[r.level]}">${RL_IT[r.level]}</span><div class="small">${r.above ? 'sopra la soglia' : 'entro la soglia'}</div>${r.tentative ? '<span class="chip deduced">da confermare</span>' : ''}${r.experimental ? '<span class="chip deduced" title="Regola sperimentale: elencato, non conta nel livello">sperimentale</span>' : ''}${!sameCh && d?.byRisk[r.id] && RISK_CH[d.byRisk[r.id]] ? `<div class="small">${esc(RISK_CH[d.byRisk[r.id]])}</div>` : ''}</td></tr>`;
   const rischi = !an ? '' : `
 <section class="card"><p class="small">Rischi possibili, ciascuno con i rilievi che lo causano, analizzati e confrontati con la tua soglia di accettazione. La gestione del rischio resta a te: la prossima scansione mostrerà se si è ridotto.${d ? ` ${sameCh === 'new' ? 'Tutti i rischi sono nuovi rispetto alla scansione precedente.' : sameCh === 'persistent' ? 'Tutti i rischi sono presenti come nella scansione precedente, con gli stessi valori.' : 'Rispetto alla scansione precedente sono segnati solo i rischi nuovi o con valori cambiati; gli altri sono presenti come prima.'}` : ''}</p>
 <p class="small"><b>Soglia di accettazione:</b> ${THR_IT[an.threshold]}${answers?.risk_threshold ? ' (dalle tue risposte)' : ' (predefinita)'}. ${plural(rk?.above ?? 0, 'rischio è', 'rischi sono')} sopra la soglia.</p></section>
@@ -661,7 +666,7 @@ ${own.map(it => `<tr><td>${esc(it.name)}</td><td>${it.entry ? `<code>${esc(it.en
         ? `Hai dichiarato che in ${esc(name(x.declared!.store))} scrivi solo tu e la configurazione non mostra altri scrittori esposti: gravità abbassata da ${esc(SEV_IT[x.base_severity].toLowerCase())} a ${esc(SEV_IT[x.severity].toLowerCase())}.`
         : `Hai dichiarato che in ${esc(name(x.declared!.store))} scrivi solo tu, ma la configurazione mostra che ci possono scrivere ${esc(list(x.declared!.writers.map(name)))}: la gravità resta.`)];
     return `
-<details class="${SEV_CLASS[c.severity]} cause" id="causa-${esc(c.id)}" data-ents="${esc(uniqS(fs.map(x => x.agent ?? '')).filter(Boolean).join(' '))}"><summary class="crow"><span><span class="sev ${SEV_CLASS[c.severity]}">${SEV_IT[c.severity]}</span></span><span class="title"><b>${esc(c.rule)}</b> ${esc(t(c.rule).title)}</span><span>${esc(list(ents))}</span><span class="small cwhy">${shortWhy(fs[0])}</span><span class="small">${c.confidence === 'confirmed' ? 'confermato' : 'da confermare'}${c.basis === 'declared' ? '<br><span class="chip known" title="Esiste solo per le tue risposte al questionario">conosciuto</span>' : ''}${ch ? `<br>${chip(CH_IT[ch])}` : ''}${imp && IMP_IT[imp] ? `<br>${chip(IMP_IT[imp])}` : ''}</span></summary>
+<details class="${SEV_CLASS[c.severity]} cause" id="causa-${esc(c.id)}" data-ents="${esc(uniqS(fs.map(x => x.agent ?? '')).filter(Boolean).join(' '))}"><summary class="crow"><span><span class="sev ${SEV_CLASS[c.severity]}">${SEV_IT[c.severity]}</span></span><span class="title"><b>${esc(c.rule)}</b> ${esc(t(c.rule).title)}</span><span>${esc(list(ents))}</span><span class="small cwhy">${shortWhy(fs[0])}</span><span class="small">${c.confidence === 'confirmed' ? 'confermato' : 'da confermare'}${c.basis === 'declared' ? '<br><span class="chip known" title="Esiste solo per le tue risposte al questionario">conosciuto</span>' : ''}${c.experimental ? '<br><span class="chip deduced" title="Regola sperimentale: elencata, non conta nel livello finché lo studio pilota non ne misura la precisione">sperimentale</span>' : ''}${ch ? `<br>${chip(CH_IT[ch])}` : ''}${imp && IMP_IT[imp] ? `<br>${chip(IMP_IT[imp])}` : ''}</span></summary>
 <div class="body"><dl>
 ${c.confidence === 'uncertain' ? tbcBlock(fs) : ''}<dt>Cosa significa</dt><dd>${again ? `<span class="small">Come per ${again}.</span>` : esc(t(c.rule).summary)}</dd>
 <dt>${fs.length > 1 ? 'Componenti coinvolti' : pl ? 'Accessi' : 'Percorso'}</dt><dd>${fs.length > 1 ? `<ul class="ents">${fs.map(x => `<li><b>${esc(name(x.agent))}</b>: ${pathView(x)}</li>`).join('')}</ul>` : pathView(fs[0])}</dd>
@@ -715,7 +720,7 @@ ${[...rows.values()].map(s => `<tr><td>${esc(s.source)}</td><td><code>${esc(s.lo
 <dt>Fonti lette</dt><dd>${plural(found, 'posizione letta', 'posizioni lette')}: file di configurazione delle piattaforme, file di istruzioni, definizioni degli agenti e spazi. Elenco completo nella ${goto('copertura', 'dettagli', 'copertura')}.</dd>
 <dt>Cosa è escluso</dt><dd>Elencato più sotto, in «Cosa non abbiamo visto».</dd>
 <dt>Avvertenza</dt><dd>${esc(DISCLAIMER)}</dd>
-<dt>Limiti noti</dt><dd><ul class="small"><li>Legge la configurazione, non osserva cosa fanno gli agenti: ogni rilievo dice cosa la configurazione consente.</li><li>Quando la configurazione non elenca gli strumenti integrati, le capacità vengono dal catalogo e possono essere incomplete per le versioni più recenti.</li><li>Gli agenti nel cloud e i connettori degli account si vedono solo in parte dal computer.</li><li>Gli accessi concessi a sessioni e routine restano finché non vengono revocati: dal computer non si vede se sono ancora usati.</li><li>Il risultato vale alla data della scansione.</li></ul></dd>
+<dt>Limiti noti</dt><dd><ul class="small"><li>Legge la configurazione, non osserva cosa fanno gli agenti: ogni rilievo dice cosa la configurazione consente.</li><li>Quando la configurazione non elenca gli strumenti integrati, le capacità vengono dal catalogo e possono essere incomplete per le versioni più recenti.</li><li>Gli agenti nel cloud e i connettori degli account si vedono solo in parte dal computer.</li><li>Gli accessi concessi a sessioni e routine restano finché non vengono revocati: dal computer non si vede se sono ancora usati.</li><li>Le capacità di una voce del catalogo sono verificate solo se una persona le ha controllate su una fonte dichiarata negli ultimi sei mesi; le altre voci sono bozze e i rilievi che ne dipendono lo dicono.</li><li>Le regole sperimentali (${esc(rules.rules.filter(r => r.status === 'experimental').map(r => r.id).join(', ') || 'nessuna')}) interpretano testi o nomi: i loro rilievi sono elencati ma non contano nel livello finché lo studio pilota non ne misura la precisione.</li><li>Il risultato vale alla data della scansione.</li></ul></dd>
 </dl>
 <h3 id="scala">Scala di gravità</h3>
 <div class="tablewrap"><table class="scale"><thead><tr><th>Gravità</th><th>Quando</th><th>Esempio</th></tr></thead><tbody>${SCALE.map(([g, crit, ex]) => `<tr><td><b>${esc(g)}</b></td><td class="small">${esc(crit)}</td><td class="small">${esc(ex)}</td></tr>`).join('')}</tbody></table></div>
@@ -754,7 +759,7 @@ ${[...rows.values()].map(s => `<tr><td>${esc(s.source)}</td><td><code>${esc(s.lo
   const allUnver = [...new Set(f.flatMap(x => x.unverified ?? []))];
   const uncBy = (s: string) => allUnc.filter(u => u.source === s).map(u => u.item);
   const onceNote0 = [allUnc.length ? `<b>Elementi incerti</b>, da cui dipendono le cause marcate così: ${[['catalog', 'dedotti dal catalogo'], ['trace', 'visti solo come traccia'], ['config', 'rilevati']].filter(([s]) => uncBy(s).length).map(([s, l]) => `${l}: ${esc(list(uncBy(s)))}`).join('; ')}.` : '',
-    allUnver.length ? `<b>Voci del catalogo senza fonte dichiarata</b>, da confermare sulla documentazione dello strumento: ${allUnver.map(e => `<code>${esc(e)}</code>`).join(', ')}.` : '',
+    allUnver.length ? `<b>Voci del catalogo non verificate</b> (bozze, senza fonte dichiarata o con la revisione più vecchia di sei mesi), da confermare sulla documentazione dello strumento: ${allUnver.map(e => `<code>${esc(e)}</code>`).join(', ')}.` : '',
     f.some(x => x.uncertain.some(u => u.source === 'declared') || x.declared) || [...grants.values()].some(g => g.grantee.kind === 'other') ? 'Le tue risposte al questionario affiancano le evidenze: non ne alzano la confidenza.' : '']
     .filter(Boolean).map(s => `<p class="small">${s}</p>`).join('');
   const onceNote = onceNote0 ? `<details class="plain"><summary>Elementi incerti e voci da confermare</summary>${onceNote0}</details>` : '';

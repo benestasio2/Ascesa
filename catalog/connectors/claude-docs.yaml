@@ -6,3 +6,4 @@ match:
 capabilities: [P, W]
 notes: Reads and writes documents of the account; documents can be shared and commented by others. Tool-level capabilities to be reviewed.
 reviewed: 2026-11-12
+status: draft

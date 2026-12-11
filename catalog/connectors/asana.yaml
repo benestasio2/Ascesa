@@ -5,3 +5,4 @@ match:
   names: ["Asana", "claude.ai Asana"]
 capabilities: ["U", "P", "W"]
 reviewed: 2026-11-13
+status: draft

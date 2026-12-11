@@ -87,6 +87,8 @@ A risk is **above the threshold** when its level exceeds the threshold chosen by
 
 **Report level** = the level of the worst risk. It is "to be confirmed" if that risk is to be confirmed and a confirmed risk would give a lower level.
 
+A risk is **experimental** when all its causes come from experimental rules (rules that interpret free text or names, marked in `spec/rules.md`). Experimental risks stay in the register, marked as such, but are left out of the report level and of the count above the threshold, and are counted apart, until the pilot study measures the precision of their rules.
+
 ## 5. Knowledge index (0-100)
 
 It measures how much the respondent knows about the environment, comparing the answers of the knowledge block (given before seeing the results) with what the scan found. It is not a judgement on the person and it does not enter the risk.

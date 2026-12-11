@@ -4,6 +4,16 @@ title: "Tavily search MCP server"
 match:
   packages: ["tavily-mcp"]
 capabilities: ["U"]
+tools:
+  - names: ["tavily-search", "tavily-map"]
+    capabilities: ["U"]
+  - names: ["tavily-extract", "tavily-crawl"]
+    capabilities: ["U", "E"]
 refs: ["OWASP ASI01"]
-notes: "Results are written by anyone; the query itself leaves the machine."
-reviewed: 2026-11-13
+notes: "Results are written by anyone; the query itself leaves the machine. tavily-extract and tavily-crawl read the URLs they are given: data can leave in the URL itself."
+reviewed: 2026-12-11
+status: draft
+source:
+  kind: documentation
+  name: "README of the npm package tavily-mcp"
+  version: "0.2.22"

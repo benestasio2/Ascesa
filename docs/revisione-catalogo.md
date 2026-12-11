@@ -1,0 +1,78 @@
+# Revisione del catalogo: fonti (11/12/2026)
+
+Prima passata sulle fonti delle 61 voci, preparata con l'aiuto di un modello linguistico (fase A di `ROADMAP.md`).
+**Tutte le voci restano `status: draft`**: passano a `reviewed` solo dopo il controllo di una persona, che aggiunge
+`reviewer` e conferma la data in `reviewed`.
+
+Fonti lette: README dei pacchetti sui registri npm e PyPI (ultima versione alla data), README dei repository GitHub
+quando il pacchetto non elenca i tool, il riferimento degli strumenti di Claude Code. Le capacità si confrontano con i
+tool documentati; dove la fonte non li elenca, la voce resta senza `source`.
+
+## Esito
+
+| Esito | Voci |
+|---|---|
+| Confermate sulla fonte (fonte aggiunta) | 27 |
+| Corrette sulla fonte (fonte aggiunta) | 9 |
+| Senza fonte utilizzabile (nessuna fonte aggiunta) | 25 |
+
+### Corrette
+
+| Voce | Cosa è cambiato | Perché |
+|---|---|---|
+| mcp-filesystem | `append_file` e `copy_file` tra i tool che scrivono (W se lo spazio è condiviso) | nuovi tool nella 2.4.3 |
+| mcp-git | `git_merge` tra i tool che scrivono, `git_remote` tra quelli che leggono | nuovi tool |
+| mcp-github | 24 tool di scrittura (E, W) e 6 irreversibili (A, W) in più: rami, repository, gist, revisioni, Copilot, cancellazione di repository, chiusura degli avvisi di sicurezza | server ufficiale v2.3.0 |
+| mcp-sqlite | `describe-table` (il nome reale ha il trattino), `append_insight` | nomi della documentazione |
+| mcp-obsidian | `delete_file` è irreversibile (A); W solo sui tool che scrivono | tool documentati |
+| mcp-everything | `gzip-file-as-resource` legge qualunque URL pubblico: U ed E | prima era senza capacità |
+| mcp-exa | `web_fetch_exa` legge qualunque URL: E | prima solo U |
+| mcp-tavily | `tavily-extract` e `tavily-crawl` leggono gli URL dati: E | prima solo U |
+| claude-code-shell | `Monitor` esegue comandi come la shell | nuovo strumento di Claude Code |
+
+Effetto sui risultati: nessun caso di conformità cambia, salvo il nome della voce della shell nei dettagli.
+
+### Confermate
+
+mcp-aws-kb, mcp-azure, mcp-brave-search, mcp-browsermcp, mcp-cloudflare, mcp-context7, mcp-desktop-commander, mcp-fetch,
+mcp-firecrawl, mcp-gdrive, mcp-gitlab, mcp-hubspot, mcp-memory, mcp-netlify, mcp-playwright, mcp-postgres,
+mcp-puppeteer, mcp-qdrant, mcp-redis, mcp-remote-github, mcp-sentry, mcp-sequential-thinking, mcp-slack,
+mcp-supabase, mcp-time, claude-code-files, claude-code-web.
+
+### Senza fonte utilizzabile
+
+| Voci | Motivo |
+|---|---|
+| mcp-figma, mcp-google-maps, mcp-notion | il README non elenca i tool (Notion: non è documentato un tool che cancelli, A resta da verificare) |
+| mcp-stripe | i tool sono nella documentazione di Stripe, non letta; il pacchetto è deprecato |
+| mcp-remote-atlassian, mcp-remote-figma, mcp-remote-linear, mcp-remote-zapier | documentazione dei server remoti non letta |
+| 11 connettori dell'account (Asana, Atlassian, Canva, Claude Docs, GitHub, Gmail, Google Calendar, Google Drive, Linear, Notion, Slack) | l'elenco dei tool dei connettori non è pubblico in forma completa |
+| 4 funzioni di Claude Desktop (browser, accesso remoto, attività pianificate, ricerca web) | documentazione non letta |
+| codex-cli-tools, vscode-agent-tools | documentazione non letta |
+
+## Pacchetti deprecati o fermi
+
+Annotati nel campo `notes` della voce. Sono candidati per la voce "Deprecated tools and packages in the remediation
+plan" della roadmap.
+
+- Deprecati sul registro: `@modelcontextprotocol/server-aws-kb-retrieval`, `-brave-search`, `-gdrive`, `-github`
+  (archiviato), `-gitlab`, `-google-maps`, `-postgres` (archiviato), `-puppeteer` (archiviato), `-redis`, `-slack`,
+  `@stripe/mcp`.
+- Fermi: `@cloudflare/mcp-server-cloudflare` (ultimo rilascio 2025-03-14), `mcp-server-sqlite` (2025-04-25),
+  `mcp-server-sentry` (2025-01-14).
+
+## Voci nuove da valutare
+
+Viste durante la lettura, non aggiunte:
+
+- **Server remoti** che sostituiscono pacchetti deprecati: Stripe, Supabase (con modalità di sola lettura), Exa.
+  Una voce ha un solo insieme di criteri di riconoscimento, quindi servono voci separate per gli indirizzi.
+- **Strumenti di Claude Code** non ancora nel catalogo: `Artifact` (pubblica una pagina su claude.ai: E),
+  `RemoteTrigger` (crea attività pianificate nel cloud), `SendUserFile`, `PushNotification`, `REPL` (Code Mode).
+- **Supabase in sola lettura**: oggi ASCESA non legge `read_only=true`. Serve un predicato nuovo.
+
+## Come approvare una voce
+
+1. Apri la voce e controlla le capacità sulla fonte indicata in `source`.
+2. Imposta `status: reviewed`, aggiungi `reviewer: <nome>` e aggiorna `reviewed` alla data del controllo.
+3. `npm run validate`; poi `npm run conformance -- --write` e controlla che nel diff cambi solo `catalog_hash`.

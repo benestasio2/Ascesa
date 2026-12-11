@@ -8,4 +8,10 @@ conditions:
   - when: reads-shared-store
     add: ["U"]
     note: "Files shared with you carry content written by others."
-reviewed: 2026-11-13
+notes: "Deprecated upstream: the package is marked no longer maintained in its registry (checked 2026-12-11)."
+reviewed: 2026-12-11
+status: draft
+source:
+  kind: documentation
+  name: "README of the npm package @modelcontextprotocol/server-gdrive"
+  version: "2025.1.14"

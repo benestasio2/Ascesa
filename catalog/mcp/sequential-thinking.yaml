@@ -5,4 +5,9 @@ match:
   packages: ["@modelcontextprotocol/server-sequential-thinking"]
 capabilities: []
 notes: "Structures reasoning; no access to data or network."
-reviewed: 2026-11-13
+reviewed: 2026-12-11
+status: draft
+source:
+  kind: documentation
+  name: "README of the npm package @modelcontextprotocol/server-sequential-thinking"
+  version: "2.2.1"

@@ -5,3 +5,4 @@ match:
   names: ["Atlassian", "claude.ai Atlassian", "Jira", "Confluence"]
 capabilities: ["U", "P", "W"]
 reviewed: 2026-11-13
+status: draft

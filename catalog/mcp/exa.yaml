@@ -4,6 +4,16 @@ title: "Exa search MCP server"
 match:
   packages: ["exa-mcp-server"]
 capabilities: ["U"]
+tools:
+  - names: ["web_search_exa", "web_search_advanced_exa", "agent_run"]
+    capabilities: ["U"]
+  - names: ["web_fetch_exa"]
+    capabilities: ["U", "E"]
 refs: ["OWASP ASI01"]
-notes: "Results are written by anyone; the query itself leaves the machine."
-reviewed: 2026-11-13
+notes: "Results are written by anyone; the query itself leaves the machine. web_fetch_exa reads any URL: data can leave in the URL itself."
+reviewed: 2026-12-11
+status: draft
+source:
+  kind: documentation
+  name: "README of the npm package exa-mcp-server"
+  version: "3.5.1"

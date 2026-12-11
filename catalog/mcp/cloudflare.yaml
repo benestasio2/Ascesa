@@ -4,5 +4,10 @@ title: "Cloudflare MCP server"
 match:
   packages: ["@cloudflare/mcp-server-cloudflare"]
 capabilities: ["P", "E", "A"]
-notes: "Deploys workers and changes account configuration."
-reviewed: 2026-11-13
+notes: "Deploys workers and changes account configuration. Last release 2025-03-14."
+reviewed: 2026-12-11
+status: draft
+source:
+  kind: documentation
+  name: "README of the npm package @cloudflare/mcp-server-cloudflare"
+  version: "0.2.0"

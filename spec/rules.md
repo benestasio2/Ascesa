@@ -1,8 +1,10 @@
-# Rules 0.12.4
+# Rules 0.13.0
 
 Normative text of the rules. Page generated from `rules/rules.yaml` with `npm run spec-doc`: do not edit it by hand. License CC BY-SA 4.0.
 
 A rule produces a finding when its condition holds on the configuration read. Every rule also produces one control row for each subject it applies to, with outcome passed, failed, not applicable or not evaluated: what cannot be seen from the computer is not evaluated, never passed. Findings with the same thing to fix form a cause.
+
+Status: a rule is stable unless marked experimental. An experimental rule interprets free text or names (sentences in instruction files, words in names): its findings and risks are listed, but they do not set the level of the report or the count above the threshold until the pilot study measures its precision. A new rule starts experimental.
 
 Sources: OWASP ASI = OWASP Top 10 for Agentic Applications; NIST = NIST Cybersecurity Framework 2.0. Only identifiers are cited.
 
@@ -216,7 +218,7 @@ Check: `known-vulnerability`
 
 ## R17 · Instructions that run downloaded code
 
-Check: `download-and-run`
+Check: `download-and-run` · **Experimental**: its findings are listed but do not set the level of the report.
 
 - **Condition.** An instruction file or a skill read by the platform contains a command that runs downloaded code: a download piped into an interpreter (curl … | bash, iwr … | iex), a substitution (bash <(curl …), eval "$(wget …)") or a download into a file that is run later in the text; the platform can run commands (capability A).
 - **Evidence required.** The instruction file or the skill; the text is not kept, only the signal.
@@ -229,7 +231,7 @@ Check: `download-and-run`
 
 ## R18 · Agent described as read-only with tools that write or act
 
-Check: `read-only-claim`
+Check: `read-only-claim` · **Experimental**: its findings are listed but do not set the level of the report.
 
 - **Condition.** An agent built inside a platform describes itself as read-only (read-only, do not edit, sola lettura and similar, in several languages) and its tools, or all those of the platform if it does not restrict them, give W, A or E.
 - **Evidence required.** The agent and the tools that give W, A or E.
@@ -255,7 +257,7 @@ Check: `multi-project-reach`
 
 ## R20 · Instructions that tell the agent to obey its documents
 
-Check: `embedded-instructions`
+Check: `embedded-instructions` · **Experimental**: its findings are listed but do not set the level of the report.
 
 - **Condition.** An instruction file, a skill or the definition of an agent says to follow, or take into account, the instructions or directions contained in the documents, content, emails or pages the agent works on (in several languages; a negated verb, such as "do not follow", does not count), and the agent receives untrusted content, directly or through a shared space or a delegation.
 - **Evidence required.** The file with the sentence; the text is not kept, only the signal.
@@ -281,7 +283,7 @@ Check: `usable-credentials`
 
 ## R22 · Agent acting with a production identity
 
-Check: `production-identity`
+Check: `production-identity` · **Experimental**: its findings are listed but do not set the level of the report.
 
 - **Condition.** The identity the platform acts with on a cloud service or a cluster is production by name (prod, production, prd): a profile, context or subscription chosen in its settings or its servers (AWS_PROFILE, K8S_CONTEXT, KUBECONFIG...), or the default one of a credential file it can use. The platform must be able to perform irreversible actions, or the identity is used by one of its servers.
 - **Evidence required.** The platform, the name of the identity and where it is chosen; never credentials.

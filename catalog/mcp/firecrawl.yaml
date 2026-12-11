@@ -6,4 +6,9 @@ match:
 capabilities: ["U", "E"]
 refs: ["OWASP ASI01"]
 notes: "Fetches any URL: data can leave in the URL itself."
-reviewed: 2026-11-13
+reviewed: 2026-12-11
+status: draft
+source:
+  kind: documentation
+  name: "README of the npm package firecrawl-mcp"
+  version: "3.43.1"

@@ -3,10 +3,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { analyse, applyInterventions, interventions } from './analysis.ts';
-import { assess } from './engine.ts';
+import { analyse, applyInterventions, interventions, levelOf } from './analysis.ts';
+import { assess, entryState } from './engine.ts';
 import { loadCatalog, loadRules, loadSnapshot, root } from './load.ts';
-import { levelOfScore, risks } from './risk.ts';
+import { levelOfScore, riskLevel, risks } from './risk.ts';
 import type { Snapshot } from './types.ts';
 
 const catalog = loadCatalog(), rules = loadRules();
@@ -78,4 +78,37 @@ test('the acceptance threshold decides what is above it, and the level of the re
   assert.ok(lowT.every(r => !('treatment' in r) && !('residual' in r)), 'assessment only: no treatment, no residual');
   const an = analyse(s, catalog, rules, res, undefined, { questions: undefined });
   assert.equal(an.risk.level, an.risks[0].level);
+});
+
+test('experimental rules: their causes stay listed but do not set the level, and are counted apart', () => {
+  const s = mock();
+  const as = (status: 'stable' | 'experimental') => ({ ...rules, rules: rules.rules.map(r => ({ ...r, status })) });
+  const res = assess(s, catalog, as('experimental')), rs = risks(s, res);
+  assert.ok(res.causes.length > 0 && res.causes.every(c => c.experimental));
+  assert.ok(rs.length > 0 && rs.every(r => r.experimental));
+  const lv = riskLevel(rs);
+  assert.equal(lv.level, null);
+  assert.equal(lv.above, 0);
+  assert.equal(lv.experimental, rs.length);
+  assert.equal(levelOf(res).severity, null);
+  assert.equal(levelOf(res).open.length, res.causes.length, 'experimental causes stay open');
+  const st = assess(s, catalog, as('stable'));
+  assert.ok(st.causes.every(c => !c.experimental));
+  assert.notEqual(riskLevel(risks(s, st)).level, null);
+});
+
+test('catalog entries: verified only when reviewed on a declared source in the last 183 days at the time of the scan', () => {
+  const e = { ...catalog[0], source: undefined, reviewer: undefined };
+  const src = { source: { kind: 'documentation' as const, name: 'README', version: '1.0.0' }, reviewer: 'tester' };
+  assert.equal(entryState({ ...e, status: 'draft' }, '2026-03-01T00:00:00Z'), 'draft');
+  assert.equal(entryState({ ...e, ...src, status: 'draft' }, '2026-03-01T00:00:00Z'), 'draft');
+  assert.equal(entryState({ ...e, status: 'reviewed' }, '2026-03-01T00:00:00Z'), 'no-source');
+  assert.equal(entryState({ ...e, ...src, status: 'reviewed', reviewed: '2026-01-01' }, '2026-03-01T00:00:00Z'), 'verified');
+  assert.equal(entryState({ ...e, ...src, status: 'reviewed', reviewed: '2026-01-01' }, '2026-07-03T00:00:00Z'), 'verified');
+  assert.equal(entryState({ ...e, ...src, status: 'reviewed', reviewed: '2026-01-01' }, '2026-07-04T00:00:00Z'), 'expired');
+  // Findings name the entries they rest on that are not verified; once all are verified, none.
+  const s = mock(), at = s.collected_at!.slice(0, 10);
+  assert.ok(assess(s, catalog, rules).findings.some(f => f.unverified?.length));
+  const ok = catalog.map(x => ({ ...x, ...src, status: 'reviewed' as const, reviewed: at }));
+  assert.ok(assess(s, ok, rules).findings.every(f => !f.unverified));
 });

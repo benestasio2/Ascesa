@@ -13,16 +13,17 @@ The easiest way to help, no code needed. After a scan, open the report's **About
 A server, connector or tool that ASCESA reports as **unclassified** (R5) needs an entry.
 
 1. One YAML file in `catalog/<kind>/`, schema `schemas/catalog-entry.schema.json`. Capabilities: U untrusted input, P private data, E egress, W writes a shared place, A irreversible actions; per tool when they differ.
-2. `source`: where the capabilities come from (documentation, code, release) and `reviewed`: the date you checked. An entry without a source is shown as *capabilities not verified*.
+2. `status`: `draft` when the capabilities are proposed and not yet checked on a source (a draft may be prepared with the help of a language model; it is used, but its findings are shown as not verified); `reviewed` when a person checked them: then `source` (document or code, with the version examined) and `reviewer` are required. `reviewed` is the date of the check: after 183 days the entry counts as not verified again until someone reviews it.
 3. Configuration-dependent capabilities only through the closed list of predicates (`sandbox-network-unrestricted`, `writes-shared-store`, …).
 4. `npm run validate` must pass; add a conformance case if the entry changes a known result.
 
 ## Propose a rule, or a change to a rule
 
 1. Open an issue with: the condition in one sentence, the evidence it needs in the configuration, severity, reductions, exceptions, rationale and source (as in `spec/rules.md`).
-2. Add at least three conformance cases to `src/conformance/cases.ts`: positive, negative and boundary, written as **intent** before running the engine.
-3. Implement the check (closed list in `src/engine/engine.ts`), add the rule with its `spec` block to `rules/rules.yaml`, then `npm run spec-doc` and `npm run conformance -- --write`; review the diff of `expected.json`.
-4. Changelog and version: a new rule is minor; a changed condition is major (see `spec/README.md`).
+2. A new rule starts with `status: experimental` when its condition interprets free text or names: its findings are listed but do not set the level until the pilot study measures its precision.
+3. Add at least three conformance cases to `src/conformance/cases.ts`: positive, negative and boundary, written as **intent** before running the engine.
+4. Implement the check (closed list in `src/engine/engine.ts`), add the rule with its `spec` block to `rules/rules.yaml`, then `npm run spec-doc` and `npm run conformance -- --write`; review the diff of `expected.json`.
+5. Changelog and version: a new rule is minor; a changed condition is major (see `spec/README.md`).
 
 ## Report a false positive or a false negative
 

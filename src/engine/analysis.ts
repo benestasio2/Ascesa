@@ -551,11 +551,11 @@ export function diff(prev: Previous, res: Result, rs: Risk[] = []): Diff {
 /* ---------- Level and the whole analysis ---------- */
 
 /* Level (D-2): the worst open confirmed cause; a worse open cause resting on uncertain elements makes it "to be confirmed".
-   Accepted risks still valid are not open. */
+   Accepted risks still valid are not open. Causes of experimental rules stay open but do not set the level. */
 export function levelOf(res: Result) {
-  const open = res.causes;
-  const all = SEV.find(s => open.some(c => c.severity === s)) ?? null;
-  const conf = SEV.find(s => open.some(c => c.severity === s && c.confidence === 'confirmed')) ?? null;
+  const open = res.causes, counted = open.filter(c => !c.experimental);
+  const all = SEV.find(s => counted.some(c => c.severity === s)) ?? null;
+  const conf = SEV.find(s => counted.some(c => c.severity === s && c.confidence === 'confirmed')) ?? null;
   return { severity: all, confirmed: conf, tentative: !!all && all !== conf, open };
 }
 
@@ -602,7 +602,7 @@ export function analyse(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet,
   // The trend always includes this scan, counted with the same rule as level and bar (1.7).
   const now: HistoryEntry = { at: at ?? '', severity: level.severity, tentative: level.tentative,
     causes: Object.fromEntries(SEV.map(sv => [sv, level.open.filter(c => c.severity === sv).length])), knowledge: know.score,
-    risk: riskLevel(register).level, above: register.filter(r => r.above).length };
+    risk: riskLevel(register).level, above: riskLevel(register).above };
   const pl = plan(snap, catalog, rules, res, ivs, new Set(), 8), rows = remediationRows(res, pl.steps);
   return {
     calibration: calibration_, knowledge: know, interventions: ivs,

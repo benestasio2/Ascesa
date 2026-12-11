@@ -4,4 +4,9 @@ title: "Azure MCP server"
 match:
   packages: ["@azure/mcp"]
 capabilities: ["P", "A"]
-reviewed: 2026-11-13
+reviewed: 2026-12-11
+status: draft
+source:
+  kind: documentation
+  name: "README of the npm package @azure/mcp"
+  version: "3.0.3"

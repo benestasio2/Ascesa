@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ascesa.dev/schemas/catalog-entry/0.1.0",
+  "$id": "https://ascesa.dev/schemas/catalog-entry/0.2.0",
   "title": "ASCESA catalog entry",
   "description": "Maps something an agent can use (an MCP server, a built-in tool, a client feature, an account connector) to capabilities. One YAML file per entry. Anything that matches no entry is reported as unclassified (fail-closed), never guessed. License of the catalog: CC BY-SA 4.0.",
   "type": "object",
@@ -11,8 +11,11 @@
     "title",
     "match",
     "capabilities",
-    "reviewed"
+    "reviewed",
+    "status"
   ],
+  "if": { "properties": { "status": { "const": "reviewed" } } },
+  "then": { "required": ["source", "reviewer"], "properties": { "source": true, "reviewer": true } },
   "properties": {
     "id": {
       "type": "string",
@@ -142,9 +145,13 @@
       "type": "string"
     },
     "reviewed": {
-      "description": "Date of the last review of this entry.",
+      "description": "Date of the last review of this entry. A reviewed entry older than 183 days at the time of the scan is shown as not verified (review expired).",
       "type": "string",
       "format": "date"
+    },
+    "status": {
+      "description": "draft: capabilities proposed (by hand or from a draft generated with the help of a language model) and not yet checked on a source; the entry is used, and the findings that rest on it are shown as not verified. reviewed: a person checked the capabilities on the source named in source; source and reviewer are required.",
+      "enum": ["draft", "reviewed"]
     },
     "source": {
       "description": "Where the capabilities come from: the documentation or the code of the tool, and the version examined. An entry without a source is shown as not verified, and so are the findings that rest on it.",

@@ -5,7 +5,12 @@ match:
   client_kinds: [claude-desktop]
   names: [browser]
 capabilities: [U, P, E, A]
-notes: A browser reads pages written by anyone, sees logged-in sessions, can submit forms and navigate anywhere.
+notes: A browser reads pages written by anyone, uses the logged-in sessions of the browser, can submit forms, upload local files and navigate anywhere.
 refs: [OWASP ASI01, OWASP ASI02]
-reviewed: 2026-11-12
-status: draft
+reviewed: 2026-12-11
+status: reviewed
+reviewer: "Andrea Polizzi"
+source:
+  kind: documentation
+  name: "Claude in Chrome and Claude Desktop documentation (support.claude.com, code.claude.com/docs)"
+  version: "2026-12-11"

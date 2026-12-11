@@ -4,8 +4,13 @@ title: Claude Desktop remote access to this computer
 match:
   client_kinds: [claude-desktop]
   names: [remote_access]
-capabilities: [P, W]
-notes: Lets remote sessions and cloud routines work on granted local folders. The grants are listed in the snapshot; a grant can outlive a disabled routine.
+capabilities: [P, W, A]
+notes: "Lets remote sessions and cloud routines work on this computer: they can run commands (in auto mode without asking) and reach files outside the granted folders. The grants are listed in the snapshot; a grant can outlive a disabled routine. The documentation names this feature for macOS and Linux; on Windows it is detected from the app setting remoteToolsDeviceName, still to be confirmed on a real machine."
 refs: [OWASP ASI03]
-reviewed: 2026-11-12
-status: draft
+reviewed: 2026-12-11
+status: reviewed
+reviewer: "Andrea Polizzi"
+source:
+  kind: documentation
+  name: "Claude Code remote control and Claude Code on the web (code.claude.com/docs)"
+  version: "2026-12-11"

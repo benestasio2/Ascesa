@@ -21,6 +21,10 @@ Unreleased. First step of the plan in `ROADMAP.md` (phase A).
   for deletions, resolving issues and changing alerts); the Atlassian remote server gains E (public links, sharing)
   and A (deletions, merges, permission changes); the Figma remote server gains U, W and A. New entry for the Stripe
   remote server. The R3 conformance cases use Redis instead of Azure, so that R1 does not mix in.
+- Third pass: 52 of 63 entries reviewed (Codex CLI, VS Code agent mode, Claude Desktop browser, web search,
+  scheduled tasks and remote access). Claude Desktop remote access gains A: remote sessions can run commands on the
+  computer. The note on scheduled tasks is corrected: a run waits on a permission prompt, the risk is a task in Auto or
+  Bypass mode.
 - **Rules have a status.** R17, R18, R20 and R22 interpret free text or names and are `experimental`: their findings and
   risks are listed and marked, but they do not set the report level or the count above the threshold, and are counted
   apart, until the pilot study measures their precision. A new rule of that kind starts experimental. Method change:

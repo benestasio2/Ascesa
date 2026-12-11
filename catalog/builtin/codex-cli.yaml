@@ -21,6 +21,11 @@ conditions:
     add: [W]
     tools: [shell, apply_patch]
 refs: [OWASP ASI02, OWASP ASI05]
-notes: "The sandbox of workspace-write limits writes to the workspace and the writable roots; reads are not limited. approval_policy on-request and on-failure let the model run commands without asking."
-reviewed: 2026-11-22
-status: draft
+notes: "The sandbox of workspace-write limits writes to the workspace and the writable roots; reads are not limited. approval_policy on-request and on-failure let the model run commands without asking (on-failure is deprecated, untrusted retired). The tool names are labels of this catalog: the documentation does not list them."
+reviewed: 2026-12-11
+status: reviewed
+reviewer: "Andrea Polizzi"
+source:
+  kind: documentation
+  name: "OpenAI Codex documentation: configuration reference, sandboxing, agent approvals"
+  version: "2026-12-11"

@@ -18,7 +18,7 @@ Phases, in order:
 
 | Phase | Content | Status |
 |---|---|---|
-| A. Foundations | catalog entries with status, source, version examined and review expiry; rules stable or experimental (experimental ones do not set the level) | done (unreleased); 46 of 63 entries reviewed; account connectors, Claude Desktop features, Codex and VS Code to go (`docs/revisione-catalogo.md`) |
+| A. Foundations | catalog entries with status, source, version examined and review expiry; rules stable or experimental (experimental ones do not set the level) | done (unreleased); 52 of 63 entries reviewed; account connectors to go (`docs/revisione-catalogo.md`) |
 | B. Unknown components | worst case deduced for components not in the catalog; known malicious packages and vulnerabilities checked for every package in the configuration, not only those in the catalog | next |
 | C. Transparency | coverage of the ten OWASP Agentic categories with the basis of each (detected, deduced, declared, not covered); changes between scans split between "your environment changed" and "the catalog changed" | |
 | D. New checks | hidden characters and text in instruction files and skills; shell commands in hooks and in fields that run commands; component changes between scans (package, version, command, address). All start experimental; only the outcome is kept, never the text | |
@@ -26,6 +26,8 @@ Phases, in order:
 
 ## Next
 
+- Codex web search: it is on by default (cached mode), while the collector counts it only when turned on explicitly, so untrusted input (U) can be missing. Fix first: it is an underestimate.
+- Permission settings of Codex and VS Code: `approval_policy` untrusted is retired and on-failure deprecated in Codex; VS Code has new permission levels (Allow all, `chat.defaultConfiguration`) and terminal sandbox settings (`chat.agent.sandbox.enabled`, network allowed by default). Align the collector.
 - Deprecated tools and packages in the remediation plan.
 - A confidence level for each risk in the risk register.
 - New automatic checks: plain-text session transcripts under `~/.claude` reachable by other agents or synced folders, log retention (`cleanupPeriodDays`), the tamper-evident `audit.jsonl` of Claude Desktop agent sessions.

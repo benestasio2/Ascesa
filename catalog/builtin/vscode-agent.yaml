@@ -20,6 +20,11 @@ conditions:
     add: [W]
     tools: [editFiles, runInTerminal]
 refs: [OWASP ASI02, OWASP ASI05]
-notes: "Listed when agent mode is on (chat.agent.enabled). The terminal has no network boundary here; auto-approved commands in chat.tools.terminal.autoApprove are specific, so they do not cancel the approval of the others."
-reviewed: 2026-11-22
-status: draft
+notes: "Listed when agent mode is on (chat.agent.enabled). The terminal sandbox (chat.agent.sandbox.enabled) is off by default and, when on, leaves the network open by default, so it is not counted as a network boundary; auto-approved commands in chat.tools.terminal.autoApprove are specific, so they do not cancel the approval of the others."
+reviewed: 2026-12-11
+status: reviewed
+reviewer: "Andrea Polizzi"
+source:
+  kind: documentation
+  name: "VS Code documentation: agent tools reference, approvals, agent sandboxing"
+  version: "2026-12-09"

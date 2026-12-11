@@ -5,6 +5,11 @@ match:
   client_kinds: [claude-desktop]
   names: [scheduled_tasks]
 capabilities: []
-notes: Adds no capability by itself, but tasks run without the user watching, so approval at run time cannot be relied on.
-reviewed: 2026-11-12
-status: draft
+notes: "Adds no capability by itself. Each task has its own permission mode: a run that stops on a permission prompt waits for the user, but a task in Auto or Bypass mode acts with nobody watching."
+reviewed: 2026-12-11
+status: reviewed
+reviewer: "Andrea Polizzi"
+source:
+  kind: documentation
+  name: "Claude Desktop scheduled tasks (code.claude.com/docs)"
+  version: "2026-12-11"

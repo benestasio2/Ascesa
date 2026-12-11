@@ -111,6 +111,26 @@ e codice o documentazione dei repository (Sentry, Notion, Figma npm, ExecuteAuto
 
 Restano in bozza 17 voci: gli 11 connettori dell'account, le 4 funzioni di Claude Desktop, Codex e VS Code.
 
+## Terzo giro (11/12/2026): Codex, VS Code, Claude Desktop
+
+**52 voci su 63 sono `reviewed`.** Fonti: documentazione ufficiale di OpenAI Codex (configurazione, sandbox,
+approvazioni), di VS Code (tool della modalità agente, approvazioni, sandbox dell'agente, 09/12/2026) e di Claude
+(ricerca web, Claude in Chrome, attività pianificate, Remote Control, Claude Code sul web).
+
+- **Confermate**: Codex CLI, VS Code modalità agente, browser e ricerca web di Claude Desktop. Note aggiornate: in
+  Codex `on-failure` è deprecato e `untrusted` ritirato; la sandbox del terminale di VS Code è spenta per default e
+  anche accesa lascia la rete aperta.
+- **Attività pianificate**: capacità invariate, nota corretta. Un'esecuzione ferma su una richiesta di permesso aspetta
+  l'utente; il rischio è un'attività in modalità Auto o Bypass, che agisce senza nessuno che guardi.
+- **Accesso remoto**: P, W diventa **P, W, A**. Le sessioni remote eseguono comandi sul computer e raggiungono file
+  anche fuori dalle cartelle concesse. Da verificare: la documentazione cita la funzione solo per macOS e Linux, ASCESA
+  la rileva anche su Windows dall'impostazione `remoteToolsDeviceName`.
+- **In roadmap** (problemi del collector, non del catalogo): la ricerca web di Codex è attiva per default ma ASCESA la
+  conta solo se accesa esplicitamente (U può mancare); impostazioni di permessi e sandbox di Codex e VS Code da
+  allineare.
+
+Restano in bozza gli 11 connettori dell'account.
+
 ## Come approvare una voce
 
 1. Apri la voce e controlla le capacità sulla fonte indicata in `source`.

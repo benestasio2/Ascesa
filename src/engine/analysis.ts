@@ -178,6 +178,11 @@ export function knowledge(qs: CalQuestion[], answers?: Answers, prev?: { knowled
    for what no mitigation closes. Removing a tool the person declared not needed is a mitigation. */
 export interface Intervention { id: string; label: string; effort: 'low' | 'medium' | 'high'; tentative?: boolean; loss?: string; avoid?: boolean }
 const EFFORT = { low: 1, medium: 2, high: 3 };
+/* The key that sets the approval of each action, by client kind, as the collector reads it back. */
+const APPROVAL_KEY: Record<string, { key: string; value: string; file: string }> = {
+  'claude-code': { key: 'permissions.defaultMode', value: 'default', file: '~/.claude/settings.json' },
+  'codex-cli': { key: 'approval_policy', value: 'untrusted', file: '~/.codex/config.toml' },
+};
 
 /* Changes the user could make, each one a transformation of a copy of the snapshot: nothing on the machine changes. */
 export function interventions(snap: Snapshot, res: Result, catalog: CatalogEntry[]): Intervention[] {
@@ -192,6 +197,10 @@ export function interventions(snap: Snapshot, res: Result, catalog: CatalogEntry
       if (!(c.sandbox?.enabled && c.sandbox.network?.restricted)) out.push({ id: `sandbox:${c.id}`, label: `Sandbox attiva con rete limitata su ${a.name}`, effort: 'medium',
         loss: `I comandi di ${a.name} girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi.` });
     }
+    // Approval of each action, only where a file sets it and the next scan reads it back (Claude Code, Codex CLI).
+    const ap = APPROVAL_KEY[c.kind];
+    if (ap && a.approval.status !== 'yes') out.push({ id: `approval:${c.id}`, label: `Conferma di ogni azione su ${a.name} (${ap.key} = ${ap.value})`, effort: 'low',
+      loss: `${a.name} si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento.` });
     if (!withFindings.has(c.id) && !res.agents.some(x => x.parent === c.id && withFindings.has(x.id))) continue;
     for (const it of a.items.filter(i => i.entry && (i.caps.includes('U') || i.caps.includes('E')))) {
       const e = byEntry.get(it.entry!);
@@ -233,6 +242,11 @@ export function applyInterventions(snap: Snapshot, ids: string[], catalog: Catal
     if (kind === 'sandbox') {
       const c = s.clients.find(x => x.id === rest);
       if (c) c.sandbox = { ...(c.sandbox ?? {}), present: true, enabled: true, network: { ...(c.sandbox?.network ?? {}), restricted: true } };
+    } else if (kind === 'approval') {
+      // Only the mode changes: broad allows and pre-approved irreversible actions stay, as they would on the machine.
+      const c = s.clients.find(x => x.id === rest), ap = c && APPROVAL_KEY[c.kind];
+      if (c && ap) c.permissions = { ...(c.permissions ?? {}), mode: 'ask',
+        evidence: [...(c.permissions?.evidence ?? []).filter(e => e.key !== ap.key), { file: ap.file, key: ap.key, value: ap.value }] };
     } else if (kind === 'item') {
       const [client, entry] = rest.split('|');
       const c = s.clients.find(x => x.id === client), e = byEntry.get(entry);

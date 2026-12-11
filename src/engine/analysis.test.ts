@@ -78,7 +78,7 @@ test('what-if works on a copy and the plan removes exposure step by step', () =>
   assert.equal(JSON.stringify(snap), before, 'the snapshot is not changed');
   assert.ok(after.findings.length < res.findings.length);
   const p = plan(snap, catalog, rules, res, ivs);
-  assert.ok(p.steps.length > 0 && p.steps[0].closes.length > 0);
+  assert.ok(p.steps.length > 0 && p.steps.some(s => s.closes.length > 0));
   assert.deepEqual(plan(snap, catalog, rules, res, ivs), p, 'deterministic');
 });
 
@@ -116,6 +116,31 @@ test('1.4 regression: a tentative change never comes before a confirmed one clos
   const steps = plan(snap, catalog, rules, res, interventions(snap, res, catalog)).steps;
   const worst = (ids: string[]) => Math.min(99, ...ids.map(id => ['critical', 'high', 'medium', 'low', 'review'].indexOf(res.causes.find(c => c.id === id)!.severity)));
   steps.forEach((st, i) => { if (st.tentative) steps.slice(i + 1).filter(x => !x.tentative && x.closesAlone.length).forEach(x => assert.notEqual(worst(x.closesAlone), worst(st.closes))); });
+});
+
+test('approval of each action: a plan step only where a file sets it, measured by the engine, and it does not remove a tool', () => {
+  const base = { schema_version: '0.1', collected_at: '2026-12-01T00:00:00Z', host: { os: 'windows' }, coverage: { searched: [], found: [], failed: [], not_covered: [] } };
+  const mk = (kind: string, mode: string, evidence: { file: string; key: string; value: string }[]) => ({ ...base,
+    clients: [{ id: kind, kind, label: kind, builtin_tools: ['Read'], account_connectors: [{ name: 'claude.ai Gmail', evidence: 'trace' }], permissions: { mode, evidence } }] }) as never;
+  const cc = mk('claude-code', 'auto', [{ file: '~/.claude/settings.json', key: 'permissions.defaultMode', value: 'auto' }]);
+  const r1 = assess(cc, catalog, rules);
+  const iv = interventions(cc, r1, catalog).find(i => i.id === 'approval:claude-code')!;
+  assert.ok(iv && !iv.avoid && iv.label.includes('permissions.defaultMode = default'));
+  const after = assess(applyInterventions(cc, [iv.id], catalog), catalog, rules);
+  assert.equal(after.agents.find(a => a.id === 'claude-code')!.approval.status, 'yes');
+  const sev = (r: typeof r1) => r.findings.find(f => f.rule === 'R1')?.severity;
+  assert.equal(sev(r1), 'critical');
+  assert.equal(sev(after), 'high', 'the engine measures the effect: R1 reduced by the approval of each action');
+  const st = plan(cc, catalog, rules, r1, interventions(cc, r1, catalog)).steps;
+  assert.ok(st[0].ids.includes('approval:claude-code') && !st[0].avoid, 'a mitigation comes before removing the connector');
+  // Codex CLI: approval_policy = "untrusted".
+  const cx = mk('codex-cli', 'bypass', [{ file: '~/.codex/config.toml', key: 'approval_policy', value: 'never' }]);
+  assert.ok(interventions(cx, assess(cx, catalog, rules), catalog).some(i => i.id === 'approval:codex-cli' && i.label.includes('approval_policy = untrusted')));
+  // Already asking: no step. A client whose approval no file sets (Claude Desktop): no step either.
+  const ok = mk('claude-code', 'ask', [{ file: '~/.claude/settings.json', key: 'permissions.defaultMode', value: 'default' }]);
+  assert.ok(!interventions(ok, assess(ok, catalog, rules), catalog).some(i => i.id.startsWith('approval:')));
+  const cd = mk('claude-desktop', 'unknown', []);
+  assert.ok(!interventions(cd, assess(cd, catalog, rules), catalog).some(i => i.id.startsWith('approval:')));
 });
 
 test('comparison: new, resolved and the outcome of each remedy', () => {

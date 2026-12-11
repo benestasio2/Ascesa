@@ -58,6 +58,13 @@ Unreleased. First step of the plan in `ROADMAP.md` (phase A).
   counts only for a fixed version among them; the ecosystem comes from the command (npx: npm, uvx: PyPI). The page
   carries only the entries of the packages in the snapshot; the rules hash names the list by its digest. Known
   vulnerabilities stay limited to the packages of the catalog. Four conformance cases with a fictitious list.
+- **Approval of each action as a plan step.** Removing a tool was the only change the plan could propose for some
+  risks (a connector that sends out, web search next to it). The plan now proposes first "Conferma di ogni azione su
+  <platform>" where a file sets it and the next scan reads it back: Claude Code (`permissions.defaultMode = default`)
+  and Codex CLI (`approval_policy = untrusted`). Its effect is measured as for the other changes: R1 goes from critical
+  to high, the risk factor of the approval drops. Not proposed for clients whose approval no file sets (Claude Desktop,
+  VS Code): the plan proposes only changes the engine can simulate and the next scan can check. A step that lowers the
+  severity without closing a cause says so.
 - **Rules have a status.** R17, R18, R20 and R22 interpret free text or names and are `experimental`: their findings and
   risks are listed and marked, but they do not set the report level or the count above the threshold, and are counted
   apart, until the pilot study measures their precision. A new rule of that kind starts experimental. Method change:

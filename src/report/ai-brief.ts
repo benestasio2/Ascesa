@@ -118,7 +118,7 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
     const nums = (ks: string[]) => { const ns = ks.map(k => num.get(k)).filter((n): n is number => !!n).sort((x, y) => x - y); return ns.length === 1 ? `all’azione ${ns[0]}` : `alle azioni ${ns.slice(0, -1).join(', ')} e ${ns[ns.length - 1]}`; };
     const label = (r: typeof rows[0]) => r.kind === 'change' ? r.label : (c => `${rule(c.rule).it?.fix ?? rule(c.rule).title}${c.entities.length ? ` (${c.entities.map(nm).join(', ')})` : ''}`)(causeOf(r.cause!));
     const closes = (r: typeof rows[0]) => r.kind === 'cause' ? `I rimedi sono nella causa ${r.closes.map(id => causeOf(id).rule).join(', ')} qui sopra.`
-      : !r.closes.length ? `Riduce l’esposizione ma non chiude cause: toglie ${r.findings} ${r.findings === 1 ? 'rilievo' : 'rilievi'}.`
+      : !r.closes.length ? (r.findings > 0 ? `Riduce l’esposizione ma non chiude cause: toglie ${r.findings} ${r.findings === 1 ? 'rilievo' : 'rilievi'}.` : 'Abbassa la gravità dei rilievi ma non chiude cause.')
       : [r.closesAlone.length ? `Chiude da sola: ${short(r.closesAlone)}.` : '', r.closesWith.length ? `Chiude insieme ${nums(r.after)}: ${short(r.closesWith)}.` : ''].filter(Boolean).join(' ');
     const DEC: Record<string, string> = { remediated: 'rimediato (la prossima scansione lo verifica)', accepted: 'rischio accettato', 'not-applicable': 'non applicabile (rischio accettato)' };
     const tr = an.treatment;

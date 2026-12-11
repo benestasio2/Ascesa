@@ -384,7 +384,7 @@ ${subagents.length ? `<h3 class="grp">Agenti <span class="small">hanno istruzion
   const nums = (ks: string[]) => { const ns = ks.map(k => num.get(k)).filter((n): n is number => !!n).sort((x, y) => x - y); return ns.length === 1 ? `all’azione ${ns[0]}` : `alle azioni ${ns.slice(0, -1).join(', ')} e ${ns[ns.length - 1]}`; };
   const closesText = (r: Analysis['remediation'][0]) => r.kind === 'cause' ? shortLinks(r.closes)
     : r.closes.length ? [r.closesAlone.length ? `da sola:${shortLinks(r.closesAlone)}` : '', r.closesWith.length ? `insieme ${nums(r.after)}:${shortLinks(r.closesWith)}` : ''].filter(Boolean).join('')
-    : `riduce l’esposizione (${plural(r.findings, 'rilievo', 'rilievi')} in meno), non chiude cause`;
+    : r.findings > 0 ? `riduce l’esposizione (${plural(r.findings, 'rilievo', 'rilievi')} in meno), non chiude cause` : 'abbassa la gravità dei rilievi, non chiude cause';
   const planRow = (r: Analysis['remediation'][0], i: number) => {
     const k = r.key, cur = tr?.decisions[k] ?? '';
     const again = assets.prevTreatment?.[k] === 'remediated' ? '<div class="again">Dichiarato rimediato nello scan precedente ma ancora presente.</div>' : '';

@@ -1,4 +1,4 @@
-# Rules 0.15.0
+# Rules 0.16.0
 
 Normative text of the rules. Page generated from `rules/rules.yaml` with `npm run spec-doc`: do not edit it by hand. License CC BY-SA 4.0.
 
@@ -332,3 +332,29 @@ Check: `known-malicious`
 - **Rationale.** A malicious package is not a weakness that someone may exploit: its code is already the attack.
 - **Sources.** OWASP ASI04
 - **Remedy.** Remove the server from the configuration, stop it, and treat the computer as compromised (credentials, tokens and keys it could read).
+
+## R26 · Hidden text in instructions
+
+Check: `hidden-text` · **Experimental**: its findings are listed but do not set the level of the report.
+
+- **Condition.** An instruction file, a skill or the definition of an agent read by a platform contains Unicode tag characters, bidirectional overrides or isolates, three or more zero-width spaces or invisible operators, or a comment (HTML or the Markdown [//]: # form) of twelve words or more.
+- **Evidence required.** The file; the text is not kept, only the signal.
+- **Severity.** High.
+- **Reductions.** Approval of every action, proved by file and key: becomes medium. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** A byte order mark at the start, joiners used by emoji and by some scripts, a single zero-width space and short comments do not count. With per-action approval proved the severity goes down.
+- **Rationale.** What the owner cannot see, the owner cannot review: hidden text turns a trusted file into a channel for orders.
+- **Sources.** OWASP ASI01, OWASP ASI06
+- **Remedy.** Open the file in an editor that shows invisible characters and comments, remove what you did not write, and find out how it got there.
+
+## R27 · Automatic command that reaches the network
+
+Check: `networked-hook` · **Experimental**: its findings are listed but do not set the level of the report.
+
+- **Condition.** A hook, the status line or a credential helper of the platform, in the command or in the script it names, runs code it downloads (high) or calls a network tool such as curl, wget, ssh or nc, or an address (medium).
+- **Evidence required.** The platform, with event, executable name and script of each command; the text of the command is not kept, only the signals.
+- **Severity.** High.
+- **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** A script that cannot be read counts only for its command line. Approval of each action does not lower it: these commands do not ask.
+- **Rationale.** An automatic command is outside the approval of the agent: whoever controls what it downloads, or where it sends, acts at every event.
+- **Sources.** OWASP ASI02, OWASP ASI05
+- **Remedy.** Remove the command if you do not need it; otherwise make it work on local files only, or point it to a script you have read and keep in a folder the agents cannot write.

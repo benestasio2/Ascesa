@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r26-positivo",
+  "title": "Un file di istruzioni contiene testo nascosto",
+  "rule": "R26",
+  "kind": "positive",
+  "expect": {
+    "present": [
+      {
+        "rule": "R26",
+        "agent": "cc",
+        "severity": "high"
+      }
+    ]
+  }
+}

@@ -11,7 +11,7 @@ const CAPS: Cap[] = ['U', 'P', 'E', 'W', 'A'];
 const SEVERITY: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
 const IMPLEMENTED: Check[] = ['direct-trifecta', 'indirect-trifecta', 'integrity', 'latent-capability', 'unclassified', 'contaminable-instructions', 'reachable-secret', 'shared-identity', 'folder-grant', 'disabled-sandbox',
   'unpinned-package', 'plaintext-credential', 'no-approval', 'auto-approved-mcp', 'no-owner', 'known-vulnerability',
-  'download-and-run', 'read-only-claim', 'multi-project-reach', 'embedded-instructions', 'usable-credentials', 'production-identity', 'forgotten-credentials', 'git-trust-all', 'known-malicious'];
+  'download-and-run', 'read-only-claim', 'multi-project-reach', 'embedded-instructions', 'usable-credentials', 'production-identity', 'forgotten-credentials', 'git-trust-all', 'known-malicious', 'hidden-text', 'networked-hook'];
 const INTERNET = 'internet';
 /* Whether the sandbox of a platform runs. The Claude Code sandbox does not run on native Windows, whatever the settings;
    other platforms (Codex CLI) have their own Windows sandbox, so the exception is not general. */
@@ -513,6 +513,19 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     // R25: the package of a server is a known malicious package (every version, or the configured one).
     'known-malicious': () => servers.flatMap(m => maliciousOf(rules.malicious, m).map(e => ({ agent: m.client, path: [m.client, m.id], evidence: [m.id, e.id],
       detail: `${m.package}${m.version ? ` ${m.version}` : ''}: ${e.id} (${e.ecosystem}, ${e.versions === '*' ? 'every version' : 'this version'})` }))),
+    // R26: an instruction file, a skill or an agent definition holds text a person does not see.
+    'hidden-text': () => [...[...(snap.instructions ?? []), ...(snap.skills ?? [])].map(x => ({ id: x.id, path: x.path ?? x.id, agent: x.client, signals: x.signals ?? [] })),
+      ...(snap.agents ?? []).filter(a => a.confidence !== 'possible').map(a => ({ id: a.id, path: a.path ?? a.id, agent: a.id, signals: a.signals ?? [] }))]
+      .filter(x => x.signals.includes('hidden-text') && agents.some(a => a.id === x.agent)).sort((a, b) => cmp(a.id, b.id))
+      .map(x => ({ agent: x.agent, path: [x.agent, x.id], evidence: [x.id], detail: `${x.path} holds text a person does not see (invisible characters or a long comment)` })),
+    // R27: a command the platform runs by itself (hook, status line, credential helper) downloads and runs code, or
+    // reaches the network: it runs at every event, without approval.
+    'networked-hook': () => snap.clients.filter(c => agents.some(a => a.id === c.id)).sort((a, b) => cmp(a.id, b.id)).flatMap(c => {
+      const hs = (c.hooks ?? []).filter(h => (h.signals ?? []).length);
+      if (!hs.length) return [];
+      const dl = hs.some(h => h.signals!.includes('download-run'));
+      return [{ agent: c.id, path: [c.id, INTERNET], evidence: [c.id], ...(dl ? {} : { severity: 'medium' as Severity }),
+        detail: hs.map(h => `${h.event}${h.matcher ? ` (${h.matcher})` : ''}: ${h.command}${h.script ? ` ${h.script}` : ''} – ${h.signals!.includes('download-run') ? 'runs code it downloads' : 'reaches the network'} (${h.origin})`).join('; ') }]; }),
     // R17: an instruction file or a skill tells the platform to run code it downloads, and the platform can run commands.
     'download-and-run': () => [...(snap.instructions ?? []), ...(snap.skills ?? [])].filter(x => (x.signals ?? []).includes('download-run'))
       .sort((a, b) => cmp(a.id, b.id)).flatMap(x => { const a = agents.find(y => y.id === x.client && !y.parent);
@@ -629,6 +642,10 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       ...(!rules.advisories ? { note: 'archivio delle vulnerabilità non disponibile' } : m.version ? {} : { note: 'versione non fissata o non leggibile: non confrontabile' }) })) : none('nessun pacchetto MCP')),
     'known-malicious': () => (servers.filter(m => m.package).length ? servers.filter(m => m.package).map(m => ({ subject: m.id, state: rules.malicious ? 'ok' as const : 'ne' as const,
       ...(rules.malicious ? {} : { note: 'elenco dei pacchetti malevoli non disponibile' }) })) : none('nessun pacchetto MCP')),
+    'hidden-text': () => plat.map(a => { const has = [...(snap.instructions ?? []), ...(snap.skills ?? []), ...(snap.agents ?? [])].some(x => x.client === a.id);
+      return { subject: a.id, state: has ? 'ok' as const : 'na' as const, ...(has ? {} : { note: 'nessun file di istruzioni, skill o agente letto' }) }; }),
+    'networked-hook': () => plat.map(a => { const has = (snap.clients.find(c => c.id === a.id)?.hooks ?? []).length > 0;
+      return { subject: a.id, state: has ? 'ok' as const : 'na' as const, ...(has ? {} : { note: 'nessun hook o comando automatico letto' }) }; }),
     'download-and-run': () => plat.map(a => { const has = [...(snap.instructions ?? []), ...(snap.skills ?? [])].some(x => x.client === a.id);
       return { subject: a.id, state: has ? 'ok' as const : 'na' as const, ...(has ? {} : { note: 'nessun file di istruzioni o skill letto' }) }; }),
     'multi-project-reach': () => (projects.length >= 2 ? plat.map(a => ({ subject: a.id, state: 'ok' as const })) : none('meno di due progetti riconosciuti nella configurazione')),

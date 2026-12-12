@@ -2,7 +2,7 @@
    account email as fingerprint), instruction files, sub-agents and skills, user level and per project. */
 import { readFileSync } from 'node:fs';
 import { agentsInInstructions } from './agents-in-instructions.ts';
-import { enabledPlugins, hooksFrom, plugins } from './plugins.ts';
+import { commandFieldsFrom, enabledPlugins, hooksFrom, plugins } from './plugins.ts';
 import type { Builder } from './builder.ts';
 import { claimsReadOnly, frontmatter, installedVersion, instructionSignals, isDir, isFile, join, list, mentionedFolders, obj, readJson, readText, strs, tilde, untilde } from './util.ts';
 
@@ -111,7 +111,8 @@ export function claudeCode(b: Builder) {
   addAgents(join(dir, 'agents'), 'user');
   addSkills(join(dir, 'skills'), 'user');
   const hooks: Record<string, unknown>[] = [
-    ...hooksFrom(b, managed, 'managed', {}), ...hooksFrom(b, local, 'user', {}), ...hooksFrom(b, user, 'user', {})];
+    ...hooksFrom(b, managed, 'managed', {}), ...hooksFrom(b, local, 'user', {}), ...hooksFrom(b, user, 'user', {}),
+    ...commandFieldsFrom(b, managed, 'managed', {}), ...commandFieldsFrom(b, local, 'user', {}), ...commandFieldsFrom(b, user, 'user', {})];
   const allSettings: (Record<string, unknown> | undefined)[] = [...settings];
 
   // Projects: only the folders Claude Code lists, never a disk walk.
@@ -125,7 +126,7 @@ export function claudeCode(b: Builder) {
     const projSettings = [readJson(cov, SRC, join(p, '.claude', 'settings.json')), readJson(cov, SRC, join(p, '.claude', 'settings.local.json'))].filter((x): x is Record<string, unknown> => !!x);
     if (!projectRules.some(x => x.file === p)) projectRules.push({ file: p, deny: [], ask: [] });
     projSettings.forEach(s => { addPerms(obj(s.permissions), join(p, '.claude', 'settings.json'), p); autoAll(s, join(p, '.claude', 'settings.json')); b.settingsSecrets(id, s.env, join(p, '.claude', 'settings.json')); });
-    projSettings.forEach(s => hooks.push(...hooksFrom(b, s, 'project', { CLAUDE_PROJECT_DIR: p })));
+    projSettings.forEach(s => hooks.push(...hooksFrom(b, s, 'project', { CLAUDE_PROJECT_DIR: p }), ...commandFieldsFrom(b, s, 'project', { CLAUDE_PROJECT_DIR: p })));
     allSettings.push(...projSettings);
     // Project servers in .mcp.json run only once approved: configured is not enabled.
     const mcpFile = join(p, '.mcp.json');

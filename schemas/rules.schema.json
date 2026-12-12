@@ -15,7 +15,7 @@
         "required": ["id", "check", "title", "severity", "summary", "remediation", "spec"],
         "properties": {
           "id": { "type": "string", "pattern": "^R[0-9]+$" },
-          "check": { "enum": ["direct-trifecta", "indirect-trifecta", "integrity", "latent-capability", "unclassified", "contaminable-instructions", "reachable-secret", "shared-identity", "folder-grant", "disabled-sandbox", "unpinned-package", "plaintext-credential", "no-approval", "auto-approved-mcp", "no-owner", "known-vulnerability", "download-and-run", "read-only-claim", "multi-project-reach", "embedded-instructions", "usable-credentials", "production-identity", "forgotten-credentials", "git-trust-all", "known-malicious"] },
+          "check": { "enum": ["direct-trifecta", "indirect-trifecta", "integrity", "latent-capability", "unclassified", "contaminable-instructions", "reachable-secret", "shared-identity", "folder-grant", "disabled-sandbox", "unpinned-package", "plaintext-credential", "no-approval", "auto-approved-mcp", "no-owner", "known-vulnerability", "download-and-run", "read-only-claim", "multi-project-reach", "embedded-instructions", "usable-credentials", "production-identity", "forgotten-credentials", "git-trust-all", "known-malicious", "hidden-text", "networked-hook"] },
           "title": { "type": "string" },
           "severity": { "$ref": "#/$defs/severity" },
           "status": { "description": "stable (default): counts in the level of the report. experimental: the condition interprets free text or names; its findings are listed but do not set the level until the pilot study measures its precision. A new rule starts experimental.", "enum": ["stable", "experimental"] },

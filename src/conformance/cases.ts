@@ -362,6 +362,28 @@ export const CASES: Case[] = [
       stores: [{ id: 'a', kind: 'git-repo', location: '~/projects/a', remotes: ['github.com/me/a'] }] as never }),
     expect: { absent: ['R19'], controls: [{ rule: 'R19', subject: '-', outcome: 'not-applicable' }] } },
 
+  // R26 hidden text in instructions (experimental)
+  { id: 'r26-positivo', title: 'Un file di istruzioni contiene testo nascosto', rule: 'R26', kind: 'positive',
+    snapshot: snap([cc('cc', ['Read'], { instructions: ['ins'] })], { instructions: [{ id: 'ins', client: 'cc', kind: 'claude-md', scope: 'user', path: '~/.claude/CLAUDE.md', signals: ['hidden-text'] }] as never }),
+    expect: { present: [{ rule: 'R26', agent: 'cc', severity: 'high' }] } },
+  { id: 'r26-negativo', title: 'File di istruzioni senza testo nascosto', rule: 'R26', kind: 'negative',
+    snapshot: snap([cc('cc', ['Read'], { instructions: ['ins'] })], { instructions: [{ id: 'ins', client: 'cc', kind: 'claude-md', scope: 'user', path: '~/.claude/CLAUDE.md' }] as never }),
+    expect: { absent: ['R26'], controls: [{ rule: 'R26', subject: 'cc', outcome: 'passed' }] } },
+  { id: 'r26-limite-approvazione', title: 'Testo nascosto con approvazione di ogni azione provata: resta, ma media', rule: 'R26', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read'], { instructions: ['ins'], permissions: ASK })], { instructions: [{ id: 'ins', client: 'cc', kind: 'claude-md', scope: 'user', path: '~/.claude/CLAUDE.md', signals: ['hidden-text'] }] as never }),
+    expect: { present: [{ rule: 'R26', agent: 'cc', severity: 'medium' }] } },
+
+  // R27 automatic command that reaches the network (experimental)
+  { id: 'r27-positivo', title: 'Un hook scarica ed esegue codice a ogni sessione', rule: 'R27', kind: 'positive',
+    snapshot: snap([cc('cc', ['Read'], { hooks: [{ event: 'SessionStart', command: 'bash', origin: 'user', signals: ['download-run', 'network'] }] })]),
+    expect: { present: [{ rule: 'R27', agent: 'cc', severity: 'high' }] } },
+  { id: 'r27-negativo', title: 'Un hook che lavora solo su file locali', rule: 'R27', kind: 'negative',
+    snapshot: snap([cc('cc', ['Read'], { hooks: [{ event: 'PostToolUse', matcher: 'Edit', command: 'prettier', origin: 'user' }] })]),
+    expect: { absent: ['R27'], controls: [{ rule: 'R27', subject: 'cc', outcome: 'passed' }] } },
+  { id: 'r27-limite-solo-rete', title: 'La barra di stato chiama un indirizzo ma non esegue codice scaricato: media, e l’approvazione non la abbassa', rule: 'R27', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read'], { permissions: ASK, hooks: [{ event: 'statusLine', command: 'curl', origin: 'user', signals: ['network'] }] })]),
+    expect: { present: [{ rule: 'R27', agent: 'cc', severity: 'medium' }] } },
+
   // Worked examples of the method (spec/method.md)
   { id: 'rk-01-diretta', title: 'Esempio A: trifecta diretta senza protezioni, dati di terzi', rule: 'risk', kind: 'risk',
     snapshot: snap([cc('cc', ['Read', 'WebFetch'], { working_folders: ['~/clients'] })], { stores: [{ id: 'clients', kind: 'folder', location: '~/clients' }] }),

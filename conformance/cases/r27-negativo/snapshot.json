@@ -1,0 +1,45 @@
+{
+  "schema_version": "0.1.0",
+  "collector": {
+    "name": "ascesa-conformance",
+    "version": "1.0.0"
+  },
+  "collected_at": "2026-11-01T09:00:00Z",
+  "host": {
+    "os": "windows"
+  },
+  "clients": [
+    {
+      "id": "cc",
+      "kind": "claude-code",
+      "config_files": [
+        "~/.claude/settings.json"
+      ],
+      "working_folders": [
+        "~/work"
+      ],
+      "builtin_tools": [
+        "Read"
+      ],
+      "permissions": {
+        "mode": "accept-edits"
+      },
+      "sandbox": {
+        "present": false,
+        "enabled": null
+      },
+      "hooks": [
+        {
+          "event": "PostToolUse",
+          "matcher": "Edit",
+          "command": "prettier",
+          "origin": "user"
+        }
+      ]
+    }
+  ],
+  "coverage": {
+    "searched": [],
+    "not_covered": []
+  }
+}

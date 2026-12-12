@@ -12,7 +12,7 @@ export interface Client {
   features?: Record<string, boolean | null>;
   account_connectors?: { name: string; evidence: string }[];
   mcp_servers?: string[]; instructions?: string[]; skills?: string[];
-  hooks?: { event: string; matcher?: string; command: string; script?: string; origin: string; provenance?: string }[];
+  hooks?: { event: string; matcher?: string; command: string; script?: string; origin: string; provenance?: string; signals?: string[] }[];
   /* MCP tools approved without asking (2.4): where the configuration says so. */
   auto_approved_mcp?: { file: string; key: string; value: string }[];
   pending_mcp?: { name: string; file: string; package?: string; url_host?: string }[];
@@ -68,7 +68,7 @@ export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'review';
 export type Check = 'direct-trifecta' | 'indirect-trifecta' | 'integrity' | 'latent-capability'
   | 'unclassified' | 'contaminable-instructions' | 'reachable-secret' | 'shared-identity' | 'folder-grant' | 'disabled-sandbox'
   | 'unpinned-package' | 'plaintext-credential' | 'no-approval' | 'auto-approved-mcp' | 'no-owner' | 'known-vulnerability' | 'download-and-run' | 'read-only-claim' | 'multi-project-reach' | 'embedded-instructions'
-  | 'usable-credentials' | 'production-identity' | 'forgotten-credentials' | 'git-trust-all' | 'known-malicious';
+  | 'usable-credentials' | 'production-identity' | 'forgotten-credentials' | 'git-trust-all' | 'known-malicious' | 'hidden-text' | 'networked-hook';
 export interface Rule {
   id: string; check: Check; title: string; severity: Severity;
   /* experimental: shown, but it does not set the level of the report until the pilot measures its precision. */

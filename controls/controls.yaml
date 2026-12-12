@@ -8,7 +8,7 @@
 # maps: norm, reference, why the control gives information on that reference.
 # Draft: every mapping is "not validated" until a review sheet (controls/reviews/) is filled in.
 # License: CC BY-SA 4.0.
-version: 0.4.0
+version: 0.4.1
 controls:
   - id: CC-01
     area: "Inventario"
@@ -58,7 +58,7 @@ controls:
   - id: CC-05
     area: "Integrità"
     title: "Protezione delle istruzioni degli agenti da modifiche non controllate"
-    rules: [R6, R20]
+    rules: [R6, R20, R26]
     maps:
       - { norm: iso27001, ref: "A.8.32", why: "Le istruzioni cambiano il comportamento dell’agente: sono cambiamenti da controllare." }
       - { norm: iso27001, ref: "A.8.9", why: "Le istruzioni fanno parte della configurazione." }
@@ -96,7 +96,7 @@ controls:
   - id: CC-08
     area: "Supervisione"
     title: "Supervisione umana delle azioni degli agenti"
-    rules: [R3, R13, R17]
+    rules: [R3, R13, R17, R27]
     proof: approval-each-action
     maps:
       - { norm: aiact, ref: "Art. 26(2)", why: "Azioni senza approvazione non sono sotto sorveglianza umana." }

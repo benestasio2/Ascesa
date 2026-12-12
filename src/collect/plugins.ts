@@ -5,7 +5,7 @@
    catalogue: what counts is what is enabled. Each plugin may bring agents, skills, MCP servers and hooks. */
 import { readFileSync } from 'node:fs';
 import type { Builder } from './builder.ts';
-import { basename, frontmatter, isDir, isFile, join, list, obj, readJson, strs } from './util.ts';
+import { basename, commandSignals, frontmatter, isDir, isFile, join, list, obj, readJson, strs } from './util.ts';
 
 const SRC = 'claude-code';
 const SCRIPT = /\.(js|mjs|cjs|ts|py|sh|bash|ps1|bat|cmd|rb|pl)$/i;
@@ -26,11 +26,34 @@ export function hooksFrom(b: Builder, settings: Record<string, unknown> | undefi
         if (typeof cmd !== 'string') continue;
         const t = tokens(cmd, { HOME: b.env.home, ...vars });
         if (!t.length) continue;
-        const script = [t[0], ...t.slice(1)].find(x => SCRIPT.test(x) && isFile(x));
-        out.push({ event, ...(matcher ? { matcher } : {}), command: basename(t[0].replace(/\\/g, '/')).replace(/\.(exe|cmd|bat)$/i, ''),
-          ...(script ? { script: b.tildePath(script) } : {}), origin, ...(provenance ? { provenance } : {}) });
+        out.push(hookEntry(b, event, matcher, cmd, t, origin, provenance));
       }
     }
+  }
+  return out;
+}
+
+/* One command the client runs by itself: the executable name, the script it names, and the signals of the command and
+   of the script (read only to look for them, never kept). */
+function hookEntry(b: Builder, event: string, matcher: string | undefined, cmd: string, t: string[], origin: string, provenance?: string) {
+  const script = [t[0], ...t.slice(1)].find(x => SCRIPT.test(x) && isFile(x));
+  let body = '';
+  if (script) try { body = readFileSync(script, 'utf8'); } catch { /* unreadable: the command alone */ }
+  const signals = [...new Set([...commandSignals(cmd), ...commandSignals(body)])].sort();
+  return { event, ...(matcher ? { matcher } : {}), command: basename(t[0].replace(/\\/g, '/')).replace(/\.(exe|cmd|bat)$/i, ''),
+    ...(script ? { script: b.tildePath(script) } : {}), origin, ...(provenance ? { provenance } : {}), ...(signals.length ? { signals } : {}) };
+}
+
+/* Other settings that run a command by themselves (Claude Code): the status line and the credential helpers. */
+const COMMAND_FIELDS: [string, (s: Record<string, unknown>) => unknown][] = [['statusLine', s => obj(s.statusLine).command], ['apiKeyHelper', s => s.apiKeyHelper],
+  ['awsAuthRefresh', s => s.awsAuthRefresh], ['awsCredentialExport', s => s.awsCredentialExport], ['otelHeadersHelper', s => s.otelHeadersHelper]];
+export function commandFieldsFrom(b: Builder, settings: Record<string, unknown> | undefined, origin: 'user' | 'project' | 'plugin' | 'managed', vars: Record<string, string>) {
+  const out: Record<string, unknown>[] = [];
+  for (const [event, get] of COMMAND_FIELDS) {
+    const cmd = get(obj(settings));
+    if (typeof cmd !== 'string') continue;
+    const t = tokens(cmd, { HOME: b.env.home, ...vars });
+    if (t.length) out.push(hookEntry(b, event, undefined, cmd, t, origin));
   }
   return out;
 }

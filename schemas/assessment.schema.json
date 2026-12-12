@@ -168,6 +168,7 @@
         "byRisk": { "type": "object", "additionalProperties": { "$ref": "#/$defs/change" } },
         "risksGone": { "type": "array" },
         "tool": { "description": "ASCESA between the two scans: same engine, rules and catalog, changed, or unknown.", "enum": ["same", "changed", "unknown"] },
+        "components": { "description": "MCP servers in both scans whose package, version, command or address changed: only the fields, never the values.", "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "fields"], "properties": { "id": { "type": "string" }, "fields": { "type": "array", "items": { "enum": ["package", "version", "command", "address"] } } } } },
         "origin": { "description": "Where each change comes from: the configuration of a component it involves (environment), an update of ASCESA with nothing changed in those components (ascesa), or neither, for example the answers (other).", "type": "object", "additionalProperties": { "enum": ["environment", "ascesa", "other"] } }
       }
     },

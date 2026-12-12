@@ -19,7 +19,7 @@ Nothing here is read from the network; nothing is executed; values of env, heade
 ## Clients
 | Client | Read by ASCESA | Windows | macOS | Linux | Verified | Notes |
 |---|---|---|---|---|---|---|
-| Claude Code, user settings | yes | `~\.claude\settings.json`, `settings.local.json` | `~/.claude/settings.json` | same | yes (Windows) | `permissions` (defaultMode, allow, deny, ask), `sandbox` (enabled, filesystem, network), `env`, `hooks` |
+| Claude Code, user settings | yes | `~\.claude\settings.json`, `settings.local.json` | `~/.claude/settings.json` | same | yes (Windows) | `permissions` (defaultMode, allow, deny, ask), `sandbox` (enabled, filesystem, network), `env`, `hooks`, and since collector 0.11.0 the commands of `statusLine`, `apiKeyHelper`, `awsAuthRefresh`, `awsCredentialExport`, `otelHeadersHelper` (executable name, script and signals `download-run`, `network`; never the text) |
 | Claude Code, state | yes (only the keys in Notes) | `~\.claude.json` | `~/.claude.json` | same | yes | contains account identifiers and caches: read **only** `projects[*].mcpServers` and `claudeAiMcpEverConnected`; never copy the file |
 | Claude Code, instructions and extensions | yes | `~\.claude\CLAUDE.md`, `skills\`, `agents\`, `commands\`, `plugins\` | `~/.claude/...` | same | yes (skills, plugins found) | plus project `CLAUDE.md`, `.claude/settings.json`, `.mcp.json` in each project folder listed in `projects` |
 | Claude Code, managed policy | yes | `C:\ProgramData\ClaudeCode\managed-settings.json`, `managed-mcp.json` | `/Library/Application Support/ClaudeCode/` | `/etc/claude-code/` | absent here | overrides user settings: read first |

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r26-limite-approvazione",
+  "title": "Testo nascosto con approvazione di ogni azione provata: resta, ma media",
+  "rule": "R26",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R26",
+        "agent": "cc",
+        "severity": "medium"
+      }
+    ]
+  }
+}

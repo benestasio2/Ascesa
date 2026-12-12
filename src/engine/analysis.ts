@@ -523,6 +523,9 @@ export interface Previous { at?: string; causes: { id: string; rule: string; key
   /* For each component, a short fingerprint of its configuration in the snapshot (without the answers): the next scan
      tells a change of the environment from a change of ASCESA (catalog, rules, engine). */
   fingerprints?: Record<string, string>;
+  /* For each MCP server, a short fingerprint of package, version, command and address, each on its own: the next scan
+     says which of them changed, without keeping the values. */
+  components?: Record<string, Partial<Record<ComponentField, string>>>;
   risks?: { id: string; kind: string; agent: string | null; subject: string; score: number; level: string; likelihood: number; consequence: number }[] }
 /* One line per scan. level: the label of files written before 0.5 (kept readable). */
 export interface HistoryEntry { at: string; severity?: Severity | null; tentative?: boolean; level?: string; causes: Record<string, number>; knowledge: number | null;
@@ -539,14 +542,26 @@ export interface Diff { byCause: Record<string, Change>; resolved: Previous['cau
      configuration of a component it involves changed (environment); nothing it involves changed and ASCESA did
      (ascesa); nothing changed in either, for example the answers (other). Absent when the previous scan has no
      fingerprints. */
-  origin?: Record<string, ChangeOrigin> }
+  origin?: Record<string, ChangeOrigin>;
+  /* MCP servers present in both scans whose package, version, command or address changed (phase D, experimental): the
+     same name may now run other code. Only the fields that changed, never the values. */
+  components?: { id: string; fields: ComponentField[] }[] }
 export type ChangeOrigin = 'environment' | 'ascesa' | 'other';
+export type ComponentField = 'package' | 'version' | 'command' | 'address';
 
 /* Fingerprint of each component: its client entry, its servers, its own definition, the folder grants of its client
    and the folders that configuration names. Configuration only: nothing that comes from the catalog or the rules. */
 const h32 = (s: string) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); };
 const stable = (v: unknown): string => Array.isArray(v) ? `[${v.map(stable).join(',')}]`
   : v && typeof v === 'object' ? `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${stable((v as Record<string, unknown>)[k])}`).join(',')}}` : JSON.stringify(v ?? null);
+export function componentPrints(snap: Snapshot): Record<string, Partial<Record<ComponentField, string>>> {
+  const out: Record<string, Partial<Record<ComponentField, string>>> = {};
+  for (const m of snap.mcp_servers ?? []) {
+    const v: Partial<Record<ComponentField, string | undefined>> = { package: m.package, version: m.version, command: m.command, address: m.url_host };
+    out[m.id] = Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => [k, h32(String(x))]));
+  }
+  return out;
+}
 export function fingerprints(snap: Snapshot, res: Result): Record<string, string> {
   const out: Record<string, string> = {};
   for (const a of res.agents) {
@@ -562,13 +577,13 @@ export function fingerprints(snap: Snapshot, res: Result): Record<string, string
 
 export const prevOf = (res: Result, at?: string, an?: Pick<Analysis, 'knowledge' | 'inventory'> & Partial<Pick<Analysis, 'risks'>>, snap?: Snapshot): Previous => ({ ...(at ? { at } : {}),
   versions: { engine: res.meta.engine_version, rules: res.meta.rules_version, catalog: res.meta.catalog_hash },
-  ...(snap ? { fingerprints: fingerprints(snap, res) } : {}),
+  ...(snap ? { fingerprints: fingerprints(snap, res), components: componentPrints(snap) } : {}),
   causes: res.causes.map(c => ({ id: c.id, rule: c.rule, key: c.key, severity: c.severity, findings: c.findings, entities: c.entities })),
   ...(an ? { knowledge: an.knowledge.items.filter(i => i.belief !== undefined || i.actual !== null).map(i => ({ q: i.q, value: i.value, ...(i.belief ? { belief: i.belief } : {}), actual: i.actual })),
     inventory: Object.keys(an.inventory).sort(),
     ...(an.risks ? { risks: an.risks.map(r => ({ id: r.id, kind: r.kind, agent: r.agent, subject: r.subject, score: r.score, level: r.level, likelihood: r.likelihood.value, consequence: r.consequence.value })) } : {}) } : {}) });
 
-export function diff(prev: Previous, res: Result, rs: Risk[] = [], fps?: Record<string, string>): Diff {
+export function diff(prev: Previous, res: Result, rs: Risk[] = [], fps?: Record<string, string>, comps?: ReturnType<typeof componentPrints>): Diff {
   const k = (c: { rule: string; key: string }) => `${c.rule}|${c.key}`;
   const before = new Map(prev.causes.map(c => [k(c), c]));
   const now = new Map(res.causes.map(c => [k(c), c]));
@@ -600,7 +615,10 @@ export function diff(prev: Previous, res: Result, rs: Risk[] = [], fps?: Record<
     for (const c of res.causes) if (byCause[c.id] !== 'persistent') origin[c.id] = of(c.entities);
     for (const c of resolved) origin[c.id] = of(c.entities);
   }
-  return { byCause, resolved, outcomes, byRisk, risksGone, tool, ...(pf && fps ? { origin } : {}) };
+  // Servers in both scans whose package, version, command or address changed.
+  const FIELDS: ComponentField[] = ['package', 'version', 'command', 'address'];
+  const components = prev.components && comps ? Object.keys(comps).filter(id => prev.components![id]).sort().map(id => ({ id, fields: FIELDS.filter(f => (prev.components![id][f] ?? null) !== (comps[id][f] ?? null)) })).filter(x => x.fields.length) : undefined;
+  return { byCause, resolved, outcomes, byRisk, risksGone, tool, ...(pf && fps ? { origin } : {}), ...(components ? { components } : {}) };
 }
 
 /* ---------- Level and the whole analysis ---------- */
@@ -662,7 +680,7 @@ export function analyse(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet,
   const pl = plan(snap, catalog, rules, res, ivs, new Set(), 8), rows = remediationRows(res, pl.steps);
   return {
     calibration: calibration_, knowledge: know, interventions: ivs,
-    plan: pl, remediation: rows, treatment: treatment(snap, catalog, rules, rows, register, answers?.treatment, { threshold, storeData }, res), impact: impact(snap, res), ...(ctx.prev ? { diff: diff(ctx.prev, res, register, fingerprints(qb.snap, qb.res)) } : {}),
+    plan: pl, remediation: rows, treatment: treatment(snap, catalog, rules, rows, register, answers?.treatment, { threshold, storeData }, res), impact: impact(snap, res), ...(ctx.prev ? { diff: diff(ctx.prev, res, register, fingerprints(qb.snap, qb.res), componentPrints(qb.snap)) } : {}),
     history: [...(ctx.history ?? []).filter(h => h.at !== now.at), now], level, remedies: remedyChecks(snap, catalog, rules, res), inventory,
     ...(ctx.questions ? { questionnaire: questionnaire(qb.snap, qb.res, ctx.questions, answers, blocks, ctx.prev?.inventory, ctx.controls ? (off, profile) => controlQuestions(ctx.controls!, off, profile) : undefined) } : {}),
     ...(ctx.controls ? { compliance: assessControls(snap, res, ctx.controls, answers, contextOf(answers, snap)) } : {}), ...(ctx.stale ? { stale: true } : {}),

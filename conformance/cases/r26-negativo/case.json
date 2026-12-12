@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r26-negativo",
+  "title": "File di istruzioni senza testo nascosto",
+  "rule": "R26",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R26"
+    ],
+    "controls": [
+      {
+        "rule": "R26",
+        "subject": "cc",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

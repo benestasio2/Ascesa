@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { analyse, applyInterventions, calibration, diff, fingerprints, interventions, knowledge, plan, prevOf, remedyChecks } from './analysis.ts';
+import { analyse, applyInterventions, calibration, componentPrints, diff, fingerprints, interventions, knowledge, plan, prevOf, remedyChecks } from './analysis.ts';
 import { applyAnswers, contextOf } from './answers.ts';
 import type { Answers } from './answers.ts';
 import { assessControls } from './controls.ts';
@@ -161,6 +161,18 @@ test('comparison: a change of the environment is told from a change of ASCESA', 
   assert.equal(d2.origin![r10.id], 'environment');
   // A previous scan without fingerprints: no origin, the general note stays.
   assert.equal(diff({ ...prev, fingerprints: undefined }, res2, [], fingerprints(fixed, res2)).origin, undefined);
+});
+
+test('phase D: a server with the same name that now runs another package or version is listed, without the values', () => {
+  const prev = prevOf(res, undefined, undefined, snap);
+  assert.ok(!JSON.stringify(prev.components).includes((snap.mcp_servers ?? []).find(m => m.package)!.package!), 'values not kept');
+  const changed: typeof snap = JSON.parse(JSON.stringify(snap));
+  const m = (changed.mcp_servers ?? []).find(x => x.package)!;
+  m.version = '9.9.9'; m.package = m.package + '-fork';
+  const d = diff(prev, res, [], fingerprints(snap, res), componentPrints(changed));
+  assert.deepEqual(d.components, [{ id: m.id, fields: ['package', 'version'] }]);
+  assert.deepEqual(diff(prev, res, [], fingerprints(snap, res), componentPrints(snap)).components, []);
+  assert.equal(diff({ ...prev, components: undefined }, res, [], undefined, componentPrints(changed)).components, undefined);
 });
 
 test('comparison: new, resolved and the outcome of each remedy', () => {

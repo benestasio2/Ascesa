@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r27-negativo",
+  "title": "Un hook che lavora solo su file locali",
+  "rule": "R27",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R27"
+    ],
+    "controls": [
+      {
+        "rule": "R27",
+        "subject": "cc",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

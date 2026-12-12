@@ -1,7 +1,7 @@
 # ASCESA rules. License: CC BY-SA 4.0.
 # Each rule names a check from the closed list implemented by the engine (src/engine/engine.ts).
 # A check not implemented yet is reported as not evaluated, never as passed.
-version: 0.15.0
+version: 0.16.0
 rules:
   - id: R1
     check: direct-trifecta
@@ -678,3 +678,49 @@ rules:
       check: "Nessun pacchetto dei server MCP è nell’elenco dei pacchetti malevoli."
       fixes:
         - note: "Togli il server dal file di configurazione indicato, chiudi le app che lo avviano e cambia le credenziali raggiungibili dal computer."
+  - id: R26
+    check: hidden-text
+    status: experimental
+    title: Hidden text in instructions
+    severity: high
+    reduced_by: per-action-approval
+    reduced_severity: medium
+    summary: An instruction file, a skill or an agent definition holds text that the agent reads and a person does not see. Hidden instructions are a known way to steer an agent without the owner noticing.
+    remediation: Open the file in an editor that shows invisible characters and comments, remove what you did not write, and find out how it got there.
+    refs: [OWASP ASI01, OWASP ASI06]
+    spec:
+      condition: "An instruction file, a skill or the definition of an agent read by a platform contains Unicode tag characters, bidirectional overrides or isolates, three or more zero-width spaces or invisible operators, or a comment (HTML or the Markdown [//]: # form) of twelve words or more."
+      evidence: "The file; the text is not kept, only the signal."
+      exceptions: "A byte order mark at the start, joiners used by emoji and by some scripts, a single zero-width space and short comments do not count. With per-action approval proved the severity goes down."
+      rationale: "What the owner cannot see, the owner cannot review: hidden text turns a trusted file into a channel for orders."
+    it:
+      title: "Testo nascosto nelle istruzioni"
+      summary: "Un file di istruzioni, una skill o la definizione di un agente contiene testo che l’agente legge e una persona non vede: caratteri invisibili o un commento lungo. Le istruzioni nascoste sono un modo noto per guidare un agente senza che chi lo usa se ne accorga."
+      remediation: "Apri il file con un editor che mostra i caratteri invisibili e i commenti, togli ciò che non hai scritto tu e verifica come ci è arrivato."
+      fix: "Togli il testo nascosto dal file"
+      effort: low
+      check: "Nessun file di istruzioni, skill o agente contiene testo nascosto."
+      fixes:
+        - note: "Nel file indicato cerca caratteri invisibili (in VS Code sono evidenziati) e commenti <!-- -->: se non li hai scritti tu, toglili."
+  - id: R27
+    check: networked-hook
+    status: experimental
+    title: Automatic command that reaches the network
+    severity: high
+    summary: A command the platform runs by itself (a hook, the status line, a credential helper) downloads and runs code, or calls a network tool or an address. It runs at every event, without asking.
+    remediation: Remove the command if you do not need it; otherwise make it work on local files only, or point it to a script you have read and keep in a folder the agents cannot write.
+    refs: [OWASP ASI02, OWASP ASI05]
+    spec:
+      condition: "A hook, the status line or a credential helper of the platform, in the command or in the script it names, runs code it downloads (high) or calls a network tool such as curl, wget, ssh or nc, or an address (medium)."
+      evidence: "The platform, with event, executable name and script of each command; the text of the command is not kept, only the signals."
+      exceptions: "A script that cannot be read counts only for its command line. Approval of each action does not lower it: these commands do not ask."
+      rationale: "An automatic command is outside the approval of the agent: whoever controls what it downloads, or where it sends, acts at every event."
+    it:
+      title: "Comando automatico che va in rete"
+      summary: "Un comando che la piattaforma esegue da sola (un hook, la barra di stato, un aiuto per le credenziali) scarica ed esegue codice, oppure usa uno strumento di rete o un indirizzo. Gira a ogni evento, senza chiedere."
+      remediation: "Togli il comando se non serve; altrimenti fallo lavorare solo su file locali, oppure fallo puntare a uno script che hai letto e che sta in una cartella che gli agenti non possono scrivere."
+      fix: "Togli o rendi locale il comando automatico"
+      effort: low
+      check: "Nessun comando automatico scarica codice o va in rete."
+      fixes:
+        - note: "Nel file delle impostazioni indicato (hooks, statusLine o il campo dell’aiuto per le credenziali) togli il comando o sostituiscilo con uno che non usa la rete."

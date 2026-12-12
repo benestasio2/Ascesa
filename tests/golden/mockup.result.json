@@ -1,10 +1,10 @@
 {
   "meta": {
     "engine_version": "0.15.0",
-    "rules_version": "0.15.0",
+    "rules_version": "0.16.0",
     "snapshot_hash": "0d5ba37c5690cb8e663dfbcb4126d1c6c3a8b142d96c066d4503019ca349ff08",
     "catalog_hash": "0d122908b831c4471ca1d10d5e2d70a1c5b71f59c7e8473cca0b4997e0587feb",
-    "rules_hash": "b59fd0c9fc6a45fa514109d159d43b64425e8d05c4197bcb927b21d9963e3096"
+    "rules_hash": "637a6708d967ea9690940d407e2beb82a1a4fc83414cb59e25683342d864e2a0"
   },
   "agents": [
     {
@@ -1602,6 +1602,53 @@
       "rule": "R25",
       "subject": "srv-webhook",
       "outcome": "passed"
+    },
+    {
+      "rule": "R26",
+      "subject": "claude-code",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R26",
+      "subject": "claude-desktop",
+      "outcome": "not-applicable",
+      "note": "nessun file di istruzioni, skill o agente letto"
+    },
+    {
+      "rule": "R26",
+      "subject": "cursor",
+      "outcome": "not-applicable",
+      "note": "nessun file di istruzioni, skill o agente letto"
+    },
+    {
+      "rule": "R26",
+      "subject": "vscode",
+      "outcome": "not-applicable",
+      "note": "nessun file di istruzioni, skill o agente letto"
+    },
+    {
+      "rule": "R27",
+      "subject": "claude-code",
+      "outcome": "not-applicable",
+      "note": "nessun hook o comando automatico letto"
+    },
+    {
+      "rule": "R27",
+      "subject": "claude-desktop",
+      "outcome": "not-applicable",
+      "note": "nessun hook o comando automatico letto"
+    },
+    {
+      "rule": "R27",
+      "subject": "cursor",
+      "outcome": "not-applicable",
+      "note": "nessun hook o comando automatico letto"
+    },
+    {
+      "rule": "R27",
+      "subject": "vscode",
+      "outcome": "not-applicable",
+      "note": "nessun hook o comando automatico letto"
     }
   ],
   "notes": [],

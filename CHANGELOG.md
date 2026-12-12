@@ -2,7 +2,7 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
-## Verifiable catalog and experimental rules (engine 0.15.0, collector 0.10.5, rules 0.15.0, report 0.20.0, schemas 1.1.0, catalog entry 0.2.0)
+## Verifiable catalog and experimental rules (engine 0.15.0, collector 0.11.0, rules 0.16.0, report 0.20.0, schemas 1.1.0, catalog entry 0.2.0)
 Unreleased. First step of the plan in `ROADMAP.md` (phase A).
 - **Catalog entries have a status.** `draft`: capabilities proposed, not checked on a source; `reviewed`: checked by a
   person, with `source` (document or code and the version examined) and `reviewer`, both required. An entry is verified
@@ -91,6 +91,18 @@ Unreleased. First step of the plan in `ROADMAP.md` (phase A).
   space or a delegation, the path of a cascade) also refers to ASI08; R13 (a platform acting without approval)
   to ASI09, as the condition for the person to notice what an agent asks. Partial coverage: ASCESA sees the paths
   and the approval setting, not the behaviour.
+- **Phase D: new checks, all experimental** (rules 0.16.0, collector 0.11.0). They are listed and do not set the level
+  until the pilot measures them; only the outcome is kept, never the text.
+  - **R26 Hidden text in instructions.** An instruction file, a skill or an agent definition with Unicode tag
+    characters, bidirectional overrides, three or more zero-width characters, or a comment of twelve words or more
+    (signal `hidden-text`). High, medium with approval of each action.
+  - **R27 Automatic command that reaches the network.** Hooks, and now also the status line and the credential helpers
+    of Claude Code (`statusLine`, `apiKeyHelper`, `awsAuthRefresh`, `awsCredentialExport`, `otelHeadersHelper`), are
+    read for signals in the command and in the script it names: `download-run` (high) or `network` (medium). Approval
+    does not lower it: these commands do not ask.
+  - **Components changed between scans.** Each scan keeps short fingerprints of package, version, command and address of
+    every MCP server; the next one lists the servers with the same name whose fields changed, by field only
+    (`analysis.diff.components`).
 - **Rules have a status.** R17, R18, R20 and R22 interpret free text or names and are `experimental`: their findings and
   risks are listed and marked, but they do not set the report level or the count above the threshold, and are counted
   apart, until the pilot study measures their precision. A new rule of that kind starts experimental. Method change:

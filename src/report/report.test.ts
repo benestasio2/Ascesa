@@ -283,3 +283,16 @@ test('comparison: the report says where the changes come from when the previous 
   const old = changed(buildReport(snap, undefined, undefined, { prev: { ...prev, fingerprints: undefined } }).html);
   assert.ok(old.includes('una parte delle differenze può venire dall’aggiornamento'));
 });
+
+test('phase D: the comparison lists the servers whose package or version changed, by name and field only', async () => {
+  const { prevOf } = await import('../engine/analysis.ts');
+  const snap = mock(), res = assess(snap, loadCatalog(), loadRules());
+  const prev = prevOf(res, '2026-11-01', undefined, snap);
+  const changed = mock();
+  const m = (changed.mcp_servers ?? []).find(x => x.package)!;
+  m.version = '9.9.9';
+  const html = buildReport(changed, undefined, undefined, { prev }).html;
+  const part = html.slice(html.indexOf('<h2>Cosa è cambiato</h2>'), html.indexOf('</section>', html.indexOf('<h2>Cosa è cambiato</h2>')));
+  assert.ok(part.includes('Componenti cambiati') && part.includes('versione'));
+  assert.ok(!part.includes('9.9.9'), 'the value is not shown');
+});

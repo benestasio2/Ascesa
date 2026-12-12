@@ -267,6 +267,29 @@ export function instructionSignals(text: string): string[] {
   const out = piped || run ? ['download-run'] : [];
   if (t.split('\n').some(followsEmbedded)) out.push('follow-embedded');
   if (PERSONAL.test(t)) out.push('personal-data');
+  if (hiddenText(t)) out.push('hidden-text');
+  return out;
+}
+
+/* hidden-text: text the agent reads and a person does not see. Unicode tag characters (always invisible, a known way
+   to smuggle instructions), bidirectional overrides and isolates (they reorder what is shown), three or more zero-width
+   spaces or invisible operators (one may come from a copy and paste), or a comment (HTML <!-- --> or the Markdown
+   [//]: # form) of twelve words or more, enough for a sentence. Joiners of emoji and scripts do not count. */
+const TAGS = /[\u{E0000}-\u{E007F}]/u, BIDI = /[\u202A-\u202E\u2066-\u2069]/, ZW = /[\u200B\u2060-\u2064\uFEFF]/g;
+const words = (s: string) => (s.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? []).length;
+export function hiddenText(text: string): boolean {
+  const t = text.replace(/^\uFEFF/, '');
+  if (TAGS.test(t) || BIDI.test(t) || (t.match(ZW) ?? []).length >= 3) return true;
+  const comments = [...t.matchAll(/<!--([\s\S]*?)-->/g)].map(m => m[1]).concat([...t.matchAll(/^\[\/\/\]:\s*#\s*[("'](.*)[)"']\s*$/gm)].map(m => m[1]));
+  return comments.some(c => words(c) >= 12);
+}
+
+/* Signals of a command the client runs by itself (hook, status line, credential helper), never the text.
+   download-run: it runs code it downloads; network: it calls a network tool or an address. */
+const NET = /(?:^|[\s/\\;&|(])(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod|nc|ncat|netcat|socat|ssh|scp|sftp|rsync|ftp|telnet)(?:\.exe)?(?=$|[\s;&|)])|https?:\/\//i;
+export function commandSignals(text: string): string[] {
+  const out: string[] = instructionSignals(text).filter(s => s === 'download-run');
+  if (NET.test(text)) out.push('network');
   return out;
 }
 

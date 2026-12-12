@@ -41,7 +41,9 @@ const SCENARIO: Record<string, RiskKind> = { R1: 'leak', R2: 'leak', R7: 'leak',
   R25: 'supply',
   // Credentials the agents can use, or left in reached folders; an identity of production turns mistakes into changes
   // of the real environment.
-  R21: 'credential', R23: 'credential', R22: 'integrity', R20: 'instructions' };
+  R21: 'credential', R23: 'credential', R22: 'integrity', R20: 'instructions',
+  // Hidden text in instructions changes what the agent does; a command run at every event can bring code in or data out.
+  R26: 'instructions', R27: 'integrity' };
 const WEAKNESS = ['R4', 'R10', 'R11', 'R13', 'R14', 'R16', 'R18', 'R19', 'R24'];
 
 export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel; storeData?: Record<string, string[]>; open?: string[] } = {}): Risk[] {

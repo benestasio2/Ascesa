@@ -362,7 +362,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     const has = (names: string[]) => !own || own.some(t => names.includes(t));
     // A broad shell allow, or a network command allowed with any argument (Bash(curl *)): data can leave without asking.
     const broad = has(SHELL) ? (p?.allow ?? []).filter(a => /^(Bash|PowerShell)(\(\*\))?$/.test(a) || NET_ALLOW.test(a)) : [];
-    const modeEv = ev.filter(e => e.key.endsWith('defaultMode') || /^chat\.tools\.(global\.)?autoApprove$/.test(e.key) || e.key === 'approval_policy');
+    const modeEv = ev.filter(e => e.key.endsWith('defaultMode') || /^chat\.(tools\.(global\.)?autoApprove|defaultConfiguration\.approvals)$/.test(e.key) || e.key === 'approval_policy');
     const broadEv = ev.filter(e => broad.includes(e.value));
     // A broad shell allow always cancels the approval; it is "no" only with the file and key that grant it.
     if (broad.length) return broadEv.length ? { status: 'no', evidence: broadEv } : { status: 'unverified', evidence: [] };

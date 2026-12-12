@@ -13,7 +13,7 @@ import { credentialStores, gitTrust, projectsAround } from './credentials.ts';
 import type { Env } from './util.ts';
 import { root } from '../engine/load.ts';
 
-export const COLLECTOR_VERSION = '0.10.4';
+export const COLLECTOR_VERSION = '0.10.5';
 
 export function currentEnv(): Env {
   const home = homedir();
@@ -70,7 +70,7 @@ export function collect(env: Env, salt: string, now: Date): Record<string, unkno
     { area: 'Cloud routines and SaaS agents', reason: 'Seen only through the folder grants of local clients; the cloud plugin is not part of this version.' },
     { area: 'Runtime behaviour', reason: 'What agents actually do needs red teaming; this tool reads configuration only.' },
     // "Always allow" given in an app window is kept by the app or the account: only the allow rules in files are read.
-    ...(b.clients.some(c => c.kind === 'claude-desktop' || (c.account_connectors as unknown[] | undefined)?.length) ? [{ area: 'Tool approvals given in the apps', reason: '"Always allow" choices made in the windows of Claude Desktop or claude.ai for the tools of servers and connectors are kept by the app or the account, not in local files: only the allow rules written in the settings files were read.' }] : []),
+    ...(b.clients.some(c => c.kind === 'claude-desktop' || (c.account_connectors as unknown[] | undefined)?.length) ? [{ area: 'Tool approvals given in the apps', reason: '"Always allow" and "always ask" choices made in the windows of Claude Desktop or claude.ai for the tools of servers and connectors are kept by the app or the account, not in local files: only the allow rules written in the settings files were read. Whether a connector asks before each send is not seen, so for those connectors the plan can only propose to disconnect them.' }] : []),
     // Credentials are found by where they are written, never tried: what they can do is not in any file.
     ...(b.secrets.length ? [{ area: 'Effective permissions of credentials', reason: 'Scopes of tokens, the accounts, organisations and repositories they reach, database privileges and limits of chat workspaces are not written in the configuration. A credential is reported as written in a file or reachable, never as valid, compromised or limited.' }] : []));
   const nonEmpty = (k: string, v: unknown[]) => (v.length ? { [k]: v } : {});

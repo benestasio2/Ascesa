@@ -137,11 +137,16 @@ export function vscode(b: Builder) {
   if (!isDir(wsDir)) cov.not_covered.push({ area: 'VS Code project folders', reason: 'The list of the folders opened in VS Code (workspaceStorage) was not found: .vscode/mcp.json was read only in the project folders of the other platforms; other projects opened only in VS Code were not seen.' });
   // Approval: chat.tools.global.autoApprove (formerly chat.tools.autoApprove) = true runs every tool without asking.
   const auto = (['chat.tools.global.autoApprove', 'chat.tools.autoApprove'] as const).find(k => s[k] === true);
+  // Starting permission level of Copilot sessions: "assisted" lets a model decide what to ask, like an auto mode.
+  // Other values are not documented by name: logged, not assessed. Manual, the default, does not ask for every tool.
+  const level = obj(s['chat.defaultConfiguration']).approvals;
+  if (typeof level === 'string' && level !== 'assisted') cov.log('vscode', settingsFile, 'found', `chat.defaultConfiguration approvals = "${level}" is not assessed in this version`);
   const version = installedVersion(cov, id, app(env, 'Microsoft VS Code', 'Visual Studio Code.app', '/usr/share/code'));
   b.clients.push({ id, kind: 'vscode', label: 'VS Code', ...(version ? { version } : {}), config_files: [settingsFile, mcpFile].filter((_, i) => [settings, mcp][i]).map(f => tilde(env, f)),
     // Always explicit: agent mode tools when it is on, none otherwise (an MCP list alone runs no terminal).
     builtin_tools: agentMode ? ['editFiles', 'fetch', 'readFile', 'runInTerminal'] : [],
-    permissions: auto ? { mode: 'bypass', evidence: [{ file: tilde(env, settingsFile), key: auto, value: 'true' }] } : { mode: 'unknown' },
+    permissions: auto ? { mode: 'bypass', evidence: [{ file: tilde(env, settingsFile), key: auto, value: 'true' }] }
+      : level === 'assisted' ? { mode: 'auto', evidence: [{ file: tilde(env, settingsFile), key: 'chat.defaultConfiguration.approvals', value: 'assisted' }] } : { mode: 'unknown' },
     ...(working.length ? { working_folders: working } : {}), ...(servers.length ? { mcp_servers: servers } : {}) });
 }
 
@@ -171,7 +176,9 @@ export function plainMcpClients(b: Builder) {
 
 /* Codex CLI: ~/.codex/config.toml (or $CODEX_HOME). Approval policy, sandbox (mode, network, writable roots),
    trusted projects, MCP servers. Profiles can override the top level: they are logged, not applied. */
-const CODEX_APPROVAL: Record<string, string> = { untrusted: 'ask', 'on-request': 'auto', 'on-failure': 'auto', never: 'bypass' };
+/* No current value asks before every command: on-request and the granular table let the model run commands in the
+   sandbox without asking; on-failure is deprecated; untrusted is retired (Codex 0.149: it refuses to start with it). */
+const CODEX_APPROVAL: Record<string, string> = { 'on-request': 'auto', 'on-failure': 'auto', granular: 'auto', never: 'bypass' };
 export function codexCli(b: Builder) {
   const { env, cov } = b;
   const dir = join(env.home, '.codex'), file = join(dir, 'config.toml');
@@ -186,7 +193,9 @@ export function codexCli(b: Builder) {
   const projects = Object.keys(obj(cfg.projects)).filter(p => isDir(p)).sort();
   const working = [...new Set([...projects, ...roots.filter(r => isDir(r))])];
   working.forEach(p => b.store(p));
-  const approval = typeof cfg.approval_policy === 'string' ? cfg.approval_policy : undefined;
+  const pol = cfg.approval_policy;
+  const approval = typeof pol === 'string' ? pol : pol && typeof pol === 'object' && 'granular' in pol ? 'granular' : undefined;
+  if (approval === 'untrusted') cov.log('codex-cli', file, 'found', 'approval_policy = "untrusted" is no longer accepted by Codex (retired in 0.149): Codex does not start with it; the approval is not assessed');
   const profiles = Object.keys(obj(cfg.profiles));
   if (profiles.length) cov.log('codex-cli', file, 'found', `${profiles.length} profiles can change approval and sandbox when chosen: the top level is assessed`);
   // Web search is on by default ("cached": results from an index of pages written by anyone; "live" fetches them).

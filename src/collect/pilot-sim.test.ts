@@ -129,6 +129,24 @@ test('pilot 02: Codex CLI is read: approval policy, sandbox with open network, w
       assert.equal(tools.includes('web_search'), on, `web search with: ${toml}`);
     } finally { rmSync(hw, { recursive: true, force: true }); }
   }
+  // Approval: granular is like on-request; the retired "untrusted" is not read as asking.
+  for (const [toml, mode] of [['approval_policy = { granular = { sandbox_approval = true, rules = true } }', 'auto'], ['approval_policy = "untrusted"', 'unknown']] as const) {
+    const { h: ha, snap: sa } = home(put => put('.codex/config.toml', toml + '\n'));
+    try {
+      assert.equal(sa.clients.find(c => c.id === 'codex-cli')!.permissions?.mode, mode, toml);
+      if (mode === 'unknown') assert.ok(sa.coverage.searched.some(l => /no longer accepted/.test(l.detail ?? '')), 'said in the coverage');
+    } finally { rmSync(ha, { recursive: true, force: true }); }
+  }
+  // VS Code: the "assisted" starting level is like an auto mode, read with its key; other levels are logged.
+  for (const [level, mode] of [['assisted', 'auto'], ['allow-all', 'unknown']] as const) {
+    const { h: hv, snap: sv } = home(put => put('AppData/Roaming/Code/User/settings.json', { 'chat.agent.enabled': true, 'chat.defaultConfiguration': { approvals: level } }));
+    try {
+      const vs = sv.clients.find(c => c.id === 'vscode')!;
+      assert.equal(vs.permissions?.mode, mode, level);
+      if (mode === 'auto') assert.equal(assess(sv, loadCatalog(), loadRules()).agents.find(a => a.id === 'vscode')!.approval.status, 'no');
+      else assert.ok(sv.coverage.searched.some(l => /not assessed/.test(l.detail ?? '')));
+    } finally { rmSync(hv, { recursive: true, force: true }); }
+  }
   // A broken TOML file is unparsable, not half read.
   const { h: h2, snap: s2 } = home(put => put('.codex/config.toml', 'approval_policy = "never"\n[mcp_servers.x\ncommand = "npx"'));
   try {

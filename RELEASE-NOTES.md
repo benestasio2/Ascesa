@@ -1,3 +1,24 @@
+# ASCESA 0.5.0: release notes
+
+```
+npx ascesa
+```
+
+This version shows how an attack moves and where one change stops the most. The engine lists the attack paths, from where untrusted content enters to where data can go out or instructions can be altered, and simulates each change it can propose to see which paths it closes. The graph of the report is rebuilt around them. Files written by 0.4.0 (snapshot, answers, `prev.json`, history) still load: the new fields are optional.
+
+## What is new
+
+- **Attack paths and choke points.** Each path comes from a finding (R1, R2, R6 always; R3 and R7 when they are a chain); paths of experimental rules or resting on the worst case are shown dashed and do not count. Each change the plan can simulate is applied on its own: the report says which paths it closes or lowers, which connections it removes and the level after it. Two new changes: unlink a copy that shares a repository with a space on a path, and make an instruction folder read-only for a Claude Code agent.
+- **A new graph.** Five columns, from where untrusted content enters, through platforms, spaces and agents, to where data goes out. Clicking a path lights it; "Simula nel grafo" shows what a change closes. It follows the light or dark theme, prints on a light background, is reachable with the keyboard and is also written out in words for screen readers.
+- **Linked views.** Plan rows, risks and causes open the graph on their paths; each path leads back to its cause. Sintesi has a preview: the components of the paths that count and the change that closes the most.
+- **Credentials and shared accounts in the graph.** A node for each credential an agent can read and for each account two or more agents act as; agents that run unattended in the cloud are tagged "da solo". Findings do not change.
+- **A more precise risk calculation.** The network sandbox counts only for the shell (it does not limit MCP servers or account connectors); MCP servers started in read-only mode lose what that mode turns off; a tool that sends data out and is pre-approved in allow no longer counts as approval of each action. Some risks go one level down; a pre-approved tool that sends data out no longer lowers R1.
+- **Write limits of Claude Code.** A deny rule `Edit(~/…)` stops the file tools from writing a folder; the shell is limited only by the sandbox, where it runs.
+- **Catalog drafts.** `npm run catalog-draft` prepares a catalog entry with a language model of the developer's choice, offline, keeping only capabilities backed by a quote found word for word in the documentation. A draft entry counts for what it assigns; what it leaves out stays at the worst case until a person reviews it. The scan never uses a model.
+- **The document for an AI assistant** also lists the paths and the choke points.
+
+Engine 0.16.0, collector 0.12.0, rules 0.16.0, report 0.21.0, schemas 1.2.0, controls 0.4.1. Details in `CHANGELOG.md`.
+
 # ASCESA 0.4.0: release notes
 
 ```

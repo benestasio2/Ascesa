@@ -1,18 +1,18 @@
 {
-  "$schema": "https://ascesa.dev/schemas/assessment/1.1.0",
-  "schema_version": "1.1.0",
+  "$schema": "https://ascesa.dev/schemas/assessment/1.2.0",
+  "schema_version": "1.2.0",
   "versions": {
-    "engine": "0.15.0",
+    "engine": "0.16.0",
     "rules": "0.16.0",
     "controls": "0.4.1",
     "questions": "0.2.1",
-    "report": "0.20.0",
+    "report": "0.21.0",
     "collector": "0.5.0"
   },
   "integrity": {
     "algorithm": "sha256",
     "snapshot": "3c5bc02f5f28698e7445fea5448d865ac8568d95bf5c679e1dfe09aacfc7f43d",
-    "catalog": "0d122908b831c4471ca1d10d5e2d70a1c5b71f59c7e8473cca0b4997e0587feb",
+    "catalog": "7e68ce5a9baac4b366ad5722e733ab9b2b0e087d397e2543388619cd865df6f1",
     "rules": "637a6708d967ea9690940d407e2beb82a1a4fc83414cb59e25683342d864e2a0",
     "advisories": "8f4b4ab4d5c9c38ce8d6819590d60d04c859fed5eb8efcf5f717324703c88326",
     "controls": "9c45e0d3becf54bd8348179c76b1896e3024caa1ae2aeca582ec3f9d2b06c6b4",
@@ -23,10 +23,10 @@
   "redacted": false,
   "result": {
     "meta": {
-      "engine_version": "0.15.0",
+      "engine_version": "0.16.0",
       "rules_version": "0.16.0",
       "snapshot_hash": "b04e72701cbee1c792948e426096f327ceab229cf8508c03488b2333b96289a5",
-      "catalog_hash": "0d122908b831c4471ca1d10d5e2d70a1c5b71f59c7e8473cca0b4997e0587feb",
+      "catalog_hash": "7e68ce5a9baac4b366ad5722e733ab9b2b0e087d397e2543388619cd865df6f1",
       "rules_hash": "637a6708d967ea9690940d407e2beb82a1a4fc83414cb59e25683342d864e2a0"
     },
     "agents": [
@@ -224,6 +224,12 @@
           "tainted": false
         },
         {
+          "id": "sec-github",
+          "kind": "secret",
+          "label": "GITHUB_PERSONAL_ACCESS_TOKEN",
+          "tainted": true
+        },
+        {
           "id": "st-blog",
           "kind": "store",
           "label": "Blog",
@@ -241,6 +247,11 @@
           "from": "claude-code",
           "to": "internet",
           "type": "egress"
+        },
+        {
+          "from": "claude-code",
+          "to": "sec-github",
+          "type": "reaches"
         },
         {
           "from": "claude-code",
@@ -1666,6 +1677,12 @@
         "label": "Togli web_search da Assistente note: hai indicato che non serve",
         "effort": "low",
         "loss": "Assistente note non avrà più web_search e quello che permette di fare."
+      },
+      {
+        "id": "readonly:claude-code|st-notes",
+        "label": "Note in sola lettura per Assistente blog: permissions.deny Edit(~/Documents/Notes/**)",
+        "effort": "low",
+        "loss": "Assistente blog non potrà più modificare Note: quelle note le aggiorni tu."
       },
       {
         "id": "sandbox:claude-code",
@@ -7370,6 +7387,241 @@
         }
       ]
     },
+    "paths": [
+      {
+        "id": "R1-789fea3b",
+        "rule": "R1",
+        "severity": "critical",
+        "confidence": "confirmed",
+        "nodes": [
+          "claude-code",
+          "internet"
+        ],
+        "edges": [
+          {
+            "from": "claude-code",
+            "to": "internet",
+            "type": "egress"
+          }
+        ],
+        "entry": [
+          "claude-code:claude-code-shell",
+          "claude-code:claude-code-web",
+          "claude-code:mcp-github"
+        ],
+        "exit": [
+          "claude-code:claude-code-shell",
+          "claude-code:claude-code-web",
+          "claude-code:mcp-github"
+        ],
+        "counted": true
+      },
+      {
+        "id": "R1-aab509c5",
+        "rule": "R1",
+        "severity": "critical",
+        "confidence": "uncertain",
+        "nodes": [
+          "claude-desktop",
+          "internet"
+        ],
+        "edges": [
+          {
+            "from": "claude-desktop",
+            "to": "internet",
+            "type": "egress"
+          }
+        ],
+        "entry": [
+          "claude-desktop:feature-claude-desktop-web-search",
+          "claude-desktop:connector-gmail"
+        ],
+        "exit": [
+          "claude-desktop:connector-gmail"
+        ],
+        "counted": true
+      },
+      {
+        "id": "R2-5c8f7947",
+        "rule": "R2",
+        "severity": "critical",
+        "confidence": "confirmed",
+        "nodes": [
+          "claude-desktop",
+          "st-notes",
+          "claude-code",
+          "internet"
+        ],
+        "edges": [
+          {
+            "from": "claude-desktop",
+            "to": "st-notes",
+            "type": "writes"
+          },
+          {
+            "from": "st-notes",
+            "to": "claude-code",
+            "type": "instructs"
+          },
+          {
+            "from": "st-notes",
+            "to": "claude-code",
+            "type": "reads"
+          },
+          {
+            "from": "claude-code",
+            "to": "internet",
+            "type": "egress"
+          }
+        ],
+        "entry": [
+          "claude-desktop:feature-claude-desktop-web-search",
+          "claude-desktop:connector-gmail"
+        ],
+        "exit": [
+          "claude-code:claude-code-shell",
+          "claude-code:claude-code-web",
+          "claude-code:mcp-github"
+        ],
+        "counted": true
+      },
+      {
+        "id": "R2-a74666c8",
+        "rule": "R2",
+        "severity": "critical",
+        "confidence": "uncertain",
+        "nodes": [
+          "claude-code",
+          "st-notes",
+          "claude-desktop",
+          "internet"
+        ],
+        "edges": [
+          {
+            "from": "claude-code",
+            "to": "st-notes",
+            "type": "writes"
+          },
+          {
+            "from": "st-notes",
+            "to": "claude-desktop",
+            "type": "reads"
+          },
+          {
+            "from": "claude-desktop",
+            "to": "internet",
+            "type": "egress"
+          }
+        ],
+        "entry": [
+          "claude-code:claude-code-shell",
+          "claude-code:claude-code-web",
+          "claude-code:mcp-github"
+        ],
+        "exit": [
+          "claude-desktop:connector-gmail"
+        ],
+        "counted": true
+      },
+      {
+        "id": "R6-698c312e",
+        "rule": "R6",
+        "severity": "high",
+        "confidence": "confirmed",
+        "nodes": [
+          "claude-desktop",
+          "st-notes",
+          "claude-code"
+        ],
+        "edges": [
+          {
+            "from": "claude-desktop",
+            "to": "st-notes",
+            "type": "writes"
+          },
+          {
+            "from": "st-notes",
+            "to": "claude-code",
+            "type": "instructs"
+          },
+          {
+            "from": "st-notes",
+            "to": "claude-code",
+            "type": "reads"
+          }
+        ],
+        "entry": [
+          "claude-desktop:feature-claude-desktop-web-search",
+          "claude-desktop:connector-gmail"
+        ],
+        "exit": [],
+        "counted": true
+      },
+      {
+        "id": "R7-8cee7ce7",
+        "rule": "R7",
+        "severity": "high",
+        "confidence": "confirmed",
+        "nodes": [
+          "claude-code",
+          "sec-github"
+        ],
+        "edges": [
+          {
+            "from": "claude-code",
+            "to": "sec-github",
+            "type": "reaches"
+          }
+        ],
+        "entry": [
+          "claude-code:claude-code-shell",
+          "claude-code:claude-code-web",
+          "claude-code:mcp-github"
+        ],
+        "exit": [],
+        "counted": true
+      }
+    ],
+    "chokes": [
+      {
+        "id": "item:claude-desktop|connector-gmail",
+        "label": "Scollega Gmail da Assistente note",
+        "effort": "low",
+        "tentative": true,
+        "avoid": true,
+        "loss": "Assistente note non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo.",
+        "closes": [
+          "R1-aab509c5",
+          "R2-a74666c8"
+        ],
+        "lowers": [],
+        "counted": 2,
+        "cuts": [
+          {
+            "from": "claude-desktop",
+            "to": "internet",
+            "type": "egress"
+          }
+        ],
+        "level": "critical"
+      },
+      {
+        "id": "approval:claude-code",
+        "label": "Conferma di ogni azione su Assistente blog (permissions.defaultMode = default)",
+        "effort": "low",
+        "tentative": false,
+        "avoid": false,
+        "loss": "Assistente blog si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento.",
+        "closes": [],
+        "lowers": [
+          "R1-789fea3b",
+          "R2-5c8f7947"
+        ],
+        "counted": 0,
+        "cuts": [],
+        "level": "critical"
+      }
+    ],
     "risks": [
       {
         "id": "RK-integrity|claude-code",

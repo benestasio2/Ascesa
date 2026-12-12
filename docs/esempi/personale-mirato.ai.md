@@ -20,7 +20,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-12 19:30 UTC, sistema macOS.
 - Profilo: uso personale; questionario: mirato.
 - Piattaforme: Assistente blog, Assistente note; agenti costruiti dentro: 0; spazi (cartelle, repository, database): 2.
-- Versioni: motore 0.15.0, regole 0.16.0, report 0.20.0.
+- Versioni: motore 0.16.0, regole 0.16.0, report 0.21.0.
 
 ## Rischio generale
 
@@ -115,8 +115,8 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 5. Credenziale raggiungibile da un componente esposto (R7)
 
-- Assistente blog: gravità alta, confermata dalla configurazione; poggia su evidenza: impostazioni di Assistente blog; il rimedio chiude la causa (verificato dal motore).
-- Percorso: Assistente blog → sec-github
+- Assistente blog: gravità alta, confermata dalla configurazione; poggia su evidenza: GITHUB_PERSONAL_ACCESS_TOKEN; il rimedio chiude la causa (verificato dal motore).
+- Percorso: Assistente blog → GITHUB_PERSONAL_ACCESS_TOKEN
 - Perché conta: Un componente che riceve contenuti non fidati può usare o leggere una credenziale (token, chiave).
 - Cosa fare: Dai la credenziale solo a un componente senza contenuti non fidati, riducine i permessi o spostala in un gestore di credenziali.
   - [Claude Code] file `settings.json`, chiave `permissions.deny`: Oppure sposta la credenziale in un gestore di credenziali.
@@ -136,8 +136,8 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 7. Credenziale scritta in chiaro in un file di configurazione (R12)
 
-- Assistente blog: gravità media, confermata dalla configurazione; poggia su evidenza: impostazioni di Assistente blog; il rimedio chiude la causa (verificato dal motore).
-- Percorso: Assistente blog → sec-github
+- Assistente blog: gravità media, confermata dalla configurazione; poggia su evidenza: GITHUB_PERSONAL_ACCESS_TOKEN; il rimedio chiude la causa (verificato dal motore).
+- Percorso: Assistente blog → GITHUB_PERSONAL_ACCESS_TOKEN
 - Perché conta: Il file contiene il valore di una credenziale: chi legge il file, un backup o una copia sincronizzata la ottiene, qualunque sia l’esposizione della piattaforma. ASCESA ne registra solo il nome.
 - Cosa fare: Sposta il valore in un gestore di credenziali o in una variabile d’ambiente del sistema e lascia nel file solo il riferimento.
   - Togli il valore dal file indicato e fallo leggere dall’ambiente o da un gestore di credenziali.
@@ -149,6 +149,24 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 - Perché conta: Hai dichiarato che la piattaforma non ha bisogno di una capacità che però ha. Un permesso che non serve allarga ciò che un contenuto manipolato può fare, anche se non viene usato: è un problema di minimo privilegio.
 - Cosa fare: Togli il permesso, lo strumento o il connettore che non serve.
   - Togli dalla piattaforma gli strumenti e i connettori che hai indicato come non necessari: vietali nelle impostazioni o scollegali dall’account.
+
+## Percorsi di attacco
+
+Catene di componenti dal punto in cui entra contenuto non fidato fino a dove i dati possono uscire, le istruzioni essere alterate o un’azione irreversibile partire. Ogni percorso viene da un rilievo della sezione precedente. Contano nel livello: 6 su 6.
+
+- Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (R1), gravità critica: Assistente blog → Internet.
+- Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (R1), gravità critica, incerto: Assistente note → Internet.
+- Contenuti non fidati arrivano attraverso un altro componente (R2), gravità critica, incerto: Assistente blog → cartella-c69f85 → Assistente note → Internet.
+- Contenuti non fidati arrivano attraverso un altro componente (R2), gravità critica: Assistente note → cartella-c69f85 → Assistente blog → Internet.
+- Istruzioni modificabili da un componente esposto (R6), gravità alta: Assistente note → cartella-c69f85 → Assistente blog.
+- Credenziale raggiungibile da un componente esposto (R7), gravità alta: Assistente blog → GITHUB_PERSONAL_ACCESS_TOKEN.
+
+### Punti di strozzatura
+
+Modifiche che il motore ha simulato una alla volta su una copia della configurazione: i numeri sono calcolati, non stimati.
+
+- **Scollega Gmail da Assistente note**: chiude 2 percorsi su 6; rischio generale dopo: critico; da confermare prima.
+- **Conferma di ogni azione su Assistente blog (permissions.defaultMode = default)**: chiude 0 percorsi su 6, ne attenua 2; rischio generale dopo: critico.
 
 ## Piano di rimedio
 

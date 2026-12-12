@@ -6,7 +6,7 @@ An evidence-based exposure self-assessment for AI agents. ASCESA reads how the A
 
 It is read-only and offline: it starts nothing, changes nothing, sends nothing.
 
-> Version 0.4 ([npm](https://www.npmjs.com/package/ascesa)). Windows is tested; macOS paths are in place but not yet verified on a real machine; Linux is not supported yet. Release notes: [`RELEASE-NOTES.md`](RELEASE-NOTES.md); full history: [`CHANGELOG.md`](CHANGELOG.md).
+> Version 0.5 ([npm](https://www.npmjs.com/package/ascesa)). Windows is tested; macOS paths are in place but not yet verified on a real machine; Linux is not supported yet. Release notes: [`RELEASE-NOTES.md`](RELEASE-NOTES.md); full history: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## What you get
 
@@ -34,7 +34,7 @@ Requirements: [Node.js](https://nodejs.org) 22.18 or newer.
 npx ascesa
 ```
 
-`npx` downloads the [npm package](https://www.npmjs.com/package/ascesa) and runs it; `npx ascesa@0.4.0` runs a given version. From 0.2.2 every version is built from this repository by a GitHub workflow, with a provenance statement that says so (`npm audit signatures` checks it), and goes public only after the maintainer approves it with two-factor authentication. From a clone: `npm install`, then `npm run scan`.
+`npx` downloads the [npm package](https://www.npmjs.com/package/ascesa) and runs it; `npx ascesa@0.5.0` runs a given version. From 0.2.2 every version is built from this repository by a GitHub workflow, with a provenance statement that says so (`npm audit signatures` checks it), and goes public only after the maintainer approves it with two-factor authentication. From a clone: `npm install`, then `npm run scan`.
 
 The report opens in your browser. Files are written to `./ascesa-report`:
 

@@ -2,8 +2,14 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Package 0.5.0 (2026-12-12)
+Releases the attack paths and choke points, the new graph of the report, credentials and shared accounts in the graph,
+the more precise risk calculation (network sandbox only for the shell, read-only flags of MCP servers, pre-approved
+tools that send data out) and catalog drafts (engine 0.16.0, collector 0.12.0, rules 0.16.0, report 0.21.0, schemas
+1.2.0, controls 0.4.1). Files written by 0.4.0 still load: the new fields are optional. Summary: `RELEASE-NOTES.md`.
+
 ## Graph in the report (engine 0.16.0, report 0.21.0, schemas 1.2.0)
-Unreleased.
+Released in package 0.5.0.
 - **Credentials and shared accounts (engine)**: the graph has a node for each credential an agent can read, with an edge
   `reaches`, and one for each account two or more agents act as, with an edge `acts-as`. They are drawn only, added
   after the rules: findings do not change. A reachable-secret cause (R7) of an exposed component becomes a path.
@@ -29,7 +35,7 @@ Unreleased.
   its box and the lists stack.
 
 ## Attack paths and choke points (engine 0.16.0, assessment schema 1.2.0)
-Unreleased.
+Released in package 0.5.0.
 - **Paths as data.** The analysis lists the attack paths (R1, R2, R6 always; R3 and R7 when they are a chain), with
   their components, the edges between them, the sources at the start and the ways out at the end. Paths of
   experimental rules or resting on a worst case are marked and not counted (`spec/method.md`, section 10).
@@ -41,7 +47,7 @@ Unreleased.
 - **Assessment schema 1.2.0** adds the optional `analysis.paths` and `analysis.chokes`; earlier files stay valid.
 
 ## Catalog drafts (developer tool)
-Unreleased.
+Released in package 0.5.0.
 - **`npm run catalog-draft`** prepares a catalog entry with the help of a language model, offline: `prompt` writes the
   request from a local copy of the documentation (capabilities, closed list of predicates, reviewed examples); the
   developer gives it to a model of their choice and saves the answer; `import` turns the answer into an entry with
@@ -53,7 +59,7 @@ Unreleased.
   are listed and do not set the level, and the report says what the level would be. Reviewing the entry removes them.
 
 ## Precision of the risk calculation (engine 0.16.0, collector 0.12.0)
-Unreleased.
+Released in package 0.5.0.
 - **The network sandbox counts only for the shell.** It limits the commands of the shell, not MCP servers (processes
   of their own) nor account connectors (they send from the cloud). The "network not restricted" point (+1) now applies
   only when the shell can send data out; egress from WebFetch, servers or connectors raises nothing, since a sandbox

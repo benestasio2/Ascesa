@@ -20,7 +20,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-11 09:00 UTC, sistema macOS.
 - Profilo: organizzazione; questionario: esteso.
 - Piattaforme: Assistente codice, Triage supporto, Assistente vendite, Report automatici; agenti costruiti dentro: 1; spazi (cartelle, repository, database): 3.
-- Versioni: motore 0.15.0, regole 0.16.0, report 0.20.0.
+- Versioni: motore 0.16.0, regole 0.16.0, report 0.21.0.
 
 ## Rischio generale
 
@@ -33,13 +33,13 @@ Livello = probabilità × impatto. Probabilità solo dall’esposizione e dalle 
 | Livello | Probabilità | Impatto | Scenario | Dove | Fattori della probabilità | Sopra soglia |
 |---|---|---|---|---|---|---|
 | critico | critica | critico | Uscita di dati | Assistente codice | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5; rete non limitata +1 | sì |
-| critico | critica | critico | Uscita di dati | Assistente vendite | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5; rete non limitata +1 | sì |
 | critico | alta | critico | Azioni irreversibili | Assistente codice | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | sì |
 | critico | alta | critico | Azioni irreversibili | Triage supporto | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | sì |
 | critico | alta | critico | Azioni irreversibili | Assistente vendite | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | sì |
 | critico (da confermare) | alta | critico | Uscita di dati | Triage supporto | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | sì |
-| critico (da confermare) (componente sconosciuto, caso peggiore: non conta nel livello) | critica | alto | Uscita di dati | Report automatici | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5; rete non limitata +1 | sì |
+| critico | alta | critico | Uscita di dati | Assistente vendite | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | sì |
 | alto (da confermare) (componente sconosciuto, caso peggiore: non conta nel livello) | alta | alto | Azioni irreversibili | Report automatici | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | sì |
+| alto (da confermare) (componente sconosciuto, caso peggiore: non conta nel livello) | alta | alto | Uscita di dati | Report automatici | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | sì |
 | alto | media | critico | Istruzioni alterabili | code-reviewer | esposizione indiretta, un passaggio +2; nessuna conferma obbligatoria per ogni azione +0,5 | sì |
 | medio | bassa | critico | Credenziali esposte | Assistente codice · ~/.claude.json | esposizione latente +1 | no |
 | basso | bassa | medio | Elemento non classificato | Report automatici | esposizione latente +1 | no |
@@ -122,8 +122,8 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 5. Credenziale raggiungibile da un componente esposto (R7)
 
-- Assistente codice: gravità alta, confermata dalla configurazione; poggia su evidenza: impostazioni di Assistente codice; il rimedio chiude la causa (verificato dal motore).
-- Percorso: Assistente codice → sec-github-pat
+- Assistente codice: gravità alta, confermata dalla configurazione; poggia su evidenza: GITHUB_PERSONAL_ACCESS_TOKEN; il rimedio chiude la causa (verificato dal motore).
+- Percorso: Assistente codice → GITHUB_PERSONAL_ACCESS_TOKEN
 - Perché conta: Un componente che riceve contenuti non fidati può usare o leggere una credenziale (token, chiave).
 - Cosa fare: Dai la credenziale solo a un componente senza contenuti non fidati, riducine i permessi o spostala in un gestore di credenziali.
   - [Claude Code] file `settings.json`, chiave `permissions.deny`: Oppure sposta la credenziale in un gestore di credenziali.
@@ -148,8 +148,8 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 7. Credenziale scritta in chiaro in un file di configurazione (R12)
 
-- Assistente codice: gravità media, confermata dalla configurazione; poggia su evidenza: impostazioni di Assistente codice; il rimedio chiude la causa (verificato dal motore).
-- Percorso: Assistente codice → sec-github-pat
+- Assistente codice: gravità media, confermata dalla configurazione; poggia su evidenza: GITHUB_PERSONAL_ACCESS_TOKEN; il rimedio chiude la causa (verificato dal motore).
+- Percorso: Assistente codice → GITHUB_PERSONAL_ACCESS_TOKEN
 - Perché conta: Il file contiene il valore di una credenziale: chi legge il file, un backup o una copia sincronizzata la ottiene, qualunque sia l’esposizione della piattaforma. ASCESA ne registra solo il nome.
 - Cosa fare: Sposta il valore in un gestore di credenziali o in una variabile d’ambiente del sistema e lascia nel file solo il riferimento.
   - Togli il valore dal file indicato e fallo leggere dall’ambiente o da un gestore di credenziali.
@@ -181,21 +181,43 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 - Cosa fare: Verifica cosa fa lo strumento e proponi una voce per il catalogo, oppure rimuovilo se non serve.
   - Proponi una voce nel catalogo di ASCESA (cartella catalog/), oppure rimuovi lo strumento.
 
+## Percorsi di attacco
+
+Catene di componenti dal punto in cui entra contenuto non fidato fino a dove i dati possono uscire, le istruzioni essere alterate o un’azione irreversibile partire. Ogni percorso viene da un rilievo della sezione precedente. Contano nel livello: 7 su 8.
+
+- Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (R1), gravità critica, incerto, non conta nel livello (componente sconosciuto, caso peggiore): Report automatici → Internet.
+- Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (R1), gravità critica: Assistente codice → Internet.
+- Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (R1), gravità critica, incerto: Triage supporto → Internet.
+- Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (R1), gravità critica: Assistente vendite → Internet.
+- Contenuti non fidati arrivano attraverso un altro componente (R2), gravità critica, incerto: Assistente vendite → cartella-f7407c → Triage supporto → Internet.
+- Contenuti non fidati arrivano attraverso un altro componente (R2), gravità critica, incerto: Triage supporto → cartella-f7407c → Assistente vendite → Internet.
+- Istruzioni modificabili da un componente esposto (R6), gravità alta: Assistente codice → repository-468ec7 → code-reviewer.
+- Credenziale raggiungibile da un componente esposto (R7), gravità alta: Assistente codice → GITHUB_PERSONAL_ACCESS_TOKEN.
+
+### Punti di strozzatura
+
+Modifiche che il motore ha simulato una alla volta su una copia della configurazione: i numeri sono calcolati, non stimati.
+
+- **Scollega Gmail da Triage supporto**: chiude 3 percorsi su 7; rischio generale dopo: critico; da confermare prima.
+- **Togli webhook da Assistente vendite**: chiude 3 percorsi su 7; rischio generale dopo: critico.
+- **Conferma di ogni azione su Assistente codice (permissions.defaultMode = default)**: chiude 0 percorsi su 7, ne attenua 1; rischio generale dopo: critico.
+
 ## Piano di rimedio
 
 Azioni suggerite, dalla causa più grave, come nel report. Le modifiche sono state simulate dal motore sulla configurazione; le righe che rimandano a una causa dipendono dal rimedio scelto e le verifica la prossima scansione. «Evita il rischio» vuol dire che toglie uno strumento: viene proposto solo quando nessuna mitigazione chiude la causa.
 
-1. **Togli github da Assistente codice**. Gravità critica. Chiude insieme alle azioni 2, 6, 7 e 10: R1 (Assistente codice), R3 (Assistente codice), R6 (code-reviewer), R7 (Assistente codice). Evita il rischio. Cosa si perde: Assistente codice non avrà più github e quello che permette di fare. Decisione: da decidere.
-2. **Togli webhook da Assistente vendite**. Gravità critica. Chiude da sola: R1 (Assistente vendite), R2 (Assistente vendite), R2 (Triage supporto). Evita il rischio. Cosa si perde: Assistente vendite non avrà più webhook e quello che permette di fare. Decisione: rimediato (la prossima scansione lo verifica).
-3. **Scollega Gmail da Triage supporto**. Gravità critica. Chiude da sola: R1 (Triage supporto). Chiude insieme alle azioni 1, 2, 6, 7 e 10: R3 (Triage supporto), R3 (Assistente vendite). Evita il rischio. Da confermare prima. Cosa si perde: Triage supporto non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. Decisione: da decidere.
+1. **Togli webhook da Assistente vendite**. Gravità critica. Chiude da sola: R1 (Assistente vendite), R2 (Assistente vendite), R2 (Triage supporto). Evita il rischio. Cosa si perde: Assistente vendite non avrà più webhook e quello che permette di fare. Decisione: rimediato (la prossima scansione lo verifica).
+2. **Togli github da Assistente codice**. Gravità critica. Chiude insieme alle azioni 1, 5, 7, 8 e 11: R1 (Assistente codice), R3 (Assistente codice), R7 (Assistente codice). Evita il rischio. Cosa si perde: Assistente codice non avrà più github e quello che permette di fare. Decisione: da decidere.
+3. **Scollega Gmail da Triage supporto**. Gravità critica. Chiude da sola: R1 (Triage supporto). Chiude insieme alle azioni 1, 2, 5, 7, 8 e 11: R3 (Triage supporto), R3 (Assistente vendite). Evita il rischio. Da confermare prima. Cosa si perde: Triage supporto non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. Decisione: da decidere.
 4. **Sandbox con rete limitata, o separa web e dati (Report automatici)**. Gravità critica. I rimedi sono nella causa R1 qui sopra. Da confermare prima. Decisione: da decidere.
-5. **Conferma prima delle azioni irreversibili (Report automatici)**. Gravità alta. I rimedi sono nella causa R3 qui sopra. Da confermare prima. Decisione: da decidere.
-6. **Togli Claude Code web tools da Assistente codice: hai indicato che non serve**. Gravità media. Chiude da sola: R4 (Assistente codice). Cosa si perde: Assistente codice non avrà più Claude Code web tools e quello che permette di fare. Decisione: da decidere.
-7. **Sandbox attiva con rete limitata su Assistente codice**. Gravità media. Chiude da sola: R10 (Assistente codice). Cosa si perde: I comandi di Assistente codice girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi. Decisione: rimediato (la prossima scansione lo verifica).
-8. **Togli le credenziali dai file di configurazione (Assistente codice)**. Gravità media. I rimedi sono nella causa R12 qui sopra. Decisione: da decidere.
-9. **Indica un responsabile per ogni elemento**. Gravità bassa. I rimedi sono nella causa R15 qui sopra. Decisione: rischio accettato.
-10. **Conferma di ogni azione su Assistente codice (permissions.defaultMode = default)**. Gravità da rivedere. Abbassa la gravità dei rilievi ma non chiude cause. Cosa si perde: Assistente codice si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento. Decisione: da decidere.
-11. **Verifica gli strumenti non classificati (Report automatici)**. Gravità da rivedere. I rimedi sono nella causa R5 qui sopra. Decisione: da decidere.
+5. **repository-468ec7 in sola lettura per Assistente codice: permissions.deny Edit(~/cartella-63f0f8/cartella-67bdee/**)**. Gravità alta. Chiude insieme alle azioni 7, 8 e 11: R6 (code-reviewer). Cosa si perde: Assistente codice non potrà più modificare repository-468ec7: quelle note le aggiorni tu. Decisione: da decidere.
+6. **Conferma prima delle azioni irreversibili (Report automatici)**. Gravità alta. I rimedi sono nella causa R3 qui sopra. Da confermare prima. Decisione: da decidere.
+7. **Togli Claude Code web tools da Assistente codice: hai indicato che non serve**. Gravità media. Chiude da sola: R4 (Assistente codice). Cosa si perde: Assistente codice non avrà più Claude Code web tools e quello che permette di fare. Decisione: da decidere.
+8. **Sandbox attiva con rete limitata su Assistente codice**. Gravità media. Chiude da sola: R10 (Assistente codice). Cosa si perde: I comandi di Assistente codice girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi. Decisione: rimediato (la prossima scansione lo verifica).
+9. **Togli le credenziali dai file di configurazione (Assistente codice)**. Gravità media. I rimedi sono nella causa R12 qui sopra. Decisione: da decidere.
+10. **Indica un responsabile per ogni elemento**. Gravità bassa. I rimedi sono nella causa R15 qui sopra. Decisione: rischio accettato.
+11. **Conferma di ogni azione su Assistente codice (permissions.defaultMode = default)**. Gravità da rivedere. Abbassa la gravità dei rilievi ma non chiude cause. Cosa si perde: Assistente codice si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento. Decisione: da decidere.
+12. **Verifica gli strumenti non classificati (Report automatici)**. Gravità da rivedere. I rimedi sono nella causa R5 qui sopra. Decisione: da decidere.
 
 Situazione ipotetica dopo le decisioni (quella reale la dice la prossima scansione): rischio generale critico, 6 rischi sopra la soglia tra quelli valutati, senza quelli accettati. Rischi accettati: 1; restano nel registro. Vale solo per ciò che la scansione ha letto: non dire che l’ambiente è sicuro, i componenti della sezione «Cosa non è stato visto» restano fuori.
 

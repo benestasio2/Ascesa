@@ -15,24 +15,26 @@ A single HTML report, opened in your browser:
 | Tab | For whom | What |
 |---|---|---|
 | Questionario | you | optional questions, built from what the scan found (base, targeted, extended level); every answer recomputes the report |
-| Sintesi | whoever decides | overall risk, what is at stake with the current configuration, six key numbers, the probability × impact matrix, how an attack moves (a preview of the graph), what to do first |
+| Sintesi | whoever decides | overall risk, what is at stake with the current configuration, six key numbers, what the report is and is not (a self-assessment of the configuration, not a pentest or an audit) with the risks confirmed, to be verified and not assessable, the probability × impact matrix, how an attack moves (a preview of the graph), what to do first |
 | Piano di rimedio | you, whoever decides | one row for every open cause, from the most severe: the changes simulated by the engine (mitigations first; removing a tool only when nothing else closes the cause), each with what you give up; for each one you mark remediated, accepted or not applicable, and see the risk left after your decisions (accepted risks stay listed) |
 | Stato attuale | anyone | platforms and agents, the graph from where untrusted content enters to where data goes out (**Play** follows one agent), the attack paths and the choke points (one change, simulated, that closes several paths), the inventory |
 | Rilievi | whoever fixes things | findings grouped by cause with path, evidence and remedy; every check run |
 | Rischi | risk, GRC | the register: scenarios with likelihood, impact and level, above or below your threshold; comparison with the previous scan |
 | Controlli e norme | compliance | 24 common controls (deviations found, declarations), ISO/IEC 42001 (reference norm) and ISO/IEC 27001 in full, each with its gap analysis, indicators for GDPR, AI Act, DORA, NIS2, PCI DSS (not legal advice) |
 | Conoscenza | you | what you knew against what the scan saw, and the trend |
-| About | anyone | thanks, the anonymous contribution, method, what was not seen, coverage, the files read with their SHA-256 |
+| About | anyone | thanks, the anonymous contribution, method, the legend of rules, capabilities and graph symbols, what was not seen, coverage, the files read with their SHA-256, versions and fingerprints of the inputs |
 
 The report is in Italian; data keys, schemas and rule texts are in English.
 
 ## Run it
 
-Requirements: [Node.js](https://nodejs.org) 22.18 or newer.
+You need [Node.js](https://nodejs.org) 22.18 or newer (`node -v` shows the version). In a terminal (PowerShell on Windows, Terminal on macOS):
 
 ```
 npx ascesa
 ```
+
+The report opens in your browser after a few seconds. Nothing is installed permanently and nothing on the computer is changed: to run it again, use the same command.
 
 `npx` downloads the [npm package](https://www.npmjs.com/package/ascesa) and runs it; `npx ascesa@0.5.1` runs a given version. From 0.2.2 every version is built from this repository by a GitHub workflow, with a provenance statement that says so (`npm audit signatures` checks it), and goes public only after the maintainer approves it with two-factor authentication. From a clone: `npm install`, then `npm run scan`.
 

@@ -1,3 +1,21 @@
+# ASCESA 0.5.2: release notes
+
+```
+npx ascesa
+```
+
+This version makes the document for an AI assistant complete: many people will read the report and then ask their own assistant what to do, so the assistant must see everything the dashboard shows. Engine, rules and catalog are those of 0.5.1: the same configuration gives the same findings and risks.
+
+## What is new
+
+- **The whole report in the document for an AI assistant.** After the reasoned summary, every tab of the report as you see it: inventory, who reaches what, tools and capabilities, findings with their evidence, checks run, the risk register, OWASP, the gap analysis of the norms, knowledge, coverage, the appendix of the evidence, your answers, the legend, versions and fingerprints. It is written from the page itself, so the two always say the same thing. The document is longer (about 100-140 thousand characters): give it to the assistant as a file.
+- **Choke points together.** Under the choke points, the changes that do not remove a tool applied all at once: how many paths they close, which are left, the level after them and the risks that keep it there.
+- **Accepted risks, said plainly.** A risk counts as accepted only when all its actions are accepted; the actions accepted are shown next to it.
+- **Score of each risk** (probability × impact) and its causes in the document for an assistant.
+- **A fix of the redacted report** (`--redact`): a folder name written with backslashes inside a configuration key, in the appendix of the evidence, could appear in clear. It now gets its placeholder.
+
+Report 0.23.0, assessment schema 1.3.0; engine 0.16.0, collector 0.12.0, rules 0.16.0, other schemas 1.2.0, controls 0.4.1. Details in `CHANGELOG.md`.
+
 # ASCESA 0.5.1: release notes
 
 ```

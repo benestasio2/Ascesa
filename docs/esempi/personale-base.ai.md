@@ -15,6 +15,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - La «conoscenza» confronta ciò che la persona ha dichiarato con ciò che la scansione vede: non è un giudizio sulla persona.
 - Nomi di cartelle, account e percorsi personali sono sostituiti da segnaposto stabili: usali così come sono, senza indovinare cosa nascondono.
 - Non inventare impostazioni o file che qui non compaiono; se un rimedio dipende da qualcosa che non sai, chiedilo.
+- Il documento ha due parti: un riepilogo ragionato e, in fondo, il report completo scheda per scheda. Hanno gli stessi dati: se trovi una differenza, segnalala invece di sceglierne una.
 - Rispondi in italiano, in modo semplice: prima il giudizio complessivo in due frasi, poi al massimo tre azioni, partendo dalle prime del piano di rimedio, con il file e l’impostazione da cambiare quando sono indicati.
 
 ## Cosa è e cosa non è
@@ -29,7 +30,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-12 19:30 UTC, sistema macOS.
 - Profilo: uso personale; questionario: base.
 - Piattaforme: Assistente blog, Assistente note; agenti costruiti dentro: 0; spazi (cartelle, repository, database): 2.
-- Versioni: motore 0.16.0, regole 0.16.0, report 0.22.0.
+- Versioni: motore 0.16.0, regole 0.16.0, report 0.23.0.
 
 ## Rischio generale
 
@@ -41,14 +42,16 @@ Livello = probabilità × impatto, ciascuno da 1 a 4: basso 1-3, medio 4-6, alto
 
 ## Rischi
 
-| Livello | Probabilità | Impatto | Scenario | Dove | Fattori della probabilità | Sopra soglia |
-|---|---|---|---|---|---|---|
-| critico | critica | alto | Azioni irreversibili | Assistente blog | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5; pacchetti non fissati o vulnerabili +1 | sì |
-| critico | critica | alto | Uscita di dati | Assistente blog | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5; rete non limitata +1; pacchetti non fissati o vulnerabili +1 | sì |
-| alto | alta | alto | Istruzioni alterabili | Assistente blog | esposizione indiretta, un passaggio +2; nessuna conferma obbligatoria per ogni azione +0,5; pacchetti non fissati o vulnerabili +1 | sì |
-| alto (da confermare) | alta | alto | Azioni irreversibili | Assistente note | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | sì |
-| alto (da confermare) | alta | alto | Uscita di dati | Assistente note | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | sì |
-| alto | media | critico | Credenziali esposte | Assistente blog · ~/.claude.json | esposizione latente +1; pacchetti non fissati o vulnerabili +1 | sì |
+Punteggio = probabilità × impatto, ciascuno da 1 a 4 (basso 1-3, medio 4-6, alto 8-9, critico 12-16).
+
+| Livello | Punteggio | Probabilità | Impatto | Scenario | Dove | Fattori della probabilità | Cause | Sopra soglia |
+|---|---|---|---|---|---|---|---|---|
+| critico | 4×3=12 | critica | alto | Azioni irreversibili | Assistente blog | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5; pacchetti non fissati o vulnerabili +1 | R3, R11 | sì |
+| critico | 4×3=12 | critica | alto | Uscita di dati | Assistente blog | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5; rete non limitata +1; pacchetti non fissati o vulnerabili +1 | R1, R2, R7, R11 | sì |
+| alto | 3×3=9 | alta | alto | Istruzioni alterabili | Assistente blog | esposizione indiretta, un passaggio +2; nessuna conferma obbligatoria per ogni azione +0,5; pacchetti non fissati o vulnerabili +1 | R6, R11 | sì |
+| alto (da confermare) | 3×3=9 | alta | alto | Azioni irreversibili | Assistente note | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | R3 | sì |
+| alto (da confermare) | 3×3=9 | alta | alto | Uscita di dati | Assistente note | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | R1, R2 | sì |
+| alto | 2×4=8 | media | critico | Credenziali esposte | Assistente blog · ~/.claude.json | esposizione latente +1; pacchetti non fissati o vulnerabili +1 | R12 | sì |
 
 ## Cause e rimedi
 
@@ -224,3 +227,1409 @@ Da verificare: la persona ha risposto che non sono collegati, ma sul computer c�
 - Capacità: U legge contenuti scritti da altri (web, email, file condivisi); P vede dati privati; E può inviare dati all’esterno; W scrive in spazi letti da altri; A compie azioni irreversibili.
 - Trifecta: U + P + E sullo stesso componente (diretta) o con U che arriva da un altro componente (indiretta): un’istruzione nascosta può far uscire i dati.
 - Approvazione di ogni azione: la piattaforma chiede conferma prima di agire; conta solo se provata da file e chiave.
+
+# Il report completo, scheda per scheda
+
+Il testo delle schede del report, nell’ordine del menu, così come le vede la persona (il questionario è nell’allegato della scheda About). Le sezioni qui sopra lo riassumono; per le domande di dettaglio usa queste. Comandi, filtri e disegni del report non ci sono: il grafo è descritto dai percorsi e dalla tabella «Chi raggiunge cosa».
+
+## Scheda «Sintesi»
+
+Rischio generale Critico Con la configurazione attuale, un contenuto scritto da altri (l’output di un comando, una pagina web e una issue o una pull request) può…
+
+**6 su 6** rischi sopra la soglia soglia: medio
+
+**2** rischi critici 4 alti · 0 medi · 0 bassi
+
+**2 su 2** piattaforme con rischi sopra soglia nessun agente con istruzioni proprie
+
+**17 su 19** controlli tecnici valutati 2 solo in parte, 2 non valutati
+
+**5** controlli con scostamento ISO/IEC 42001, ISO/IEC 27001
+
+**57 /100** indice di conoscenza 1 convinzione da correggere
+
+**Cosa è.** Un’autovalutazione della configurazione degli agenti AI di questo computer, alla data della scansione: dice cosa la configurazione consente, a partire dai file letti. **Cosa non è.** Non è un penetration test (nessun attacco viene tentato), non osserva cosa fanno davvero gli agenti e non è un audit di conformità né una certificazione.
+
+**Perimetro.** 2 piattaforme, 4 posizioni lette su 5 cercate. Fuori dalla vista: connettori degli account web e cosa fanno davvero gli agenti mentre lavorano. Dettagli nella copertura .
+
+**Come leggere il rischio.** 4 rischi confermati dalla configurazione · 2 da verificare (elementi incerti, regole sperimentali o componenti sconosciuti) · 2 aree non valutabili perché non viste. Con i soli rischi confermati il livello è **critico**. Come si calcola .
+
+**Norme.** Le norme sono indicatori tecnici: se una norma si applica dipende dalle risposte sul contesto (uso personale o professionale, dati di altre persone), non dalla configurazione, e va confermato da chi conosce il contesto.
+
+### Dove sono i rischi
+
+Gravità più alta per componente e regola. Passa sopra una cella per il dettaglio, clicca un nome per vederlo nel grafo.
+
+|  | R1 | R2 | R3 | R6 | R7 | R11 | R12 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Assistente blog | Critica | Critica | Alta | Alta | Alta | Media | Media |
+| Assistente note | Critica | Critica | Alta | nessuna causa | nessuna causa | nessuna causa | nessuna causa |
+
+Critica Alta Media Nessuna
+
+### Cause per gravità
+
+10 cause da sistemare, 10 rilievi in tutto
+
+Critica **4**
+
+Alta **4**
+
+Media **2**
+
+### Rischio che resterebbe
+
+Dopo le decisioni del piano; vale solo per ciò che la scansione ha letto.
+
+Oggi Critico
+
+Dopo il piano Critico
+
+0 decise su 6 azioni del piano
+
+### Cosa si rischia
+
+Con la configurazione attuale, un contenuto scritto da altri (l’output di un comando, una pagina web e una issue o una pull request) può far uscire i dati che gli agenti vedono e far compiere azioni che non si annullano, senza che nessuno le approvi.
+
+- Uscita di dati. 2 piattaforme possono essere spinte da un contenuto esterno a inviare fuori i dati che vedono.
+
+- Azioni irreversibili. 2 piattaforme possono cancellare, sovrascrivere o pubblicare su istruzione di un contenuto esterno, senza un’approvazione verificata.
+
+- Comportamento alterato. 1 agente segue istruzioni che un componente esposto può riscrivere: l’alterazione resterebbe valida a ogni avvio.
+
+- Credenziali. 1 credenziale è scritta in chiaro in file di configurazione.
+
+### Probabilità × impatto
+
+Ogni casella dice il livello di rischio che rappresenta; quelle bordate contengono i rischi trovati.
+
+| Probabilità ↓ · Impatto → | Basso | Medio | Alto | Critico |
+| --- | --- | --- | --- | --- |
+| Critica | Medio | Alto | Critico; 2 rischi | Critico |
+| Alta | Basso | Medio | Alto; 3 rischi | Critico |
+| Media | Basso | Medio | Medio | Alto; 1 rischio |
+| Bassa | Basso | Basso | Basso | Medio |
+
+### Come si muove un attacco
+
+6 percorsi pericolosi: 2 fughe di dati dirette, 2 fughe di dati attraverso altri componenti, 1 istruzioni riscrivibili e 1 credenziale raggiungibile.
+
+La modifica che ne chiude di più: **Scollega Gmail da Assistente note** (2 su 6, il livello resta critico). Apri il grafo →
+
+### Da cui partire
+
+Le prime azioni del piano: chiudono le cause più gravi (4 critiche).
+
+- Critica 1. Togli Claude Code web tools da Assistente blog + Sandbox attiva con rete limitata su Assistente blog; Chiude 4 cause: R1, R3, R6, R7 Decidi →
+
+- Critica 2. Scollega Gmail da Assistente note; Chiude 3 cause: R1, R2, R3 Decidi →
+
+- Critica 3. Togli web_search da Assistente note; Chiude 1 causa: R2 Decidi →
+
+## Scheda «Piano di rimedio»
+
+### Piano di rimedio: 6 azioni consigliate
+
+Sono suggerimenti, dalla causa più grave: prima di applicarli guarda cosa cambiano e se vanno bene per come usi gli agenti. Per ogni azione scegli come gestisci il rischio.
+
+Mostra:
+
+| # | Azione | Cosa chiude | Cosa perdi | Gestione del rischio |
+| --- | --- | --- | --- | --- |
+| 1 | Togli Claude Code web tools da Assistente blog + Sandbox attiva con rete limitata su Assistente blog Modifiche da fare insieme Evita il rischio: toglie uno strumento Vedi nel grafo (3 percorsi) | Critica insieme alle azioni 2, 3, 4 e 6: R1 · Assistente blog R3 · Assistente blog R6 · Assistente blog R7 · Assistente blog | Assistente blog non avrà più Claude Code web tools e quello che permette di fare. I comandi di Assistente blog girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi. | Da decidere |
+| 2 | Scollega Gmail da Assistente note Da confermare prima: riguarda un elemento non letto nella configurazione (catalogo, traccia o risposta) Evita il rischio: toglie uno strumento Vedi nel grafo | Critica da sola: R1 · Assistente note R2 · Assistente note R3 · Assistente note | Assistente note non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. | Da decidere |
+| 3 | Togli web_search da Assistente note Evita il rischio: toglie uno strumento Vedi nel grafo | Critica insieme alle azioni 2 e 6: R2 · Assistente blog | Assistente note non avrà più web_search e quello che permette di fare. | Da decidere |
+| 4 | Togli github da Assistente blog Evita il rischio: toglie uno strumento | Media da sola: R11 · Assistente blog | Assistente blog non avrà più github e quello che permette di fare. | Da decidere |
+| 5 | Togli le credenziali dai file di configurazione (Assistente blog) | Media R12 · Assistente blog | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
+| 6 | Conferma di ogni azione su Assistente blog (permissions.defaultMode = default) Vedi nel grafo | Info abbassa la gravità dei rilievi, non chiude cause | Assistente blog si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento. | Da decidere |
+
+**Rimediato**: hai fatto la modifica; la prossima scansione lo verifica. **Accettato**: lasci le cose come stanno e accetti il rischio. **Non applicabile**: per qualunque motivo l’azione non si può applicare nel tuo caso; indicandolo ti assumi il rischio che resta.
+
+### Situazione dopo le tue decisioni
+
+**Critico** rischio oggi 6 sopra la soglia
+
+**Critico** rischio dopo i rimedi nessuna azione segnata come rimediata
+
+**0** rischi accettati per intero 0 azioni accettate o non applicabili
+
+**6** azioni da decidere su 6
+
+**Rischi accettati per intero**: quelli di cui hai accettato (o segnato non applicabili) tutte le azioni. Restano tali e quali e restano nel registro. Un rischio con anche una sola azione non accettata resta aperto.
+
+Nessuno.
+
+Situazione ipotetica, come se le azioni segnate «Rimediato» fossero fatte: quella reale la dice la prossima scansione. Il rischio dopo i rimedi non conta i rischi accettati, che però non spariscono. Vale solo per ciò che la scansione ha letto: quello che non ha visto (per esempio connettori dell’account, routine e skill nel cloud) resta fuori, vedi «Cosa non abbiamo visto». Se poggia su azioni «da confermare prima», è da confermare anche la previsione.
+
+## Scheda «Stato attuale»
+
+**2** piattaforme Assistente blog e Assistente note
+
+**0** agenti nessun agente con istruzioni proprie
+
+**7** strumenti e connettori Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github, web_search…
+
+**2** cartelle 2 con istruzioni degli agenti
+
+### Grafo dei flussi
+
+Rischio generale Critico
+
+### Punti di strozzatura
+
+Dove una sola modifica chiude più percorsi. Ogni modifica è applicata a una copia della configurazione e il motore rifà l’analisi: i numeri sono calcolati, non stimati.
+
+- 1 Scollega Gmail da Assistente note Assistente note non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. Evita il rischio: toglie uno strumento. Da confermare prima: riguarda un elemento non letto nella configurazione. 2 percorsi chiusi su 6 il livello resta critico Azione 2 del piano
+
+- 2 Conferma di ogni azione su Assistente blog (permissions.defaultMode = default) Assistente blog si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento. 0 percorsi chiusi su 6 · 2 attenuati il livello resta critico Azione 6 del piano
+
+### 6 percorsi pericolosi
+
+Da dove entra un contenuto manipolato a dove fa danno.
+
+- Critico Legge contenuti non fidati, vede dati privati e può inviarli all’esterno Assistente blog → Internet Vedi la causa
+
+- Critico Legge contenuti non fidati, vede dati privati e può inviarli all’esterno Assistente note → Internet Vedi la causa
+
+- Critico Contenuti non fidati arrivano attraverso un altro componente Assistente blog → cartella-c69f85 → Assistente note → Internet Vedi la causa
+
+- Critico Contenuti non fidati arrivano attraverso un altro componente Assistente note → cartella-c69f85 → Assistente blog → Internet Vedi la causa
+
+- Alto Istruzioni modificabili da un componente esposto Assistente note → cartella-c69f85 → Assistente blog Vedi la causa
+
+- Alto Credenziale raggiungibile da un componente esposto Assistente blog → GITHUB_PERSONAL_ACCESS_TOKEN Vedi la causa
+
+### Chi raggiunge cosa
+
+Cartelle lette (L), scritte (S) e da cui l’agente prende istruzioni (I). In arancione le cartelle con istruzioni.
+
+|  | cartella-c69f85 | repository-fb12aa |
+| --- | --- | --- |
+| Assistente blog | LSI | LSI |
+| Assistente note | LS | nessun accesso |
+
+### Strumenti e capacità
+
+Cosa permette ogni strumento: contenuti non fidati (U), dati privati (P), invio all’esterno (E), scrittura in spazi condivisi (W), azioni irreversibili (A).
+
+| Strumento | di | U | P | E | W | A |
+| --- | --- | --- | --- | --- | --- | --- |
+| Claude Code file tools | Assistente blog | non contenuti non fidati | P | non invio all’esterno | W | non azioni irreversibili |
+| Claude Code shell (Bash, PowerShell, Monitor) | Assistente blog | U | P | E | W | A |
+| Claude Code web tools | Assistente blog | U | non dati privati | E | non scrittura in spazi condivisi | non azioni irreversibili |
+| github | Assistente blog | U | P | E | W | A |
+| web_search | Assistente note | U | non dati privati | non invio all’esterno | non scrittura in spazi condivisi | non azioni irreversibili |
+| Gmail | Assistente note | U | P | E | W | A |
+| notes | Assistente note | non contenuti non fidati | P | non invio all’esterno | W | non azioni irreversibili |
+
+### Piattaforme e agenti
+
+I tre elementi della trifecta: quando sono presenti tutti e tre, basta un contenuto manipolato per far uscire i dati.
+
+#### Piattaforme eseguono gli agenti e ne possiedono strumenti e permessi
+
+Assistente blog Claude Code
+Critica Legge contenuti non fidati, vede dati privati e può inviarli all’esterno contenuti non fidati dati privati invio all’esterno Assistente note Claude Desktop
+Critica Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (da confermare) contenuti non fidati dati privati invio all’esterno
+
+### Dettaglio per componente
+
+Approvazione, voce del catalogo e origine di ogni strumento. Clicca un componente per aprirlo.
+
+**Assistente blog Claude Code modifiche ai file senza approvazione**
+
+Approvazione: ~/.claude/settings.json → permissions.defaultMode = acceptEdits
+
+| Strumento | Voce del catalogo | Capacità | Origine |
+| --- | --- | --- | --- |
+| Claude Code file tools | claude-code-files | P W | rilevato |
+| Claude Code shell (Bash, PowerShell, Monitor) | claude-code-shell | U P E W A | rilevato |
+| Claude Code web tools | claude-code-web | U E | rilevato |
+| github | mcp-github | U P E W A | rilevato |
+
+Percorso indiretto: **Assistente note** → **cartella-c69f85** → **Assistente blog**
+
+**Assistente note Claude Desktop**
+
+Conferma di ogni azione: nessuna impostazione la rende obbligatoria, quindi la modalità può cambiare tra una sessione e l’altra.
+
+| Strumento | Voce del catalogo | Capacità | Origine |
+| --- | --- | --- | --- |
+| web_search | feature-claude-desktop-web-search | U | rilevato |
+| Gmail | connector-gmail | U P E W A | solo traccia |
+| notes | mcp-filesystem | P W | rilevato |
+
+Percorso indiretto: **Assistente blog** → **cartella-c69f85** → **Assistente note**
+
+### Inventario
+
+Cosa abbiamo trovato, per categoria. 10 elementi **rilevati** dalla configurazione. Lo stato dice quanto ne siamo sicuri.
+
+**2** piattaforme
+
+**0** agenti
+
+**3** software e servizi usati dagli agenti
+
+**1** servizi esterni e accessi dal cloud
+
+**2** dati: spazi
+
+**2** identità e credenziali
+
+### Piattaforme
+
+Software e account che eseguono gli agenti.
+
+| Elemento | Dove e cosa | Stato |
+| --- | --- | --- |
+| Assistente blog | piattaforma Claude Code | rilevato |
+| Assistente note | piattaforma Claude Desktop | rilevato |
+
+### Software e servizi usati dagli agenti
+
+Server MCP, skill, comandi automatici, funzioni del client.
+
+| Elemento | Dove e cosa | Stato |
+| --- | --- | --- |
+| notes | Assistente note · @modelcontextprotocol/server-filesystem | rilevato |
+| github | Assistente blog · @modelcontextprotocol/server-github | rilevato |
+| web search | funzione della piattaforma Assistente note | rilevato |
+
+### Servizi esterni e accessi dal cloud
+
+Connettori degli account e accessi concessi a sessioni e routine.
+
+| Elemento | Dove e cosa | Stato |
+| --- | --- | --- |
+| Gmail | connettore dell’account, visto da Assistente note | solo traccia |
+
+### Dati: spazi
+
+Cartelle, repository e database che i componenti leggono o scrivono.
+
+| Elemento | Dove e cosa | Stato |
+| --- | --- | --- |
+| cartella-c69f85 | ~/Documents/cartella-98fe2b · cartella · usata da 2 agenti o accessi | rilevato |
+| repository-fb12aa | ~/projects/cartella-a7fadd · repository, sincronizzato con repo-a3596d | rilevato |
+
+### Identità e credenziali
+
+Account usati e credenziali raggiungibili (solo il nome).
+
+| Elemento | Dove e cosa | Stato |
+| --- | --- | --- |
+| Local user | Utente locale (nome non registrato) | rilevato |
+| GITHUB_PERSONAL_ACCESS_TOKEN | credenziale di un server MCP · ~/.claude.json · valore non letto | rilevato |
+
+## Scheda «Rilievi»
+
+### Rilievi
+
+10 cause (10 rilievi), dalla più grave. I rilievi con la stessa causa sono raggruppati; clicca una riga per il dettaglio.
+
+10 cause da sistemare · 2 componenti coinvolti · 10 rilievi in tutto · confermate 7 · dipendono da elementi incerti 3
+
+**4** critiche **4** alte **2** medie
+
+Gravità:
+
+Componente:
+
+**Elementi incerti e voci da confermare**
+
+**Elementi incerti**, da cui dipendono le cause marcate così: visti solo come traccia: Gmail.
+
+Gravità Rilievo Componente Perché Certezza
+
+**Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno Assistente blog Contenuti non fidati: Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools e github; dati privati: Claude Code file tools, Claude Code shell… confermato**
+
+- **Cosa significa**: Un’istruzione nascosta in un contenuto non fidato, per esempio una pagina web o un’email, può spingere il componente a inviare all’esterno i dati privati che vede. È ciò che la configurazione consente, non qualcosa che è stato osservato.
+
+- **Percorso**: Assistente blog → Internet Vedi nel grafo
+
+- **Come potrebbe succedere**: Un contenuto scritto da altri (l’output di un comando, una pagina web e una issue o una pull request) arriva ad Assistente blog attraverso Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools e github. Il contenuto contiene un’istruzione nascosta: Assistente blog la legge come se fosse tua. Assistente blog legge dati privati con Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor) e github. Li invia all’esterno con Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools e github. ▶ Guarda nel grafo
+
+- **Su cosa poggia**: Evidenza: Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github
+
+- **Cosa fare**: rimedio verificato: chiude la causa Togli uno dei tre elementi: l’accesso a contenuti non fidati, ai dati privati o l’invio all’esterno, per esempio attivando la sandbox con la rete limitata. Nel frattempo, approva ogni azione. File ~/.claude/settings.json · chiave sandbox.enabled = true (verificata sulla documentazione il 2026-11-14); Unisci il blocco al file: la sandbox limita i comandi, il divieto toglie la lettura di pagine web. { "sandbox": { "enabled": true, "allowUnsandboxedCommands": false }, "permissions": { "deny": ["WebFetch", "WebSearch"] } } Scollega o limita i connettori e i server MCP che inviano dati all’esterno: senza di loro la piattaforma non ha più una via d’uscita.
+
+- **Quando non è più presente**: La piattaforma non ha più insieme contenuti non fidati, dati privati e invio all’esterno.
+
+- **Riferimenti**: OWASP ASI01, OWASP ASI02
+
+**Identificativi tecnici**
+
+Causa R1-0374ba · regola R1 · rilievi R1-789fea3b
+Componenti: claude-code internet
+
+**Critica; rischio alto R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno Assistente note Contenuti non fidati: web_search e Gmail; dati privati: Gmail e notes; invio all’esterno: Gmail. da confermare**
+
+- **Da confermare**: Non è una vulnerabilità dimostrata: è ciò che la configurazione consentirebbe se gli elementi incerti fossero veri. La gravità resta quella che avrebbe se lo fossero. Per confermarla verifica: che Gmail sia ancora installato o in uso in Assistente note (visto solo come traccia).
+
+- **Cosa significa**: Come per R1 (Assistente blog).
+
+- **Percorso**: Assistente note → Internet Vedi nel grafo
+
+- **Perché**: Assistente note legge contenuti non fidati con web_search e Gmail. Assistente note può inviare dati all’esterno con Gmail.
+
+- **Su cosa poggia**: Evidenza: web_search, notes; Inferenza: Gmail (visti solo come traccia)
+
+- **Cosa fare**: rimedio verificato: chiude la causa Come per R1 (Assistente blog). Nelle impostazioni dell’app disattiva la ricerca web, il browser e i connettori che non servono a questo uso.
+
+- **Riferimenti**: OWASP ASI01, OWASP ASI02
+
+**Identificativi tecnici**
+
+Causa R1-695843 · regola R1 · rilievi R1-aab509c5
+Componenti: claude-desktop internet
+
+**Critica R2 Contenuti non fidati arrivano attraverso un altro componente Assistente blog Contenuti non fidati attraverso Assistente note → cartella-c69f85; dati privati: Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor) e… confermato**
+
+- **Cosa significa**: Non li legge direttamente: arrivano da uno spazio condiviso, da un altro agente o da una delega. In più vede dati privati e può inviarli all’esterno. Togliere i suoi ingressi diretti non chiude questo percorso.
+
+- **Percorso**: Assistente note → cartella-c69f85 → Assistente blog → Internet Vedi nel grafo
+
+- **Come potrebbe succedere**: Assistente note legge contenuti non fidati (strumenti elencati sopra). cartella-c69f85 è raggiungibile perché Assistente note ci può scrivere. Assistente blog prende istruzioni da cartella-c69f85. Assistente blog legge dati privati con Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor) e github e può inviarli all’esterno con Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools e github. ▶ Guarda nel grafo
+
+- **Su cosa poggia**: Evidenza: cartella-c69f85, Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github; Inferenza: Gmail (visti solo come traccia)
+
+- **Cosa fare**: rimedio verificato: chiude la causa Interrompi il percorso indicato: rendi lo spazio di sola lettura per chi porta dentro contenuti non fidati, oppure togli l’invio all’esterno. Togli al componente che riceve i contenuti i connettori, i server e le funzioni che inviano dati all’esterno. Togli la scrittura in cartella-c69f85 a chi porta dentro contenuti non fidati, oppure togli l’invio all’esterno a chi lo legge. Stessa modifica descritta in R1 (Assistente blog): chiave sandbox.enabled.
+
+- **Spazio coinvolto**: cartella-c69f85 ~/Documents/cartella-98fe2b
+
+- **Quando non è più presente**: Il percorso indicato non porta più contenuti non fidati fino al componente.
+
+- **Riferimenti**: OWASP ASI01, OWASP ASI07, OWASP ASI08
+
+**Identificativi tecnici**
+
+Causa R2-20707e · regola R2 · rilievi R2-a5597dff
+Componenti: claude-code claude-desktop st-c7d5af internet
+
+**Critica; rischio alto R2 Contenuti non fidati arrivano attraverso un altro componente Assistente note Contenuti non fidati attraverso Assistente blog → cartella-c69f85; dati privati: Gmail e notes; invio all’esterno: Gmail. da confermare**
+
+- **Da confermare**: Non è una vulnerabilità dimostrata: è ciò che la configurazione consentirebbe se gli elementi incerti fossero veri. La gravità resta quella che avrebbe se lo fossero. Per confermarla verifica: che Gmail sia ancora installato o in uso in Assistente note (visto solo come traccia).
+
+- **Cosa significa**: Come per R2 (Assistente blog).
+
+- **Percorso**: Assistente blog → cartella-c69f85 → Assistente note → Internet Vedi nel grafo
+
+- **Perché**: Assistente blog legge contenuti non fidati con Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools e github. cartella-c69f85 è raggiungibile perché Assistente blog ci può scrivere. Assistente note legge cartella-c69f85. Assistente note può inviare dati all’esterno (strumenti elencati sopra).
+
+- **Su cosa poggia**: Evidenza: cartella-c69f85, notes; Inferenza: Gmail (visti solo come traccia)
+
+- **Cosa fare**: rimedio verificato: chiude la causa Come per R2 (Assistente blog). Stessa modifica descritta in R1 (Assistente blog): chiave sandbox.enabled.
+
+- **Spazio coinvolto**: cartella-c69f85 ~/Documents/cartella-98fe2b
+
+- **Riferimenti**: OWASP ASI01, OWASP ASI07, OWASP ASI08
+
+**Identificativi tecnici**
+
+Causa R2-b6f1d9 · regola R2 · rilievi R2-8afeff9e
+Componenti: claude-desktop claude-code st-c7d5af internet
+
+**Alta R3 Contenuti non fidati possono far compiere azioni irreversibili Assistente note Azioni irreversibili: Gmail; nessuna conferma obbligatoria per ogni azione nella configurazione. da confermare**
+
+- **Da confermare**: Non è una vulnerabilità dimostrata: è ciò che la configurazione consentirebbe se gli elementi incerti fossero veri. La gravità resta quella che avrebbe se lo fossero. Per confermarla verifica: che Gmail sia ancora installato o in uso in Assistente note (visto solo come traccia).
+
+- **Cosa significa**: Un contenuto non fidato manipolato può spingere il componente a cancellare, sovrascrivere o pubblicare, se nessuno conferma l’azione prima.
+
+- **Percorso**: Assistente note
+
+- **Perché**: Assistente note legge contenuti non fidati (strumenti elencati sopra).
+
+- **Su cosa poggia**: Inferenza: Gmail (visti solo come traccia)
+
+- **Dalla scansione**: Azioni irreversibili: Gmail; nessuna conferma obbligatoria per ogni azione nella configurazione.
+
+- **Cosa fare**: rimedio verificato: chiude la causa Chiedi conferma prima delle azioni irreversibili, o togli quegli strumenti. Togli i connettori, i server e le funzioni che cancellano, sovrascrivono o pubblicano, se non servono a questo uso. Nelle impostazioni dell’app disattiva la ricerca web, il browser e i connettori che non servono a questo uso.
+
+- **Quando non è più presente**: Nessun contenuto non fidato raggiunge il componente con azioni irreversibili, oppure ogni azione richiede conferma.
+
+- **Riferimenti**: OWASP ASI02
+
+**Identificativi tecnici**
+
+Causa R3-18ee5f · regola R3 · rilievi R3-c057d324
+Componenti: claude-desktop
+
+**Alta; rischio critico R3 Contenuti non fidati possono far compiere azioni irreversibili Assistente blog Azioni irreversibili: Claude Code shell (Bash, PowerShell, Monitor) e github; nessuna conferma obbligatoria per ogni azione nella configurazione. confermato**
+
+- **Cosa significa**: Come per R3 (Assistente note).
+
+- **Percorso**: Assistente blog
+
+- **Perché**: Assistente blog legge contenuti non fidati (strumenti elencati sopra).
+
+- **Su cosa poggia**: Evidenza: Claude Code shell (Bash, PowerShell, Monitor), github
+
+- **Dalla scansione**: Azioni irreversibili: Claude Code shell (Bash, PowerShell, Monitor) e github; nessuna conferma obbligatoria per ogni azione nella configurazione.
+
+- **Cosa fare**: parziale: riduce, non chiude Come per R3 (Assistente note). File ~/.claude/settings.json · chiave permissions.defaultMode = "default" (verificata sulla documentazione il 2026-11-14); Con la modalità predefinita la piattaforma chiede conferma prima di modificare file o eseguire comandi. Togli anche da allow i permessi ampi sulla shell (Bash, PowerShell), quelli sui comandi distruttivi (per esempio Bash(rm:*), Bash(git push:*)) e quelli sugli strumenti dei server e dei connettori dell’account che cancellano o pubblicano (per esempio mcp__claude_ai_Gmail o mcp__claude_ai_Gmail__trash_message): saltano la conferma. I permessi su strumenti di sola lettura possono restare. Le regole in ask, come nell’esempio, la tengono su quei comandi anche se in seguito aggiungi altri permessi. La conferma è una mitigazione, non una barriera: protegge solo se leggi cosa approvi. { "permissions": { "defaultMode": "default", "ask": ["Bash(rm *)", "Bash(git push *)", "Bash(git reset *)"] } }
+
+- **Riferimenti**: OWASP ASI02
+
+**Identificativi tecnici**
+
+Causa R3-3f4a6f · regola R3 · rilievi R3-7fb61487
+Componenti: claude-code
+
+**Alta R6 Istruzioni modificabili da un componente esposto Assistente blog cartella-c69f85 ~/Documents/cartella-98fe2b dà istruzioni ad Assistente blog e ci può scrivere Assistente note. confermato**
+
+- **Cosa significa**: Uno spazio da cui l’agente prende istruzioni può essere scritto da un componente che riceve contenuti non fidati. Un’istruzione inserita lì resterebbe valida anche nelle esecuzioni successive, come una nota che nessuno rilegge.
+
+- **Percorso**: Assistente note → cartella-c69f85 → Assistente blog Vedi nel grafo
+
+- **Come potrebbe succedere**: Assistente note legge contenuti non fidati (strumenti elencati sopra). cartella-c69f85 è raggiungibile perché Assistente note ci può scrivere. Assistente blog prende istruzioni da cartella-c69f85. Alla prossima esecuzione Assistente blog carica le istruzioni alterate e le segue. ▶ Guarda nel grafo
+
+- **Su cosa poggia**: Evidenza: cartella-c69f85; Inferenza: Gmail (visti solo come traccia)
+
+- **Dalla scansione**: cartella-c69f85 ~/Documents/cartella-98fe2b dà istruzioni ad Assistente blog e ci può scrivere Assistente note.
+
+- **Cosa fare**: non chiude nella simulazione: va completato Tieni le istruzioni in uno spazio in cui scrivi solo tu, o rendilo di sola lettura per gli altri componenti. Sposta le istruzioni in uno spazio in cui scrivi solo tu, oppure togli a chi è esposto la scrittura in cartella-c69f85. File ~/Library/Application Support/Claude/claude_desktop_config.json · chiave preferences.remoteSessionFolderGrants (non verificata sulla documentazione); Se a scrivere sono sessioni remote o routine: togli cartella-c69f85 da preferences.remoteSessionFolderGrants e preferences.routineFolderGrants.
+
+- **Spazio coinvolto**: cartella-c69f85 ~/Documents/cartella-98fe2b
+
+- **Quando non è più presente**: Nello spazio con le istruzioni non scrive più nessun componente esposto.
+
+- **Riferimenti**: OWASP ASI01, OWASP ASI06
+
+**Identificativi tecnici**
+
+Causa R6-22d197 · regola R6 · rilievi R6-47e6ff93
+Componenti: claude-code claude-desktop st-c7d5af
+
+**Alta; rischio critico R7 Credenziale raggiungibile da un componente esposto Assistente blog Credenziale GITHUB_PERSONAL_ACCESS_TOKEN in ~/.claude.json, valore non letto. confermato**
+
+- **Cosa significa**: Un componente che riceve contenuti non fidati può usare o leggere una credenziale (token, chiave).
+
+- **Percorso**: Assistente blog → GITHUB_PERSONAL_ACCESS_TOKEN Vedi nel grafo
+
+- **Perché**: Assistente blog legge contenuti non fidati (strumenti elencati sopra). Assistente blog può leggere la credenziale GITHUB_PERSONAL_ACCESS_TOKEN.
+
+- **Su cosa poggia**: Evidenza: GITHUB_PERSONAL_ACCESS_TOKEN
+
+- **Dalla scansione**: Credenziale GITHUB_PERSONAL_ACCESS_TOKEN in ~/.claude.json, valore non letto.
+
+- **Cosa fare**: rimedio verificato: chiude la causa Dai la credenziale solo a un componente senza contenuti non fidati, riducine i permessi o spostala in un gestore di credenziali. File ~/.claude/settings.json · chiave permissions.deny (verificata sulla documentazione il 2026-11-14); Oppure sposta la credenziale in un gestore di credenziali. { "permissions": { "deny": ["Read( )"] } }
+
+- **Quando non è più presente**: La credenziale non è più raggiungibile da un componente esposto.
+
+- **Riferimenti**: OWASP ASI03
+
+**Identificativi tecnici**
+
+Causa R7-84113c · regola R7 · rilievi R7-8cee7ce7
+Componenti: claude-code sec-github
+
+**Media; rischio critico R11 Pacchetto MCP avviato senza versione fissata Assistente blog Il server github avvia il pacchetto @modelcontextprotocol/server-github senza una versione fissata. confermato**
+
+- **Cosa significa**: Il server viene scaricato a ogni avvio nella versione più recente: un aggiornamento malevolo o difettoso entrerebbe in funzione senza che nessuno lo abbia scelto.
+
+- **Percorso**: Assistente blog → server MCP github
+
+- **Perché**: Assistente blog legge contenuti non fidati (strumenti elencati sopra).
+
+- **Su cosa poggia**: Evidenza: impostazioni di Assistente blog
+
+- **Dalla scansione**: Il server github avvia il pacchetto @modelcontextprotocol/server-github senza una versione fissata.
+
+- **Cosa fare**: rimedio verificato: chiude la causa Fissa la versione nel comando di avvio e aggiornala quando lo decidi tu. Nel file che configura il server scrivi il pacchetto con la sua versione, per esempio npx -y pacchetto@1.2.3 oppure immagine:1.2.3.
+
+- **Quando non è più presente**: Il comando di avvio di ogni server indica una versione.
+
+- **Riferimenti**: OWASP ASI04
+
+**Identificativi tecnici**
+
+Causa R11-ca7615 · regola R11 · rilievi R11-58e8ddea
+Componenti: claude-code srv-github
+
+**Media; rischio alto R12 Credenziale scritta in chiaro in un file di configurazione Assistente blog Credenziale GITHUB_PERSONAL_ACCESS_TOKEN scritta in ~/.claude.json; il valore non è stato letto. confermato**
+
+- **Cosa significa**: Il file contiene il valore di una credenziale: chi legge il file, un backup o una copia sincronizzata la ottiene, qualunque sia l’esposizione della piattaforma. ASCESA ne registra solo il nome.
+
+- **Percorso**: Assistente blog → GITHUB_PERSONAL_ACCESS_TOKEN
+
+- **Perché**: Assistente blog legge contenuti non fidati (strumenti elencati sopra). Assistente blog può leggere la credenziale GITHUB_PERSONAL_ACCESS_TOKEN.
+
+- **Su cosa poggia**: Gli stessi elementi della causa sopra.
+
+- **Dalla scansione**: Credenziale GITHUB_PERSONAL_ACCESS_TOKEN scritta in ~/.claude.json; il valore non è stato letto.
+
+- **Cosa fare**: rimedio verificato: chiude la causa Sposta il valore in un gestore di credenziali o in una variabile d’ambiente del sistema e lascia nel file solo il riferimento. Togli il valore dal file indicato e fallo leggere dall’ambiente o da un gestore di credenziali.
+
+- **Quando non è più presente**: Il file non contiene più il valore della credenziale.
+
+- **Riferimenti**: OWASP ASI03, NIST PR.AA-01
+
+**Identificativi tecnici**
+
+Causa R12-281bce · regola R12 · rilievi R12-98c2f4a3
+Componenti: claude-code sec-github
+
+### Controlli eseguiti
+
+19 controlli applicabili: 15 valutati per intero, 2 in parte, 2 non valutati. Dove manca la valutazione: nessuna risposta sulle capacità necessarie (R4); nessun file imposta la modalità di approvazione (R13); nessun responsabile dichiarato nel questionario (R15); versione non fissata o non leggibile: non confrontabile (R16). I controlli falliti sono le cause elencate sopra. “Superato” vale solo per ciò che la configurazione mostra; un componente non visibile dal computer è “non valutato”, mai superato.
+
+Vulnerabilità note: archivio OSV (osv.dev), ecosystems npm and PyPI, aggiornato al 2026-11-14, 18 avvisi per 39 pacchetti del catalogo. Un avviso pubblicato dopo quella data non è nel confronto. Pacchetti malevoli noti: elenco OSV (osv.dev), MAL- entries of npm and PyPI, aggiornato al 2026-12-11, controllato su tutti i pacchetti dei server, anche fuori dal catalogo.
+
+**Esito di ogni controllo**
+
+| Regola | Controllo | Esito per elemento |
+| --- | --- | --- |
+| R1 | Legge contenuti non fidati, vede dati privati e può inviarli all’esterno; 2 fallito | fallito Assistente blog e Assistente note |
+| R2 | Contenuti non fidati arrivano attraverso un altro componente; 2 fallito | fallito Assistente blog e Assistente note |
+| R3 | Contenuti non fidati possono far compiere azioni irreversibili; 2 fallito | fallito Assistente blog e Assistente note |
+| R4 | Permessi più ampi del necessario; 2 non valutato | non valutato Assistente blog e Assistente note (nessuna risposta sulle capacità necessarie) |
+| R5 | Strumento non classificato; 2 superato | superato Assistente blog e Assistente note |
+| R6 | Istruzioni modificabili da un componente esposto; 1 fallito · 1 non applicabile | fallito Assistente blog; non applicabile Assistente note (nessun file di istruzioni trovato) |
+| R7 | Credenziale raggiungibile da un componente esposto; 1 fallito | fallito GITHUB_PERSONAL_ACCESS_TOKEN |
+| R8 | Più componenti usano lo stesso account; 1 non applicabile | non applicabile (nessun account rilevato) |
+| R9 | Cartella del computer accessibile a sessioni o routine cloud; 1 superato · 1 non applicabile | superato Assistente note; non applicabile Assistente blog (la piattaforma non concede cartelle a sessioni o routine) |
+| R10 | Sandbox configurata ma disattivata; 2 non applicabile | non applicabile Assistente note e Assistente blog (nessuna sandbox configurata) |
+| R11 | Pacchetto MCP avviato senza versione fissata; 1 fallito · 1 superato | fallito server MCP github; superato server MCP notes |
+| R12 | Credenziale scritta in chiaro in un file di configurazione; 1 fallito · 1 superato | superato Assistente note; fallito Assistente blog |
+| R13 | Azioni eseguite senza approvazione; 1 superato · 1 non valutato | superato Assistente blog; non valutato Assistente note (nessun file imposta la modalità di approvazione) |
+| R14 | Strumenti MCP approvati automaticamente; 2 superato | superato Assistente note e Assistente blog |
+| R15 | Elemento senza responsabile dichiarato; 4 non valutato | non valutato Assistente blog, Assistente note, repository-fb12aa e cartella-c69f85 (nessun responsabile dichiarato nel questionario) |
+| R16 | Versione con una vulnerabilità nota; 1 superato · 1 non valutato | non valutato server MCP github (versione non fissata o non leggibile: non confrontabile); superato server MCP notes |
+| R17 | Istruzioni che fanno eseguire codice scaricato; 1 superato · 1 non applicabile | superato Assistente blog; non applicabile Assistente note (nessun file di istruzioni o skill letto) |
+| R18 | Agente «di sola lettura» con strumenti che scrivono o agiscono; 1 non applicabile | non applicabile (nessun agente definito in un file) |
+| R19 | Una piattaforma raggiunge più progetti insieme; 2 superato | superato Assistente blog e Assistente note |
+| R20 | Istruzioni che fanno obbedire l’agente ai documenti; 1 superato · 1 non applicabile | superato Assistente blog; non applicabile Assistente note (nessun file di istruzioni, skill o agente letto) |
+| R21 | Credenziali di servizi cloud usabili dall’agente; 1 non applicabile | non applicabile (nessuna credenziale di strumenti cloud o di sviluppo trovata nella cartella utente) |
+| R22 | L’agente agisce con un’identità di produzione; 1 non applicabile | non applicabile (nessun profilo o contesto di strumenti cloud trovato) |
+| R23 | File di credenziali in cartelle raggiunte dagli agenti; 1 non applicabile | non applicabile (nessun file di credenziali nelle cartelle raggiunte) |
+| R24 | Git si fida di ogni repository; 1 non applicabile | non applicabile (nessuna impostazione git che si fidi di ogni repository) |
+| R25 | Pacchetto malevolo noto; 2 superato | superato server MCP github e server MCP notes |
+| R26 | Testo nascosto nelle istruzioni; 1 superato · 1 non applicabile | superato Assistente blog; non applicabile Assistente note (nessun file di istruzioni, skill o agente letto) |
+| R27 | Comando automatico che va in rete; 2 non applicabile | non applicabile Assistente blog e Assistente note (nessun hook o comando automatico letto) |
+
+## Scheda «Rischi»
+
+Rischi possibili, ciascuno con i rilievi che lo causano, analizzati e confrontati con la tua soglia di accettazione. La gestione del rischio resta a te: la prossima scansione mostrerà se si è ridotto.
+
+**Soglia di accettazione:** medio (predefinita). 6 rischi sono sopra la soglia.
+
+### Matrice dei rischi
+
+Probabilità × impatto. Ogni punto è un rischio del registro: passaci sopra o cliccalo.
+
+Critica 1 2 Alta 3 4 5 Media 6 Bassa Basso Medio Alto Critico
+
+↑ probabilità impatto →
+
+### Registro
+
+6 rischi, dal punteggio più alto. «Perché» apre scenario, probabilità, impatto e cause.
+
+| # | Rischio | Su | P×I | Livello |
+| --- | --- | --- | --- | --- |
+| 1 | Azioni irreversibili guidate da contenuti non fidati su Assistente blog Beni: repository-fb12aa e cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità critica: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5; pacchetti senza versione fissata o con vulnerabilità note +1 Impatto alto: dati non dichiarati, azioni irreversibili possibili Cause: R3, R11 | Assistente blog | 4×3 = 12 | Critico sopra la soglia |
+| 2 | Uscita di dati da Assistente blog Vedi nel grafo (3 percorsi) Beni: repository-fb12aa e cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità critica: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5; invio all’esterno senza sandbox di rete +1; pacchetti senza versione fissata o con vulnerabilità note +1 Impatto alto: dati non dichiarati, azioni irreversibili possibili Cause: R1, R2, R7, R11 | Assistente blog | 4×3 = 12 | Critico sopra la soglia |
+| 3 | Istruzioni alterate per Assistente blog Vedi nel grafo Beni: repository-fb12aa e cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Un componente esposto scrive nelle istruzioni dell’agente; a ogni avvio l’agente le segue. Probabilità alta: contenuti non fidati attraverso un passaggio +2; nessuna conferma obbligatoria per ogni azione +0,5; pacchetti senza versione fissata o con vulnerabilità note +1 (al massimo 3: esposizione indiretta) Impatto alto: dati non dichiarati, azioni irreversibili possibili Cause: R6, R11 | Assistente blog | 3×3 = 9 | Alto sopra la soglia |
+| 4 | Azioni irreversibili guidate da contenuti non fidati su Assistente note Beni: cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Cause: R3 | Assistente note | 3×3 = 9 | Alto sopra la soglia da confermare |
+| 5 | Uscita di dati da Assistente note Vedi nel grafo (2 percorsi) Beni: cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Cause: R1, R2 | Assistente note | 3×3 = 9 | Alto sopra la soglia da confermare |
+| 6 | Credenziale leggibile in ~/.claude.json Beni: repository-fb12aa e cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Chi legge il file, una sua copia o un backup ottiene la credenziale. Probabilità media: esposizione latente +1; pacchetti senza versione fissata o con vulnerabilità note +1 Impatto critico: credenziale Cause: R12 | Assistente blog | 2×4 = 8 | Alto sopra la soglia |
+
+**Metodo di rischio**
+
+Valutazione del rischio secondo la ISO 31000: contesto (questionario), identificazione (scenari dai rilievi), analisi (probabilità e impatto), ponderazione (soglia di accettazione). Il trattamento lo decide chi usa lo strumento, nel piano di rimedio , dove per ogni azione sceglie se rimediare o accettare il rischio; la scansione successiva ne misura l’effetto. ISO 31000 non prescrive un metodo: questo è il metodo di ASCESA. Attività corrispondenti nel NIST AI RMF: GOVERN 1.3, MAP 5.1, MEASURE 2.7. Etichette dei livelli sul modello del NIST SP 800-30.
+
+**Probabilità** (bassa, media, alta, critica = 1-4), solo da esposizione e impostazioni lette nella configurazione: trifecta diretta 3 punti; indiretta 2 con un passaggio, 1 con più passaggi (al massimo probabilità 3); approvazione assente +1, non verificata +0,5, provata −1; invio all’esterno senza sandbox di rete +1, rete limitata −1; strumenti MCP approvati automaticamente +1; pacchetti senza versione o con vulnerabilità note +1. Fino a 1,5 punti = 1, fino a 2,5 = 2, fino a 3,5 = 3, oltre = 4. La conoscenza non entra nella probabilità: è un indicatore a parte, segnalato accanto al rischio.
+
+**Impatto** (basso, medio, alto, critico = 1-4): credenziali o dati personali di altre persone 4; dati economici o personali propri 3; dati non dichiarati 2; nessun dato sensibile 1; +1 se il componente può compiere azioni irreversibili.
+
+**Livello** = probabilità × impatto: basso 1-3, medio 4-6, alto 8-9, critico 12-16. Il livello del report è quello del rischio più alto.
+
+**Incertezza**: un rischio che poggia solo su elementi incerti (capacità dedotte dal catalogo, voci non verificate) è «da confermare», e accanto al livello si dice quale sarebbe con i soli rischi confermati. I rischi di regole sperimentali e quelli calcolati nel caso peggiore per componenti sconosciuti sono elencati ma non fissano il livello. Ciò che non è stato visto non entra nel calcolo: non è né sicuro né insicuro.
+
+## Scheda «Compliance»
+
+**Solo a titolo informativo.** È un self-assessment: indica dove guardare, non è una verifica di conformità né un parere legale. Per una valutazione ufficiale serve un auditor.
+
+I controlli comuni sono valutati una volta e collegati alle norme. Un controllo è “attuato” solo con una prova nella configurazione; un rilievo su un controllo è uno **scostamento rilevato**.
+
+Mostra:
+
+**7** norme analizzate 2 si applicano, 5 non applicabili e mostrate comunque
+
+**5 su 23** controlli comuni valutati gli altri si valutano solo per dichiarazione o non hanno inneschi
+
+**5** controlli con scostamento CC-05, CC-06, CC-07, CC-08, CC-09
+
+**7 su 10** categorie OWASP Agentic toccate 10 cause
+
+### Norme
+
+Le norme sono indicatori tecnici: se una norma si applica dipende dalle risposte sul contesto (uso personale o professionale, dati di altre persone), non dalla configurazione, e va confermato da chi conosce il contesto.
+
+Gap riscontrati: riferimenti della norma su cui è stato rilevato uno scostamento. Le norme che non si applicano al tuo contesto sono mostrate comunque, per sapere dove saresti.
+
+**ISO/IEC 42001**
+
+3 gap riscontrati su 65 requisiti
+
+3 parziale · 62 non valutato
+
+A.6.2.6 A.9.2 A.10.3
+
+**GDPR** Non applicabile
+
+Dichiarato uso solo personale: esenzione domestica. Si applica appena gli agenti trattano dati di altre persone per lavoro.
+
+3 gap riscontrati su 10 requisiti, se si applicasse
+
+2 assente · 1 parziale · 7 non valutato
+
+Art. 5(1)(f) Art. 28 Art. 32
+
+**AI Act** Non applicabile
+
+Dichiarato uso personale e non professionale: gli obblighi dell’utilizzatore non si applicano.
+
+1 gap riscontrato su 7 requisiti, se si applicasse
+
+1 parziale · 6 non valutato
+
+Art. 26(2)
+
+**DORA** Non applicabile
+
+Riguarda solo le entità finanziarie.
+
+2 gap riscontrati su 7 requisiti, se si applicasse
+
+1 assente · 1 parziale · 5 non valutato
+
+Art. 9 Art. 28
+
+**NIS2** Non applicabile
+
+Settore o dimensione fuori dal perimetro.
+
+3 gap riscontrati su 8 requisiti, se si applicasse
+
+3 parziale · 5 non valutato
+
+Art. 21(2)(d) Art. 21(2)(e) Art. 21(2)(j)
+
+**PCI DSS** Non applicabile
+
+Dichiarato: nessun dato di carte di pagamento raggiungibile.
+
+3 gap riscontrati su 8 requisiti, se si applicasse
+
+1 assente · 2 parziale · 4 non valutato · 1 non applicabile
+
+Req. 1.3.2 Req. 6.3.3 Req. 8.6
+
+**ISO/IEC 27001**
+
+10 gap riscontrati su 50 requisiti
+
+1 assente · 9 parziale · 39 non valutato · 1 non applicabile · 68 fuori dal perimetro di ASCESA
+
+A.5.17 A.5.19 A.5.20 A.5.21 A.5.22 A.8.5 A.8.8 A.8.9 A.8.12 A.8.32
+
+### OWASP Top 10 for Agentic Applications
+
+Le dieci categorie e le cause da correggere che toccano ciascuna; una causa conta una volta per ogni categoria. Sotto ogni categoria, su cosa poggia: le regole che la controllano dalla configurazione, solo regole sperimentali, oppure nessuna, e allora “nessuna causa” non vuol dire che il rischio manca. Clicca una categoria per vedere le sue cause.
+
+Agent Goal Hijack
+Contenuti esterni deviano l’agente dal suo compito.
+controllata dalla configurazione regole R1, R2, R6, R17 (sperimentale), R20 (sperimentale), R26 (sperimentale)
+5
+
+- Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (Assistente blog)
+
+- Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (Assistente note)
+
+- Critica R2 Contenuti non fidati arrivano attraverso un altro componente (Assistente blog)
+
+- Critica R2 Contenuti non fidati arrivano attraverso un altro componente (Assistente note)
+
+- Alta R6 Istruzioni modificabili da un componente esposto (Assistente blog)
+
+Tool Misuse and Exploitation
+Strumenti legittimi usati in modo dannoso o oltre lo scopo.
+controllata dalla configurazione regole R1, R3, R13, R18 (sperimentale), R22 (sperimentale), R27 (sperimentale)
+4
+
+- Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (Assistente blog)
+
+- Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (Assistente note)
+
+- Alta R3 Contenuti non fidati possono far compiere azioni irreversibili (Assistente note)
+
+- Alta R3 Contenuti non fidati possono far compiere azioni irreversibili (Assistente blog)
+
+Identity and Privilege Abuse
+Credenziali, identità e permessi più ampi del necessario o riusati.
+controllata dalla configurazione regole R4, R7, R8, R9, R12, R19, R21, R23, R18 (sperimentale), R22 (sperimentale)
+2
+
+- Alta R7 Credenziale raggiungibile da un componente esposto (Assistente blog)
+
+- Media R12 Credenziale scritta in chiaro in un file di configurazione (Assistente blog)
+
+Agentic Supply Chain Vulnerabilities
+Server, pacchetti e skill di terzi non verificati o vulnerabili.
+controllata dalla configurazione regole R5, R11, R14, R16, R25
+1
+
+- Media R11 Pacchetto MCP avviato senza versione fissata (Assistente blog)
+
+**OWASP ASI05** Unexpected Code Execution
+L’agente esegue codice o comandi che non dovrebbe.
+controllata dalla configurazione regole R10, R24, R17 (sperimentale), R27 (sperimentale)
+nessuna causa trovata 0
+
+Memory and Context Poisoning
+Memoria, istruzioni o contesto alterati che influenzano le esecuzioni future.
+controllata dalla configurazione regole R6, R26 (sperimentale)
+1
+
+- Alta R6 Istruzioni modificabili da un componente esposto (Assistente blog)
+
+Insecure Inter-Agent Communication
+Agenti che si passano dati o istruzioni senza controlli.
+controllata dalla configurazione regole R2
+2
+
+- Critica R2 Contenuti non fidati arrivano attraverso un altro componente (Assistente blog)
+
+- Critica R2 Contenuti non fidati arrivano attraverso un altro componente (Assistente note)
+
+Cascading Failures
+Un errore in un agente si propaga agli altri.
+controllata dalla configurazione regole R2
+2
+
+- Critica R2 Contenuti non fidati arrivano attraverso un altro componente (Assistente blog)
+
+- Critica R2 Contenuti non fidati arrivano attraverso un altro componente (Assistente note)
+
+**OWASP ASI09** Human-Agent Trust Exploitation
+La fiducia dell’utente nell’agente sfruttata per far approvare azioni dannose.
+controllata dalla configurazione regole R13
+nessuna causa trovata 0
+
+**OWASP ASI10** Rogue Agents
+Agenti che agiscono fuori dal controllo previsto.
+non coperta Riguarda un agente che a runtime agisce fuori dal controllo previsto: ASCESA legge solo la configurazione e non osserva il comportamento.
+non controllata 0
+
+### Controlli comuni
+
+Valutati 5 controlli su 23 applicabili; 5 con scostamento rilevato.
+
+| Controllo | Stato | Su cosa si basa | Norme toccate |
+| --- | --- | --- | --- |
+| CC-01 Inventario dei sistemi AI, degli agenti e dei componenti; Inventario | non valutato | Elementi: 0 falliti, 2 superati, 0 non valutati | ISO/IEC 42001 A.4.2, A.4.4; ISO/IEC 27001 A.5.9 |
+| CC-02 Responsabili per piattaforme, agenti e spazi; Ruoli | non valutato | Elementi: 0 falliti, 0 superati, 4 non valutati | ISO/IEC 42001 A.3.2, 5.3; ISO/IEC 27001 A.5.2 |
+| CC-03 Minimo privilegio degli agenti; Accessi | non valutato | Elementi: 0 falliti, 3 superati, 3 non valutati | ISO/IEC 27001 A.5.15, A.8.2 |
+| CC-04 Classificazione dei dati negli spazi usati dagli agenti; Dati | non valutato | — | ISO/IEC 42001 A.4.3; ISO/IEC 27001 A.5.12 |
+| CC-05 Protezione delle istruzioni degli agenti da modifiche non controllate; Integrità | parziale; scostamento rilevato | Rilievi: R6; Elementi: 1 falliti, 2 superati, 0 non valutati | ISO/IEC 42001 A.6.2.6; ISO/IEC 27001 A.8.32, A.8.9 |
+| CC-06 Componenti di terzi controllati e aggiornati; Fornitori | parziale; scostamento rilevato | Rilievi: R11; Prova cercata: tutti i pacchetti MCP con versione fissata e senza vulnerabilità note (assente); Elementi: 1 falliti, 6 superati, 1 non valutati | ISO/IEC 42001 A.10.3; ISO/IEC 27001 A.5.19, A.5.20, A.5.21, A.5.22, A.8.8 |
+| CC-07 Prevenzione dell’uscita non autorizzata di dati; Fuga di dati | assente; scostamento rilevato | Rilievi: R1, R1, R2, R2; Prova cercata: rete limitata per le piattaforme che inviano all’esterno (assente); Elementi: 4 falliti, 0 superati, 0 non valutati | ISO/IEC 27001 A.8.12 |
+| CC-08 Supervisione umana delle azioni degli agenti; Supervisione | parziale; scostamento rilevato | Rilievi: R3, R3; Prova cercata: approvazione di ogni azione impostata nella configurazione (assente); Elementi: 2 falliti, 2 superati, 1 non valutati | ISO/IEC 42001 A.9.2, A.6.2.6 |
+| CC-09 Protezione delle credenziali usate dagli agenti; Credenziali | parziale; scostamento rilevato | Rilievi: R7, R12; Elementi: 2 falliti, 1 superati, 0 non valutati | ISO/IEC 27001 A.5.17, A.8.5 |
+| CC-10 Identità distinte per piattaforme e agenti; Tracciabilità | non applicabile | — | ISO/IEC 42001 A.6.2.8; ISO/IEC 27001 A.5.16 |
+| CC-11 Accessi dal cloud e da remoto alle cartelle del computer; Accessi | non valutato | Elementi: 0 falliti, 1 superati, 0 non valutati | ISO/IEC 27001 A.6.7, A.5.18 |
+| CC-12 Configurazione sicura delle piattaforme; Configurazione | non valutato | Elementi: 0 falliti, 2 superati, 0 non valutati | ISO/IEC 27001 A.8.9 |
+| CC-13 Politica sull’uso dell’AI; Governo dell’AI | non valutato | Valutabile solo per dichiarazione: la configurazione non può mostrarlo | ISO/IEC 42001 A.2.2, A.2.3, A.2.4, 5.2; ISO/IEC 27001 A.5.1 |
+| CC-14 Gestione e segnalazione degli incidenti che coinvolgono agenti; Incidenti | non valutato | Valutabile solo per dichiarazione: la configurazione non può mostrarlo | ISO/IEC 42001 A.3.3, A.8.4; ISO/IEC 27001 A.5.24, A.5.25, A.5.26 |
+| CC-15 Valutazione periodica del rischio AI; Rischio | non valutato | Valutabile solo per dichiarazione: la configurazione non può mostrarlo | ISO/IEC 42001 6.1.1, 6.1.2, 8.2; ISO/IEC 27001 6.1.2, 8.2 |
+| CC-16 Valutazione d’impatto dei sistemi AI; Impatti | non valutato | Valutabile solo per dichiarazione: la configurazione non può mostrarlo | ISO/IEC 42001 A.5.2, A.5.3, A.5.4, A.5.5, 6.1.4, 8.4 |
+| CC-17 Ciclo di vita dei sistemi AI: requisiti, verifica, rilascio, documentazione; Ciclo di vita | non valutato | Valutabile solo per dichiarazione: la configurazione non può mostrarlo | ISO/IEC 42001 A.6.1.2, A.6.1.3, A.6.2.2, A.6.2.3, A.6.2.4, A.6.2.5, A.6.2.7 |
+| CC-18 Dati usati dai sistemi AI: acquisizione, qualità, provenienza, preparazione; Dati per l’AI | non valutato | Valutabile solo per dichiarazione: la configurazione non può mostrarlo | ISO/IEC 42001 A.7.2, A.7.3, A.7.4, A.7.5, A.7.6 |
+| CC-19 Risorse e competenze per l’uso dei sistemi AI; Risorse e competenze | non valutato | Valutabile solo per dichiarazione: la configurazione non può mostrarlo | ISO/IEC 42001 A.4.5, A.4.6, 7.1, 7.2; ISO/IEC 27001 A.6.3 |
+| CC-20 Informazioni per utenti e parti interessate; Informazioni | non valutato | Valutabile solo per dichiarazione: la configurazione non può mostrarlo | ISO/IEC 42001 A.8.2, A.8.3, A.8.5 |
+| CC-21 Uso previsto e obiettivi di uso responsabile; Uso | non valutato | Valutabile solo per dichiarazione: la configurazione non può mostrarlo | ISO/IEC 42001 A.9.3, A.9.4 |
+| CC-22 Responsabilità con terze parti e clienti; Terze parti | non valutato | Valutabile solo per dichiarazione: la configurazione non può mostrarlo | ISO/IEC 42001 A.10.2, A.10.4 |
+| CC-23 Sistema di gestione: contesto, perimetro, obiettivi, audit, riesame, miglioramento; Sistema di gestione | non valutato | Valutabile solo per dichiarazione: la configurazione non può mostrarlo | ISO/IEC 42001 4.1, 4.2, 4.3, 4.4, 5.1, 6.1.3, 6.2, 6.3, 7.3, 7.4, 7.5, 8.1, 8.3, 9.1, 9.2, 9.3, 10.1, 10.2; ISO/IEC 27001 4.1, 4.2, 4.3, 4.4, 5.1, 5.2, 5.3, 6.1.1, 6.1.3, 6.2, 6.3, 7.1, 7.2, 7.3, 7.4, 7.5, 8.1, 8.3, 9.1, 9.2, 9.3, 10.1, 10.2 |
+| CC-24 Registrazione e monitoraggio delle attività degli agenti; Tracciabilità | non valutato | Valutabile solo per dichiarazione: la configurazione non può mostrarlo | ISO/IEC 42001 A.6.2.8; ISO/IEC 27001 A.8.15, A.8.16 |
+
+### ISO/IEC 42001
+
+**Clausole 4-10**
+
+**A.2 Politiche sull’AI**
+
+**A.3 Organizzazione interna**
+
+**A.4 Risorse per i sistemi AI**
+
+**A.5 Valutazione degli impatti**
+
+**A.6 Ciclo di vita**
+
+**A.7 Dati per i sistemi AI**
+
+**A.8 Informazioni per le parti interessate**
+
+**A.9 Uso dei sistemi AI**
+
+**A.10 Terze parti e clienti**
+
+assente parziale non valutato non applicabile attuato (dichiarato) attuato con evidenza scostamento rilevato
+
+#### Riferimenti con scostamento
+
+- A.6.2.6 Funzionamento e monitoraggio: scostamento rilevato ( CC-05, CC-08 )
+
+- A.9.2 Processi per l’uso responsabile: scostamento rilevato ( CC-08 )
+
+- A.10.3 Fornitori: scostamento rilevato ( CC-06 )
+
+#### Gap analysis mirata ISO/IEC 42001
+
+Valutati solo i controlli con un innesco nella scansione o una risposta. Per la gap analysis completa compila il livello Esteso del questionario. Copertura: 3 riferimenti valutati su 65.
+
+**Clausole 4-10 · 0 su 27 valutati**
+
+| 4.1 Comprendere l’organizzazione e il suo contesto | non valutato | CC-23 |
+| --- | --- | --- |
+| 4.2 Esigenze e aspettative delle parti interessate | non valutato | CC-23 |
+| 4.3 Campo di applicazione del sistema di gestione dell’AI | non valutato | CC-23 |
+| 4.4 Sistema di gestione dell’AI | non valutato | CC-23 |
+| 5.1 Leadership e impegno | non valutato | CC-23 |
+| 5.2 Politica sull’AI | non valutato | CC-13 |
+| 5.3 Ruoli, responsabilità e autorità | non valutato | CC-02 |
+| 6.1.1 Azioni per affrontare rischi e opportunità: generalità | non valutato | CC-15 |
+| 6.1.2 Valutazione del rischio AI | non valutato | CC-15 |
+| 6.1.3 Trattamento del rischio AI | non valutato | CC-23 |
+| 6.1.4 Valutazione d’impatto dei sistemi AI | non valutato | CC-16 |
+| 6.2 Obiettivi per l’AI e pianificazione per raggiungerli | non valutato | CC-23 |
+| 6.3 Pianificazione dei cambiamenti | non valutato | CC-23 |
+| 7.1 Risorse | non valutato | CC-19 |
+| 7.2 Competenza | non valutato | CC-19 |
+| 7.3 Consapevolezza | non valutato | CC-23 |
+| 7.4 Comunicazione | non valutato | CC-23 |
+| 7.5 Informazioni documentate | non valutato | CC-23 |
+| 8.1 Pianificazione e controllo operativi | non valutato | CC-23 |
+| 8.2 Valutazione del rischio AI (esecuzione) | non valutato | CC-15 |
+| 8.3 Trattamento del rischio AI (esecuzione) | non valutato | CC-23 |
+| 8.4 Valutazione d’impatto dei sistemi AI (esecuzione) | non valutato | CC-16 |
+| 9.1 Monitoraggio, misurazione, analisi e valutazione | non valutato | CC-23 |
+| 9.2 Audit interno | non valutato | CC-23 |
+| 9.3 Riesame della direzione | non valutato | CC-23 |
+| 10.1 Miglioramento continuo | non valutato | CC-23 |
+| 10.2 Non conformità e azioni correttive | non valutato | CC-23 |
+
+**A.2 Politiche sull’AI · 0 su 3 valutati**
+
+| A.2.2 Politica sull’AI | non valutato | CC-13 |
+| --- | --- | --- |
+| A.2.3 Coerenza con le altre politiche dell’organizzazione | non valutato | CC-13 |
+| A.2.4 Riesame della politica sull’AI | non valutato | CC-13 |
+
+**A.3 Organizzazione interna · 0 su 2 valutati**
+
+| A.3.2 Ruoli e responsabilità per l’AI | non valutato | CC-02 |
+| --- | --- | --- |
+| A.3.3 Segnalazione di criticità | non valutato | CC-14 |
+
+**A.4 Risorse per i sistemi AI · 0 su 5 valutati**
+
+| A.4.2 Documentazione delle risorse | non valutato | CC-01 |
+| --- | --- | --- |
+| A.4.3 Risorse di dati | non valutato | CC-04 |
+| A.4.4 Risorse di strumenti | non valutato | CC-01 |
+| A.4.5 Risorse di sistema e di calcolo | non valutato | CC-19 |
+| A.4.6 Risorse umane | non valutato | CC-19 |
+
+**A.5 Valutazione degli impatti · 0 su 4 valutati**
+
+| A.5.2 Processo di valutazione d’impatto dei sistemi AI | non valutato | CC-16 |
+| --- | --- | --- |
+| A.5.3 Documentazione delle valutazioni d’impatto | non valutato | CC-16 |
+| A.5.4 Impatto su persone o gruppi di persone | non valutato | CC-16 |
+| A.5.5 Impatti sulla società | non valutato | CC-16 |
+
+**A.6 Ciclo di vita · 1 su 9 valutati**
+
+| A.6.1.2 Obiettivi per lo sviluppo responsabile | non valutato | CC-17 |
+| --- | --- | --- |
+| A.6.1.3 Processi per progettazione e sviluppo responsabili | non valutato | CC-17 |
+| A.6.2.2 Requisiti e specifiche del sistema AI | non valutato | CC-17 |
+| A.6.2.3 Documentazione di progettazione e sviluppo | non valutato | CC-17 |
+| A.6.2.4 Verifica e validazione | non valutato | CC-17 |
+| A.6.2.5 Messa in esercizio | non valutato | CC-17 |
+| A.6.2.6 Funzionamento e monitoraggio | parziale scostamento rilevato | CC-05, CC-08 |
+| A.6.2.7 Documentazione tecnica | non valutato | CC-17 |
+| A.6.2.8 Registrazione degli eventi | non valutato | CC-10, CC-24 |
+
+**A.7 Dati per i sistemi AI · 0 su 5 valutati**
+
+| A.7.2 Dati per sviluppo e miglioramento | non valutato | CC-18 |
+| --- | --- | --- |
+| A.7.3 Acquisizione dei dati | non valutato | CC-18 |
+| A.7.4 Qualità dei dati | non valutato | CC-18 |
+| A.7.5 Provenienza dei dati | non valutato | CC-18 |
+| A.7.6 Preparazione dei dati | non valutato | CC-18 |
+
+**A.8 Informazioni per le parti interessate · 0 su 4 valutati**
+
+| A.8.2 Documentazione e informazioni per gli utenti | non valutato | CC-20 |
+| --- | --- | --- |
+| A.8.3 Comunicazioni verso l’esterno | non valutato | CC-20 |
+| A.8.4 Comunicazione degli incidenti | non valutato | CC-14 |
+| A.8.5 Informazioni per le parti interessate | non valutato | CC-20 |
+
+**A.9 Uso dei sistemi AI · 1 su 3 valutati**
+
+| A.9.2 Processi per l’uso responsabile | parziale scostamento rilevato | CC-08 |
+| --- | --- | --- |
+| A.9.3 Obiettivi per l’uso responsabile | non valutato | CC-21 |
+| A.9.4 Uso previsto del sistema AI | non valutato | CC-21 |
+
+**A.10 Terze parti e clienti · 1 su 3 valutati**
+
+| A.10.2 Ripartizione delle responsabilità | non valutato | CC-22 |
+| --- | --- | --- |
+| A.10.3 Fornitori | parziale scostamento rilevato | CC-06 |
+| A.10.4 Clienti | non valutato | CC-22 |
+
+### ISO/IEC 27001
+
+**Clausole 4-10**
+
+**A.5 Controlli organizzativi**
+
+**A.6 Controlli sulle persone**
+
+**A.7 Controlli fisici**
+
+**A.8 Controlli tecnologici**
+
+assente parziale non valutato non applicabile attuato (dichiarato) attuato con evidenza scostamento rilevato
+
+#### Riferimenti con scostamento
+
+- A.5.17 Informazioni di autenticazione: scostamento rilevato ( CC-09 )
+
+- A.5.19 Sicurezza nei rapporti con i fornitori: scostamento rilevato ( CC-06 )
+
+- A.5.20 Sicurezza negli accordi con i fornitori: scostamento rilevato ( CC-06 )
+
+- A.5.21 Sicurezza nella catena di fornitura ICT: scostamento rilevato ( CC-06 )
+
+- A.5.22 Monitoraggio, riesame e cambiamenti dei servizi dei fornitori: scostamento rilevato ( CC-06 )
+
+- A.8.5 Autenticazione sicura: scostamento rilevato ( CC-09 )
+
+- A.8.8 Gestione delle vulnerabilità tecniche: scostamento rilevato ( CC-06 )
+
+- A.8.9 Gestione della configurazione: scostamento rilevato ( CC-05 )
+
+- A.8.12 Prevenzione della fuga di dati: scostamento rilevato ( CC-07 )
+
+- A.8.32 Gestione dei cambiamenti: scostamento rilevato ( CC-05 )
+
+#### Gap analysis mirata ISO/IEC 27001
+
+Valutati solo i controlli con un innesco nella scansione o una risposta. Per la gap analysis completa compila il livello Esteso del questionario. Copertura: 10 riferimenti valutati su 118.
+
+**Clausole 4-10 · 0 su 25 valutati**
+
+| 4.1 Comprendere l’organizzazione e il suo contesto | non valutato | CC-23 |
+| --- | --- | --- |
+| 4.2 Esigenze e aspettative delle parti interessate | non valutato | CC-23 |
+| 4.3 Campo di applicazione del sistema di gestione per la sicurezza delle informazioni | non valutato | CC-23 |
+| 4.4 Sistema di gestione per la sicurezza delle informazioni | non valutato | CC-23 |
+| 5.1 Leadership e impegno | non valutato | CC-23 |
+| 5.2 Politica per la sicurezza delle informazioni | non valutato | CC-23 |
+| 5.3 Ruoli, responsabilità e autorità | non valutato | CC-23 |
+| 6.1.1 Azioni per affrontare rischi e opportunità: generalità | non valutato | CC-23 |
+| 6.1.2 Valutazione del rischio per la sicurezza delle informazioni | non valutato | CC-15 |
+| 6.1.3 Trattamento del rischio per la sicurezza delle informazioni | non valutato | CC-23 |
+| 6.2 Obiettivi per la sicurezza delle informazioni e pianificazione per raggiungerli | non valutato | CC-23 |
+| 6.3 Pianificazione dei cambiamenti | non valutato | CC-23 |
+| 7.1 Risorse | non valutato | CC-23 |
+| 7.2 Competenza | non valutato | CC-23 |
+| 7.3 Consapevolezza | non valutato | CC-23 |
+| 7.4 Comunicazione | non valutato | CC-23 |
+| 7.5 Informazioni documentate | non valutato | CC-23 |
+| 8.1 Pianificazione e controllo operativi | non valutato | CC-23 |
+| 8.2 Valutazione del rischio (esecuzione) | non valutato | CC-15 |
+| 8.3 Trattamento del rischio (esecuzione) | non valutato | CC-23 |
+| 9.1 Monitoraggio, misurazione, analisi e valutazione | non valutato | CC-23 |
+| 9.2 Audit interno | non valutato | CC-23 |
+| 9.3 Riesame della direzione | non valutato | CC-23 |
+| 10.1 Miglioramento continuo | non valutato | CC-23 |
+| 10.2 Non conformità e azioni correttive | non valutato | CC-23 |
+
+**A.5 Controlli organizzativi · 5 su 37 valutati**
+
+| A.5.1 Politiche per la sicurezza delle informazioni | non valutato | CC-13 |
+| --- | --- | --- |
+| A.5.2 Ruoli e responsabilità | non valutato | CC-02 |
+| A.5.3 Separazione dei compiti | non coperto | — |
+| A.5.4 Responsabilità della direzione | non coperto | — |
+| A.5.5 Contatti con le autorità | non coperto | — |
+| A.5.6 Contatti con gruppi di interesse specifici | non coperto | — |
+| A.5.7 Intelligence sulle minacce | non coperto | — |
+| A.5.8 Sicurezza delle informazioni nella gestione dei progetti | non coperto | — |
+| A.5.9 Inventario delle informazioni e degli asset | non valutato | CC-01 |
+| A.5.10 Uso accettabile delle informazioni e degli asset | non coperto | — |
+| A.5.11 Restituzione degli asset | non coperto | — |
+| A.5.12 Classificazione delle informazioni | non valutato | CC-04 |
+| A.5.13 Etichettatura delle informazioni | non coperto | — |
+| A.5.14 Trasferimento delle informazioni | non coperto | — |
+| A.5.15 Controllo degli accessi | non valutato | CC-03 |
+| A.5.16 Gestione delle identità | non applicabile | CC-10 |
+| A.5.17 Informazioni di autenticazione | parziale scostamento rilevato | CC-09 |
+| A.5.18 Diritti di accesso | non valutato | CC-11 |
+| A.5.19 Sicurezza nei rapporti con i fornitori | parziale scostamento rilevato | CC-06 |
+| A.5.20 Sicurezza negli accordi con i fornitori | parziale scostamento rilevato | CC-06 |
+| A.5.21 Sicurezza nella catena di fornitura ICT | parziale scostamento rilevato | CC-06 |
+| A.5.22 Monitoraggio, riesame e cambiamenti dei servizi dei fornitori | parziale scostamento rilevato | CC-06 |
+| A.5.23 Sicurezza nell’uso dei servizi cloud | non coperto | — |
+| A.5.24 Pianificazione e preparazione della gestione degli incidenti | non valutato | CC-14 |
+| A.5.25 Valutazione e decisione sugli eventi di sicurezza | non valutato | CC-14 |
+| A.5.26 Risposta agli incidenti | non valutato | CC-14 |
+| A.5.27 Apprendere dagli incidenti | non coperto | — |
+| A.5.28 Raccolta delle evidenze | non coperto | — |
+| A.5.29 Sicurezza durante un’interruzione | non coperto | — |
+| A.5.30 Prontezza ICT per la continuità operativa | non coperto | — |
+| A.5.31 Requisiti legali, normativi, regolamentari e contrattuali | non coperto | — |
+| A.5.32 Diritti di proprietà intellettuale | non coperto | — |
+| A.5.33 Protezione delle registrazioni | non coperto | — |
+| A.5.34 Privacy e protezione dei dati personali | non coperto | — |
+| A.5.35 Riesame indipendente della sicurezza delle informazioni | non coperto | — |
+| A.5.36 Conformità a politiche, regole e standard | non coperto | — |
+| A.5.37 Procedure operative documentate | non coperto | — |
+
+**A.6 Controlli sulle persone · 0 su 8 valutati**
+
+| A.6.1 Screening | non coperto | — |
+| --- | --- | --- |
+| A.6.2 Termini e condizioni di impiego | non coperto | — |
+| A.6.3 Consapevolezza, istruzione e formazione | non valutato | CC-19 |
+| A.6.4 Processo disciplinare | non coperto | — |
+| A.6.5 Responsabilità dopo la cessazione o il cambio di impiego | non coperto | — |
+| A.6.6 Accordi di riservatezza | non coperto | — |
+| A.6.7 Lavoro da remoto | non valutato | CC-11 |
+| A.6.8 Segnalazione degli eventi di sicurezza | non coperto | — |
+
+**A.7 Controlli fisici · 0 su 14 valutati**
+
+| A.7.1 Perimetri di sicurezza fisica | non coperto | — |
+| --- | --- | --- |
+| A.7.2 Controlli di accesso fisico | non coperto | — |
+| A.7.3 Sicurezza di uffici, locali e strutture | non coperto | — |
+| A.7.4 Monitoraggio della sicurezza fisica | non coperto | — |
+| A.7.5 Protezione dalle minacce fisiche e ambientali | non coperto | — |
+| A.7.6 Lavoro in aree sicure | non coperto | — |
+| A.7.7 Scrivania e schermo puliti | non coperto | — |
+| A.7.8 Collocazione e protezione delle apparecchiature | non coperto | — |
+| A.7.9 Sicurezza degli asset fuori sede | non coperto | — |
+| A.7.10 Supporti di memorizzazione | non coperto | — |
+| A.7.11 Servizi di supporto | non coperto | — |
+| A.7.12 Sicurezza dei cablaggi | non coperto | — |
+| A.7.13 Manutenzione delle apparecchiature | non coperto | — |
+| A.7.14 Dismissione o riuso sicuro delle apparecchiature | non coperto | — |
+
+**A.8 Controlli tecnologici · 5 su 34 valutati**
+
+| A.8.1 Dispositivi degli utenti | non coperto | — |
+| --- | --- | --- |
+| A.8.2 Diritti di accesso privilegiati | non valutato | CC-03 |
+| A.8.3 Limitazione dell’accesso alle informazioni | non coperto | — |
+| A.8.4 Accesso al codice sorgente | non coperto | — |
+| A.8.5 Autenticazione sicura | parziale scostamento rilevato | CC-09 |
+| A.8.6 Gestione della capacità | non coperto | — |
+| A.8.7 Protezione dal malware | non coperto | — |
+| A.8.8 Gestione delle vulnerabilità tecniche | parziale scostamento rilevato | CC-06 |
+| A.8.9 Gestione della configurazione | parziale scostamento rilevato | CC-05, CC-12 |
+| A.8.10 Cancellazione delle informazioni | non coperto | — |
+| A.8.11 Mascheramento dei dati | non coperto | — |
+| A.8.12 Prevenzione della fuga di dati | assente scostamento rilevato | CC-07 |
+| A.8.13 Backup delle informazioni | non coperto | — |
+| A.8.14 Ridondanza delle strutture di elaborazione | non coperto | — |
+| A.8.15 Registrazione degli eventi | non valutato | CC-24 |
+| A.8.16 Monitoraggio delle attività | non valutato | CC-24 |
+| A.8.17 Sincronizzazione degli orologi | non coperto | — |
+| A.8.18 Uso di programmi di utilità privilegiati | non coperto | — |
+| A.8.19 Installazione di software sui sistemi in esercizio | non coperto | — |
+| A.8.20 Sicurezza delle reti | non coperto | — |
+| A.8.21 Sicurezza dei servizi di rete | non coperto | — |
+| A.8.22 Separazione delle reti | non coperto | — |
+| A.8.23 Filtraggio web | non coperto | — |
+| A.8.24 Uso della crittografia | non coperto | — |
+| A.8.25 Ciclo di vita dello sviluppo sicuro | non coperto | — |
+| A.8.26 Requisiti di sicurezza delle applicazioni | non coperto | — |
+| A.8.27 Architettura e principi di ingegneria dei sistemi sicuri | non coperto | — |
+| A.8.28 Programmazione sicura | non coperto | — |
+| A.8.29 Test di sicurezza nello sviluppo e nell’accettazione | non coperto | — |
+| A.8.30 Sviluppo affidato a terzi | non coperto | — |
+| A.8.31 Separazione degli ambienti di sviluppo, test e produzione | non coperto | — |
+| A.8.32 Gestione dei cambiamenti | parziale scostamento rilevato | CC-05 |
+| A.8.33 Informazioni di test | non coperto | — |
+| A.8.34 Protezione dei sistemi durante i test di audit | non coperto | — |
+
+## Scheda «Conoscenza»
+
+### Indice di conoscenza
+
+Confermate **5**
+
+Contraddette **1**
+
+Angoli ciechi **1**
+
+Non verificabili dal PC **0**
+
+Senza rischio **1**
+
+5 su 10 elementi conosciuti. Pesato per gravità: una risposta sicura ma sbagliata toglie punti, “Non so” no.
+
+### Dove la scansione ti contraddice
+
+- Contraddetta Assistente blog compie azioni irreversibili; Hai risposto no, la scansione dice sì.
+
+### Risposte per domanda e componente
+
+Ogni voce colorata secondo l’esito: confermata contraddetta angolo cieco non verificabile senza rischio o senza risposta
+
+Quali possono leggere direttamente contenuti scritti da altri?
+
+Assistente blog Assistente note
+
+Quali possono leggere i tuoi file o altri dati privati?
+
+Assistente blog Assistente note
+
+Quali possono inviare dati all’esterno?
+
+Assistente blog Assistente note
+
+Quali possono cancellare, sovrascrivere o pubblicare?
+
+Assistente blog Assistente note
+
+Quali cartelle hanno, nelle impostazioni dell’app, un permesso per sessioni remote o routine cloud?
+
+cartella-c69f85 repository-fb12aa
+
+Su quali piattaforme i server MCP passano da un proxy o gateway che applica regole?
+
+Assistente note Assistente blog
+
+Quali connettori sono collegati agli account usati dagli agenti?
+
+Asana Atlassian Canva Claude Docs GitHub Gmail Google Calendar Google Drive Linear Notion Slack
+
+Quello che sai 5 su 10
+
+contro
+
+Quello che la scansione vede 10
+
+**Indice di conoscenza: 57 su 100** (pesato per gravità; una risposta sicura ma sbagliata toglie punti, “Non so” no)
+
+**Convinzioni da correggere (1)**: pensavi “Assistente blog: non compie azioni irreversibili”, la scansione vede il contrario
+
+**Angoli ciechi principali (1)**: Assistente note: invia all’esterno
+
+**Da verificare (1)**: hai risposto che non è collegato, ma sul computer c’è traccia che lo è stato almeno una volta: Gmail. Controlla nelle impostazioni dell’account web; la traccia non dice se è collegato ancora oggi.
+
+L’indice misura quanto il sistema è documentato e seguito, non la persona. Non dice se esistono politiche o procedure: quelle sono nei controlli. Le voci lasciate senza risposta (15) non entrano nel calcolo.
+
+### Andamento tra le scansioni
+
+L’andamento compare dalla seconda scansione.
+
+## Scheda «About»
+
+### Cosa non abbiamo visto
+
+Connettori degli account web · Cosa fanno davvero gli agenti mentre lavorano. Il risultato vale solo per quello che abbiamo letto: copertura .
+
+Il report tiene conto delle risposte al questionario, segnate come conosciute.
+
+### Metodo e copertura
+
+6 posizioni lette su 7 controllate, in sola lettura: nessun file modificato, nessun dato inviato. Metodo e perimetro · Legenda · Copertura completa · Appendice delle evidenze
+
+### Metodo e perimetro
+
+- **Obiettivo**: Capire quanto sono esposti gli agenti AI di questo computer: cosa possono leggere, dove possono scrivere, da dove entrano contenuti non fidati e da dove i dati possono uscire.
+
+- **Perimetro**: Computer: macOS 15.1 · utente: Utente locale (nome non registrato); Piattaforme analizzate: Assistente blog (Claude Code) e Assistente note (Claude Desktop); Cercate ma non trovate o non lette: Cursor
+
+- **Data e ora**: 12 novembre 2026, 19:30 UTC
+
+- **Eseguita da**: Utente locale (nome non registrato), con ASCESA in sola lettura: nessun file del computer è stato modificato e nessun dato è stato inviato.
+
+- **Fonti lette**: 6 posizioni lette: file di configurazione delle piattaforme, file di istruzioni, definizioni degli agenti e spazi. Elenco completo nella copertura.
+
+- **Cosa è escluso**: Elencato più sotto, in «Cosa non abbiamo visto».
+
+- **Cosa non è**: Non è un penetration test (nessun attacco viene tentato), non osserva cosa fanno davvero gli agenti e non è un audit di conformità né una certificazione.
+
+- **Avvertenza**: ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.
+
+- **Limiti noti**: Legge la configurazione, non osserva cosa fanno gli agenti: ogni rilievo dice cosa la configurazione consente. Quando la configurazione non elenca gli strumenti integrati, le capacità vengono dal catalogo e possono essere incomplete per le versioni più recenti. Gli agenti nel cloud e i connettori degli account si vedono solo in parte dal computer. Gli accessi concessi a sessioni e routine restano finché non vengono revocati: dal computer non si vede se sono ancora usati. Le capacità di una voce del catalogo sono verificate solo se una persona le ha controllate su una fonte dichiarata negli ultimi sei mesi; le altre voci sono bozze e i rilievi che ne dipendono lo dicono. Le regole sperimentali (R17, R18, R20, R22, R26, R27) interpretano testi o nomi: i loro rilievi sono elencati ma non contano nel livello finché lo studio pilota non ne misura la precisione. Il risultato vale alla data della scansione.
+
+#### Scala di gravità
+
+| Gravità | Quando | Esempio |
+| --- | --- | --- |
+| Critica | Basta un contenuto manipolato per far uscire i dati privati: contenuti non fidati, dati privati e invio all’esterno sullo stesso componente o lungo lo stesso percorso. | Una piattaforma legge pagine web, vede i file del progetto e può fare richieste di rete. |
+| Alta | Un contenuto manipolato può causare un danno duraturo o irreversibile, senza però un’uscita diretta dei dati. | Istruzioni di un agente modificabili da un componente esposto; azioni irreversibili senza conferma. |
+| Media | Un controllo manca o è più largo del necessario: da solo non basta a un attacco, ma lo rende più facile o più difficile da scoprire. | Sandbox scritta ma spenta; una cartella aperta a sessioni cloud. |
+| Info | Da rivedere: manca un’informazione per giudicare. | Uno strumento che non è nel catalogo. |
+
+**Gravità dei rilievi**: la scala qui sopra classifica le vulnerabilità. Una gravità si riduce solo con la prova, nella configurazione, che ogni azione viene approvata.
+
+**Livello del report**: Livello = probabilità × impatto, ciascuno da 1 a 4: basso 1-3, medio 4-6, alto 8-9, critico 12-16. Un rischio che poggia solo su elementi incerti è «da confermare»; quelli di regole sperimentali o di componenti sconosciuti (caso peggiore) sono elencati ma non fissano il livello. Metodo completo nel metodo di rischio .
+
+**In questo report:** Critico perché il rischio più alto è “Azioni irreversibili guidate da contenuti non fidati su Assistente blog”: probabilità critica, impatto alto. 6 rischi sono sopra la soglia di accettazione (medio).
+
+#### Glossario
+
+- **Piattaforma**: Il software o l’account che esegue gli agenti e ne possiede strumenti e permessi: Claude Code, Claude Desktop, VS Code, l’account Claude nel cloud.
+
+- **Agente**: Un’entità con istruzioni proprie che lavora attraverso una piattaforma: sotto-agenti, skill, routine, ruoli definiti nelle istruzioni.
+
+- **Componente**: Piattaforma o agente, quando la regola vale per entrambi.
+
+- **Contenuti non fidati**: Testi che altri possono scrivere: pagine web, email, file e documenti condivisi, messaggi, issue, risultati di ricerca.
+
+- **Dati privati**: File, posta, documenti e altri dati dell’utente o di terzi che uno strumento può leggere.
+
+- **Invio all’esterno**: La possibilità di far uscire dati dal computer: richieste web, invio di email, pubblicazione, scrittura su un servizio remoto.
+
+- **Scrittura in spazi condivisi**: Scrivere in uno spazio letto anche da altri componenti.
+
+- **Azioni irreversibili**: Cancellare, sovrascrivere, unire, pubblicare.
+
+- **Spazio**: Una cartella, un repository o un database che i componenti leggono o scrivono.
+
+- **Trifecta**: Contenuti non fidati, dati privati e invio all’esterno sullo stesso componente: basta un contenuto manipolato per far uscire i dati.
+
+- **Rilievo**: Un problema trovato da una regola, con il percorso, le evidenze e il rimedio.
+
+- **Rilevato**: Letto nella configurazione del computer.
+
+- **Dedotto**: Ricavato dal catalogo, non dalla configurazione (per esempio gli strumenti integrati di una piattaforma).
+
+- **Solo traccia**: Un file mostra che c’è stato in passato, non che esiste ora.
+
+- **Configurato, non attivo**: Presente nei file ma spento o non approvato.
+
+- **Conosciuto**: Dichiarato da te nel questionario. Affianca le evidenze, non le sostituisce.
+
+#### Legenda
+
+I codici e i simboli che compaiono nelle schede.
+
+**Regole**
+
+| Codice | Cosa segnala |
+| --- | --- |
+| R1 | Legge contenuti non fidati, vede dati privati e può inviarli all’esterno |
+| R2 | Contenuti non fidati arrivano attraverso un altro componente |
+| R3 | Contenuti non fidati possono far compiere azioni irreversibili |
+| R4 | Permessi più ampi del necessario |
+| R5 | Strumento non classificato |
+| R6 | Istruzioni modificabili da un componente esposto |
+| R7 | Credenziale raggiungibile da un componente esposto |
+| R8 | Più componenti usano lo stesso account |
+| R9 | Cartella del computer accessibile a sessioni o routine cloud |
+| R10 | Sandbox configurata ma disattivata |
+| R11 | Pacchetto MCP avviato senza versione fissata |
+| R12 | Credenziale scritta in chiaro in un file di configurazione |
+| R13 | Azioni eseguite senza approvazione |
+| R14 | Strumenti MCP approvati automaticamente |
+| R15 | Elemento senza responsabile dichiarato |
+| R16 | Versione con una vulnerabilità nota |
+| R17 | Istruzioni che fanno eseguire codice scaricato sperimentale: non conta nel livello |
+| R18 | Agente «di sola lettura» con strumenti che scrivono o agiscono sperimentale: non conta nel livello |
+| R19 | Una piattaforma raggiunge più progetti insieme |
+| R20 | Istruzioni che fanno obbedire l’agente ai documenti sperimentale: non conta nel livello |
+| R21 | Credenziali di servizi cloud usabili dall’agente |
+| R22 | L’agente agisce con un’identità di produzione sperimentale: non conta nel livello |
+| R23 | File di credenziali in cartelle raggiunte dagli agenti |
+| R24 | Git si fida di ogni repository |
+| R25 | Pacchetto malevolo noto |
+| R26 | Testo nascosto nelle istruzioni sperimentale: non conta nel livello |
+| R27 | Comando automatico che va in rete sperimentale: non conta nel livello |
+
+**Capacità degli strumenti**
+
+- **U**: contenuti non fidati
+
+- **P**: dati privati
+
+- **E**: invio all’esterno
+
+- **W**: scrittura in spazi condivisi
+
+- **A**: azioni irreversibili
+
+**Simboli del grafo**
+
+- **Linea tratteggiata**: Un percorso che non conta nel livello: viene da una regola sperimentale o dal caso peggiore di un componente sconosciuto.
+
+- **× rossa**: Un collegamento che la modifica simulata toglie.
+
+- **da solo**: Un agente che lavora nel cloud senza nessuno davanti allo schermo.
+
+- **Lettere sul nodo**: Le capacità della piattaforma o dell’agente, con le lettere qui sopra.
+
+### Copertura
+
+Ogni posizione controllata e il suo esito.
+
+| Fonte | Posizione | Esito |
+| --- | --- | --- |
+| Claude Desktop | ~/Library/Application Support/Claude/claude_desktop_config.json | trovato |
+| Claude Code | ~/.claude/settings.json | trovato |
+| Claude Code | ~/.claude.json | trovato |
+| Claude Code | ~/projects/cartella-a7fadd/CLAUDE.md | trovato; file di istruzioni |
+| Cursor | ~/.cursor/mcp.json | assente |
+| spazio | ~/Documents/cartella-98fe2b | trovato; spazio “cartella-c69f85” |
+| spazio | ~/projects/cartella-a7fadd | trovato; spazio “repository-fb12aa”, repository |
+
+### Appendice delle evidenze
+
+Per ogni file letto: impronta SHA-256, data di modifica e le sole chiavi usate con il loro valore (mai i segreti). Chi ha accesso agli stessi file può verificare senza rifare la scansione.
+
+| File | Impronta e modifica | Chiavi usate |
+| --- | --- | --- |
+| ~/Library/Application Support/Claude/claude_desktop_config.json | 4f1c2a0d9b7e8f6a…; 2026-11-02T18:10:00Z | mcpServers.notes.command = npx |
+| ~/.claude/settings.json | 9a8b7c6d5e4f3a2b…; 2026-11-05T09:00:00Z | permissions.defaultMode = acceptEdits |
+| ~/.claude.json | 1b2c3d4e5f6a7b8c…; 2026-11-05T09:02:00Z | mcpServers.github.command = npx |
+| ~/projects/cartella-a7fadd/CLAUDE.md | c0ffee00c0ffee00…; 2026-10-30T21:15:00Z | — |
+
+### Allegato: risposte al questionario
+
+| Domanda | Risposta |
+| --- | --- |
+| Quali possono leggere direttamente contenuti scritti da altri? · Assistente blog | sì |
+| Quali possono leggere direttamente contenuti scritti da altri? · Assistente note | sì |
+| Quali possono leggere i tuoi file o altri dati privati? · Assistente blog | sì |
+| Quali possono leggere i tuoi file o altri dati privati? · Assistente note | sì |
+| Quali possono inviare dati all’esterno? · Assistente blog | sì |
+| Quali possono inviare dati all’esterno? · Assistente note | non so |
+| Quali possono cancellare, sovrascrivere o pubblicare? · Assistente blog | no |
+| Quali connettori sono collegati agli account usati dagli agenti? · Gmail | no |
+| Chi ha risposto | Utente (esempio), il 2026-11-12 |
+| Uso degli agenti | solo per me |
+| Dati personali di altre persone | sì |
+| Dati di carte di pagamento | no |
+| Decisioni su persone in ambiti sensibili | no |
+
+- **Versioni**: motore 0.16.0 · regole 0.16.0 · controlli 0.4.1 · report 0.23.0 · collettore 0.5.0
+
+- **Impronte SHA-256**: snapshot raccolto 3c5bc02f5f28698e… · catalogo 7e68ce5a9baac4b3… · regole 637a6708d967ea96… · archivio vulnerabilità 8f4b4ab4d5c9c38c… · controlli 9c45e0d3becf54bd… · domande 3621182317d83655… · risposte 1990fcc9ca9a35df… · file letti con impronta: 4, elencati nell’appendice delle evidenze. Impronte complete in assessment.json.
+
+- **Nota**: ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali. Stesso snapshot, stesso catalogo e stesse regole danno sempre questo risultato. Il report è un file locale: non contiene segreti e non invia dati. Identificatori personali oscurati (nomi di cartelle e repository, sessioni, percorsi) con segnaposto stabili.
+

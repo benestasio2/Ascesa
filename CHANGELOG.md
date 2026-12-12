@@ -2,8 +2,14 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Package 0.5.2 (2026-12-12)
+The document for an AI assistant holds the whole report; choke points applied together; accepted risks and the score
+of each risk said plainly; a fix of the redacted page (report 0.23.0, assessment schema 1.3.0). Engine, rules, catalog
+and the other schemas are those of 0.5.1: the same snapshot gives the same findings and risks. Files written by 0.5.1
+still load. Summary: `RELEASE-NOTES.md`.
+
 ## Report 0.23.0, assessment schema 1.3.0
-Unreleased. After a second external review, made by giving the document for an AI assistant to a chat assistant.
+Released in package 0.5.2. After a second external review, made by giving the document for an AI assistant to a chat assistant.
 - **The document for an AI assistant has the whole report.** After the reasoned summary, every tab of the page as the
   person sees it (inventory, who reaches what, tools and capabilities, findings with evidence, checks run, register,
   OWASP, gap analysis of the norms, knowledge, coverage, appendix of the evidence, answers, legend, versions and

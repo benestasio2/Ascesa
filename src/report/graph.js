@@ -48,7 +48,7 @@ window.ascesaGraph = function () {
     a.onclick = ev => {
       ev.preventDefault();
       if (a.dataset.goto) show(a.dataset.goto);
-      if (a.dataset.agent) { setView(a.dataset.agent); pick(); draw(); }
+      if (a.dataset.agent) { setLens(null); setView(a.dataset.agent); pick(); marks(); draw(); }
       // A scenario (M8) plays exactly its path on the graph.
       if (a.dataset.scenario) { steps = scenarioSteps(D.scenarios[+a.dataset.scenario]); at = -1; window.scrollTo(0, 0); $('play').click(); return; }
       reveal(a.dataset.scroll);
@@ -186,26 +186,87 @@ window.ascesaGraph = function () {
     return !(both(e) && (e.type === 'syncs' ? e.from > e.to : nodes[e.from].kind === 'store'));
   });
 
-  // Layout (dashboard): four columns with a heading (cloud and outside content, folders, platforms and Internet,
-  // agents), one row per element; curved lines coloured by kind of relation, each kind can be switched off.
-  const NW = 190, NH = 36, GAP = 14, TOP = 46, GUT = 130;
+  // Layout (2026-12-12): five columns with a heading, from where untrusted content enters to where data goes out;
+  // one row per element; curved lines coloured by kind of relation, each kind can be switched off. Dark panel.
+  const NW = 178, NH = 46, GAP = 12, TOP = 40, GUT = 92;
   const SC = { critical: 'crit', high: 'high', medium: 'med', low: 'info', review: 'info' };
-  const COLS = ['Cloud e contenuti esterni', 'Cartelle', 'Piattaforme e Internet', 'Agenti'];
-  const colOf = n => (n.kind === 'source' || n.kind === 'grantee' ? 0 : n.kind === 'store' ? 1 : n.kind === 'agent' && A[n.id].parent ? 3 : 2);
+  const COLS = ['Da dove entra', 'Piattaforme', 'Spazi', 'Agenti', 'Dove esce'];
+  const colOf = n => (n.kind === 'source' || n.kind === 'grantee' ? 0 : n.kind === 'store' ? 2 : n.kind === 'egress' ? 4 : n.kind === 'agent' && A[n.id] && A[n.id].parent ? 3 : 1);
   const ET = { unt: 'contenuti non fidati', scr: 'scrive', let: 'viene letta da', ins: 'dà istruzioni', del: 'esegue l’agente', egr: 'invia all’esterno', syn: 'sincronizzata con' };
   const kindOf = e => ({ untrusted: 'unt', writes: 'scr', reads: 'let', instructs: 'ins', delegates: 'del', egress: 'egr', syncs: 'syn' }[e.type] || 'let');
   const off = window.ascesaOff = window.ascesaOff || new Set();
   const sevRank = n => (n.kind === 'agent' && sevOf(n.id) ? D.sevOrder.indexOf(sevOf(n.id)) : 9);
   const short = (s, max) => (String(s).length > max ? String(s).slice(0, max - 1) + '…' : String(s));
-  function layout(ids) {
-    const cols = [[], [], [], []];
+  function layout(ids, nw, nh, gap, gut, top) {
+    const cols = [[], [], [], [], []];
     ids.map(id => nodes[id]).sort((x, y) => sevRank(x) - sevRank(y) || (x.label < y.label ? -1 : 1)).forEach(n => cols[colOf(n)].push(n));
-    const used = [0, 1, 2, 3].filter(i => cols[i].length), xOf = {};
-    used.forEach((c, j) => { xOf[c] = 20 + NW / 2 + j * (NW + GUT); });
-    const W = Math.max(640, 40 + used.length * NW + Math.max(0, used.length - 1) * GUT);
+    const used = [0, 1, 2, 3, 4].filter(i => cols[i].length), xOf = {};
+    used.forEach((c, j) => { xOf[c] = 16 + nw / 2 + j * (nw + gut); });
+    const W = Math.max(560, 32 + used.length * nw + Math.max(0, used.length - 1) * gut);
     const rows = Math.max(1, ...cols.map(c => c.length)), pos = {};
-    cols.forEach((c, i) => { const o = (rows - c.length) / 2; c.forEach((n, j) => { pos[n.id] = { x: xOf[i], y: TOP + (o + j) * (NH + GAP) + NH / 2, c: i, n }; }); });
-    return { pos, W, H: TOP + rows * (NH + GAP) + 6, used, xOf };
+    cols.forEach((c, i) => { const o = (rows - c.length) / 2; c.forEach((n, j) => { pos[n.id] = { x: xOf[i], y: top + (o + j) * (nh + gap) + nh / 2, c: i, n }; }); });
+    return { pos, W, H: top + rows * (nh + gap) + 4, used, xOf };
+  }
+  // Draws nodes and edges into an svg: shared by the graph and its preview in the summary.
+  const CAPS = ['U', 'P', 'E', 'W', 'A'];
+  function paint(svg, ids, es, o) {
+    const nw = o.mini ? 150 : NW, nh = o.mini ? 30 : NH, { pos, W, H, used, xOf } = layout(ids, nw, nh, o.mini ? 8 : GAP, o.mini ? 60 : GUT, o.mini ? 30 : TOP);
+    svg.replaceChildren(); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.classList.remove('playing', 'lens');
+    const defs = el('defs', {}, svg);
+    Object.keys(ET).forEach(k => { const m = el('marker', { id: (o.mini ? 'mm-' : 'm-') + k, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse' }, defs); el('path', { d: 'M0,0 L10,5 L0,10 z', class: 'mk ' + k }, m); });
+    used.forEach(c => el('text', { x: xOf[c] - nw / 2, y: o.mini ? 14 : 18, class: 'gh' }, svg, COLS[c].toUpperCase()));
+    const ge = el('g', {}, svg), gn = el('g', {}, svg), items = [];
+    es.forEach(e => {
+      const a = pos[e.from], b = pos[e.to]; if (!a || !b) return;
+      const k = kindOf(e), two = both(e);
+      let d;
+      if (a.c === b.c) { const x = a.x + nw / 2; d = `M${x},${a.y} C${x + 60},${a.y} ${x + 60},${b.y} ${x},${b.y}`; }
+      else { const fw = b.c > a.c, xa = a.x + (fw ? nw / 2 : -nw / 2), xb = b.x + (fw ? -nw / 2 : nw / 2), m = (xb - xa) / 2; d = `M${xa},${a.y} C${xa + m},${a.y} ${xb - m},${b.y} ${xb},${b.y}`; }
+      const mk = `url(#${o.mini ? 'mm-' : 'm-'}${k})`;
+      const p = el('path', Object.assign({ d, class: 'ge ' + k, 'marker-end': mk }, two ? { 'marker-start': mk } : {}), ge);
+      p.dataset.k = e.from + '>' + e.to; p.dataset.a = e.from; p.dataset.b = e.to;
+      if (two) p.dataset.k2 = e.to + '>' + e.from;
+      const txt = `${name(e.from)} ${verb(e, two)} ${name(e.to)}`;
+      el('title', {}, p, txt);
+      items.push({ k: p.dataset.k, txt, kind: k });
+    });
+    Object.values(pos).forEach(({ x, y, n }) => {
+      const sev = n.kind === 'agent' ? sevOf(n.id) : null;
+      const g = el('g', { class: 'gn ' + n.kind + (n.tainted ? ' tainted' : '') + (n.id === view && !o.mini ? ' focus' : '') + (sev ? ' s-' + SC[sev] : '') }, gn);
+      g.dataset.id = n.id;
+      el('rect', { x: x - nw / 2, y: y - nh / 2, width: nw, height: nh, rx: 9 }, g);
+      el('circle', { cx: x - nw / 2 + 12, cy: o.mini ? y : y - 8, r: 4, class: 'dot k-' + (n.kind === 'agent' && A[n.id] && A[n.id].parent ? 'sub' : n.kind) + (sev ? ' s-' + SC[sev] : '') }, g);
+      el('text', { x: x - nw / 2 + 22, y: o.mini ? y + 4 : y - 4, class: 'gt' }, g, short(n.label, o.mini ? 19 : 22));
+      if (!o.mini) {
+        const caps = n.kind === 'agent' && A[n.id] ? CAPS.filter(c => A[n.id].caps.includes(c)) : [];
+        if (caps.length) caps.forEach((c, i) => { const cx = x - nw / 2 + 22 + i * 19; el('rect', { x: cx, y: y + 3, width: 16, height: 14, rx: 3, class: 'cap c-' + c.toLowerCase() }, g); el('text', { x: cx + 8, y: y + 13.5, 'text-anchor': 'middle', class: 'capt' }, g, c); });
+        else el('text', { x: x - nw / 2 + 22, y: y + 14, class: 'gs' }, g, short(subOf(n), 28));
+      }
+      el('title', {}, g, (n.kind === 'grantee' ? n.label + ': ' + n.refs.join(', ') : n.label) + ' · ' + subOf(n) + (n.kind === 'agent' && A[n.id] && A[n.id].caps.length ? ' · capacità: ' + A[n.id].caps.join(' ') : ''));
+    });
+    return { pos, items, W, H };
+  }
+
+  // What a lens lights up: the edges (by key) and the nodes of a path, of the paths a change closes, or around a node.
+  const gm = x => gmap[x] || x;
+  const pathKeys = p => { const ks = p.edges.map(e => gm(e.from) + '>' + gm(e.to)); if (p.entry.length && nodes.ext) ks.push('ext>' + gm(p.nodes[0])); return ks; };
+  const pathNodes = p => [...p.nodes.map(gm), ...(p.entry.length && nodes.ext ? ['ext'] : [])];
+  const reachOf = (start, dir) => {
+    const seen = new Set([start]), q = [start];
+    while (q.length) { const cur = q.shift(); for (const e of edges) { const nx = dir > 0 ? (e.from === cur ? e.to : null) : (e.to === cur ? e.from : null); if (nx && !seen.has(nx)) { seen.add(nx); q.push(nx); } } }
+    seen.delete(start); return seen;
+  };
+  let lens = window.ascesaLens && ((window.ascesaLens.kind === 'path' && (D.paths || []).some(p => p.id === window.ascesaLens.id)) || (window.ascesaLens.kind === 'choke' && (D.chokes || []).some(c => c.id === window.ascesaLens.id)) || (window.ascesaLens.kind === 'node' && nodes[window.ascesaLens.id])) ? window.ascesaLens : null;
+  const setLens = l => { lens = window.ascesaLens = l; };
+  function lensSets() {
+    if (!lens) return null;
+    if (lens.kind === 'path') { const p = D.paths.find(x => x.id === lens.id); return { k: new Set(pathKeys(p)), n: new Set(pathNodes(p)), cut: new Set(), unc: !p.counted }; }
+    if (lens.kind === 'choke') {
+      const c = D.chokes.find(x => x.id === lens.id), ps = D.paths.filter(p => c.closes.includes(p.id) || c.lowers.includes(p.id));
+      return { k: new Set(ps.flatMap(pathKeys)), n: new Set(ps.flatMap(pathNodes)), cut: new Set(c.cuts.map(e => gm(e.from) + '>' + gm(e.to))) };
+    }
+    const f = reachOf(lens.id, 1), b = reachOf(lens.id, -1), n = new Set([lens.id, ...f, ...b]);
+    return { k: new Set(edges.filter(e => n.has(e.from) && n.has(e.to) && (e.from === lens.id || e.to === lens.id || f.has(e.from) || b.has(e.to))).map(e => e.from + '>' + e.to)), n, cut: new Set(), f, b };
   }
 
   // The text list of the connections (E6) mirrors the drawn edges; hovering or focusing an item lights its edge.
@@ -226,61 +287,59 @@ window.ascesaGraph = function () {
     }
     const linked = new Set(es.flatMap(e => [e.from, e.to]));
     const ids = Object.keys(nodes).filter(id => (!vis || vis.has(id)) && (linked.has(id) || id === view));
-
     const isolated = Object.keys(nodes).filter(id => (!vis || vis.has(id)) && !ids.includes(id));
-    const { pos, W, H, used, xOf } = layout(ids);
-    svg.replaceChildren(); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.classList.remove('playing');
-    const defs = el('defs', {}, svg);
-    Object.keys(ET).forEach(k => { const m = el('marker', { id: 'm-' + k, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse' }, defs); el('path', { d: 'M0,0 L10,5 L0,10 z', class: 'mk ' + k }, m); });
-    used.forEach(c => el('text', { x: xOf[c], y: 16, 'text-anchor': 'middle', class: 'gh' }, svg, COLS[c].toUpperCase()));
-    const ge = el('g', {}, svg), items = [];
-    es.forEach(e => {
-      const a = pos[e.from], b = pos[e.to], k = kindOf(e), two = both(e);
-      let d;
-      if (a.c === b.c) { const x = a.x + NW / 2; d = `M${x},${a.y} C${x + 70},${a.y} ${x + 70},${b.y} ${x},${b.y}`; }
-      else { const fw = b.c > a.c, xa = a.x + (fw ? NW / 2 : -NW / 2), xb = b.x + (fw ? -NW / 2 : NW / 2), m = (xb - xa) / 2; d = `M${xa},${a.y} C${xa + m},${a.y} ${xb - m},${b.y} ${xb},${b.y}`; }
-      const p = el('path', Object.assign({ d, class: 'ge ' + k, 'marker-end': `url(#m-${k})` }, two ? { 'marker-start': `url(#m-${k})` } : {}), ge);
-      p.dataset.k = e.from + '>' + e.to; p.dataset.a = e.from; p.dataset.b = e.to;
-      if (two) p.dataset.k2 = e.to + '>' + e.from;
-      const txt = `${name(e.from)} ${verb(e, two)} ${name(e.to)}`;
-      el('title', {}, p, txt);
-      items.push({ k: p.dataset.k, txt, kind: k });
-    });
-    const gn = el('g', {}, svg);
+    const { pos, items } = paint(svg, ids, es, {});
     // Hovering an element lights only its relations.
     const focus = id => { svg.classList.toggle('hover', !!id); svg.querySelectorAll('.ge').forEach(p => p.classList.toggle('hl', !!id && (p.dataset.a === id || p.dataset.b === id))); };
-    Object.values(pos).forEach(({ x, y, n }) => {
-      const sev = n.kind === 'agent' ? sevOf(n.id) : null;
-      const g = el('g', { class: 'gn ' + n.kind + (n.tainted ? ' tainted' : '') + (n.id === view ? ' focus' : '') + (sev ? ' s-' + SC[sev] : '') }, gn);
-      g.dataset.id = n.id;
-      el('rect', { x: x - NW / 2, y: y - NH / 2, width: NW, height: NH, rx: n.kind === 'grantee' || n.kind === 'source' || n.kind === 'egress' ? NH / 2 : 8 }, g);
-      if (sev) el('circle', { cx: x - NW / 2 + 13, cy: y, r: 4.5, class: 'dot s-' + SC[sev] }, g);
-      el('text', { x: x - NW / 2 + (sev ? 24 : 12), y: y + 4.5, class: 'gt' }, g, short(n.label, 24));
-      el('title', {}, g, (n.kind === 'grantee' ? n.label + ': ' + n.refs.join(', ') : n.label) + ' · ' + subOf(n));
-      g.onmouseenter = () => focus(n.id); g.onmouseleave = () => focus(null);
-      if (A[n.id]) { g.style.cursor = 'pointer'; g.onclick = () => { setView(n.id); pick(); draw(); }; }
+    svg.querySelectorAll('.gn').forEach(g => {
+      const id = g.dataset.id;
+      g.onmouseenter = () => focus(id); g.onmouseleave = () => focus(null);
+      g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button');
+      const act = () => { stopPlay(); if (A[id]) { setLens(null); setView(id); pick(); } else setLens(lens && lens.kind === 'node' && lens.id === id ? null : { kind: 'node', id }); marks(); draw(); };
+      g.onclick = act; g.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); act(); } };
     });
+    // The lens: what it lights, the edges a change cuts (red, with a cross), the level after a simulated change.
+    const L = lensSets();
+    if (L) {
+      svg.classList.add('lens');
+      const has = (p, s) => s.has(p.dataset.k) || (!!p.dataset.k2 && s.has(p.dataset.k2));
+      svg.querySelectorAll('.ge').forEach(p => { p.classList.toggle('on', has(p, L.k)); p.classList.toggle('unc', !!L.unc && has(p, L.k)); p.classList.toggle('cut', has(p, L.cut)); });
+      svg.querySelectorAll('.gn').forEach(g => g.classList.toggle('on', L.n.has(g.dataset.id)));
+      svg.querySelectorAll('.ge.cut').forEach(p => { const len = p.getTotalLength ? p.getTotalLength() : 0; if (!len) return; const m = p.getPointAtLength(len / 2), g = el('g', { class: 'gx' }, svg); el('circle', { cx: m.x, cy: m.y, r: 10 }, g); el('text', { x: m.x, y: m.y + 4.5, 'text-anchor': 'middle' }, g, '×'); el('title', {}, g, 'Collegamento tolto dalla modifica'); });
+    }
+    const lv = $('glevel');
+    if (lv && D.level) { const c = lens && lens.kind === 'choke' ? D.chokes.find(x => x.id === lens.id) : null, l = c ? c.level : D.level;
+      lv.textContent = l ? D.levelIt[l] + ((c ? c.tentative : D.tentative) ? ' (da confermare)' : '') + (c ? ' · simulato' : '') : 'Nessuno · simulato'; lv.className = l ? D.levelClass[l] : 'ok'; }
+    // Around a node: where things come from and where they can go.
+    const sel = $('gsel'), around = L && L.f ? L : A[view] && !lens ? { f: reachOf(view, 1), b: reachOf(view, -1) } : null;
+    if (sel) { sel.hidden = !around; sel.replaceChildren();
+      if (around) [['Ci arrivano', around.b], ['Può arrivare a', around.f]].forEach(([h, s]) => { const d = document.createElement('div'), t = document.createElement('div'); t.className = 'gh2'; t.textContent = h; d.append(t, [...s].map(name).sort().join(' · ') || 'nessuno'); sel.append(d); }); }
 
     svg.setAttribute('aria-label', `Grafo: ${Object.keys(pos).length} elementi e ${items.length} collegamenti.`);
-    const ul = $('gpaths') || document.createElement('ul'); ul.replaceChildren();
     const KIND = ET;
-    items.forEach(it => {
-      const li = document.createElement('li'); li.tabIndex = 0; li.textContent = `${it.txt} (${KIND[it.kind]})`;
-      const hl = v => svg.querySelectorAll('.ge').forEach(p => p.classList.toggle('hl', v && (p.dataset.k === it.k)));
-      li.onmouseenter = li.onfocus = () => hl(true); li.onmouseleave = li.onblur = () => hl(false);
-      ul.append(li);
-    });
     // With a single kind of line, a sentence says it.
     const present = new Set(items.map(it => it.kind));
     const one = present.size === 1 ? `Tutti i collegamenti di questa vista sono di tipo “${KIND[[...present][0]]}”. ` : '';
     $('gisol').textContent = one + (isolated.length ? `Senza collegamenti in questa vista: ${list(isolated.map(name))}. Non leggono né scrivono spazi usati da altri componenti${view === ALL ? ', oppure le loro capacità non sono visibili dal PC' : ''}.` : '');
     stopPlay(); steps = null;
-    $('playbar').hidden = !A[view];
+    $('playbar').hidden = !A[view] || !!lens;
     $('pstep').textContent = A[view] ? `Premi Play per seguire, passo dopo passo, cosa potrebbe fare ${A[view].parent ? 'questo agente' : 'questa piattaforma'} quando lavora.` : '';
     $('gcap').textContent = caption();
   }
+  const itemName = id => { for (const a of D.agents) { const it = a.items.find(i => i.id === id); if (it) return it.name; } return id; };
   function caption() {
-    if (view === ALL) return 'Tutte le piattaforme e gli agenti con i loro flussi. Clicca un nodo, o scegli una vista qui sopra.';
+    if (lens && lens.kind === 'path') {
+      const p = D.paths.find(x => x.id === lens.id);
+      return `${D.ruleIt[p.rule] || p.rule}: ${p.nodes.map(x => name(gm(x))).join(' → ')}.` + (p.entry.length ? ` Entra con ${list(p.entry.map(itemName))}.` : '') + (p.exit.length ? ` Esce con ${list(p.exit.map(itemName))}.` : '')
+        + (p.counted ? '' : ` Non conta nel livello: ${p.experimental ? 'la regola è sperimentale' : 'poggia sul caso peggiore di un componente sconosciuto'}.`);
+    }
+    if (lens && lens.kind === 'choke') {
+      const c = D.chokes.find(x => x.id === lens.id), n = D.paths.filter(p => p.counted).length;
+      return `Simulazione: ${c.label}. Chiude ${c.counted} ${c.counted === 1 ? 'percorso' : 'percorsi'} su ${n}${c.closes.length > c.counted ? ` (e ${c.closes.length - c.counted} che non contano)` : ''}${c.lowers.length ? `, ne attenua ${c.lowers.length}` : ''}; ${!c.level ? 'dopo non resta nessun rischio' : c.level === D.level ? `il livello resta ${D.levelIt[c.level].toLowerCase()}` : `il livello scende a ${D.levelIt[c.level].toLowerCase()}`}.`
+        + (c.cuts.length ? ' Con la croce rossa i collegamenti che la modifica toglie; illuminati i percorsi che chiude o attenua.' : ' Non toglie collegamenti: cambia cosa può fare un componente. Illuminati i percorsi che chiude o attenua.');
+    }
+    if (lens && lens.kind === 'node') return `${name(lens.id)}: può arrivare a ${plural(reachOf(lens.id, 1).size)}, ci arrivano ${plural(reachOf(lens.id, -1).size)}. Clicca di nuovo per tornare alla vista.`;
+    if (view === ALL) return (D.paths && D.paths.length ? `${D.paths.length} ${D.paths.length === 1 ? 'percorso pericoloso' : 'percorsi pericolosi'}: sceglilo nell’elenco sotto il grafo, o simula una modifica. ` : '') + 'Tutte le piattaforme e gli agenti con i loro flussi. Clicca un nodo, o scegli una vista qui sopra.';
     if (view === SHARED) {
       const sh = sharedStores(), ks = Object.keys(sh);
       return ks.length ? ks.map(k => `${name(k)}: ci scrive ${list(sh[k].w.map(name))}, lo legge ${list(sh[k].r.map(name)) || 'nessun altro agente'}`).join(' · ') + '. Gli agenti non si parlano direttamente: si incontrano qui, e quello che uno scrive gli altri lo leggono.'
@@ -289,15 +348,34 @@ window.ascesaGraph = function () {
     const a = A[view];
     return `${a.name}: ${a.ingress === 'direct' ? 'legge direttamente contenuti non fidati' : a.ingress === 'indirect' ? 'riceve contenuti non fidati in modo indiretto' : 'nessun contenuto non fidato'}${a.caps.includes('E') ? ', può inviare dati all’esterno' : ''}. Sono mostrati solo i nodi dei suoi flussi.`;
   }
+  const plural = n => n + (n === 1 ? ' elemento' : ' elementi');
+  // The lists of paths and choke points under the graph: one pressed at a time, and it shows in the graph.
+  function marks() { document.querySelectorAll('[data-path],[data-choke]').forEach(b => b.setAttribute('aria-pressed', String(!!lens && ((lens.kind === 'path' && b.dataset.path === lens.id) || (lens.kind === 'choke' && b.dataset.choke === lens.id))))); }
+  document.querySelectorAll('[data-path],[data-choke]').forEach(b => {
+    b.onclick = () => {
+      const l = b.dataset.path ? { kind: 'path', id: b.dataset.path } : { kind: 'choke', id: b.dataset.choke };
+      // A redraw of the what-if keeps the lists but simulates without paths: nothing to show then.
+      if (!(l.kind === 'path' ? D.paths || [] : D.chokes || []).some(x => x.id === l.id)) return;
+      stopPlay(); setLens(lens && lens.kind === l.kind && lens.id === l.id ? null : l); setView(ALL); pick(); marks(); draw();
+      const f = $('graph'); if (f && f.scrollIntoView) f.closest('.gpanel').scrollIntoView({ block: 'start', behavior: 'smooth' });
+    };
+  });
+  // Preview in the summary: the components of the paths that count, not interactive.
+  function mini() {
+    const svg = $('graph-mini'); if (!svg) return;
+    const ps = (D.paths || []).filter(p => p.counted), ks = new Set(ps.flatMap(pathKeys)), ns = new Set(ps.flatMap(pathNodes));
+    const es = drawable(ns, null).filter(e => ks.has(e.from + '>' + e.to) || ks.has(e.to + '>' + e.from));
+    paint(svg, [...ns].filter(id => nodes[id]), es, { mini: true });
+  }
   function pick() {
     const p = $('pick'); p.replaceChildren();
     [[ALL, 'Tutto'], [SHARED, 'Spazi condivisi'], ...D.agents.map(a => [a.id, a.name])].forEach(([k, t]) => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', k === view);
-      b.onclick = () => { setView(k); pick(); draw(); }; p.append(b);
+      b.onclick = () => { setLens(null); setView(k); pick(); marks(); draw(); }; p.append(b);
     });
     // Reset: back to the starting view, whatever was clicked or played.
     const r = document.createElement('button'); r.type = 'button'; r.className = 'reset'; r.textContent = '↺ Reset';
-    r.onclick = () => { stopPlay(); $('graph').classList.remove('playing'); steps = null; at = -1; setView(ALL); pick(); draw(); }; p.append(r);
+    r.onclick = () => { stopPlay(); $('graph').classList.remove('playing'); steps = null; at = -1; setLens(null); setView(ALL); pick(); marks(); draw(); }; p.append(r);
   }
 
   // Play: one run of the selected agent, step by step.
@@ -352,6 +430,6 @@ window.ascesaGraph = function () {
   };
   $('pnext').onclick = () => { stopPlay(); step(steps ? at + 1 : 0); };
   $('pprev').onclick = () => { stopPlay(); step(steps ? at - 1 : 0); };
-  pick(); draw();
+  pick(); marks(); draw(); mini();
 };
 window.ascesaGraph();

@@ -2,6 +2,17 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Graph in the report (report 0.21.0)
+Unreleased.
+- **New graph panel** in Stato attuale, following the theme (light panel with darker hues, night panel in the dark theme, light in print): five columns from where untrusted content enters
+  (outside content, cloud access) through platforms, spaces and agents to where data goes out; capabilities of each
+  platform and agent as letters on the node. Views, relation chips and Play stay.
+- **Paths and choke points under the graph**, from the analysis: clicking a path lights it in the graph (dashed when it
+  does not count in the level); "Simula nel grafo" lights the paths a change closes or lowers, marks with a red cross
+  the connections it removes and shows the level after it. Clicking a space or a cloud access shows where things come
+  from and where they can go.
+- **Preview in Sintesi**: the components of the paths that count, the change that closes the most, a link to the graph.
+
 ## Attack paths and choke points (engine 0.16.0, assessment schema 1.2.0)
 Unreleased.
 - **Paths as data.** The analysis lists the attack paths (R1, R2, R6 always; R3 and R7 when they are a chain), with

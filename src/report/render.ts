@@ -14,7 +14,7 @@ import { basisOf, basisParts, NOT_PROVEN, toConfirm } from './basis.ts';
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.20.0';
+export const REPORT_VERSION = '0.21.0';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -355,6 +355,40 @@ ${HSEV.filter(s => nOf(s) || s !== 'low').map(s => `<div class="sevrow"><span cl
   // Where to start: the first rows of the plan.
   const startList = !first.length ? '' : `<section class="card"><h2>Da cui partire</h2><p class="small">Le prime azioni del piano: chiudono le cause più gravi${critFirst ? ` (${plural(critFirst, 'critica', 'critiche')})` : ''}.</p>
 <ul class="startl">${first.map((r, i) => `<li><span class="sev ${SEV_CLASS[r.severity]}">${esc(SEV_IT[r.severity])}</span><span><b>${i + 1}. ${esc(rowLabel(r))}</b><br><span class="small">Chiude ${plural(r.closes.length, 'causa', 'cause')}${r.closes.length ? `: ${esc(uniqS(r.closes.map(id => C.find(c => c.id === id)!.rule)).join(', '))}` : ''}</span></span>${goto('raccomandazioni', 'piano', 'Decidi →')}</li>`).join('')}</ul></section>`;
+  // ---- Grafo (2026-12-12): drawn by graph.js on a panel that follows the theme. Line styles differ as well as
+  // colours (E3); the text list of the paths and the choke points mirrors what the drawing lights up (E6).
+  const paths = an?.paths ?? [], chokesL = an?.chokes ?? [], countedN = paths.filter(p => p.counted).length;
+  const pathById = new Map(paths.map(p => [p.id, p]));
+  const PATH_SEV: Record<string, string> = { critical: 'Critico', high: 'Alto', medium: 'Medio', low: 'Basso', review: 'Da rivedere' };
+  const notCounted = (p: (typeof paths)[0]) => p.counted ? '' : `<span class="chip">non conta: ${p.experimental ? 'regola sperimentale' : 'componente sconosciuto, caso peggiore'}</span>`;
+  const pathItem = (p: (typeof paths)[0]) => `<li><button type="button" class="gitem${p.counted ? '' : ' unc'}" data-path="${esc(p.id)}" aria-pressed="false"><span class="sev ${SEV_CLASS[p.severity]}">${esc(PATH_SEV[p.severity])}</span><span class="gtxt"><b>${esc(t(p.rule).title)}</b><span class="small">${esc(p.nodes.map(x => name(x)).join(' → '))}</span>${notCounted(p)}</span></button></li>`;
+  const afterLv = (c: (typeof chokesL)[0]) => !c.level ? 'dopo: nessun rischio' : c.level === an?.risk.level ? `il livello resta ${RL_IT[c.level].toLowerCase()}` : `il livello scende a ${RL_IT[c.level].toLowerCase()}`;
+  const chokeItem = (c: (typeof chokesL)[0], i: number) => { const unc = c.closes.length - c.counted;
+    return `<li class="gchoke"><span class="gnum">${i + 1}</span><div class="gtxt"><b>${esc(c.label)}</b>${c.loss ? `<span class="small">${esc(c.loss)}</span>` : ''}${c.avoid ? '<span class="small">Evita il rischio: toglie uno strumento.</span>' : ''}${c.tentative ? '<span class="small">Da confermare prima: riguarda un elemento non letto nella configurazione.</span>' : ''}</div>
+<div class="gmeter"><span class="small"><b>${c.counted}</b> ${c.counted === 1 ? 'percorso chiuso' : 'percorsi chiusi'} su ${countedN}${unc ? ` (e ${unc} non ${unc === 1 ? 'contato' : 'contati'})` : ''}${c.lowers.length ? ` · ${c.lowers.length} ${c.lowers.length === 1 ? 'attenuato' : 'attenuati'}` : ''}</span><span class="sevtrack"><i style="width:${countedN ? Math.round(c.counted / countedN * 100) : 0}%"></i></span><span class="small">${esc(afterLv(c))}</span></div>
+<button type="button" class="btn" data-choke="${esc(c.id)}" aria-pressed="false">Simula nel grafo</button></li>`; };
+  const chokeBox = !paths.length ? '' : `<section class="card" id="strozzature"><h2>Punti di strozzatura</h2><p class="small">Dove una sola modifica chiude più percorsi. Ogni modifica è applicata a una copia della configurazione e il motore rifà l’analisi: i numeri sono calcolati, non stimati.</p>${chokesL.length ? `<ol class="glist">${chokesL.map(chokeItem).join('')}</ol>` : '<p class="small">Nessuna modifica che ASCESA sa simulare chiude o attenua da sola un percorso: vedi il piano di rimedio.</p>'}</section>`;
+  const pathBox = !paths.length ? '' : `<section class="card" id="percorsi"><h2>${plural(paths.length, 'percorso pericoloso', 'percorsi pericolosi')}</h2><p class="small">Da dove entra un contenuto manipolato a dove fa danno. Clicca un percorso per vederlo nel grafo.${countedN < paths.length ? ` Quelli tratteggiati non contano nel livello: ${plural(paths.length - countedN, 'poggia', 'poggiano')} su una regola sperimentale o sul caso peggiore di un componente sconosciuto.` : ''}</p><ul class="glist">${paths.map(pathItem).join('')}</ul></section>`;
+  const grafo = `
+<div class="gpanel">
+<div class="gtop"><div class="pick" id="pick" role="group" aria-label="Vista del grafo"></div>${an?.risk.level ? `<span class="glevel">Rischio generale <b id="glevel" class="${RL_CLASS[an.risk.level]}">${esc(RL_IT[an.risk.level])}${an.risk.tentative ? ' (da confermare)' : ''}</b></span>` : ''}</div>
+<p class="gcap" id="gcap" aria-live="polite"></p>
+<div class="pick gtypes" id="gtypes" role="group" aria-label="Relazioni da mostrare"></div>
+<div class="playbar" id="playbar" hidden><button class="btn primary" type="button" id="play">▶ Play</button><button class="btn" type="button" id="pprev" aria-label="Passo precedente">‹</button><button class="btn" type="button" id="pnext" aria-label="Passo successivo">›</button><span id="pstep" aria-live="polite"></span></div>
+<figure class="graph"><svg id="graph" role="img" aria-label="Grafo dei flussi tra agenti, spazi di lavoro e Internet"></svg></figure>
+<div class="gsel" id="gsel" hidden></div>
+<p class="small" id="gisol"></p>
+<p class="small ghelp">Passa sopra un elemento per isolarne le relazioni; clicca un elemento per vedere da dove gli arriva qualcosa e dove può arrivare, una piattaforma o un agente anche per seguirne il lavoro con Play. «Reset» torna alla vista di partenza.</p>
+</div>
+<div class="dgrid gpc">${chokeBox}${pathBox}</div>
+`;
+  // Preview in the summary: only the paths that count, not interactive; the graph is one click away.
+  const PATH_SHORT: Record<string, [string, string]> = { R1: ['fuga di dati diretta', 'fughe di dati dirette'], R2: ['fuga di dati attraverso altri componenti', 'fughe di dati attraverso altri componenti'],
+    R6: ['istruzioni riscrivibili', 'istruzioni riscrivibili'], R3: ['azione irreversibile', 'azioni irreversibili'], R7: ['credenziale raggiungibile', 'credenziali raggiungibili'] };
+  const topChoke = chokesL.find(c => c.counted > 0);
+  const graphMini = !countedN ? '' : `<section class="card" id="grafo-anteprima"><h2>Come si muove un attacco</h2><p class="small">${plural(countedN, 'percorso pericoloso', 'percorsi pericolosi')}: ${esc(list(uniqS(paths.filter(p => p.counted).map(p => p.rule)).map(r => { const n = paths.filter(p => p.counted && p.rule === r).length; return `${n} ${(PATH_SHORT[r] ?? [t(r).title.toLowerCase(), t(r).title.toLowerCase()])[n === 1 ? 0 : 1]}`; })))}.</p>
+<div class="gpanel mini"><svg id="graph-mini" role="img" aria-label="Anteprima del grafo: i componenti dei percorsi pericolosi"></svg></div>
+<p class="small">${topChoke ? `La modifica che ne chiude di più: <b>${esc(topChoke.label)}</b> (${topChoke.counted} su ${countedN}, ${esc(afterLv(topChoke))}). ` : ''}<a href="#grafo" data-goto="stato" data-scroll="grafo">Apri il grafo →</a></p></section>`;
   const sintesi = !an ? '' : `
 <div id="decide">
 <div class="kpis">
@@ -374,6 +408,7 @@ ${HSEV.filter(s => nOf(s) || s !== 'low').map(s => `<div class="sevrow"><span cl
   <section class="card"><h2>Cosa si rischia</h2><p class="small">${esc(stake)}</p>${sayList ? `<ul class="risk-say">${sayList}</ul>` : ''}${prevLine ? `<p class="small">${prevLine}</p>` : ''}</section>
   ${an.risks.length ? `<section class="card"><h2>Probabilità × impatto</h2><p class="small">Ogni casella dice il livello di rischio che rappresenta; quelle bordate contengono i rischi trovati.</p>${matrixOf(an.risks)}</section>` : ''}
 </div>
+${graphMini}
 ${startList}
 </div>`;
   // ---- Pieces of the other tabs (Tappa 6).
@@ -415,16 +450,6 @@ ${subagents.length ? `<h3 class="grp">Agenti <span class="small">hanno istruzion
   const severityBox = C.length ? `<p class="small basis">${plural(OPEN.length, 'causa da sistemare', 'cause da sistemare')} · ${plural(entities, 'componente coinvolto', 'componenti coinvolti')} · ${plural(f.length, 'rilievo', 'rilievi')} in tutto · <span class="chip observed">confermate</span> ${OPEN.length - uncertainC} · <span class="chip deduced">dipendono da elementi incerti</span> ${uncertainC}${known ? ` · <span class="chip known">conosciuto</span> ${known}` : ''}</p>${bar}
 ${deducedOn.length ? `<p class="small basis deduced-note">Le capacità di ${esc(list(deducedOn.map(pl => pl.name)))} sono <b>dedotte dal catalogo</b>: i suoi strumenti integrati non sono elencati nei file di configurazione. I rilievi che ne dipendono sono marcati “dipendono da elementi incerti”.</p>` : ''}` : '';
 
-  // ---- Grafo: drawn by graph.js. Line styles differ as well as colours (E3); the text list mirrors the drawing (E6).
-  const sample = (k: string) => `<svg width="34" height="10" aria-hidden="true" focusable="false"><line x1="1" y1="5" x2="33" y2="5" class="ge ${k}"/></svg>`;
-  const grafo = `
-<p class="small">Come si collegano cloud, cartelle, piattaforme, agenti e Internet. Passa sopra un elemento per isolarne le relazioni; clicca una piattaforma o un agente per la sua vista e per seguirne il lavoro con Play. «Reset» torna alla vista di partenza.</p>
-<div class="pick" id="pick" role="group" aria-label="Vista del grafo"></div>
-<div class="pick gtypes" id="gtypes" role="group" aria-label="Relazioni da mostrare"></div>
-<div class="playbar" id="playbar" hidden><button class="btn primary" type="button" id="play">▶ Play</button><button class="btn" type="button" id="pprev" aria-label="Passo precedente">‹</button><button class="btn" type="button" id="pnext" aria-label="Passo successivo">›</button><span id="pstep" aria-live="polite"></span></div>
-<figure class="graph"><svg id="graph" role="img" aria-label="Grafo dei flussi tra agenti, spazi di lavoro e Internet"></svg><figcaption id="gcap" class="small"></figcaption></figure>
-<p class="small" id="gisol"></p>
-`;
 
   // ---- Rischi (Tappa 4): register, matrix, method.
   const FACT_IT: Record<string, string> = { 'exposure-direct': 'contenuti non fidati letti direttamente', 'exposure-indirect-1': 'contenuti non fidati attraverso un passaggio',
@@ -877,6 +902,7 @@ ${annex}`;
   const data = JSON.stringify({
     agents: res.agents, graph: res.graph, findings: f.map(x => ({ rule: x.rule, agent: x.agent, severity: x.severity, path: x.path, evidence: x.evidence })),
     sevOrder: SEV, sevIt: SEV_IT, edgeIt: EDGE_IT, scenarios, products: Object.fromEntries(platforms.map(p => [p.id, productLine(p)])),
+    paths, chokes: chokesL, ruleIt: Object.fromEntries(uniqS(paths.map(p => p.rule)).map(r => [r, t(r).title])), level: an?.risk.level ?? null, tentative: !!an?.risk.tentative, levelIt: RL_IT, levelClass: RL_CLASS,
   }).replace(/</g, '\\u003c');
   // Personal identifiers (F2): said in the header and in the footer.
   const privacy = assets.redacted

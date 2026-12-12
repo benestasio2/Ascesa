@@ -132,7 +132,29 @@ test('1.12 regression: the relations are chips the graph script builds from the 
   assert.ok(html.includes('window.ascesaOff') && html.includes("'gtype '"), 'the graph script makes one chip per kind drawn and switches it off');
 });
 
-const rulesCov = (cs: { rule: string; outcome: string }[]) => { const rs = [...new Set(cs.filter(c => c.outcome !== 'not-applicable').map(c => c.rule))];
+test('graph phase 3: paths and choke points under the graph, a preview in the summary, the data the script lights up', () => {
+  const answers = JSON.parse(readFileSync(join(root, 'examples', 'mockup.answers.json'), 'utf8'));
+  const { html, an } = buildReport(mock(), answers);
+  assert.ok(an.paths.length && an.chokes.length, 'the mockup has paths and choke points');
+  for (const p of an.paths) assert.ok(html.includes(`data-path="${p.id}"`), `path ${p.id} listed`);
+  for (const c of an.chokes) assert.ok(html.includes(`data-choke="${c.id}"`), `choke ${c.id} listed`);
+  assert.ok(html.includes('id="graph-mini"') && html.includes('Come si muove un attacco'), 'the preview in the summary');
+  assert.ok(html.includes('class="gpanel"'), 'the dark panel');
+  // Paths that do not count are drawn dashed and say why.
+  const unc = an.paths.find(p => !p.counted);
+  if (unc) assert.ok(html.includes(`class="gitem unc" data-path="${unc.id}"`));
+  // The script receives paths and choke points, ids as the engine gives them.
+  const tag = '<script type="application/json" id="data">', at = html.indexOf(tag) + tag.length;
+  const data = JSON.parse(html.slice(at, html.indexOf('</script>', at)));
+  assert.deepEqual(data.paths.map((p: { id: string }) => p.id), an.paths.map(p => p.id));
+  assert.deepEqual(data.chokes.map((c: { id: string }) => c.id), an.chokes.map(c => c.id));
+  // No paths, no lists and no preview (a configuration without findings).
+  const quiet = { schema_version: '0.1.0', host: { os: 'macos' }, coverage: mock().coverage, clients: [{ id: 'cc', kind: 'claude-code', working_folders: ['~/notes'], builtin_tools: ['Read'], permissions: { mode: 'default' }, sandbox: { present: false, enabled: null } }] };
+  const full = buildReport(quiet as never, answers).html, empty = full.slice(0, full.indexOf(tag));
+  assert.ok(!empty.includes('id="graph-mini"') && !empty.includes('data-path='));
+});
+
+const rulesCov = (cs:{ rule: string; outcome: string }[]) => { const rs = [...new Set(cs.filter(c => c.outcome !== 'not-applicable').map(c => c.rule))];
   const ev = (r: string) => cs.filter(c => c.rule === r && (c.outcome === 'passed' || c.outcome === 'failed')).length, n = (r: string) => cs.filter(c => c.rule === r && c.outcome !== 'not-applicable').length;
   return { all: rs.length, full: rs.filter(r => ev(r) === n(r)).length, part: rs.filter(r => ev(r) && ev(r) < n(r)).length, none: rs.filter(r => !ev(r)).length }; };
 /* Tappa 2: what the page shows of the vulnerability assessment. */

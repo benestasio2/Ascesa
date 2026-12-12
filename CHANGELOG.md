@@ -2,8 +2,13 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Package 0.5.1 (2026-12-12)
+Report only (report 0.22.0): what the report is and is not, risks in three groups, the scoring in sight, tooltips that
+show, a legend in About, versions and fingerprints only in About. Engine, rules, catalog and schemas are those of 0.5.0:
+the same snapshot gives the same findings and risks. Summary: `RELEASE-NOTES.md`.
+
 ## Report 0.22.0
-Unreleased. After an external review of a report, where the reader stopped at the word "critico" and took the
+Released in package 0.5.1. After an external review of a report, where the reader stopped at the word "critico" and took the
 assessment for a complete audit.
 - **What the report is and is not**, in Sintesi under the numbers: a self-assessment of the local configuration at the
   date of the scan; not a penetration test, not an observation of what agents do, not an audit or a certification; the
@@ -18,7 +23,7 @@ assessment for a complete audit.
   document for an assistant gives the reason next to each norm.
 
 ## Report 0.21.1
-Unreleased.
+Released in package 0.5.1.
 - **Tooltips that show.** Names of rules, cells of the map and other hints appear at once in a box of the page when
   the pointer is on them, and on keyboard focus; the browser's own tooltip came late or not at all in some viewers. The
   rule codes of the map in Sintesi can be reached with the keyboard.

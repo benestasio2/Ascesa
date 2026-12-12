@@ -1,3 +1,22 @@
+# ASCESA 0.5.1: release notes
+
+```
+npx ascesa
+```
+
+This version changes only the report, after an external review where the reader stopped at the word "critico" and took the assessment for a complete audit. Engine, rules, catalog and schemas are those of 0.5.0: the same configuration gives the same findings and risks.
+
+## What is new
+
+- **What the report is and is not.** Under the numbers in Sintesi: a self-assessment of the configuration at the date of the scan, not a penetration test, not an observation of what the agents do, not an audit or a certification; the perimeter (platforms, places read, what was not seen) and how to read the norms. The document for an AI assistant says the same and asks the assistant not to present it as a pentest or an audit.
+- **Risks in three groups.** Confirmed by the configuration, to be verified (uncertain elements, experimental rules, unknown components) and areas that could not be assessed. When the level with confirmed risks only is different, it is shown next to the overall level.
+- **How the level is computed, in sight.** The risk method is open in Rischi and says how uncertainty is treated; About and the document for an assistant give the thresholds of the levels. Whether a norm applies is said to come from your answers about the context.
+- **Tooltips that show.** Rule codes, cells of the map and other hints appear at once when the pointer is on them, and with the keyboard.
+- **A legend in About**: every rule with its code, the capability letters and the symbols of the graph.
+- **Versions, fingerprints and note only in About**, no longer under every tab.
+
+Report 0.22.0; engine 0.16.0, collector 0.12.0, rules 0.16.0, schemas 1.2.0, controls 0.4.1 as in 0.5.0. Details in `CHANGELOG.md`.
+
 # ASCESA 0.5.0: release notes
 
 ```

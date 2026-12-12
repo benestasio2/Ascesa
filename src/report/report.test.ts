@@ -267,6 +267,19 @@ test('versions, fingerprints and note only in About; a legend of rules, capabili
   assert.ok(html.includes('window.ascesaTip') && html.includes('.tip{position:fixed'));
 });
 
+test('what the report is and is not: scope in Sintesi and in the AI document, risks in three groups', async () => {
+  const { riskSplit } = await import('./scope.ts');
+  const { html, an } = buildReport(mock(), JSON.parse(readFileSync(join(root, 'examples', 'mockup.answers.json'), 'utf8')));
+  const split = riskSplit(an, 0);
+  assert.equal(split.confirmed + split.toVerify, an.risks.length);
+  const box = html.slice(html.indexOf('id="cosa-e"'), html.indexOf('</section>', html.indexOf('id="cosa-e"')));
+  assert.ok(box.includes('Non è un penetration test') && box.includes(`${split.confirmed} rischi confermati`));
+  assert.ok(!/Fuori dalla vista: [A-Z][a-z]/.test(box), 'items of the list in lower case inside the sentence');
+  const { aiDocument } = await import('./build.ts');
+  const md = aiDocument(mock(), JSON.parse(readFileSync(join(root, 'examples', 'mockup.answers.json'), 'utf8')), null);
+  assert.ok(md.includes('## Cosa è e cosa non è') && md.includes(`Rischi confermati dalla configurazione: ${split.confirmed}`));
+});
+
 test('one disclaimer only: in the method and in the footer, not repeated in the tabs', () => {
   const html = buildReport(mock()).html;
   const body = html.slice(html.indexOf('<main>'), html.indexOf('</main>'));

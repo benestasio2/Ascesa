@@ -15,6 +15,14 @@ is worth. Decisions taken on 2026-12-11:
   their level and the label "componente sconosciuto", but do not set the level of the report; next to the level the
   report says how many components are unknown and what the level would be in the worst case. No false alarm in the
   level, no unknown left unseen.
+- **Remediation plan: only changes the engine can simulate** (2026-12-12). No suggested mitigations with an effect not
+  computed: where the only measurable change is removing a tool, the plan says so. Mitigations become plan steps only
+  once they can be simulated and read back by the next scan.
+- **Decided on 2026-12-12.** Codex `on-request` (and `granular`) stays "no approval of each action", also with the
+  sandbox on: commands in the sandbox run without asking. The always-on protections of the Claude Desktop browser
+  (confirmation before downloads, password and card fields left out of screenshots) do not lower the risk: the app
+  version is not known. The site lists of the Claude Desktop browser are deferred (backlog). Published examples are
+  regenerated at the release.
 - **Separate catalog after 1.0.** Versioned on its own, updated with an explicit command, published as a dataset.
 
 Phases, in order:
@@ -40,6 +48,9 @@ Phases, in order:
 ## Backlog (later)
 
 - Cloud components, by guided import (files the user exports, read offline): scheduled routines, connectors active in the account, sharing of Drive folders, visibility and collaborators of GitHub repositories.
+- Site lists of the Claude Desktop built-in browser (`builtinBrowserDefaultDomainPolicy`, `builtinBrowserAllowedDomains`,
+  `builtinBrowserBlockedDomains`, `coworkEgressAllowedHosts`): set only in managed installations (policy, registry or
+  `Claude-3p` configuration), so deferred until the audience includes them.
 - Linux, and macOS verified on real machines.
 - Fixes from simulated pilot scenario 08: MCP files of projects without the app installed, broad command lists, credentials two levels deep.
 - A plan aware of dependencies between changes.

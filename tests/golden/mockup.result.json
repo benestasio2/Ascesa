@@ -1,10 +1,10 @@
 {
   "meta": {
     "engine_version": "0.15.0",
-    "rules_version": "0.14.0",
+    "rules_version": "0.15.0",
     "snapshot_hash": "0d5ba37c5690cb8e663dfbcb4126d1c6c3a8b142d96c066d4503019ca349ff08",
     "catalog_hash": "0d122908b831c4471ca1d10d5e2d70a1c5b71f59c7e8473cca0b4997e0587feb",
-    "rules_hash": "cce51de34bd538f36437adc9a588e0659e437f3a2a78b825d8eecc00646c72d7"
+    "rules_hash": "b59fd0c9fc6a45fa514109d159d43b64425e8d05c4197bcb927b21d9963e3096"
   },
   "agents": [
     {
@@ -608,7 +608,8 @@
       "remediation": "Break the path shown, for example make the shared store read-only for the agent that brings in untrusted content, or remove egress from this agent.",
       "refs": [
         "OWASP ASI01",
-        "OWASP ASI07"
+        "OWASP ASI07",
+        "OWASP ASI08"
       ],
       "basis": "detected",
       "confidence": "uncertain",
@@ -645,7 +646,8 @@
       "remediation": "Break the path shown, for example make the shared store read-only for the agent that brings in untrusted content, or remove egress from this agent.",
       "refs": [
         "OWASP ASI01",
-        "OWASP ASI07"
+        "OWASP ASI07",
+        "OWASP ASI08"
       ],
       "basis": "detected",
       "confidence": "uncertain",

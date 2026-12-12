@@ -1,7 +1,7 @@
 # ASCESA rules. License: CC BY-SA 4.0.
 # Each rule names a check from the closed list implemented by the engine (src/engine/engine.ts).
 # A check not implemented yet is reported as not evaluated, never as passed.
-version: 0.14.0
+version: 0.15.0
 rules:
   - id: R1
     check: direct-trifecta
@@ -69,7 +69,7 @@ rules:
     reduced_severity: high
     summary: Content written by others reaches the agent through another agent, a shared store or a delegation; the agent sees private data and can send data out. Removing its own untrusted inputs does not close this path.
     remediation: Break the path shown, for example make the shared store read-only for the agent that brings in untrusted content, or remove egress from this agent.
-    refs: [OWASP ASI01, OWASP ASI07]
+    refs: [OWASP ASI01, OWASP ASI07, OWASP ASI08]
     spec:
       condition: "A component with capabilities P and E is reached by untrusted content along an explicit path (a shared space written by a source, a delegation, a synced folder, a grant to remote sessions or routines), computed without counting the component itself as a source."
       evidence: "The path from the source to the component and the items that give P and E."
@@ -389,7 +389,7 @@ rules:
     severity: high
     summary: The configuration tells the platform to act without asking. Manipulated content meets no human check.
     remediation: Set the mode back to the one that asks, and remove broad shell allows.
-    refs: [OWASP ASI02]
+    refs: [OWASP ASI02, OWASP ASI09]
     spec:
       condition: "A platform acts without approval, proved by file and key: bypass or auto mode, or a broad permission on the shell (Bash, PowerShell, with or without (*))."
       evidence: "The file, key and value that set the mode or the permission."

@@ -1,4 +1,4 @@
-# Rules 0.14.0
+# Rules 0.15.0
 
 Normative text of the rules. Page generated from `rules/rules.yaml` with `npm run spec-doc`: do not edit it by hand. License CC BY-SA 4.0.
 
@@ -31,7 +31,7 @@ Check: `indirect-trifecta`
 - **Reductions.** Approval of every action, proved by file and key: becomes high. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
 - **Exceptions.** As in R1 for agents that inherit. Sources: components with U, grantees, spaces of type mailbox or web.
 - **Rationale.** Removing the direct inputs is not enough if the same content arrives through another component.
-- **Sources.** OWASP ASI01, OWASP ASI07
+- **Sources.** OWASP ASI01, OWASP ASI07, OWASP ASI08
 - **Remedy.** Break the path shown, for example make the shared store read-only for the agent that brings in untrusted content, or remove egress from this agent.
 
 ## R3 · Untrusted content can trigger irreversible actions
@@ -174,7 +174,7 @@ Check: `no-approval`
 - **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
 - **Exceptions.** Without a file and key that prove it the state stays unverified and the rule is not evaluated.
 - **Rationale.** Nobody sees the actions before they happen.
-- **Sources.** OWASP ASI02
+- **Sources.** OWASP ASI02, OWASP ASI09
 - **Remedy.** Set the mode back to the one that asks, and remove broad shell allows.
 
 ## R14 · MCP tools approved automatically

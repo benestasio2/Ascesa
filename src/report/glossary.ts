@@ -88,8 +88,6 @@ export const OWASP_ASI: Record<string, [string, string]> = {
 
 /* OWASP Agentic categories no rule covers: why, in our words. */
 export const OWASP_UNCOVERED: Record<string, string> = {
-  ASI08: 'Come un errore si propaga da un agente all’altro dipende da cosa fanno mentre lavorano: i file di configurazione non bastano. ASCESA mostra solo i collegamenti tra agenti (cartelle condivise, deleghe), che sono la strada di una propagazione.',
-  ASI09: 'Riguarda come la persona valuta ciò che l’agente le chiede di approvare: non si vede dai file. ASCESA rileva se ogni azione va approvata, che è la condizione per accorgersene, non la protezione.',
   ASI10: 'Riguarda un agente che a runtime agisce fuori dal controllo previsto: ASCESA legge solo la configurazione e non osserva il comportamento.',
 };
 

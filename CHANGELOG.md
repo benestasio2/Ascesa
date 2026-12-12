@@ -2,7 +2,7 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
-## Verifiable catalog and experimental rules (engine 0.15.0, collector 0.10.5, rules 0.13.0, report 0.20.0, schemas 1.1.0, catalog entry 0.2.0)
+## Verifiable catalog and experimental rules (engine 0.15.0, collector 0.10.5, rules 0.15.0, report 0.20.0, schemas 1.1.0, catalog entry 0.2.0)
 Unreleased. First step of the plan in `ROADMAP.md` (phase A).
 - **Catalog entries have a status.** `draft`: capabilities proposed, not checked on a source; `reviewed`: checked by a
   person, with `source` (document or code and the version examined) and `reviewer`, both required. An entry is verified
@@ -78,8 +78,8 @@ Unreleased. First step of the plan in `ROADMAP.md` (phase A).
   claude.ai: they are kept by the app or the account, so whether a connector asks before each send is not seen, and
   for those connectors the plan can only propose to disconnect them.
 - **OWASP Agentic coverage with its basis** (phase C). Under each of the ten categories the report names the rules that
-  check it from the configuration, or says it rests only on experimental rules, or that no rule checks it: ASI08,
-  ASI09 and ASI10 are "non coperta", with the reason, and their empty bar reads "non controllata" instead of "nessuna
+  check it from the configuration, or says it rests only on experimental rules, or that no rule checks it: ASI10
+  is "non coperta", with the reason, and their empty bar reads "non controllata" instead of "nessuna
   causa". Causes deduced from an unknown component or resting only on the answers are counted under each category.
 - **Environment or ASCESA: where a change comes from** (phase C). Each scan keeps a short fingerprint of the
   configuration of every component (`prev.json`, `fingerprints`). At the next scan each new, changed or resolved
@@ -87,6 +87,10 @@ Unreleased. First step of the plan in `ROADMAP.md` (phase A).
   (catalog, rules or engine, with the components unchanged) or from neither, for example the answers
   (`analysis.diff.origin`). The report and the document for an AI assistant show the split; with a previous scan
   without fingerprints the general note stays. `spec/method.md`, section 9.
+- **ASI08 and ASI09 rest on existing rules** (rules 0.15.0). R2 (contamination reaching an agent through a shared
+  space or a delegation, the path of a cascade) also refers to ASI08; R13 (a platform acting without approval)
+  to ASI09, as the condition for the person to notice what an agent asks. Partial coverage: ASCESA sees the paths
+  and the approval setting, not the behaviour.
 - **Rules have a status.** R17, R18, R20 and R22 interpret free text or names and are `experimental`: their findings and
   risks are listed and marked, but they do not set the report level or the count above the threshold, and are counted
   apart, until the pilot study measures their precision. A new rule of that kind starts experimental. Method change:

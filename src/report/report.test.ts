@@ -265,7 +265,8 @@ test('OWASP Agentic: each category says what it rests on; a category no rule che
   const html = buildReport(mock()).html;
   const part = html.slice(html.indexOf('id="owasp"'), html.indexOf('</section>', html.indexOf('id="owasp"')));
   const row = (id: string) => part.slice(part.indexOf(`<b>OWASP ${id}</b>`), part.indexOf('<div class="asi', part.indexOf(`<b>OWASP ${id}</b>`)));
-  for (const id of ['ASI08', 'ASI09', 'ASI10']) assert.ok(row(id).includes('non coperta') && row(id).includes('non controllata'), id);
+  assert.ok(row('ASI10').includes('non coperta') && row('ASI10').includes('non controllata'));
+  assert.ok(/regole R2\b/.test(row('ASI08')) && /R13\b/.test(row('ASI09')), 'ASI08 rests on R2, ASI09 on R13');
   assert.ok(row('ASI01').includes('controllata dalla configurazione') && /regole R1\b/.test(row('ASI01')));
   assert.ok(!row('ASI01').includes('non coperta'));
 });

@@ -247,16 +247,28 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   // An unknown local server runs with the user's permissions: it is assumed to write where its paths reach.
   const canWrite = (it: Item) => (it.worst === 'local' && !opts.strict) || (entryOf(it)?.conditions ?? []).some(k => k.when === 'writes-shared-store' && condApplies(it, k.tools));
   const reach = (it: Item) => storesUnder(it.paths);
+  /* Write limits of Claude Code (2026-12-12): a deny rule Edit(~/path/**) or Write(~/path/**) stops the file tools
+     there, never the shell; the shell stops only where an enabled sandbox, where it runs, denies writing. Only the
+     home-relative form is read: another form is not resolved, and the place stays writable (never assumed safe). */
+  const denyWrite = (c?: Client) => (c?.permissions?.deny ?? []).flatMap(r => { const m = r.match(/^(?:Edit|Write)\((~\/.*?)(?:\/\*\*|\/\*)?\)$/); return m ? [m[1]] : []; });
+  const writeBlocked = (it: Item, s: Store) => {
+    const c = clients.get(it.client);
+    if (it.kind !== 'builtin-tool' || c?.kind !== 'claude-code') return false;
+    const tools = it.tools ?? [];
+    if (tools.some(t => ['Bash', 'PowerShell', 'Monitor'].includes(t))) return sandboxRuns(snap.host.os, c) && (c.sandbox?.filesystem?.deny_write ?? []).some(p => within(s.location, p));
+    return tools.some(t => ['Edit', 'Write', 'NotebookEdit'].includes(t)) && denyWrite(c).some(p => within(s.location, p));
+  };
+  const writeReach = (it: Item) => reach(it).filter(s => !writeBlocked(it, s));
   const grants = [...(snap.grants ?? [])].filter(g => !opts.strict || g.grantee.kind !== 'other').sort((a, b) => cmp(a.id, b.id));
   const granteeId = (g: { id: string }) => `grant:${g.id}`;
   const touchers = (s: Store) => uniq([...items.filter(it => reach(it).includes(s)).map(it => it.client), ...grants.filter(g => storesUnder(g.folders).includes(s)).map(granteeId)]);
-  const writersOf = (s: Store) => uniq([...items.filter(it => canWrite(it) && reach(it).includes(s)).map(it => it.client), ...grants.filter(g => storesUnder(g.folders).includes(s)).map(granteeId)]);
+  const writersOf = (s: Store) => uniq([...items.filter(it => canWrite(it) && writeReach(it).includes(s)).map(it => it.client), ...grants.filter(g => storesUnder(g.folders).includes(s)).map(granteeId)]);
 
   // 3. Capabilities: entry or tool level, then the closed list of predicates.
   const pred: Record<Predicate, (it: Item) => boolean> = {
     'sandbox-network-unrestricted': it => !networkRestricted(snap.host.os, clients.get(it.client)),
     'sandbox-network-restricted': it => !pred['sandbox-network-unrestricted'](it),
-    'writes-shared-store': it => canWrite(it) && reach(it).some(s => touchers(s).some(p => p !== it.client)),
+    'writes-shared-store': it => canWrite(it) && writeReach(it).some(s => touchers(s).some(p => p !== it.client)),
     'reads-shared-store': it => reach(it).some(s => writersOf(s).some(p => p !== it.client)),
     'no-allowed-paths': it => it.kind === 'mcp-server' && it.paths.length === 0,
     'read-only-flag': it => (it.flags ?? []).includes('read-only'),
@@ -323,7 +335,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   }
   const capsOfNode = (n: Node) => capsSorted(new Set(n.items.flatMap(it => it.caps)));
   const readsOf = (n: Node) => uniq(n.items.filter(it => it.caps.includes('P') || it.caps.includes('U')).flatMap(it => reach(it).map(s => s.id)));
-  const writesOf = (n: Node) => uniq([...n.items.filter(canWrite).flatMap(it => reach(it).map(s => s.id)), ...(n.dwrites ?? [])]);
+  const writesOf = (n: Node) => uniq([...n.items.filter(canWrite).flatMap(it => writeReach(it).map(s => s.id)), ...(n.dwrites ?? [])]);
 
   // 5. Graph and taint (breadth-first, so each tainted node keeps its shortest origin).
   const edges: Edge[] = [];

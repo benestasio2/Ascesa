@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ascesa.dev/schemas/assessment/1.1.0",
+  "$id": "https://ascesa.dev/schemas/assessment/1.2.0",
   "title": "ASCESA assessment",
   "description": "Complete export of one assessment (assessment.json): everything the report shows. The result of the engine, the analysis (risks, common controls and norms, knowledge, plan, comparison with the previous scan, history, questionnaire), the versions and the SHA-256 fingerprints of every input. Deterministic: same inputs, same file. License: CC BY-SA 4.0.",
   "type": "object",
   "additionalProperties": false,
   "required": ["$schema", "schema_version", "versions", "integrity", "redacted", "result", "analysis"],
   "properties": {
-    "$schema": { "enum": ["https://ascesa.dev/schemas/assessment/1.0.0", "https://ascesa.dev/schemas/assessment/1.1.0"] },
-    "schema_version": { "description": "1.1.0 adds optional fields (experimental rules); files written as 1.0.0 stay valid.", "enum": ["1.0.0", "1.1.0"] },
+    "$schema": { "enum": ["https://ascesa.dev/schemas/assessment/1.0.0", "https://ascesa.dev/schemas/assessment/1.1.0", "https://ascesa.dev/schemas/assessment/1.2.0"] },
+    "schema_version": { "description": "1.1.0 adds optional fields (experimental rules), 1.2.0 the attack paths and choke points; files written with an earlier version stay valid.", "enum": ["1.0.0", "1.1.0", "1.2.0"] },
     "versions": {
       "type": "object", "additionalProperties": false, "required": ["engine", "rules", "controls", "questions", "report", "collector"],
       "properties": {
@@ -79,6 +79,17 @@
         "stale": { "description": "Saved answers older than the threshold, not applied.", "type": "boolean" },
         "compliance": { "$ref": "#/$defs/compliance" },
         "risks": { "type": "array", "items": { "$ref": "#/$defs/risk" } },
+        "paths": { "description": "Dangerous paths on the graph: findings of R1, R2 and R6, and of R3 and R7 when their chain crosses two nodes or more. entry: items that bring the untrusted content into the first agent; exit: items that send data out; counted: neither experimental nor resting only on a worst case.",
+          "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "rule", "severity", "confidence", "nodes", "edges", "entry", "exit", "counted"],
+            "properties": { "id": { "type": "string" }, "rule": { "type": "string" }, "severity": { "type": "string" }, "confidence": { "type": "string" },
+              "nodes": { "type": "array", "items": { "type": "string" } }, "edges": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["from", "to", "type"], "properties": { "from": { "type": "string" }, "to": { "type": "string" }, "type": { "type": "string" } } } },
+              "entry": { "type": "array", "items": { "type": "string" } }, "exit": { "type": "array", "items": { "type": "string" } },
+              "counted": { "type": "boolean" }, "experimental": { "const": true }, "worst_case": { "const": true } } } },
+        "chokes": { "description": "Choke points: changes the engine simulates on a copy of the snapshot, with the paths each closes or lowers, the edges of the graph it cuts and the level of the report after it. Sorted by counted paths closed, then all paths closed, paths lowered, effort.",
+          "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "label", "effort", "tentative", "avoid", "closes", "lowers", "counted", "cuts", "level"],
+            "properties": { "id": { "type": "string" }, "label": { "type": "string" }, "effort": { "$ref": "#/$defs/effort" }, "tentative": { "type": "boolean" }, "avoid": { "type": "boolean" }, "loss": { "type": "string" },
+              "closes": { "type": "array", "items": { "type": "string" } }, "lowers": { "type": "array", "items": { "type": "string" } }, "counted": { "type": "integer", "minimum": 0 },
+              "cuts": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["from", "to", "type"], "properties": { "from": { "type": "string" }, "to": { "type": "string" }, "type": { "type": "string" } } } }, "level": { "type": ["string", "null"] } } } },
         "risk": {
           "description": "Level of the report: the worst risk; tentative when it rests only on uncertain causes.",
           "type": "object", "additionalProperties": false, "required": ["level", "tentative", "confirmed", "above", "cause"],

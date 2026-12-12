@@ -232,6 +232,32 @@ export function interventions(snap: Snapshot, res: Result, catalog: CatalogEntry
     out.push({ id: `revoke:${k}`, label: `Revoca gli accessi cloud su ${st?.label ?? folder} (${res.agents.find(a => a.id === client)?.name ?? client})`, effort: 'low',
       loss: `Sessioni e routine cloud non potranno più lavorare su ${st?.label ?? folder}.` });
   }
+  // Paths through spaces (2026-12-12). Two copies of one repository pass to each other what is written in one of them:
+  // detaching one copy from the shared remote (or deleting it, when it is no longer used) cuts the passage. The next
+  // scan reads the remotes again. The copy the agents take instructions from is the one in use: when the other copy
+  // is not, only the other one is proposed (both when both are, since the tool cannot tell which one is used).
+  const instr = new Set(res.graph.edges.filter(x => x.type === 'instructs').map(x => x.from));
+  const onPath = new Set(res.findings.flatMap(f => [...f.path, ...f.evidence]));
+  const label = (id: string) => (snap.stores ?? []).find(x => x.id === id)?.label ?? id;
+  for (const e of res.graph.edges.filter(x => x.type === 'syncs' && (onPath.has(x.from) || onPath.has(x.to)))) {
+    const st = (snap.stores ?? []).find(x => x.id === e.from);
+    if (!st?.remotes?.length || out.some(o => o.id === `unsync:${st.id}`) || (instr.has(st.id) && !instr.has(e.to))) continue;
+    out.push({ id: `unsync:${st.id}`, label: `Scollega ${label(st.id)} dal repository che condivide con ${label(e.to)}, o cancella la copia se non la usi più`, effort: 'low',
+      loss: `${label(st.id)} e ${label(e.to)} non si scambieranno più le modifiche: tieni la copia che usi.` });
+  }
+  // Instructions that a contaminated Claude Code can rewrite (R6): the place in read-only for it. A deny rule stops
+  // the file tools; the shell stops only where the sandbox runs and denies writing there.
+  for (const f of res.findings.filter(x => x.rule === 'R6')) {
+    const st = (snap.stores ?? []).find(x => x.id === f.evidence[0]);
+    if (!st || !st.location.startsWith('~/')) continue;
+    for (const w of res.graph.edges.filter(e => e.type === 'writes' && e.to === st.id)) {
+      const a = res.agents.find(x => x.id === w.from), c = a && snap.clients.find(x => x.id === a.client);
+      if (!a || !c || c.kind !== 'claude-code' || out.some(o => o.id === `readonly:${c.id}|${st.id}`)) continue;
+      const box = sandboxRuns(snap.host.os, c);
+      out.push({ id: `readonly:${c.id}|${st.id}`, label: `${label(st.id)} in sola lettura per ${res.agents.find(x => x.id === c.id)?.name ?? c.id}: permissions.deny Edit(${st.location}/**)${box ? ' e sandbox.filesystem.denyWrite' : ''}`, effort: 'low',
+        loss: `${res.agents.find(x => x.id === c.id)?.name ?? c.id} non potrà più modificare ${label(st.id)}: quelle note le aggiorni tu.` });
+    }
+  }
   return out.sort((a, b) => (a.id < b.id ? -1 : 1));
 }
 
@@ -261,6 +287,14 @@ export function applyInterventions(snap: Snapshot, ids: string[], catalog: Catal
       s.credential_stores = (s.credential_stores ?? []).filter(x => x.id !== rest);
     } else if (kind === 'credfile') {
       s.stores = (s.stores ?? []).map(x => (x.id === rest ? { ...x, credential_files: [] } : x));
+    } else if (kind === 'unsync') {
+      s.stores = (s.stores ?? []).map(x => (x.id === rest ? { ...x, remotes: [] } : x));
+    } else if (kind === 'readonly') {
+      const [client, store] = rest.split('|');
+      const c = s.clients.find(x => x.id === client), st = (s.stores ?? []).find(x => x.id === store);
+      if (!c || !st) continue;
+      c.permissions = { ...(c.permissions ?? { mode: 'unknown' }), deny: uniq([...(c.permissions?.deny ?? []), `Edit(${st.location}/**)`]) };
+      if (sandboxRuns(s.host.os, c)) c.sandbox = { ...c.sandbox!, filesystem: { ...(c.sandbox?.filesystem ?? {}), deny_write: uniq([...(c.sandbox?.filesystem?.deny_write ?? []), st.location]) } };
     } else if (kind === 'revoke') {
       const [client, folder] = rest.split('|');
       s.grants = (s.grants ?? []).map(g => (g.client === client && g.grantee.kind !== 'other' ? { ...g, folders: g.folders.filter(f => f !== folder) } : g)).filter(g => g.folders.length);
@@ -348,6 +382,55 @@ export function plan(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, re
     }
   }
   return { steps: out, levelCause: lc?.id ?? null, levelCovered: covered };
+}
+
+/* ---------- Paths and choke points (graph, 2026-12-12) ---------- */
+
+/* A dangerous path: a finding whose chain goes from where untrusted content enters to where it does harm, along the
+   edges of the graph. R1, R2 and R6 always; R3 and R7 only when their chain crosses at least two nodes of the graph.
+   entry: items that bring the untrusted content into the first agent (when the path starts at an agent); exit: items
+   that send data out (R1, R2). counted: neither experimental nor resting only on a worst case, like the level. */
+export interface AttackPath { id: string; rule: string; severity: Severity; confidence: Finding['confidence']; nodes: string[];
+  edges: { from: string; to: string; type: string }[]; entry: string[]; exit: string[]; counted: boolean; experimental?: true; worst_case?: true }
+const PATH_RULES = ['R1', 'R2', 'R6'], CHAIN_RULES = ['R3', 'R7'];
+export function pathsOf(res: Result): AttackPath[] {
+  const nodeIds = new Set(res.graph.nodes.map(n => n.id));
+  const agent = (id: string) => res.agents.find(a => a.id === id);
+  const itemsWith = (id: string | null, cap: string) => (agent(id ?? '')?.items ?? []).filter(i => i.caps.includes(cap as never)).map(i => i.id);
+  return res.findings.filter(f => PATH_RULES.includes(f.rule) || (CHAIN_RULES.includes(f.rule) && f.path.filter(id => nodeIds.has(id)).length >= 2)).map(f => {
+    const nodes = f.path.filter(id => nodeIds.has(id));
+    const edges = nodes.slice(1).flatMap((b, i) => { const a = nodes[i];
+      return res.graph.edges.filter(e => (e.from === a && e.to === b) || (e.type === 'syncs' && e.from === b && e.to === a)).map(e => ({ from: e.from, to: e.to, type: e.type })); });
+    const first = agent(nodes[0]);
+    return { id: f.id, rule: f.rule, severity: f.severity, confidence: f.confidence, nodes, edges,
+      entry: first && first.ingress === 'direct' ? itemsWith(first.id, 'U') : [],
+      exit: f.rule === 'R1' || f.rule === 'R2' ? itemsWith(f.agent, 'E') : [],
+      counted: !f.experimental && !f.worst_case?.length, ...(f.experimental ? { experimental: true as const } : {}), ...(f.worst_case?.length ? { worst_case: true as const } : {}) };
+  }).sort((a, b) => SEV.indexOf(a.severity) - SEV.indexOf(b.severity) || (a.rule < b.rule ? -1 : a.rule > b.rule ? 1 : a.id < b.id ? -1 : 1));
+}
+
+/* A choke point: one change the engine can simulate, with the paths it closes or lowers, the edges of the graph it
+   cuts and the level of the report after it. Computed on a copy of the snapshot, like the plan. Sorted by counted paths
+   closed, then all paths closed, paths lowered, effort. */
+export interface Choke { id: string; label: string; effort: Intervention['effort']; tentative: boolean; avoid: boolean; loss?: string;
+  closes: string[]; lowers: string[]; counted: number; cuts: { from: string; to: string; type: string }[]; level: RiskLevel | null }
+export function chokes(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, res: Result, ivs: Intervention[], opts: { threshold: RiskLevel; storeData: Record<string, string[]> }): Choke[] {
+  const base = pathsOf(assess(snap, catalog, rules, { inner: true }));
+  const ekey = (e: { from: string; to: string; type: string }) => `${e.from}>${e.to}>${e.type}`;
+  const out: Choke[] = [];
+  for (const iv of ivs) {
+    const s2 = applyInterventions(snap, [iv.id], catalog), r2 = assess(s2, catalog, rules, { inner: true });
+    const after = new Map(pathsOf(r2).map(p => [p.id, p]));
+    const closes = base.filter(p => !after.has(p.id)), lowers = base.filter(p => after.has(p.id) && SEV.indexOf(after.get(p.id)!.severity) > SEV.indexOf(p.severity));
+    if (!closes.length && !lowers.length) continue;
+    const left = new Set(r2.graph.edges.map(ekey));
+    const reg = risks(s2, r2, { threshold: opts.threshold, storeData: opts.storeData, open: levelOf(r2).open.map(c => c.id), catalog });
+    out.push({ id: iv.id, label: iv.label, effort: iv.effort, tentative: !!iv.tentative, avoid: !!iv.avoid, ...(iv.loss ? { loss: iv.loss } : {}),
+      closes: closes.map(p => p.id), lowers: lowers.map(p => p.id), counted: closes.filter(p => p.counted).length,
+      cuts: res.graph.edges.filter(e => !left.has(ekey(e))).map(e => ({ from: e.from, to: e.to, type: e.type })), level: riskLevel(reg).level });
+  }
+  return out.sort((a, b) => b.counted - a.counted || b.closes.length - a.closes.length || b.lowers.length - a.lowers.length
+    || EFF_ORDER.indexOf(a.effort) - EFF_ORDER.indexOf(b.effort) || Number(a.avoid) - Number(b.avoid) || (a.id < b.id ? -1 : 1));
 }
 
 /* ---------- 1.3: remedies checked by the engine ---------- */
@@ -652,6 +735,8 @@ export interface Analysis {
   remediation: RemedyRow[]; treatment: Treatment;
   /* Risks resting on a component the user has a blind spot or a wrong belief about (4.4, option A): shown, not scored. */
   blindRisks: string[];
+  /* The graph (2026-12-12): dangerous paths and the changes that close the most of them. */
+  paths: AttackPath[]; chokes: Choke[];
 }
 
 /* snap is the snapshot with the answers applied, res its result. */
@@ -685,6 +770,7 @@ export function analyse(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet,
     history: [...(ctx.history ?? []).filter(h => h.at !== now.at), now], level, remedies: remedyChecks(snap, catalog, rules, res), inventory,
     ...(ctx.questions ? { questionnaire: questionnaire(qb.snap, qb.res, ctx.questions, answers, blocks, ctx.prev?.inventory, ctx.controls ? (off, profile) => controlQuestions(ctx.controls!, off, profile) : undefined) } : {}),
     ...(ctx.controls ? { compliance: assessControls(snap, res, ctx.controls, answers, contextOf(answers, snap)) } : {}), ...(ctx.stale ? { stale: true } : {}),
+    paths: pathsOf(res), chokes: chokes(snap, catalog, rules, res, ivs, { threshold, storeData }),
     risks: register, risk: riskLevel(register), threshold, blindRisks: register.filter(r => know.items.some(i => (i.state === 'blind' || i.state === 'wrong') && (i.value === r.agent || i.value === r.client))).map(r => r.id),
   };
 }

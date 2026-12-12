@@ -2,6 +2,18 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Attack paths and choke points (engine 0.16.0, assessment schema 1.2.0)
+Unreleased.
+- **Paths as data.** The analysis lists the attack paths (R1, R2, R6 always; R3 and R7 when they are a chain), with
+  their components, the edges between them, the sources at the start and the ways out at the end. Paths of
+  experimental rules or resting on a worst case are marked and not counted (`spec/method.md`, section 10).
+- **Choke points.** Each change the plan can simulate is applied on its own and the engine runs again: the view says
+  which paths it closes or lowers, which edges it cuts and the level afterwards. Two new changes: unlink a copy that
+  shares a git remote with a store on a path, and make an instruction store read-only for a Claude Code agent.
+- **Write limits (engine).** Deny rules `Edit(~/…)` / `Write(~/…)` stop the file tools of Claude Code from writing a
+  store; the shell is limited only by the sandbox `denyWrite`, where the sandbox runs (not on native Windows).
+- **Assessment schema 1.2.0** adds the optional `analysis.paths` and `analysis.chokes`; earlier files stay valid.
+
 ## Catalog drafts (developer tool)
 Unreleased.
 - **`npm run catalog-draft`** prepares a catalog entry with the help of a language model, offline: `prompt` writes the

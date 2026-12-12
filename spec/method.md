@@ -164,3 +164,15 @@ Reference code: `diff` and `fingerprints` in `src/engine/analysis.ts`.
 **Components changed.** Each scan also keeps, for every MCP server, a short fingerprint of its package, version, command and address, each on its own. At the next scan a server present in both whose fields differ is listed with the fields that changed, never the values (experimental).
 
 **OWASP Agentic coverage.** For each of the ten categories the report says what it rests on: the rules that check it from the configuration and were evaluated, only experimental rules, or none. A category no rule checks (today ASI10) is "not covered", with the reason, and never reads as "no cause".
+
+## 10. Attack paths and choke points
+
+Reference code: `pathsOf`, `chokes`, `interventions` and `applyInterventions` in `src/engine/analysis.ts`; `writeBlocked` in `src/engine/engine.ts`.
+
+**Paths.** Each cause of rule R1, R2 or R6 is a path; a cause of R3 or R7 is a path only when it is a chain (at least two components of the graph). A path lists its components in order, the edges of the graph between consecutive components (a `syncs` edge counts in either direction), the untrusted sources at its start when the first agent receives them directly, and the ways out at its end for R1 and R2. Paths of experimental rules and paths that rest on a worst case deduced for an unknown component are kept but marked, and do not count. Order: severity, rule, id.
+
+**Choke points.** Every change the plan can simulate is applied, one at a time, to a copy of the snapshot and the engine runs again. For each change it records the counted and uncounted paths that disappear (closed), the paths whose severity goes down (lowered), the edges of the graph that disappear (cut) and the level after the change. Only changes with an effect are kept. Order: closed counted paths, then closed paths, lowered paths, effort, mitigations before avoidances, id. Two changes exist only for this view:
+- **Unlink a copy** (`unsync`): a store that shares a git remote with another store on a path is unlinked from the remote, or deleted if not used. When only one of the two copies is a source of instructions, only the other one is proposed, since the copy the agents read is the one in use. The copy is applied by removing its remotes.
+- **Read-only for an agent** (`readonly`): for an instruction store under the home folder and a Claude Code agent that writes it, a `permissions.deny` rule `Edit(<folder>/**)`, plus `sandbox.filesystem.denyWrite` where the sandbox runs.
+
+**Write limits.** A Claude Code file tool (Edit, Write, NotebookEdit) does not write a store covered by a deny rule `Edit(...)` or `Write(...)` on a home-relative folder (`~/…`, with or without `/*` or `/**`). The shell (Bash, PowerShell, Monitor) is limited only by `sandbox.filesystem.denyWrite`, and only where the sandbox runs: on native Windows it does not, so a read-only change for an agent with a shell closes nothing there. Other forms of the rule (absolute or project-relative) are not resolved and the store stays writable.

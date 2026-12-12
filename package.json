@@ -41,6 +41,7 @@
     "aggregate": "node --disable-warning=ExperimentalWarning src/cli/aggregate.ts",
     "sign": "node --disable-warning=ExperimentalWarning src/cli/sign.ts",
     "catalog-doc": "node src/tools/catalog-doc.ts",
+    "catalog-draft": "node --disable-warning=ExperimentalWarning src/tools/catalog-draft.ts",
     "build": "tsc -p tsconfig.build.json",
     "prepare": "npm run build"
   },

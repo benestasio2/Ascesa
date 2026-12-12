@@ -13,9 +13,18 @@ The easiest way to help, no code needed. After a scan, open the report's **About
 A server, connector or tool that ASCESA reports as **unclassified** (R5) needs an entry.
 
 1. One YAML file in `catalog/<kind>/`, schema `schemas/catalog-entry.schema.json`. Capabilities: U untrusted input, P private data, E egress, W writes a shared place, A irreversible actions; per tool when they differ.
-2. `status`: `draft` when the capabilities are proposed and not yet checked on a source (a draft may be prepared with the help of a language model; it is used, but its findings are shown as not verified); `reviewed` when a person checked them: then `source` (document or code, with the version examined) and `reviewer` are required. `reviewed` is the date of the check: after 183 days the entry counts as not verified again until someone reviews it.
+2. `status`: `draft` when the capabilities are proposed and not yet checked on a source (a draft may be prepared with the help of a language model; the capabilities it assigns are used and their findings shown as not verified, while for a server or connector the capabilities it leaves out stay at the worst case until the entry is reviewed); `reviewed` when a person checked them: then `source` (document or code, with the version examined) and `reviewer` are required. `reviewed` is the date of the check: after 183 days the entry counts as not verified again until someone reviews it.
 3. Configuration-dependent capabilities only through the closed list of predicates (`sandbox-network-unrestricted`, `writes-shared-store`, …).
 4. `npm run validate` must pass; add a conformance case if the entry changes a known result.
+
+To prepare a draft with a language model: save the documentation of the tool in a local file (and, if you have it, the list of its tools, one name per line), then
+
+```
+npm run catalog-draft -- prompt --package <name> --doc README.md [--tools tools.txt] --out prompt.md
+npm run catalog-draft -- import --package <name> --doc README.md [--tools tools.txt] --answer answer.json --source-name "README of <name>" --source-version <version> [--write]
+```
+
+Give `prompt.md` to the model you use and save its answer in `answer.json`. `import` accepts the draft only if every capability rests on a quote found word for word in the documentation; it prints a review sheet, and with `--write` creates the file with `status: draft`. The model writes, it never decides: a person checks every capability, and every capability left out, before the entry becomes `reviewed`.
 
 ## Propose a rule, or a change to a rule
 

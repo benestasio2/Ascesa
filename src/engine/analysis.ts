@@ -45,7 +45,7 @@ export function calibration(snap: Snapshot, res: Result, catalog: CatalogEntry[]
     // A "no" is a fact only when every tool of the component is known: with a tool the catalog does not classify,
     // the capability may be there (fail-closed), so the answer is not verifiable. The worst case assumed for such a
     // tool is not a fact either: only capabilities of known items make a "yes" a fact.
-    facts: Object.fromEntries(res.agents.map(a => [a.id, !visibleAgent(a) ? null : a.items.some(i => !i.worst_case && i.caps.includes(c)) ? true : a.items.some(i => !i.entry) ? null : false])),
+    facts: Object.fromEntries(res.agents.map(a => [a.id, !visibleAgent(a) ? null : a.items.some(i => !i.worst_case && i.caps.includes(c)) ? true : a.items.some(i => !i.entry || i.worst_case) ? null : false])),
     exposure: Object.fromEntries(res.agents.map(a => [a.id, a.caps.includes(c)])),
     weight: Object.fromEntries(res.agents.map(a => [a.id, w(a.id)])),
   });
@@ -204,7 +204,8 @@ export function interventions(snap: Snapshot, res: Result, catalog: CatalogEntry
     if (!withFindings.has(c.id) && !res.agents.some(x => x.parent === c.id && withFindings.has(x.id))) continue;
     for (const it of a.items.filter(i => i.entry && (i.caps.includes('U') || i.caps.includes('E')))) {
       const e = byEntry.get(it.entry!);
-      if (!e) continue;
+      // A draft entry has a companion item at the worst case: one intervention for both.
+      if (!e || out.some(o => o.id === `item:${c.id}|${it.entry}`)) continue;
       // Shell and file tools are the platform itself: removing them is a high effort.
       const eff = e.kind === 'account-connector' || e.kind === 'mcp-server' || e.kind === 'client-feature' ? 'low' : it.caps.includes('A') ? 'high' : 'medium';
       const unneeded = c.declared_needs?.[it.entry!] === 'no';

@@ -135,6 +135,29 @@ test('an unknown server is reported, not assumed safe: the worst case is assumed
   assert.deepEqual(assess(s, catalog, rules, { strict: true, inner: true }).findings.map(f => f.rule), ['R5']);
 });
 
+test('a draft entry: what it assigns counts, what it leaves out stays at the worst case (decided 2026-12-12)', () => {
+  const s: Snapshot = { ...base({ builtin_tools: [], mcp_servers: ['m'] }), mcp_servers: [{ id: 'm', name: 'notes', client: 'cc', package: '@example/notes-mcp' }] };
+  const entry = { id: 'mcp-example-notes', kind: 'mcp-server' as const, title: 'Notes', match: { packages: ['@example/notes-mcp'] }, capabilities: ['U' as const, 'P' as const], reviewed: '2026-12-12', status: 'draft' as const };
+  const draft = assess(s, [...catalog, entry], rules);
+  assert.ok(!draft.findings.some(f => f.rule === 'R5'), 'a draft is in the catalog: not unclassified');
+  const items = draft.agents[0].items;
+  assert.deepEqual(items.find(i => !i.worst_case)!.caps, ['U', 'P'], 'what the draft assigns');
+  assert.deepEqual(items.find(i => i.worst_case)!.caps, ['E', 'A'], 'what it leaves out, at the worst case');
+  // The trifecta needs E, which only the worst case gives: listed, not counted in the level, said why.
+  const r1 = draft.findings.find(f => f.rule === 'R1')!;
+  assert.deepEqual(r1.worst_case, ['notes']);
+  assert.ok(r1.assumptions.some(a => a.includes('solo una bozza')));
+  assert.ok(draft.causes.filter(c => c.rule === 'R1').every(c => c.worst_case));
+  // Reviewed with the same capabilities: nothing at the worst case, so no trifecta at all.
+  const rev = assess(s, [...catalog, { ...entry, status: 'reviewed' as const, reviewer: 'tester', source: { kind: 'documentation' as const, name: 'README', version: '1.0.0' } }], rules);
+  assert.ok(rev.agents[0].items.every(i => !i.worst_case));
+  assert.ok(!rev.findings.some(f => f.rule === 'R1'));
+  // A draft that assigns E: the trifecta rests on the draft, counts in the level, marked not verified.
+  const withE = assess(s, [...catalog, { ...entry, capabilities: ['U' as const, 'P' as const, 'E' as const] }], rules);
+  const r1e = withE.findings.find(f => f.rule === 'R1')!;
+  assert.ok(!r1e.worst_case && r1e.unverified?.includes('mcp-example-notes'));
+});
+
 test('R4 regression: least privilege rests on the answers; without them it is not evaluated, never passed', () => {
   const s = base();
   assert.deepEqual(run(s).not_evaluated, []);

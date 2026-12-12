@@ -2,6 +2,18 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Catalog drafts (developer tool)
+Unreleased.
+- **`npm run catalog-draft`** prepares a catalog entry with the help of a language model, offline: `prompt` writes the
+  request from a local copy of the documentation (capabilities, closed list of predicates, reviewed examples); the
+  developer gives it to a model of their choice and saves the answer; `import` turns the answer into an entry with
+  `status: draft` only if every capability rests on a quote found word for word in the documentation, tool names
+  exist in the tool list, the schema passes and nothing in the catalog matches the same thing. It prints a review
+  sheet that also lists the capabilities left out, since a missing capability lowers the risk. The scan never runs it.
+- **Draft entries (engine).** For an MCP server or connector whose entry is a draft, the capabilities the draft assigns
+  count (not verified), and the ones it leaves out are assumed at the worst case, as for an unknown component: they
+  are listed and do not set the level, and the report says what the level would be. Reviewing the entry removes them.
+
 ## Precision of the risk calculation (engine 0.16.0, collector 0.12.0)
 Unreleased.
 - **The network sandbox counts only for the shell.** It limits the commands of the shell, not MCP servers (processes

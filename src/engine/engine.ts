@@ -76,6 +76,10 @@ export interface Item {
   entry: string | null; tools: string[] | null; paths: string[]; caps: Cap[]; source: Source;
   /* Not in the catalog: an MCP server or an account connector gets the worst plausible capabilities, said so. */
   worst?: 'local' | 'remote' | 'connector';
+  /* Companion of an item whose catalog entry is a draft (decided 2026-12-12): it holds only the capabilities the
+     draft leaves out, at the worst case. What a draft assigns rests on quotes and counts; what it leaves out is not
+     believed until a person reviews the entry. */
+  draft?: true;
   /* Known flags of an MCP server (read-only), from the configuration. */
   flags?: string[];
 }
@@ -202,8 +206,12 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       && !!(e.match.names || e.match.packages || e.match.url_hosts)) ?? null;
   const items: Item[] = [];
   const add = (c: Client, kind: CatalogEntry['kind'], name: string, entry: CatalogEntry | null, tools: string[] | null, paths: string[], source: Source = 'config', remote = false, flags?: string[]) => {
-    const worst = entry ? undefined : kind === 'account-connector' ? 'connector' as const : kind === 'mcp-server' ? (remote ? 'remote' as const : 'local' as const) : undefined;
-    if (!opts.strict || source === 'config') items.push({ id: `${c.id}:${entry ? entry.id : lc(name)}`, client: c.id, kind, name, entry: entry?.id ?? null, tools, paths, caps: [], source, ...(worst ? { worst } : {}), ...(flags?.length ? { flags } : {}) });
+    const wk = kind === 'account-connector' ? 'connector' as const : kind === 'mcp-server' ? (remote ? 'remote' as const : 'local' as const) : undefined;
+    const worst = entry ? undefined : wk;
+    if (opts.strict && source !== 'config') return;
+    const it: Item = { id: `${c.id}:${entry ? entry.id : lc(name)}`, client: c.id, kind, name, entry: entry?.id ?? null, tools, paths, caps: [], source, ...(worst ? { worst } : {}), ...(flags?.length ? { flags } : {}) };
+    items.push(it);
+    if (entry && wk && !opts.strict && entryState(entry, snap.collected_at) === 'draft') items.push({ ...it, id: `${it.id}~draft`, worst: wk, draft: true });
   };
   for (const c of [...snap.clients].sort((a, b) => cmp(a.id, b.id))) {
     const deny = c.permissions?.deny ?? [];
@@ -263,6 +271,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   const capsOf = (it: Item): Cap[] => {
     const e = entryOf(it);
     if (!e) return worstOf(it);
+    if (it.draft) { const own = capsOf({ ...it, worst: undefined, draft: undefined }); return worstOf(it).filter(x => !own.includes(x)); }
     const caps = new Set<Cap>();
     const listed = e.tools ?? [];
     listed.filter(t => !it.tools || t.names.some(n => it.tools!.includes(n))).forEach(t => t.capabilities.forEach(x => caps.add(x)));
@@ -450,7 +459,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     // R4 (least privilege): a capability the user declared not needed. The configuration alone cannot tell what is
     // used, so the rule rests on the answers: without them it is not evaluated, never passed.
     'latent-capability': () => snap.clients.filter(c => c.declared_needs).sort((a, b) => cmp(a.id, b.id)).flatMap(c =>
-      items.filter(it => it.client === c.id && it.entry && c.declared_needs![it.entry] === 'no')
+      items.filter(it => it.client === c.id && it.entry && !it.draft && c.declared_needs![it.entry] === 'no')
         .map(it => ({ agent: c.id, path: [c.id, it.id], evidence: [it.id], detail: `${it.name} not needed (declared), still configured` }))),
     'unclassified': () => items.filter(it => !it.entry)
       .map(it => ({ agent: it.client, path: [it.client, it.id], evidence: [it.id], detail: `${it.kind} "${it.name}" is not in the catalog` })),
@@ -721,7 +730,10 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
         x.worst_case = worstNames;
         const WHAT: Record<Cap, string> = { U: 'legga contenuti scritti da altri', P: 'veda dati privati', E: 'invii dati all’esterno', W: 'scriva in spazi condivisi', A: 'compia azioni irreversibili' };
         const said = (n: string) => { const w = capsSorted(new Set(worstIts.filter(it => it.name === n).flatMap(it => it.caps))).map(c => WHAT[c]); return w.length > 1 ? `${w.slice(0, -1).join(', ')} e ${w[w.length - 1]}` : w[0]; };
-        x.assumptions = uniq([...x.assumptions, ...worstNames.map(n => `«${n}» non è nel catalogo di ASCESA: si assume il caso peggiore, cioè che ${said(n)}. Il rischio reale può essere più basso: verifica cosa fa e proponi una voce per il catalogo.`)]);
+        const inDraft = (n: string) => worstIts.some(it => it.name === n && it.entry);
+        x.assumptions = uniq([...x.assumptions, ...worstNames.map(n => inDraft(n)
+          ? `«${n}» ha nel catalogo di ASCESA solo una bozza non ancora rivista: quello che la bozza esclude non è dato per certo, quindi si assume il caso peggiore, cioè che ${said(n)}. Il rischio reale può essere più basso: la revisione della voce lo chiarisce.`
+          : `«${n}» non è nel catalogo di ASCESA: si assume il caso peggiore, cioè che ${said(n)}. Il rischio reale può essere più basso: verifica cosa fa e proponi una voce per il catalogo.`)]);
       }
     }
   }

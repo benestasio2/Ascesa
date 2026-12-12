@@ -53,7 +53,7 @@
                 "id": { "type": "string" }, "name": { "type": "string" }, "entry": { "type": ["string", "null"] },
                 "caps": { "type": "array", "items": { "$ref": "#/$defs/cap" } },
                 "source": { "$ref": "#/$defs/source" },
-                "worst_case": { "description": "Not in the catalog: the capabilities are the worst plausible case, deduced.", "const": true }
+                "worst_case": { "description": "Not in the catalog, or left out by a draft entry: the capabilities are the worst plausible case, deduced.", "const": true }
               }
             }
           }

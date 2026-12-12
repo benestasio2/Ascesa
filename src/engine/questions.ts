@@ -112,7 +112,7 @@ export function questionnaire(snap: Snapshot, res: Result, table: QuestionTable,
     'instruction-store': t => stores.filter(s => instr.has(s.id) || (s.remotes?.length ?? 0) > 0).forEach(s =>
       add(t, res.findings.some(f => f.rule === 'R6' && f.evidence[0] === s.id) ? 'finding' : 'asset', [s.id], { name: s.label ?? s.location, location: s.location })),
     'broad-capability': t => res.agents.filter(a => !a.parent && res.findings.some(f => f.agent === a.id && ['R1', 'R2', 'R3'].includes(f.rule))).forEach(a => {
-      const rows = a.items.filter(i => i.entry && i.entry !== 'declared' && (i.caps.includes('E') || i.caps.includes('A'))).map(i => [i.entry!, i.name] as [string, string]);
+      const rows = [...new Map(a.items.filter(i => i.entry && i.entry !== 'declared' && (i.caps.includes('E') || i.caps.includes('A'))).map(i => [i.entry!, i.name] as [string, string])).entries()];
       if (rows.length) add(t, 'finding', [a.id], { name: a.name, id: a.id }, { rows });
     }),
     'connector-trace': t => [...new Set(snap.clients.flatMap(c => (c.account_connectors ?? []).filter(k => k.evidence === 'trace').map(k => k.name)))].sort()

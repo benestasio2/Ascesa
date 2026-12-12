@@ -151,7 +151,7 @@
       "format": "date"
     },
     "status": {
-      "description": "draft: capabilities proposed (by hand or from a draft generated with the help of a language model) and not yet checked on a source; the entry is used, and the findings that rest on it are shown as not verified. reviewed: a person checked the capabilities on the source named in source; source and reviewer are required.",
+      "description": "draft: capabilities proposed (by hand or from a draft generated with the help of a language model) and not yet checked on a source; the capabilities it assigns are used, and the findings that rest on them are shown as not verified; for an MCP server or an account connector, the capabilities it leaves out are assumed at the worst case until the entry is reviewed. reviewed: a person checked the capabilities on the source named in source; source and reviewer are required.",
       "enum": ["draft", "reviewed"]
     },
     "source": {

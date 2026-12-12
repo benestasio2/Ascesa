@@ -52,7 +52,7 @@ const IN_PAGE = String(async function () {
     }
   }
   (document.getElementById('qdone') as HTMLElement | null)?.click(); await wait();
-  const stat = [...document.querySelectorAll('#tab-sintesi .stat')].find(s => s.textContent!.includes('indice di conoscenza'));
+  const stat = [...document.querySelectorAll('#tab-sintesi .stat')].find(s => s.textContent!.toLowerCase().includes('indice di conoscenza'));
   out.knowledge = stat ? stat.textContent!.replace(/\s+/g, ' ').trim() : 'missing';
   if (/questionario non compilato/.test(out.knowledge)) out.problems.push('the summary says the questionnaire was not filled in');
   // After the redraw: the button for the AI text (in the header) is still there and the text is readable; the controls filter toggles.

@@ -138,7 +138,7 @@ test('graph phase 3: paths and choke points under the graph, a preview in the su
   assert.ok(an.paths.length && an.chokes.length, 'the mockup has paths and choke points');
   for (const p of an.paths) assert.ok(html.includes(`data-path="${p.id}"`), `path ${p.id} listed`);
   for (const c of an.chokes) assert.ok(html.includes(`data-choke="${c.id}"`), `choke ${c.id} listed`);
-  assert.ok(html.includes('id="graph-mini"') && html.includes('Come si muove un attacco'), 'the preview in the summary');
+  assert.ok(!html.includes('id="graph-mini"') && !html.includes('Come si muove un attacco'), 'no preview in the summary (2026-12-12)');
   assert.ok(html.includes('class="gpanel"'), 'the dark panel');
   // Paths that do not count are drawn dashed and say why.
   const unc = an.paths.find(p => !p.counted);
@@ -244,7 +244,11 @@ test('4.5 and 4.7 regression: the Risks tab has threshold, matrix, register with
   assert.ok(tab.includes('class="dotmx"'));
   for (const r of an.risks) assert.ok(tab.includes(`id="rischio-${r.id}"`), r.id);
   assert.ok(!tab.includes('Residuo') && !tab.includes('Ridurre') && !tab.includes('riesame'), 'assessment, not risk management');
-  assert.ok(tab.includes('NIST AI RMF') && tab.includes('SP 800-30') && tab.includes('ISO 31000'));
+  // The method of risk is in About, once; the Risks tab links to it.
+  const about = html.slice(html.indexOf('id="tab-metodo"'), html.indexOf('<script type="application/json" id="data">'));
+  assert.ok(!tab.includes('NIST AI RMF') && tab.includes('data-scroll="rischio-metodo"') && tab.includes('data-goto="metodo"'));
+  assert.ok(about.includes('id="rischio-metodo"') && about.includes('NIST AI RMF') && about.includes('SP 800-30') && about.includes('ISO 31000'));
+  assert.equal(about.split('Livello</b> = probabilità × impatto').length, 2, 'the rule of the level written once');
   const sintesi = html.slice(html.indexOf('id="tab-sintesi"'), html.indexOf('id="tab-stato"'));
   assert.ok(sintesi.includes('Rischio generale') && sintesi.includes('class="matrix"'));
   assert.ok(html.includes('perché il rischio più alto è'), 'the reason of the level is in the method');
@@ -272,9 +276,10 @@ test('what the report is and is not: scope in Sintesi and in the AI document, ri
   const { html, an } = buildReport(mock(), JSON.parse(readFileSync(join(root, 'examples', 'mockup.answers.json'), 'utf8')));
   const split = riskSplit(an, 0);
   assert.equal(split.confirmed + split.toVerify, an.risks.length);
-  const box = html.slice(html.indexOf('id="cosa-e"'), html.indexOf('</section>', html.indexOf('id="cosa-e"')));
-  assert.ok(box.includes('Non è un penetration test') && box.includes(`${split.confirmed} rischi confermati`));
-  assert.ok(!/Fuori dalla vista: [A-Z][a-z]/.test(box), 'items of the list in lower case inside the sentence');
+  // Not in the summary (2026-12-12): About says what the report is not, once; the AI document has the whole box.
+  assert.ok(!html.includes('id="cosa-e"'));
+  const about = html.slice(html.indexOf('id="tab-metodo"'), html.indexOf('<script type="application/json" id="data">'));
+  assert.equal(about.split('Non è un penetration test').length, 2);
   const { aiDocument } = await import('./build.ts');
   const md = aiDocument(mock(), JSON.parse(readFileSync(join(root, 'examples', 'mockup.answers.json'), 'utf8')), null);
   assert.ok(md.includes('## Cosa è e cosa non è') && md.includes(`Rischi confermati dalla configurazione: ${split.confirmed}`));
@@ -307,8 +312,16 @@ test('6.3 regression: the trend shows each measure on its own small chart once t
   const history = JSON.parse(readFileSync(join(root, 'examples', 'mockup.history.json'), 'utf8'));
   const html = buildReport(mock(), undefined, undefined, { history }).html;
   const k = section(html, 'tab-conoscenza', 'tab-questionario');
-  assert.ok((k.match(/<figure class="mini">/g) ?? []).length >= 2);
-  assert.ok(buildReport(mock()).html.includes('L’andamento compare dalla seconda scansione.'));
+  assert.ok((k.match(/<figure class="tchart">/g) ?? []).length >= 2);
+  assert.ok(buildReport(mock()).html.includes('L’andamento compare con le scansioni di almeno due giorni diversi.'));
+  // One point per day, the last scan of the day; values written only where they change; every scan in the table.
+  const h0 = history[history.length - 1], same = Array.from({ length: 6 }, (_, i) => ({ ...h0, at: `2026-12-0${1 + (i >> 1)}T1${i}:00:00Z` }));
+  const k2 = section(buildReport(mock(), undefined, undefined, { history: same }).html, 'tab-conoscenza', 'tab-questionario');
+  const fig = k2.slice(k2.indexOf('<figure class="tchart">'), k2.indexOf('</figure>'));
+  assert.equal((fig.match(/<circle /g) ?? []).length, 4, 'three days and this scan, four points');
+  assert.ok((fig.match(/class="tval"/g) ?? []).length <= 2, 'a flat line is labelled at the ends only');
+  assert.ok(k2.includes('4 giorni, 7 scansioni'));
+  assert.equal((k2.match(/<tr><td>2026-12-0/g) ?? []).length, 6, 'the table keeps every scan');
 });
 
 test('the bundle refuses imports it cannot translate (aliases): they would break the page', async () => {

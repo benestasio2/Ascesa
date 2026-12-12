@@ -15,14 +15,14 @@ A single HTML report, opened in your browser:
 | Tab | For whom | What |
 |---|---|---|
 | Questionario | you | optional questions, built from what the scan found (base, targeted, extended level); every answer recomputes the report |
-| Sintesi | whoever decides | overall risk, what is at stake with the current configuration, six key numbers, what the report is and is not (a self-assessment of the configuration, not a pentest or an audit) with the risks confirmed, to be verified and not assessable, the probability × impact matrix, how an attack moves (a preview of the graph), what to do first |
+| Sintesi | whoever decides | overall risk (and the level with confirmed risks only), six key numbers drawn as small bars, where the risks are, what is at stake with the current configuration, the probability × impact matrix, what to do first |
 | Piano di rimedio | you, whoever decides | one row for every open cause, from the most severe: the changes simulated by the engine (mitigations first; removing a tool only when nothing else closes the cause), each with what you give up; for each one you mark remediated, accepted or not applicable, and see the risk left after your decisions (accepted risks stay listed) |
 | Stato attuale | anyone | platforms and agents, the graph from where untrusted content enters to where data goes out (**Play** follows one agent), the attack paths and the choke points (one change, simulated, that closes several paths), the inventory |
 | Rilievi | whoever fixes things | findings grouped by cause with path, evidence and remedy; every check run |
-| Rischi | risk, GRC | the register: scenarios with likelihood, impact and level, above or below your threshold; comparison with the previous scan |
+| Rischi | risk, GRC | the register: scenarios with likelihood, impact and level, above or below your threshold; comparison with the previous scan (the method is in About) |
 | Controlli e norme | compliance | 24 common controls (deviations found, declarations), ISO/IEC 42001 (reference norm) and ISO/IEC 27001 in full, each with its gap analysis, indicators for GDPR, AI Act, DORA, NIS2, PCI DSS (not legal advice) |
 | Conoscenza | you | what you knew against what the scan saw, and the trend |
-| About | anyone | thanks, the anonymous contribution, method, the legend of rules, capabilities and graph symbols, what was not seen, coverage, the files read with their SHA-256, versions and fingerprints of the inputs |
+| About | anyone | thanks, the anonymous contribution, method, what the report is not, the method of risk, the legend of rules, capabilities and graph symbols, what was not seen, coverage with the notes of the scan, the files read with their SHA-256, versions and fingerprints of the inputs |
 
 The report is in Italian; data keys, schemas and rule texts are in English.
 

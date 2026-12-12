@@ -215,10 +215,10 @@ ol.actions li .small{grid-column:2}
 table.plan{min-width:760px}
 table.plan td{white-space:normal;vertical-align:top}
 table.plan td.num{width:2em;color:var(--ink-2)}
-table.plan td:nth-child(2){width:80px}
-table.plan td:nth-child(3){width:30%}
+table.plan td:nth-child(2){width:22%}
+table.plan td:nth-child(3){width:20%}
 table.plan td:nth-child(4){width:24%}
-table.plan td:nth-child(6){width:150px}
+table.plan td:nth-child(5){width:20%}
 table.plan ul.closes{margin:0;padding-left:16px}
 table.plan .chips{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px}
 table.plan .note{margin:8px 0 0}
@@ -606,7 +606,7 @@ table.list th{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rul
 table.list td{padding:12px 10px;border-top:1px solid var(--rule);vertical-align:top}
 table.list tbody tr:first-child td{border-top:0}
 table.list td.num{color:var(--ink-2);width:2em}
-table.plan.list td:last-child{width:190px}
+table.plan.list td:last-child,table.plan.list th.treat{width:155px}
 table.plan.list select{width:100%}
 .again{margin-top:6px;font-size:.78rem;color:var(--s-crit)}
 .nowrap{white-space:nowrap}
@@ -872,3 +872,35 @@ button.gitem:focus-visible,.gpanel button:focus-visible,a.gsee:focus-visible{out
 dl.legend-dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;align-items:baseline}dl.legend-dl dt{font-weight:700}dl.legend-dl dd{margin:0}
 table.heat thead th[tabindex]{cursor:help}
 @media print{.tip{display:none!important}}
+/* Summary tiles with a small drawing (2026-12-12). */
+.stat.kpi{gap:4px}
+.stat.kpi>span{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+.kbar{display:flex;height:8px;border-radius:4px;background:var(--s-none);overflow:hidden;margin:6px 0 2px}
+.kbar i{display:block;height:100%}
+.kbar i.crit{background:var(--s-crit)}.kbar i.high{background:var(--s-high)}.kbar i.med{background:var(--s-med)}.kbar i.info{background:var(--s-low)}
+.kbar i.ok{background:var(--s-ok)}
+.kchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.kchips .chip{font-size:.72rem}
+.stat.kpi.high b{color:var(--s-high)}
+.stat.kpi.kn{position:relative;padding-right:64px}
+.kring{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:42px;height:42px}
+.kring circle{fill:none;stroke-width:4}.kring .kr0{stroke:var(--s-none)}.kring .kr1{stroke:var(--accent);stroke-linecap:round}
+/* Trend between scans, in the style of the graph panel. */
+.gpanel.trends .minis{grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))}
+figure.tchart{margin:0;background:var(--g-node);border:1px solid var(--g-line);border-radius:10px;padding:10px 12px}
+figure.tchart figcaption{color:var(--g-ink);font-size:.9rem}
+figure.tchart .up{color:var(--s-ok)}figure.tchart .down{color:var(--g-crit)}
+figure.tchart svg{width:100%;height:auto;display:block;margin-top:4px}
+.tchart .tgrid{stroke:var(--g-grid);stroke-width:1}
+.tchart .tax{font-size:10px;fill:var(--g-dim)!important}
+.tchart .tval{font-size:11px;font-weight:600;fill:var(--g-ink)}
+.tchart .tline{fill:none;stroke:var(--g-plat);stroke-width:2;stroke-linejoin:round}
+.tchart .tdot{fill:var(--g-plat);stroke:var(--g-node);stroke-width:1.5}
+.tchart .tdot.lv4{fill:var(--g-crit)}.tchart .tdot.lv3{fill:var(--g-high)}.tchart .tdot.lv2{fill:var(--s-med)}.tchart .tdot.lv1{fill:var(--s-low)}.tchart .tdot.lv0{fill:var(--s-ok)}
+@media print{.kring{display:none}.stat.kpi.kn{padding-right:16px}}
+#decide .kpis{grid-template-columns:minmax(260px,2fr) repeat(3,minmax(150px,1fr))}
+#decide .kpis .stat.hero{grid-column:auto;grid-row:span 2}
+#decide .kpis .stat.hero .level{font-size:2.1rem;line-height:1.15}
+.stat.kpi>.kbar,.stat.kpi>.kchips{order:1}.stat.kpi>small{order:2}
+@media (max-width:900px){#decide .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#decide .kpis .stat.hero{grid-column:1/-1;grid-row:auto}}
+.kbar i.half{background:var(--s-ok);opacity:.45}
+.kchips .chip{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--s-none);color:var(--ink);font-size:.72rem;line-height:1.4}

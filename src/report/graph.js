@@ -456,13 +456,6 @@ window.ascesaGraph = function () {
       const f = $('graph'); if (f && f.scrollIntoView) f.closest('.gpanel').scrollIntoView({ block: 'start', behavior: 'smooth' });
     };
   });
-  // Preview in the summary: the components of the paths that count, not interactive.
-  function mini() {
-    const svg = $('graph-mini'); if (!svg) return;
-    const ps = (D.paths || []).filter(p => p.counted), ks = new Set(ps.flatMap(pathKeys)), ns = new Set(ps.flatMap(pathNodes));
-    const es = drawable(ns, null).filter(e => ks.has(e.from + '>' + e.to) || ks.has(e.to + '>' + e.from));
-    paint(svg, [...ns].filter(id => nodes[id]), es, { mini: true });
-  }
   function pick() {
     const p = $('pick'); p.replaceChildren();
     [[ALL, 'Tutto'], [SHARED, 'Spazi condivisi'], ...D.agents.map(a => [a.id, a.name])].forEach(([k, t]) => {
@@ -530,6 +523,6 @@ window.ascesaGraph = function () {
   };
   $('pnext').onclick = () => { stopPlay(); step(steps ? at + 1 : 0); };
   $('pprev').onclick = () => { stopPlay(); step(steps ? at - 1 : 0); };
-  pick(); marks(); draw(); mini();
+  pick(); marks(); draw();
 };
 window.ascesaGraph();

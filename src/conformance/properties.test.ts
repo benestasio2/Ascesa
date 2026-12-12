@@ -95,8 +95,9 @@ test('7.7 coherence: every number in the summary of the report is the one in ass
   const answers = JSON.parse(readFileSync(join(root, 'examples', 'mockup.answers.json'), 'utf8'));
   const { html, doc } = buildReport(mock(), answers);
   const s = html.slice(html.indexOf('id="tab-sintesi"'), html.indexOf('id="tab-stato"'));
-  const stats = [...s.matchAll(/<div class="stat[^"]*"><b>(.*?)<\/b><span>(.*?)<\/span>(?:<small>(.*?)<\/small>)?/g)].map(m => ({ n: m[1].replace(/<small>|<\/small>/g, ''), label: m[2], sub: m[3] ?? '' }));
+  const stats = [...s.matchAll(/<div class="stat kpi[^"]*"><span>(.*?)<\/span><b>(.*?)<\/b>(.*?)<\/div>/g)].map(m => ({ n: m[2].replace(/<small>|<\/small>/g, ''), label: m[1].toLowerCase(), sub: /<small>([^<]*)<\/small>$/.exec(m[3])?.[1] ?? '' }));
   const get = (label: string) => stats.find(x => x.label.includes(label))!;
+  assert.equal(stats.length, 6, 'six tiles besides the level');
   const an = doc.analysis, res = doc.result;
   assert.equal(get('sopra la soglia').n, `${an.risks.filter(r => r.above && !r.experimental && !r.worst_case).length} su ${an.risks.length}`);
   const lv = (l: string) => an.risks.filter(r => r.level === l).length;

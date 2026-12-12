@@ -2,6 +2,22 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Report 0.24.0
+Unreleased. A lighter page: each piece of information in one place.
+- **Summary.** The level alone, with the level from confirmed risks only and the note on unknown components; what is at
+  stake stays in "Cosa si rischia". The six tiles have a label, the number and a small drawing (bars for risks,
+  platforms and controls, chips for the norms touched, a ring for knowledge). The box on what the report is and is not
+  leaves the summary: About says what it is not, the document for an AI assistant keeps the whole box. The preview of
+  the graph ("Come si muove un attacco") is gone: the graph is one tab away.
+- **Plan.** A "Descrizione" column after the action (avoids the risk, to confirm first, changes to make together, see
+  in the graph); the action column holds the title only; the decision column is narrower.
+- **Method of risk** moved from Risks to About, after the severity scale, in place of the shorter rule of the level
+  that repeated it; the Risks tab links to it.
+- **Notes of the scan** moved from Findings to About, under Coverage.
+- **Trend between scans** redrawn in the style of the graph: one point per day (the last scan of the day), values
+  written where they change, a light grid, the level of risk as steps with its scale on the axis. The table keeps
+  every scan.
+
 ## Package 0.5.2 (2026-12-12)
 The document for an AI assistant holds the whole report; choke points applied together; accepted risks and the score
 of each risk said plainly; a fix of the redacted page (report 0.23.0, assessment schema 1.3.0). Engine, rules, catalog

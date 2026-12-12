@@ -174,6 +174,22 @@ test('graph phase 4: plan, risks and causes open the graph on their paths; paths
   for (const p of an.paths) assert.ok(page.includes(`href="#causa-${res.causes.find(c => c.findings.includes(p.id))!.id}" data-goto="rilievi"`), p.id);
 });
 
+test('graph phase 5: each relation has its own stroke, the graph is also in words, print keeps no controls', () => {
+  const css = readFileSync(join(root, 'src', 'report', 'style.css'), 'utf8');
+  // Stroke of each kind of line: dash pattern and width, so that kinds differ without colour.
+  const stroke = (k: string) => { const m = css.match(new RegExp(`\\.gpanel \\.ge\\.${k}\\{([^}]*)\\}`)); assert.ok(m, k); return `${m![1].match(/stroke-dasharray:([^;}]*)/)?.[1] ?? 'none'}|${m![1].match(/stroke-width:([^;}]*)/)?.[1] ?? ''}`; };
+  const kinds = ['unt', 'scr', 'let', 'ins', 'del', 'egr', 'syn'], strokes = kinds.map(stroke);
+  assert.equal(new Set(strokes).size, kinds.length, strokes.join(' / '));
+  // The graph in words for screen readers, tied to the drawing.
+  const html = buildReport(mock()).html;
+  assert.ok(html.includes('aria-describedby="gtext"') && html.includes('<div class="sr-only" id="gtext"></div>'));
+  const js = readFileSync(join(root, 'src', 'report', 'graph.js'), 'utf8');
+  assert.ok(js.includes("$('gtext')") && js.includes('aria-label'), 'the script writes the text version and names each node');
+  // Print: the controls of the graph and of the lists are hidden.
+  const print = [...css.matchAll(/@media print\{([\s\S]*?)\n\}/g)].map(m => m[1]).join('\n');
+  for (const sel of ['.gpanel .gtypes', '.gpanel .playbar', '.gacts .btn', 'a.gsee']) assert.ok(print.includes(sel), sel);
+});
+
 const rulesCov = (cs: { rule: string; outcome: string }[]) => { const rs = [...new Set(cs.filter(c => c.outcome !== 'not-applicable').map(c => c.rule))];
   const ev = (r: string) => cs.filter(c => c.rule === r && (c.outcome === 'passed' || c.outcome === 'failed')).length, n = (r: string) => cs.filter(c => c.rule === r && c.outcome !== 'not-applicable').length;
   return { all: rs.length, full: rs.filter(r => ev(r) === n(r)).length, part: rs.filter(r => ev(r) && ev(r) < n(r)).length, none: rs.filter(r => !ev(r)).length }; };

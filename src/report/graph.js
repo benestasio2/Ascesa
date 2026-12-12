@@ -193,7 +193,7 @@ window.ascesaGraph = function () {
 
   // Layout (2026-12-12): five columns with a heading, from where untrusted content enters to where data goes out;
   // one row per element; curved lines coloured by kind of relation, each kind can be switched off. Dark panel.
-  const NW = 178, NH = 46, GAP = 12, TOP = 40, GUT = 92;
+  const NW = 178, NH = 46, GAP = 18, TOP = 40, GUT = 92;
   const SC = { critical: 'crit', high: 'high', medium: 'med', low: 'info', review: 'info' };
   const COLS = ['Da dove entra', 'Piattaforme', 'Spazi', 'Agenti', 'Dove esce'];
   const colOf = n => (n.kind === 'source' || n.kind === 'grantee' ? 0 : n.kind === 'store' ? 2 : n.kind === 'egress' ? 4 : n.kind === 'agent' && A[n.id] && A[n.id].parent ? 3 : 1);
@@ -212,6 +212,31 @@ window.ascesaGraph = function () {
     cols.forEach((c, i) => { const o = (rows - c.length) / 2; c.forEach((n, j) => { pos[n.id] = { x: xOf[i], y: top + (o + j) * (nh + gap) + nh / 2, c: i, n }; }); });
     return { pos, W, H: top + rows * (nh + gap) + 4, used, xOf };
   }
+  // A line that jumps over columns runs through the free space between their nodes (phase 5), so that it touches only
+  // its two ends: at every column in between it passes at the gap nearest to the straight line, then curves on.
+  function route(a, b, nw, nh, pos) {
+    const fw = b.c > a.c, side = fw ? 1 : -1, xa = a.x + side * nw / 2, xb = b.x - side * nw / 2;
+    const cols = {};
+    Object.values(pos).forEach(p => { (cols[p.c] = cols[p.c] || []).push(p); });
+    const mid = Object.keys(cols).map(Number).filter(c => (fw ? c > a.c && c < b.c : c < a.c && c > b.c)).sort((x, y) => (fw ? x - y : y - x));
+    const pts = [[xa, a.y]];
+    mid.forEach(c => {
+      const ns = cols[c].sort((p, q) => p.y - q.y), x = ns[0].x;
+      const want = a.y + (b.y - a.y) * (x - xa) / (xb - xa);
+      // Free lanes: above the first node, between two nodes, below the last one.
+      const lanes = [ns[0].y - nh / 2 - 9, ...ns.slice(1).map((p, i) => (ns[i].y + p.y) / 2), ns[ns.length - 1].y + nh / 2 + 9];
+      const y = lanes.reduce((best, l) => (Math.abs(l - want) < Math.abs(best - want) ? l : best), lanes[0]);
+      pts.push([x - side * (nw / 2 + 6), y], [x + side * (nw / 2 + 6), y]);
+    });
+    pts.push([xb, b.y]);
+    let d = `M${pts[0][0]},${pts[0][1]}`;
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+      if (y0 === y1) { d += ` L${x1},${y1}`; continue; }
+      const m = (x1 - x0) / 2; d += ` C${x0 + m},${y0} ${x1 - m},${y1} ${x1},${y1}`;
+    }
+    return d;
+  }
   // Draws nodes and edges into an svg: shared by the graph and its preview in the summary.
   const CAPS = ['U', 'P', 'E', 'W', 'A'];
   function paint(svg, ids, es, o) {
@@ -226,7 +251,7 @@ window.ascesaGraph = function () {
       const k = kindOf(e), two = both(e);
       let d;
       if (a.c === b.c) { const x = a.x + nw / 2; d = `M${x},${a.y} C${x + 60},${a.y} ${x + 60},${b.y} ${x},${b.y}`; }
-      else { const fw = b.c > a.c, xa = a.x + (fw ? nw / 2 : -nw / 2), xb = b.x + (fw ? -nw / 2 : nw / 2), m = (xb - xa) / 2; d = `M${xa},${a.y} C${xa + m},${a.y} ${xb - m},${b.y} ${xb},${b.y}`; }
+      else d = route(a, b, nw, nh, pos);
       const mk = `url(#${o.mini ? 'mm-' : 'm-'}${k})`;
       const p = el('path', Object.assign({ d, class: 'ge ' + k, 'marker-end': mk }, two ? { 'marker-start': mk } : {}), ge);
       p.dataset.k = e.from + '>' + e.to; p.dataset.a = e.from; p.dataset.b = e.to;
@@ -307,7 +332,7 @@ window.ascesaGraph = function () {
     svg.querySelectorAll('.gn').forEach(g => {
       const id = g.dataset.id;
       g.onmouseenter = () => focus(id); g.onmouseleave = () => focus(null);
-      g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button');
+      g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button'); g.setAttribute('aria-label', `${name(id)}, ${subOf(nodes[id])}. ${A[id] ? 'Apri la sua vista' : 'Mostra da dove riceve e dove arriva'}.`);
       const act = () => { stopPlay(); if (A[id]) { setLens(null); setView(id); pick(); } else setLens(lens && lens.kind === 'node' && lens.id === id ? null : { kind: 'node', id }); marks(); draw(); };
       g.onclick = act; g.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); act(); } };
     });
@@ -328,7 +353,24 @@ window.ascesaGraph = function () {
     if (sel) { sel.hidden = !around; sel.replaceChildren();
       if (around) [['Ci arrivano', around.b], ['Può arrivare a', around.f]].forEach(([h, s]) => { const d = document.createElement('div'), t = document.createElement('div'); t.className = 'gh2'; t.textContent = h; d.append(t, [...s].map(name).sort().join(' · ') || 'nessuno'); sel.append(d); }); }
 
-    svg.setAttribute('aria-label', `Grafo: ${Object.keys(pos).length} elementi e ${items.length} collegamenti.`);
+    svg.setAttribute('aria-label', `Grafo: ${Object.keys(pos).length} elementi e ${items.length} collegamenti. L’elenco dei collegamenti segue in testo.`);
+    // The same graph in words (E6), for screen readers and for whoever prefers to read: one line per element.
+    const gtx = $('gtext');
+    if (gtx) {
+      gtx.replaceChildren();
+      const h = document.createElement('p'); h.textContent = `Il grafo in testo (${caption()}):`; gtx.append(h);
+      const ul = document.createElement('ul');
+      // Each connection once, under the element it starts from; an element with none says where it is reached from.
+      const OUT = { untrusted: 'arriva a', writes: 'scrive in', reads: 'viene letto da', instructs: 'dà istruzioni a', delegates: 'delega il compito a', egress: 'invia dati a', syncs: 'si sincronizza con' };
+      Object.keys(pos).sort((x, y) => (name(x) < name(y) ? -1 : 1)).forEach(id => {
+        const out = es.filter(e => e.from === id), inn = es.filter(e => e.to === id);
+        const li = document.createElement('li');
+        li.textContent = `${name(id)} (${subOf(nodes[id])}): ` + (out.length ? out.map(e => `${both(e) ? (e.type === 'syncs' ? 'si sincronizza con' : 'legge e scrive') : OUT[e.type] || e.type} ${name(e.to)}`).join('; ')
+          : inn.length ? 'lo raggiungono ' + list(inn.map(e => name(e.from))) : 'nessun collegamento') + '.';
+        ul.append(li);
+      });
+      gtx.append(ul);
+    }
     const KIND = ET;
     // With a single kind of line, a sentence says it.
     const present = new Set(items.map(it => it.kind));

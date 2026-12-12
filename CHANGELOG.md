@@ -14,6 +14,11 @@ Unreleased.
 - **Preview in Sintesi**: the components of the paths that count, the change that closes the most, a link to the graph.
 - **Linked views**: each plan row, risk and cause with a path has "Vedi nel grafo", which opens the graph on its paths
   (a change that is a choke point is simulated); each path leads back to its cause, each choke point to its row in the plan.
+- **Accessibility and print of the graph**: lines that jump over columns run through the free space between nodes, so
+  they touch only their two ends; each kind of relation has its own stroke (dots, dashes, dash-dot, thickness) besides
+  its hue; every node is reachable with the keyboard and has a spoken name; the graph is also written out in words for
+  screen readers; in print the panel is light, fits the page and shows no controls; on narrow screens it scrolls inside
+  its box and the lists stack.
 
 ## Attack paths and choke points (engine 0.16.0, assessment schema 1.2.0)
 Unreleased.

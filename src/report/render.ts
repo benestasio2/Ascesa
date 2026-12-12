@@ -380,7 +380,8 @@ ${HSEV.filter(s => nOf(s) || s !== 'low').map(s => `<div class="sevrow"><span cl
 <p class="gcap" id="gcap" aria-live="polite"></p>
 <div class="pick gtypes" id="gtypes" role="group" aria-label="Relazioni da mostrare"></div>
 <div class="playbar" id="playbar" hidden><button class="btn primary" type="button" id="play">▶ Play</button><button class="btn" type="button" id="pprev" aria-label="Passo precedente">‹</button><button class="btn" type="button" id="pnext" aria-label="Passo successivo">›</button><span id="pstep" aria-live="polite"></span></div>
-<figure class="graph"><svg id="graph" role="img" aria-label="Grafo dei flussi tra agenti, spazi di lavoro e Internet"></svg></figure>
+<figure class="graph"><svg id="graph" role="img" aria-label="Grafo dei flussi tra agenti, spazi di lavoro e Internet" aria-describedby="gtext"></svg></figure>
+<div class="sr-only" id="gtext"></div>
 <div class="gsel" id="gsel" hidden></div>
 <p class="small" id="gisol"></p>
 <p class="small ghelp">Passa sopra un elemento per isolarne le relazioni; clicca un elemento per vedere da dove gli arriva qualcosa e dove può arrivare, una piattaforma o un agente anche per seguirne il lavoro con Play. «Reset» torna alla vista di partenza.</p>

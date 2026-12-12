@@ -37,7 +37,6 @@ Phases, in order:
 
 ## Next
 
-- Network sandbox and local MCP servers: the Claude Code sandbox restricts the shell, not the MCP servers, which run as their own processes. Check whether the "restricted network" point should still lower the likelihood when the egress comes from a local server.
 - VS Code: the names of the other permission levels in `chat.defaultConfiguration` (only `assisted` is documented by name) and the agent sandbox settings (`chat.agent.sandbox.enabled`, network allowed by default): read them once documented. Codex approval and VS Code `assisted` are aligned (collector 0.10.5).
 - Deprecated tools and packages in the remediation plan.
 - A confidence level for each risk in the risk register.
@@ -47,6 +46,8 @@ Phases, in order:
 
 ## Backlog (later)
 
+- Scope flags of MCP servers beyond read-only (`--toolsets` of the GitHub server, the Read only option of Azure, the `/mcp/readonly` address of Linear): keep only the flag, and let catalog conditions remove what it turns off.
+
 - Cloud components, by guided import (files the user exports, read offline): scheduled routines, connectors active in the account, sharing of Drive folders, visibility and collaborators of GitHub repositories.
 - Site lists of the Claude Desktop built-in browser (`builtinBrowserDefaultDomainPolicy`, `builtinBrowserAllowedDomains`,
   `builtinBrowserBlockedDomains`, `coworkEgressAllowedHosts`): set only in managed installations (policy, registry or
@@ -54,5 +55,3 @@ Phases, in order:
 - Linux, and macOS verified on real machines.
 - Fixes from simulated pilot scenario 08: MCP files of projects without the app installed, broad command lists, credentials two levels deep.
 - A plan aware of dependencies between changes.
-- Tools that send data out, pre-approved in allow (for example `send_message`), assessed on their own.
-- Known read-only and scope flags of MCP servers (for example `--read-only` and `--toolsets` of the GitHub server, `read_only=true` of Supabase, the Read only option of Azure, the `/mcp/readonly` address of Linear): keep only that the flag is there, never the other arguments, and let a catalog condition remove the capabilities it turns off.

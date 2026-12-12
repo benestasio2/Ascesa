@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r01-limite-invio-preapprovato",
+  "title": "Approvazione di ogni azione, ma l’invio di Gmail è consentito in allow: i dati escono senza chiedere, resta critica",
+  "rule": "R1",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R1",
+        "agent": "cc",
+        "severity": "critical"
+      }
+    ]
+  }
+}

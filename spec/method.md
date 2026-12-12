@@ -48,12 +48,13 @@ Settings, for `leak`, `integrity` and `instructions`:
 | `approval-no` | +1 | the platform acts without approval, proved |
 | `approval-unverified` | +0.5 | approval not verified or partial |
 | `approval-yes` | −1 | approval of every action, proved |
-| `no-network-sandbox` | +1 | `leak` only, component with E from something that runs on the computer, network not restricted |
-| `network-restricted` | −1 | `leak` only, sandbox on with restricted network, outside native Windows, and no E from an account connector |
+| `no-network-sandbox` | +1 | `leak` only: the shell sends data out because the network is not restricted (no sandbox, sandbox off, network open, or Claude Code on native Windows) |
+
+The network sandbox limits only the shell (the catalog entries whose egress exists only without it). MCP servers run as processes of their own and account connectors send from the cloud: a sandbox would not stop them, so their egress raises nothing. With the network restricted the shell has no egress left (the catalog removes it), and what still sends out is not limited: nothing is lowered. Up to engine 0.15.0 a restricted network lowered the likelihood by 1 (`network-restricted`); files that show it are read as before.
 
 For all the scenarios of the platform: `auto-mcp` +1 (R14 open), `supply` +1 (R11 or R16 open).
 
-Approval is partial when the mode asks before each action but an allow rule pre-approves irreversible actions: a destructive command with a wildcard (`Bash(rm:*)`, `Bash(git push *)`) or the tools of an MCP server or account connector with the capability A. A rule on the whole server or connector counts (`mcp__<server>`, `mcp__<server>__*`; claude.ai connectors are written `mcp__claude_ai_<Name>`); a rule on one tool counts when the catalog marks that tool A or does not list it, and does not count for a tool the catalog lists without A. "Always allow" choices made in an app window are not in local files and are declared as not covered. Partial approval does not reduce R3 and counts as `approval-unverified`.
+Approval is partial when the mode asks before each action but an allow rule pre-approves irreversible actions, or tools that send data out (for example `mcp__claude_ai_Gmail__send_message`), with the same reading of server and tool rules: a destructive command with a wildcard (`Bash(rm:*)`, `Bash(git push *)`) or the tools of an MCP server or account connector with the capability A. A rule on the whole server or connector counts (`mcp__<server>`, `mcp__<server>__*`; claude.ai connectors are written `mcp__claude_ai_<Name>`); a rule on one tool counts when the catalog marks that tool A or does not list it, and does not count for a tool the catalog lists without A. "Always allow" choices made in an app window are not in local files and are declared as not covered. Partial approval does not reduce R3 and counts as `approval-unverified`.
 
 Conversion: points ≤ 1.5 → 1 (low); ≤ 2.5 → 2 (medium); ≤ 3.5 → 3 (high); above → 4 (critical).
 
@@ -127,7 +128,7 @@ The same cases are in the conformance suite, with the expected result.
 Likelihood: 3 (direct) + 0.5 (approval not verified) + 1 (network not restricted) = 4.5 → **4**. Impact: third-party data → **4**. Score 16 → **critical**.
 
 **B. Indirect trifecta with protections** (`rk-02-indiretta-protetta`). On macOS a platform reads a folder written by another one that reads the web; it can send data out and perform irreversible actions with an MCP server; approval of every action proved; sandbox on with restricted network; data not declared.
-Likelihood: 2 (one step) − 1 (approval) − 1 (restricted network) = 0 → **1**. Impact: 2 (data not declared) + 1 (irreversible actions) = **3**. Score 3 → **low**.
+Likelihood: 2 (one step) − 1 (approval) = 1 → **1**; the restricted network does not count, since the egress comes from the MCP server, which the sandbox does not limit. Impact: 2 (data not declared) + 1 (irreversible actions) = **3**. Score 3 → **low**.
 
 **C. Plain-text credential with automatic approval of servers** (`rk-03-credenziale`). A configuration file holds a token; the same platform approves MCP servers automatically.
 Likelihood: 1 (latent) + 1 (`auto-mcp`) = 2 → **2**. Impact: credential → **4**. Score 8 → **high**. The automatic approval, with no other scenarios on the platform, also forms a `weakness` risk of its own (2 × 2 = 4, medium).

@@ -4,6 +4,10 @@ title: "GitHub remote MCP"
 match:
   url_hosts: ["api.githubcopilot.com"]
 capabilities: ["U", "P", "E", "W", "A"]
+conditions:
+  - when: read-only-flag
+    remove: [E, W, A]
+    note: "Read-only mode (the /readonly address or the X-MCP-Readonly header) offers only the read tools."
 notes: "Same tools as the GitHub MCP server."
 reviewed: 2026-12-11
 status: reviewed

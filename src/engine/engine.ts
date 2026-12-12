@@ -6,7 +6,7 @@
 import type { Cap, CatalogEntry, Check, Client, Malicious, MaliciousEntry, Predicate, Rule, RuleSet, Severity, Snapshot, Store } from './types.ts';
 import { sha256 } from './sha256.ts';
 
-export const ENGINE_VERSION = '0.15.0';
+export const ENGINE_VERSION = '0.16.0';
 const CAPS: Cap[] = ['U', 'P', 'E', 'W', 'A'];
 const SEVERITY: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
 const IMPLEMENTED: Check[] = ['direct-trifecta', 'indirect-trifecta', 'integrity', 'latent-capability', 'unclassified', 'contaminable-instructions', 'reachable-secret', 'shared-identity', 'folder-grant', 'disabled-sandbox',
@@ -33,13 +33,16 @@ type IrrevItem = { kind: string; name: string; entry: string | null; caps: Cap[]
 /* The allow rules that pre-approve irreversible actions: destructive commands (with a shell), or the tools of an MCP
    server or account connector with the capability A. A rule on the whole server counts; a rule on one tool counts when
    the catalog marks that tool A or does not know it (fail-closed); a tool the catalog knows without A does not count. */
-export const preApproved = (allow: string[], shell: boolean, items: IrrevItem[], entries: Map<string, CatalogEntry>) =>
+/* Allow rules that pre-approve tools with the capability cap (A: irreversible, by default; E: sending out): a whole
+   server or connector that has it, or one of its tools the catalog marks with it or does not list. For A also the
+   destructive shell commands with a wildcard. */
+export const preApproved = (allow: string[], shell: boolean, items: IrrevItem[], entries: Map<string, CatalogEntry>, cap: Cap = 'A') =>
   allow.filter(a => {
-    if (shell && IRREV_ALLOW.test(a)) return true;
+    if (cap === 'A' && shell && IRREV_ALLOW.test(a)) return true;
     const r = mcpRule(a);
     if (!r) return false;
-    return items.some(it => (it.kind === 'mcp-server' || it.kind === 'account-connector') && it.caps.includes('A') && ruleKey(it.name) === ruleKey(r.server)
-      && (r.tool === null || !(entries.get(it.entry ?? '')?.tools ?? []).some(t => t.names.includes(r.tool!) && !t.capabilities.includes('A'))));
+    return items.some(it => (it.kind === 'mcp-server' || it.kind === 'account-connector') && it.caps.includes(cap) && ruleKey(it.name) === ruleKey(r.server)
+      && (r.tool === null || !(entries.get(it.entry ?? '')?.tools ?? []).some(t => t.names.includes(r.tool!) && !t.capabilities.includes(cap))));
   });
 
 // JSON with sorted keys: equal content gives equal bytes, hence equal hashes.
@@ -73,6 +76,8 @@ export interface Item {
   entry: string | null; tools: string[] | null; paths: string[]; caps: Cap[]; source: Source;
   /* Not in the catalog: an MCP server or an account connector gets the worst plausible capabilities, said so. */
   worst?: 'local' | 'remote' | 'connector';
+  /* Known flags of an MCP server (read-only), from the configuration. */
+  flags?: string[];
 }
 export interface Approval { status: 'yes' | 'no' | 'partial' | 'unverified'; evidence: { file: string; key: string; value: string }[] }
 export interface AgentResult {
@@ -196,9 +201,9 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       && (!e.match.url_hosts || (!!host && e.match.url_hosts.some(h => lc(h) === lc(host))))
       && !!(e.match.names || e.match.packages || e.match.url_hosts)) ?? null;
   const items: Item[] = [];
-  const add = (c: Client, kind: CatalogEntry['kind'], name: string, entry: CatalogEntry | null, tools: string[] | null, paths: string[], source: Source = 'config', remote = false) => {
+  const add = (c: Client, kind: CatalogEntry['kind'], name: string, entry: CatalogEntry | null, tools: string[] | null, paths: string[], source: Source = 'config', remote = false, flags?: string[]) => {
     const worst = entry ? undefined : kind === 'account-connector' ? 'connector' as const : kind === 'mcp-server' ? (remote ? 'remote' as const : 'local' as const) : undefined;
-    if (!opts.strict || source === 'config') items.push({ id: `${c.id}:${entry ? entry.id : lc(name)}`, client: c.id, kind, name, entry: entry?.id ?? null, tools, paths, caps: [], source, ...(worst ? { worst } : {}) });
+    if (!opts.strict || source === 'config') items.push({ id: `${c.id}:${entry ? entry.id : lc(name)}`, client: c.id, kind, name, entry: entry?.id ?? null, tools, paths, caps: [], source, ...(worst ? { worst } : {}), ...(flags?.length ? { flags } : {}) });
   };
   for (const c of [...snap.clients].sort((a, b) => cmp(a.id, b.id))) {
     const deny = c.permissions?.deny ?? [];
@@ -218,7 +223,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     for (const [f, on] of Object.entries(c.features ?? {}).sort((a, b) => cmp(a[0], b[0]))) if (on) add(c, 'client-feature', f, match('client-feature', c, f), null, []);
     for (const ac of c.account_connectors ?? []) add(c, 'account-connector', ac.name, match('account-connector', c, ac.name), null, [], ac.evidence === 'trace' ? 'trace' : ac.evidence === 'declared' ? 'declared' : 'config');
     for (const m of (snap.mcp_servers ?? []).filter(m => m.client === c.id))
-      add(c, 'mcp-server', m.name, match('mcp-server', c, m.name, m.package, m.url_host), null, m.allowed_paths ?? [], 'config', !!m.url_host);
+      add(c, 'mcp-server', m.name, match('mcp-server', c, m.name, m.package, m.url_host), null, m.allowed_paths ?? [], 'config', !!m.url_host, m.flags);
     // Servers configured but not approved do not run: not assessed, but the report says what approving them would add.
     const CAP_IT: Record<Cap, string> = { U: 'contenuti scritti da altri', P: 'lettura di dati privati', E: 'invio all’esterno', W: 'scrittura in spazi condivisi', A: 'azioni irreversibili' };
     for (const pm of c.pending_mcp ?? []) {
@@ -246,6 +251,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     'writes-shared-store': it => canWrite(it) && reach(it).some(s => touchers(s).some(p => p !== it.client)),
     'reads-shared-store': it => reach(it).some(s => writersOf(s).some(p => p !== it.client)),
     'no-allowed-paths': it => it.kind === 'mcp-server' && it.paths.length === 0,
+    'read-only-flag': it => (it.flags ?? []).includes('read-only'),
   };
   /* Worst case for a component not in the catalog (decided 2026-12-11): a local server runs with the user's
      permissions (U, P, E, A, and W where it writes a shared space); a remote server reads and sends over the network
@@ -370,8 +376,8 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     if (!modeEv.length) return { status: 'unverified', evidence: [] };
     if (p?.mode === 'bypass' || p?.mode === 'auto') return { status: 'no', evidence: modeEv };
     if (p?.mode === 'accept-edits') return { status: has(EDIT) ? 'partial' : 'yes', evidence: modeEv };
-    // Approval of each action, but some irreversible actions pre-approved in allow: it holds only in part.
-    const pre = preApproved(p?.allow ?? [], has(SHELL), n?.items ?? [], entries);
+    // Irreversible actions or tools that send out, pre-approved one by one or by server: approval holds only in part.
+    const pre = uniq([...preApproved(p?.allow ?? [], has(SHELL), n?.items ?? [], entries), ...preApproved(p?.allow ?? [], has(SHELL), n?.items ?? [], entries, 'E')]);
     if ((p?.mode === 'ask' || p?.mode === 'plan') && pre.length) return { status: 'partial', evidence: [...modeEv, ...ev.filter(e => e.key === 'permissions.allow' && pre.includes(e.value))] };
     if (p?.mode === 'ask' || p?.mode === 'plan') return { status: 'yes', evidence: modeEv };
     return { status: 'unverified', evidence: [] };

@@ -2,6 +2,24 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Precision of the risk calculation (engine 0.16.0, collector 0.12.0)
+Unreleased.
+- **The network sandbox counts only for the shell.** It limits the commands of the shell, not MCP servers (processes
+  of their own) nor account connectors (they send from the cloud). The "network not restricted" point (+1) now applies
+  only when the shell can send data out; egress from WebFetch, servers or connectors raises nothing, since a sandbox
+  would not stop it. The "restricted network" point (−1) is gone: with the network restricted the shell already has no
+  egress, and what still sends out is not limited by the sandbox. Some risks go one level down where the egress came
+  only from servers or web tools (for example R1 on a platform with WebFetch and no shell: high → medium).
+- **Read-only flags of MCP servers.** The collector keeps only that a server is in read-only mode, from a closed list:
+  `--read-only`, a `*_READ_ONLY` variable set to 1 or true, the `X-MCP-Readonly` header, or an address ending in
+  `/readonly` or asking `read_only=true`; never the other arguments or values. A new catalog condition
+  (`read-only-flag`) removes what that mode turns off: E, W and A for the GitHub servers (local and remote), W and A for
+  Supabase.
+- **Tools that send out, pre-approved in allow.** A rule that pre-approves a tool sending data out (for example
+  `mcp__claude_ai_Gmail__send_message`, or a whole server or connector with egress) makes the approval of each action
+  partial, as irreversible actions already did: data can leave without asking, so R1 is not lowered. A tool the
+  catalog lists without E (a search) does not count.
+
 ## Package 0.4.0 (2026-12-12)
 Releases the verifiable catalog, the experimental rules, the worst case for unknown components, known malicious
 packages, the transparency of phase C and the new checks of phase D (engine 0.15.0, collector 0.11.0, rules 0.16.0,

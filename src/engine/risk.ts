@@ -11,7 +11,7 @@
    Pure and deterministic. */
 import type { Finding, Result } from './engine.ts';
 import { networkRestricted } from './engine.ts';
-import type { Severity, Snapshot } from './types.ts';
+import type { CatalogEntry, Severity, Snapshot } from './types.ts';
 
 export type RiskKind = 'leak' | 'integrity' | 'instructions' | 'cloud' | 'credential' | 'supply' | 'accountability' | 'unknown' | 'governance' | 'weakness';
 export type RiskLevel = 'low' | 'medium' | 'high' | 'critical';
@@ -46,7 +46,11 @@ const SCENARIO: Record<string, RiskKind> = { R1: 'leak', R2: 'leak', R7: 'leak',
   R26: 'instructions', R27: 'integrity' };
 const WEAKNESS = ['R4', 'R10', 'R11', 'R13', 'R14', 'R16', 'R18', 'R19', 'R24'];
 
-export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel; storeData?: Record<string, string[]>; open?: string[] } = {}): Risk[] {
+/* Entries whose egress exists only without a network sandbox (the shell of Claude Code and of Codex): the only ones a
+   network sandbox limits. MCP servers run as processes of their own, account connectors send from the cloud. */
+export const sandboxable = (catalog: CatalogEntry[]) => new Set(catalog.filter(e => (e.conditions ?? []).some(c => c.when === 'sandbox-network-unrestricted' && (c.add ?? []).includes('E'))).map(e => e.id));
+export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel; storeData?: Record<string, string[]>; open?: string[]; catalog?: CatalogEntry[] } = {}): Risk[] {
+  const boxed = opts.catalog ? sandboxable(opts.catalog) : undefined;
   const threshold = opts.threshold ?? 'medium';
   const open = new Set(opts.open ?? res.causes.map(c => c.id));
   const causes = res.causes.filter(c => open.has(c.id));
@@ -119,14 +123,14 @@ export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel
       else if (ap === 'unverified' || ap === 'partial') factors.push({ code: 'approval-unverified', points: 0.5 });
       else if (ap === 'yes') factors.push({ code: 'approval-yes', points: -1 });
     }
-    // The network sandbox acts only on what runs on this computer. An account connector sends from the cloud: its
-    // egress is neither raised by a missing sandbox nor lowered by a restricted one.
-    if (g.kind === 'leak' && a?.caps.includes('E')) {
-      const restricted = networkRestricted(snap.host.os, cl);
+    // The network sandbox limits only the shell: MCP servers run as processes of their own, account connectors send
+    // from the cloud. Without it, a shell that can send data out raises the likelihood; with it, the shell has no
+    // egress left (the catalog removes it), so what still sends out is not limited by the sandbox and nothing is
+    // lowered. Without the catalog, any egress that does not come from an account connector counts as the shell's.
+    if (g.kind === 'leak' && a?.caps.includes('E') && !networkRestricted(snap.host.os, cl)) {
       const cloud = new Set((cl?.account_connectors ?? []).map(x => x.name));
-      const out = a.items.filter(it => it.caps.includes('E')), local = out.filter(it => !cloud.has(it.name));
-      if (restricted && local.length === out.length) factors.push({ code: 'network-restricted', points: -1 });
-      else if (!restricted && local.length) factors.push({ code: 'no-network-sandbox', points: 1 });
+      const out = a.items.filter(it => it.caps.includes('E'));
+      if (out.some(it => boxed ? boxed.has(it.entry ?? '') : !cloud.has(it.name))) factors.push({ code: 'no-network-sandbox', points: 1 });
     }
     const platformRules = new Set(res.findings.filter(f => clientOf(f.agent) === g.client && open.has(res.causes.find(c => c.findings.includes(f.id))!.id)).map(f => f.rule));
     if (platformRules.has('R14')) factors.push({ code: 'auto-mcp', points: 1 });

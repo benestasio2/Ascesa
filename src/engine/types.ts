@@ -2,7 +2,7 @@
    Hand-written for v0 (only the fields the engine uses); to be generated from schemas/ later. */
 
 export type Cap = 'U' | 'P' | 'E' | 'W' | 'A';
-export type Predicate = 'sandbox-network-unrestricted' | 'sandbox-network-restricted' | 'writes-shared-store' | 'reads-shared-store' | 'no-allowed-paths';
+export type Predicate = 'sandbox-network-unrestricted' | 'sandbox-network-restricted' | 'writes-shared-store' | 'reads-shared-store' | 'no-allowed-paths' | 'read-only-flag';
 
 export interface Client {
   id: string; kind: string; label?: string; identity?: string; version?: string;
@@ -24,7 +24,7 @@ export interface Selector { name: string; value: string }
 export interface CredentialStore { id: string; kind: string; path: string; plaintext: boolean; identities: string[]; default_identity?: string; helper?: string }
 /* version: of the package, when the configuration fixes it. pinned: true when a version is fixed, false when the
    runner takes whatever is latest at each start; absent when the server is not a package run by a runner (2.2). */
-export interface McpServer { id: string; name: string; client: string; scope?: string; command?: string; package?: string; version?: string; pinned?: boolean; url_host?: string; allowed_paths?: string[]; tools?: string[]; provenance?: string; credential_selectors?: Selector[] }
+export interface McpServer { id: string; name: string; client: string; scope?: string; command?: string; package?: string; version?: string; pinned?: boolean; url_host?: string; allowed_paths?: string[]; flags?: string[]; tools?: string[]; provenance?: string; credential_selectors?: Selector[] }
 export interface Instruction { id: string; client: string; path: string; store?: string; mentions?: string[]; signals?: string[] }
 export interface Skill { id: string; client: string; name: string; path?: string; store?: string; signals?: string[] }
 export interface SubAgent { id: string; client: string; name: string; defined_by: string; origin: string; path?: string; store?: string; instructions?: string[]; skills?: string[]; tools?: string[]; claims_read_only?: boolean; signals?: string[]; nickname?: string; runs_on?: ('local' | 'cloud-routine' | 'web-chat')[]; evidence?: string[]; confidence?: 'recognised' | 'possible'; owner?: string;

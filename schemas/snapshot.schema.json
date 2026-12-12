@@ -184,6 +184,7 @@
         "args_count": { "type": "integer", "minimum": 0 },
         "url_host": { "type": "string" },
         "allowed_paths": { "type": "array", "items": { "$ref": "#/$defs/path" } },
+        "flags": { "description": "Known flags that turn off tools, from a closed list; only their presence is kept. read-only = an argument, variable, header or address that puts the server in read-only mode.", "type": "array", "uniqueItems": true, "items": { "enum": ["read-only"] } },
         "env_names": { "type": "array", "items": { "type": "string" } },
         "header_names": { "type": "array", "items": { "type": "string" } },
         "credential_selectors": { "$ref": "#/$defs/selectors" },

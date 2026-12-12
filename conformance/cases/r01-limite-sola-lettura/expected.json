@@ -1,0 +1,146 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-expected/1.0.0",
+  "rules_version": "0.16.0",
+  "catalog_hash": "7e68ce5a9baac4b366ad5722e733ab9b2b0e087d397e2543388619cd865df6f1",
+  "findings": [],
+  "causes": {},
+  "controls": [
+    {
+      "rule": "R1",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R2",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R3",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R4",
+      "subject": "cc",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R5",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R6",
+      "subject": "cc",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R7",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R8",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R9",
+      "subject": "cc",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R10",
+      "subject": "cc",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R11",
+      "subject": "srv-gh",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R12",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R13",
+      "subject": "cc",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R14",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R15",
+      "subject": "cc",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R16",
+      "subject": "srv-gh",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R17",
+      "subject": "cc",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R18",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R19",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R20",
+      "subject": "cc",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R21",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R22",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R23",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R24",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R25",
+      "subject": "srv-gh",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R26",
+      "subject": "cc",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R27",
+      "subject": "cc",
+      "outcome": "not-applicable"
+    }
+  ],
+  "risks": [],
+  "level": null
+}

@@ -6,7 +6,7 @@ Nothing here is read from the network; nothing is executed; values of env, heade
 ## What to read, for every client
 | Item | Why (capability, rule) |
 |---|---|
-| MCP servers: name, transport (command/url), command basename, number of args, env and header **names** | tools of the agent; secrets reachable (R7) |
+| MCP servers: name, transport (command/url), command basename, number of args, env and header **names**; since collector 0.12.0 the flag `read-only` when the server is started read-only (`--read-only`/`--readonly`, env `*_READ_ONLY` = 1/true/yes, header `X-MCP-Readonly: true`, URL ending in `/readonly` or `read_only=true`) — the value itself is only compared, never kept | tools of the agent; secrets reachable (R7) |
 | Permissions: default mode, allow/deny/ask rules | human approval as compensating control; broad allows |
 | Sandbox: enabled, filesystem and network rules | whether Bash is P/E; **a sandbox configured but disabled protects nothing** |
 | Instruction files: user and project CLAUDE.md, AGENTS.md, rules | instruction stores (R6) |

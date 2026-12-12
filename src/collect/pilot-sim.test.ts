@@ -283,3 +283,24 @@ test('phase D: commands run by the client are read for signals, never kept', () 
     assert.ok(f && f.severity === 'high', 'a command that runs downloaded code');
   } finally { rmSync(h, { recursive: true, force: true }); }
 });
+
+test('read-only flags of MCP servers: only that the flag is there is kept, from arguments, variables, headers or address', () => {
+  const TOKEN = 'ghp_FAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE00';
+  const { h, snap } = home(put => put('.claude.json', { mcpServers: {
+    gh: { command: 'npx', args: ['-y', '@modelcontextprotocol/server-github', '--read-only'], env: { GITHUB_PERSONAL_ACCESS_TOKEN: TOKEN } },
+    ghenv: { command: 'docker', args: ['run', '-i', '--rm', 'ghcr.io/github/github-mcp-server'], env: { GITHUB_READ_ONLY: '1' } },
+    ghremote: { type: 'http', url: 'https://api.githubcopilot.com/mcp/readonly' },
+    ghheader: { type: 'http', url: 'https://api.githubcopilot.com/mcp/', headers: { 'X-MCP-Readonly': 'true' } },
+    sb: { type: 'http', url: 'https://mcp.supabase.example.invalid/mcp?project_ref=abc&read_only=true' },
+    rw: { command: 'npx', args: ['-y', '@supabase/mcp-server-supabase'], env: { SUPABASE_READ_ONLY: 'false' } } } }));
+  try {
+    const flags = Object.fromEntries((snap.mcp_servers ?? []).map(m => [m.name, m.flags ?? []]));
+    assert.deepEqual(flags, { gh: ['read-only'], ghenv: ['read-only'], ghremote: ['read-only'], ghheader: ['read-only'], sb: ['read-only'], rw: [] });
+    assert.ok(!JSON.stringify(snap).includes(TOKEN) && !JSON.stringify(snap).includes('project_ref'), 'nothing else kept');
+    const res = assess(snap, loadCatalog(), loadRules());
+    const caps = (n: string) => res.agents.find(a => a.id === 'claude-code')!.items.find(i => i.name === n)!.caps;
+    assert.deepEqual([...caps('gh')].sort(), ['P', 'U']);
+    assert.ok(!caps('ghremote').includes('E') && !caps('ghremote').includes('A'));
+    assert.ok(caps('rw').includes('A') && caps('rw').includes('W'));
+  } finally { rmSync(h, { recursive: true, force: true }); }
+});

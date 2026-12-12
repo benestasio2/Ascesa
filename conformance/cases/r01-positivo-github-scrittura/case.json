@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r01-positivo-github-scrittura",
+  "title": "Lo stesso server GitHub senza la sola lettura: legge issue, vede codice privato e scrive",
+  "rule": "R1",
+  "kind": "positive",
+  "expect": {
+    "present": [
+      {
+        "rule": "R1",
+        "agent": "cc",
+        "severity": "critical"
+      }
+    ]
+  }
+}

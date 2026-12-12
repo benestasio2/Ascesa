@@ -20,6 +20,7 @@
       ],
       "builtin_tools": [
         "Read",
+        "Bash",
         "WebFetch"
       ],
       "permissions": {

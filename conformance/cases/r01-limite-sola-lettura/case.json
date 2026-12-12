@@ -1,0 +1,13 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r01-limite-sola-lettura",
+  "title": "Server GitHub in sola lettura: niente invio né azioni, quindi niente trifecta",
+  "rule": "R1",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R1",
+      "R3"
+    ]
+  }
+}

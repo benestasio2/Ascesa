@@ -362,6 +362,22 @@ export const CASES: Case[] = [
       stores: [{ id: 'a', kind: 'git-repo', location: '~/projects/a', remotes: ['github.com/me/a'] }] as never }),
     expect: { absent: ['R19'], controls: [{ rule: 'R19', subject: '-', outcome: 'not-applicable' }] } },
 
+  // Tools that send out, pre-approved in allow
+  { id: 'r01-limite-invio-preapprovato', title: 'Approvazione di ogni azione, ma l’invio di Gmail è consentito in allow: i dati escono senza chiedere, resta critica', rule: 'R1', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read', 'WebFetch'], { account_connectors: [{ name: 'claude.ai Gmail', evidence: 'trace' }], permissions: { mode: 'ask', allow: ['mcp__claude_ai_Gmail__send_message'], evidence: [...proof('default'), ...proof('mcp__claude_ai_Gmail__send_message', 'permissions.allow')] } })]),
+    expect: { present: [{ rule: 'R1', agent: 'cc', severity: 'critical' }] } },
+  { id: 'r01-limite-lettura-preapprovata', title: 'Approvazione di ogni azione con la sola ricerca di Gmail in allow: l’invio chiede ancora, alta', rule: 'R1', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read', 'WebFetch'], { account_connectors: [{ name: 'claude.ai Gmail', evidence: 'trace' }], permissions: { mode: 'ask', allow: ['mcp__claude_ai_Gmail__search_threads'], evidence: [...proof('default'), ...proof('mcp__claude_ai_Gmail__search_threads', 'permissions.allow')] } })]),
+    expect: { present: [{ rule: 'R1', agent: 'cc', severity: 'high' }] } },
+
+  // Read-only flags of MCP servers (catalog condition read-only-flag)
+  { id: 'r01-limite-sola-lettura', title: 'Server GitHub in sola lettura: niente invio né azioni, quindi niente trifecta', rule: 'R1', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read'], { mcp_servers: ['srv-gh'] })], { mcp_servers: [mcp('srv-gh', 'cc', '@modelcontextprotocol/server-github', { flags: ['read-only'] })] as never }),
+    expect: { absent: ['R1', 'R3'] } },
+  { id: 'r01-positivo-github-scrittura', title: 'Lo stesso server GitHub senza la sola lettura: legge issue, vede codice privato e scrive', rule: 'R1', kind: 'positive',
+    snapshot: snap([cc('cc', ['Read'], { mcp_servers: ['srv-gh'] })], { mcp_servers: [mcp('srv-gh', 'cc', '@modelcontextprotocol/server-github')] as never }),
+    expect: { present: [{ rule: 'R1', agent: 'cc', severity: 'critical' }] } },
+
   // R26 hidden text in instructions (experimental)
   { id: 'r26-positivo', title: 'Un file di istruzioni contiene testo nascosto', rule: 'R26', kind: 'positive',
     snapshot: snap([cc('cc', ['Read'], { instructions: ['ins'] })], { instructions: [{ id: 'ins', client: 'cc', kind: 'claude-md', scope: 'user', path: '~/.claude/CLAUDE.md', signals: ['hidden-text'] }] as never }),
@@ -386,7 +402,7 @@ export const CASES: Case[] = [
 
   // Worked examples of the method (spec/method.md)
   { id: 'rk-01-diretta', title: 'Esempio A: trifecta diretta senza protezioni, dati di terzi', rule: 'risk', kind: 'risk',
-    snapshot: snap([cc('cc', ['Read', 'WebFetch'], { working_folders: ['~/clients'] })], { stores: [{ id: 'clients', kind: 'folder', location: '~/clients' }] }),
+    snapshot: snap([cc('cc', ['Read', 'Bash', 'WebFetch'], { working_folders: ['~/clients'] })], { stores: [{ id: 'clients', kind: 'folder', location: '~/clients' }] }),
     answers: { version: 2, stores: { '~/clients': { data: ['third'] } } },
     expect: { risks: [{ id: 'RK-leak|cc', likelihood: 4, consequence: 4, level: 'critical' }] } },
   { id: 'rk-02-indiretta-protetta', title: 'Esempio B: trifecta indiretta con approvazione e rete limitata', rule: 'risk', kind: 'risk',

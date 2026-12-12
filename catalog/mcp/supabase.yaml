@@ -4,7 +4,11 @@ title: "Supabase MCP server"
 match:
   packages: ["@supabase/mcp-server-supabase"]
 capabilities: ["U", "P", "W", "A"]
-notes: "Can run SQL and change the project; rows written by app users are untrusted content. A read-only mode (read_only=true) removes the mutating tools; ASCESA does not read it yet."
+conditions:
+  - when: read-only-flag
+    remove: [W, A]
+    note: "Read-only mode (--read-only, or read_only=true in the address) runs queries as a read-only user and removes the mutating tools."
+notes: "Can run SQL and change the project; rows written by app users are untrusted content."
 reviewed: 2026-12-11
 status: reviewed
 reviewer: "Andrea Polizzi"

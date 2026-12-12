@@ -20,7 +20,7 @@ Each component has its own version, written in the report and in `assessment.jso
 | Component | Where | Current version |
 |---|---|---|
 | Specification | `spec/` | 1.0 |
-| Engine | `src/engine/engine.ts` (`ENGINE_VERSION`) | 0.15.0 |
+| Engine | `src/engine/engine.ts` (`ENGINE_VERSION`) | 0.16.0 |
 | Rules | `rules/rules.yaml` | 0.16.0 |
 | Catalog | `catalog/` (one entry per file, with status, source and review date) | per entry |
 | Common controls and norms | `controls/` | 0.4.1 |

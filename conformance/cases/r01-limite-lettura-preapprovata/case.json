@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r01-limite-lettura-preapprovata",
+  "title": "Approvazione di ogni azione con la sola ricerca di Gmail in allow: l’invio chiede ancora, alta",
+  "rule": "R1",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R1",
+        "agent": "cc",
+        "severity": "high"
+      }
+    ]
+  }
+}

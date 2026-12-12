@@ -111,9 +111,10 @@
               "sandbox-network-restricted",
               "writes-shared-store",
               "reads-shared-store",
-              "no-allowed-paths"
+              "no-allowed-paths",
+              "read-only-flag"
             ],
-            "description": "sandbox-network-unrestricted: no sandbox, sandbox disabled, or network not restricted. writes-shared-store / reads-shared-store: a path the item can write or read is a store another agent uses. no-allowed-paths: a filesystem-like server configured without any allowed path."
+            "description": "sandbox-network-unrestricted: no sandbox, sandbox disabled, or network not restricted. writes-shared-store / reads-shared-store: a path the item can write or read is a store another agent uses. no-allowed-paths: a filesystem-like server configured without any allowed path. read-only-flag: the server is configured in read-only mode (argument, variable, header or address)."
           },
           "add": {
             "$ref": "#/$defs/caps"

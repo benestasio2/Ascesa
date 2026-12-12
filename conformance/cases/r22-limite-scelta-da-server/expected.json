@@ -1,7 +1,7 @@
 {
   "$schema": "https://ascesa.dev/schemas/conformance-expected/1.0.0",
   "rules_version": "0.16.0",
-  "catalog_hash": "0d122908b831c4471ca1d10d5e2d70a1c5b71f59c7e8473cca0b4997e0587feb",
+  "catalog_hash": "7e68ce5a9baac4b366ad5722e733ab9b2b0e087d397e2543388619cd865df6f1",
   "findings": [
     {
       "rule": "R1",
@@ -177,17 +177,17 @@
   ],
   "risks": [
     {
-      "id": "RK-leak|cc",
-      "kind": "leak",
-      "likelihood": 4,
+      "id": "RK-integrity|cc",
+      "kind": "integrity",
+      "likelihood": 3,
       "consequence": 3,
-      "score": 12,
-      "level": "critical",
+      "score": 9,
+      "level": "high",
       "above": true
     },
     {
-      "id": "RK-integrity|cc",
-      "kind": "integrity",
+      "id": "RK-leak|cc",
+      "kind": "leak",
       "likelihood": 3,
       "consequence": 3,
       "score": 9,

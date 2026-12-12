@@ -59,10 +59,11 @@ export class Builder {
     const id = this.ids.make('srv', `${client}-${name}`);
     const ver = base ? versionOf(base, args) : undefined;
     const sel = selectorsOf(this.env, obj(r.env));
+    const flags = flagsOf(args, obj(r.env), obj(r.headers), url);
     this.mcp_servers.push({ id, name, client, scope, transport, ...(base ? { command: base } : {}), ...(pkg ? { package: pkg } : {}),
       ...(ver?.version ? { version: ver.version } : {}), ...(ver ? { pinned: ver.pinned } : {}),
       args_count: args.length, ...(host ? { url_host: host } : {}), ...(paths.length ? { allowed_paths: paths } : {}),
-      ...(env.length ? { env_names: env } : {}), ...(headers.length ? { header_names: headers } : {}), ...(sel.length ? { credential_selectors: sel } : {}) });
+      ...(env.length ? { env_names: env } : {}), ...(headers.length ? { header_names: headers } : {}), ...(sel.length ? { credential_selectors: sel } : {}), ...(flags.length ? { flags } : {}) });
     this.serverSecrets(client, name, r, file, id);
     for (const p of paths) this.store(untilde(this.env, p));
     return id;
@@ -119,6 +120,21 @@ export function selectorsOf(env: Env, vals: Record<string, unknown>): { name: st
 }
 
 /* Package launched by a runner (npx, uvx, docker...), without version. */
+/* Known flags that turn off tools, from a closed list: only that the flag is there is kept, never the other arguments,
+   the values of variables or headers, or the address. read-only: the --read-only (or --readonly) argument, a
+   variable *_READ_ONLY set to 1 or true (GITHUB_READ_ONLY), the X-MCP-Readonly header set to true, or an address
+   that ends in /readonly or asks read_only=true. */
+const TRUE = /^(1|true|yes)$/i;
+function flagsOf(args: string[], env: Record<string, unknown>, headers: Record<string, unknown>, url?: string): string[] {
+  let u: URL | undefined;
+  try { u = url ? new URL(url) : undefined; } catch { u = undefined; }
+  const ro = args.some(a => /^--read-?only(=(true|1))?$/i.test(a))
+    || Object.entries(env).some(([k, v]) => /(^|_)READ_?ONLY$/i.test(k) && typeof v === 'string' && TRUE.test(v))
+    || Object.entries(headers).some(([k, v]) => /^x-mcp-readonly$/i.test(k) && typeof v === 'string' && TRUE.test(v))
+    || (!!u && (/\/readonly\/?$/i.test(u.pathname) || TRUE.test(u.searchParams.get('read_only') ?? '')));
+  return ro ? ['read-only'] : [];
+}
+
 function packageOf(cmd: string, args: string[]): string | undefined {
   const runners = ['npx', 'uvx', 'bunx', 'pnpx', 'pipx'];
   let cand: string | undefined;

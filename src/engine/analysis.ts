@@ -392,7 +392,7 @@ export function applyRemedy(base: Snapshot, snap: Snapshot, catalog: CatalogEntr
           evidence: [...(cl.permissions?.evidence ?? []).filter(e => !e.key.endsWith('defaultMode')), { file: fx.file ?? 'settings', key: 'permissions.defaultMode', value: 'default' }] };
         if (pt.revoke_space) folders.forEach(f => ivs.push(`revoke:${id}|${f}`));
         if (pt.remove_broad_allow && cl.permissions) cl.permissions = { ...cl.permissions, allow: (cl.permissions.allow ?? []).filter(a => !/^(Bash|PowerShell)(\(\*\))?$/.test(a) && !NET_ALLOW.test(a)
-          && !preApproved([a], true, (res.agents.find(x => x.id === id)?.items ?? []).map(it => ({ ...it, kind: byEntry.get(it.entry ?? '')?.kind ?? '' })), byEntry).length), evidence: (cl.permissions.evidence ?? []).filter(e => e.key !== 'permissions.allow') };
+          && !(['A', 'E'] as const).some(cap => preApproved([a], true, (res.agents.find(x => x.id === id)?.items ?? []).map(it => ({ ...it, kind: byEntry.get(it.entry ?? '')?.kind ?? '' })), byEntry, cap).length)), evidence: (cl.permissions.evidence ?? []).filter(e => e.key !== 'permissions.allow') };
         if (pt.remove_auto_approve) delete cl.auto_approved_mcp;
         if (pt.remove_sandbox_rules) cl.sandbox = { present: false, enabled: null };
         if (pt.remove_unneeded) for (const [entry, v] of Object.entries(cl.declared_needs ?? {})) if (v === 'no') ivs.push(`item:${id}|${entry}`);
@@ -503,7 +503,7 @@ export function treatment(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSe
   if (remR.length || accR.length) {
     const sR = applyInterventions(snap, rem, catalog), rR = assess(sR, catalog, rules);
     const open = rR.causes.filter(c => !dealt(remC)(c));
-    reg = risks(sR, rR, { ...opts, open: open.map(c => c.id) });
+    reg = risks(sR, rR, { ...opts, open: open.map(c => c.id), catalog });
     const left = acc.length ? causeKeys(assess(applyInterventions(snap, [...rem, ...acc], catalog), catalog, rules)) : causeKeys(rR);
     const gone = new Set(open.filter(c => !left.has(keyOf(c)) || dealt(accC)(c)).map(c => c.id));
     if (gone.size) accepted = reg.filter(r => r.causes.length > 0 && r.causes.every(c => gone.has(c)));
@@ -670,7 +670,7 @@ export function analyse(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet,
   // Risks: threshold from the answers (default medium), data of the spaces and owners declared.
   const threshold: RiskLevel = answers?.risk_threshold ?? 'medium';
   const storeData = Object.fromEntries((snap.stores ?? []).filter(st => st.declared?.data?.length).map(st => [st.id, st.declared!.data!]));
-  const register = risks(snap, res, { threshold, storeData, open: level.open.map(c => c.id) });
+  const register = risks(snap, res, { threshold, storeData, open: level.open.map(c => c.id), catalog });
   const blocks: KnowledgeBlock[] = calibration_.map(q => ({ id: q.id, text: q.text, help: q.help, options: q.options,
     trigger: q.id === 'connectors' ? q.options.map(o => o[0]).filter(v => qb.snap.clients.some(c => (c.account_connectors ?? []).some(k => k.name.replace(/^claude\.ai /, '') === v))) : q.options.map(o => o[0]) }));
   // The trend always includes this scan, counted with the same rule as level and bar (1.7).

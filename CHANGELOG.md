@@ -12,6 +12,8 @@ Unreleased.
   the connections it removes and shows the level after it. Clicking a space or a cloud access shows where things come
   from and where they can go.
 - **Preview in Sintesi**: the components of the paths that count, the change that closes the most, a link to the graph.
+- **Linked views**: each plan row, risk and cause with a path has "Vedi nel grafo", which opens the graph on its paths
+  (a change that is a choke point is simulated); each path leads back to its cause, each choke point to its row in the plan.
 
 ## Attack paths and choke points (engine 0.16.0, assessment schema 1.2.0)
 Unreleased.

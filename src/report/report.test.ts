@@ -154,7 +154,27 @@ test('graph phase 3: paths and choke points under the graph, a preview in the su
   assert.ok(!empty.includes('id="graph-mini"') && !empty.includes('data-path='));
 });
 
-const rulesCov = (cs:{ rule: string; outcome: string }[]) => { const rs = [...new Set(cs.filter(c => c.outcome !== 'not-applicable').map(c => c.rule))];
+test('graph phase 4: plan, risks and causes open the graph on their paths; paths and choke points lead back', () => {
+  const answers = JSON.parse(readFileSync(join(root, 'examples', 'mockup.answers.json'), 'utf8'));
+  const { html, an, res } = buildReport(mock(), answers);
+  const page = html.slice(0, html.indexOf('<script type="application/json" id="data">'));
+  const tabOf = (id: string) => { const at = page.indexOf(`id="tab-${id}"`); return page.slice(at, page.indexOf('<div id="tab-', at + 1)); };
+  const pathIds = new Set(an.paths.map(p => p.id));
+  // Every link names paths that exist, or a change that is a choke point.
+  const links = [...page.matchAll(/data-paths="([^"]+)"/g)].flatMap(m => m[1].split(' '));
+  assert.ok(links.length && links.every(id => pathIds.has(id)));
+  for (const m of page.matchAll(/data-choke-link="([^"]+)"/g)) assert.ok(an.chokes.some(c => c.id === m[1]));
+  for (const t of ['piano', 'rischi', 'rilievi']) assert.ok(tabOf(t).includes('class="gsee"'), t);
+  // A cause with a path links to it; one without does not.
+  for (const c of res.causes) {
+    const at = page.indexOf(`id="causa-${c.id}"`), card = page.slice(at, page.indexOf('</details>', at));
+    assert.equal(card.includes('class="gsee"'), c.findings.some(f => pathIds.has(f)), c.id);
+  }
+  // Each path leads back to its cause.
+  for (const p of an.paths) assert.ok(page.includes(`href="#causa-${res.causes.find(c => c.findings.includes(p.id))!.id}" data-goto="rilievi"`), p.id);
+});
+
+const rulesCov = (cs: { rule: string; outcome: string }[]) => { const rs = [...new Set(cs.filter(c => c.outcome !== 'not-applicable').map(c => c.rule))];
   const ev = (r: string) => cs.filter(c => c.rule === r && (c.outcome === 'passed' || c.outcome === 'failed')).length, n = (r: string) => cs.filter(c => c.rule === r && c.outcome !== 'not-applicable').length;
   return { all: rs.length, full: rs.filter(r => ev(r) === n(r)).length, part: rs.filter(r => ev(r) && ev(r) < n(r)).length, none: rs.filter(r => !ev(r)).length }; };
 /* Tappa 2: what the page shows of the vulnerability assessment. */

@@ -826,9 +826,8 @@ table.heat.tcaps td.cap-w{background:#257DE0}table.heat.tcaps td.cap-a{backgroun
 ol.glist,ul.glist{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
 li.gchoke{display:grid;grid-template-columns:28px minmax(0,1fr);gap:6px 12px;align-items:start;padding:12px;border:1px solid var(--rule);border-radius:10px}
 li.gchoke .gnum{width:26px;height:26px;border-radius:13px;background:var(--ink);color:var(--surface);font-size:.8rem;font-weight:700;display:flex;align-items:center;justify-content:center}
-li.gchoke .gmeter,li.gchoke>button{grid-column:2}
-li.gchoke>button{justify-self:start}
-li.gchoke>button[aria-pressed=true],button.gitem[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:1px}
+li.gchoke .gmeter{grid-column:2}
+li.gchoke button[aria-pressed=true],button.gitem[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:1px}
 .gtxt{display:flex;flex-direction:column;gap:3px;min-width:0}
 .gmeter{display:flex;flex-direction:column;gap:4px}
 .gmeter .sevtrack{display:block;height:7px;background:var(--s-none);border-radius:4px;overflow:hidden}
@@ -838,6 +837,10 @@ button.gitem.unc{border-style:dashed}
 button.gitem .sev{flex:none}
 button.gitem .chip{align-self:flex-start;font-size:.7rem;margin-top:2px}
 @media (max-width:1100px){.dgrid.gpc{grid-template-columns:minmax(0,1fr)}}
+.gacts{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+ul.glist li{display:flex;flex-direction:column;gap:3px}
+a.gback{align-self:flex-end;margin-right:4px}
+a.gsee::before{content:"◈ ";font-size:.9em}
 @media print{.gpanel,:root[data-theme="dark"] .gpanel{--g-bg:#FFFFFF;--g-grid:#FFFFFF;--g-node:#FFFFFF;--g-line:#CBD5E1;--g-ink:#0F172A;--g-ink2:#475569;--g-dim:#64748B;
   --g-unt:#BE185D;--g-scr:#1D4ED8;--g-let:#64748B;--g-ins:#7C3AED;--g-del:#0369A1;--g-egr:#DC2626;--g-syn:#0F766E;--g-src:#E11D48;--g-plat:#2563EB;--g-sub:#60A5FA;--g-store:#0D9488;--g-out:#DB2777;
   --g-crit:#DC2626;--g-high:#EA580C;--g-on:#0F172A;--g-cut:#DC2626;color-scheme:light}

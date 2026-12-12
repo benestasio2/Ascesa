@@ -49,6 +49,11 @@ window.ascesaGraph = function () {
       ev.preventDefault();
       if (a.dataset.goto) show(a.dataset.goto);
       if (a.dataset.agent) { setLens(null); setView(a.dataset.agent); pick(); marks(); draw(); }
+      // Linked views: a plan row, a risk or a cause opens the graph on its paths, or simulates its change.
+      if (a.dataset.paths || a.dataset.chokeLink) {
+        const l = a.dataset.chokeLink ? { kind: 'choke', id: a.dataset.chokeLink } : { kind: 'paths', ids: a.dataset.paths.split(' ') };
+        if (lensOk(l)) { stopPlay(); setLens(l); setView(ALL); pick(); marks(); draw(); }
+      }
       // A scenario (M8) plays exactly its path on the graph.
       if (a.dataset.scenario) { steps = scenarioSteps(D.scenarios[+a.dataset.scenario]); at = -1; window.scrollTo(0, 0); $('play').click(); return; }
       reveal(a.dataset.scroll);
@@ -256,11 +261,19 @@ window.ascesaGraph = function () {
     while (q.length) { const cur = q.shift(); for (const e of edges) { const nx = dir > 0 ? (e.from === cur ? e.to : null) : (e.to === cur ? e.from : null); if (nx && !seen.has(nx)) { seen.add(nx); q.push(nx); } } }
     seen.delete(start); return seen;
   };
-  let lens = window.ascesaLens && ((window.ascesaLens.kind === 'path' && (D.paths || []).some(p => p.id === window.ascesaLens.id)) || (window.ascesaLens.kind === 'choke' && (D.chokes || []).some(c => c.id === window.ascesaLens.id)) || (window.ascesaLens.kind === 'node' && nodes[window.ascesaLens.id])) ? window.ascesaLens : null;
+  // A lens survives a redraw only if what it shows is still there.
+  function lensOk(l) {
+    if (!l) return false;
+    if (l.kind === 'path') return (D.paths || []).some(p => p.id === l.id);
+    if (l.kind === 'paths') return (D.paths || []).some(p => l.ids.includes(p.id));
+    if (l.kind === 'choke') return (D.chokes || []).some(c => c.id === l.id);
+    return l.kind === 'node' && !!nodes[l.id];
+  }
+  let lens = lensOk(window.ascesaLens) ? window.ascesaLens : null;
   const setLens = l => { lens = window.ascesaLens = l; };
   function lensSets() {
     if (!lens) return null;
-    if (lens.kind === 'path') { const p = D.paths.find(x => x.id === lens.id); return { k: new Set(pathKeys(p)), n: new Set(pathNodes(p)), cut: new Set(), unc: !p.counted }; }
+    if (lens.kind === 'path' || lens.kind === 'paths') { const ps = D.paths.filter(x => lens.kind === 'path' ? x.id === lens.id : lens.ids.includes(x.id)); return { k: new Set(ps.flatMap(pathKeys)), n: new Set(ps.flatMap(pathNodes)), cut: new Set(), unc: ps.every(p => !p.counted) }; }
     if (lens.kind === 'choke') {
       const c = D.chokes.find(x => x.id === lens.id), ps = D.paths.filter(p => c.closes.includes(p.id) || c.lowers.includes(p.id));
       return { k: new Set(ps.flatMap(pathKeys)), n: new Set(ps.flatMap(pathNodes)), cut: new Set(c.cuts.map(e => gm(e.from) + '>' + gm(e.to))) };
@@ -328,8 +341,12 @@ window.ascesaGraph = function () {
   }
   const itemName = id => { for (const a of D.agents) { const it = a.items.find(i => i.id === id); if (it) return it.name; } return id; };
   function caption() {
-    if (lens && lens.kind === 'path') {
-      const p = D.paths.find(x => x.id === lens.id);
+    if (lens && lens.kind === 'paths') {
+      const ps = D.paths.filter(x => lens.ids.includes(x.id));
+      if (ps.length > 1) return `${ps.length} percorsi: ${ps.map(p => p.nodes.map(x => name(gm(x))).join(' → ')).join(' · ')}.`;
+    }
+    if (lens && (lens.kind === 'path' || lens.kind === 'paths')) {
+      const p = D.paths.find(x => lens.kind === 'path' ? x.id === lens.id : lens.ids.includes(x.id));
       return `${D.ruleIt[p.rule] || p.rule}: ${p.nodes.map(x => name(gm(x))).join(' → ')}.` + (p.entry.length ? ` Entra con ${list(p.entry.map(itemName))}.` : '') + (p.exit.length ? ` Esce con ${list(p.exit.map(itemName))}.` : '')
         + (p.counted ? '' : ` Non conta nel livello: ${p.experimental ? 'la regola è sperimentale' : 'poggia sul caso peggiore di un componente sconosciuto'}.`);
     }
@@ -350,12 +367,12 @@ window.ascesaGraph = function () {
   }
   const plural = n => n + (n === 1 ? ' elemento' : ' elementi');
   // The lists of paths and choke points under the graph: one pressed at a time, and it shows in the graph.
-  function marks() { document.querySelectorAll('[data-path],[data-choke]').forEach(b => b.setAttribute('aria-pressed', String(!!lens && ((lens.kind === 'path' && b.dataset.path === lens.id) || (lens.kind === 'choke' && b.dataset.choke === lens.id))))); }
+  function marks() { document.querySelectorAll('[data-path],[data-choke]').forEach(b => b.setAttribute('aria-pressed', String(!!lens && ((lens.kind === 'path' && b.dataset.path === lens.id) || (lens.kind === 'paths' && lens.ids.includes(b.dataset.path)) || (lens.kind === 'choke' && b.dataset.choke === lens.id))))); }
   document.querySelectorAll('[data-path],[data-choke]').forEach(b => {
     b.onclick = () => {
       const l = b.dataset.path ? { kind: 'path', id: b.dataset.path } : { kind: 'choke', id: b.dataset.choke };
       // A redraw of the what-if keeps the lists but simulates without paths: nothing to show then.
-      if (!(l.kind === 'path' ? D.paths || [] : D.chokes || []).some(x => x.id === l.id)) return;
+      if (!lensOk(l)) return;
       stopPlay(); setLens(lens && lens.kind === l.kind && lens.id === l.id ? null : l); setView(ALL); pick(); marks(); draw();
       const f = $('graph'); if (f && f.scrollIntoView) f.closest('.gpanel').scrollIntoView({ block: 'start', behavior: 'smooth' });
     };

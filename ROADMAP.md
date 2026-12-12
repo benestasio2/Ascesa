@@ -40,7 +40,7 @@ Phases, in order:
 
 ## Next
 
-- Graph in the report, phases 4-7: linked views (plan, risks and findings open the graph on their path), accessibility and print, new edges, pilot validation. Phases 1-3 done (paths and choke points as data, new graph panel with paths, simulated choke points and a preview in Sintesi).
+- Graph in the report, phases 5-7: accessibility and print (also the long lines that cross the middle columns), new edges, pilot validation. Phases 1-4 done (paths and choke points as data; graph panel with paths, simulated choke points and a preview in Sintesi; plan, risks and causes linked to the graph).
 - VS Code: the names of the other permission levels in `chat.defaultConfiguration` (only `assisted` is documented by name) and the agent sandbox settings (`chat.agent.sandbox.enabled`, network allowed by default): read them once documented. Codex approval and VS Code `assisted` are aligned (collector 0.10.5).
 - Deprecated tools and packages in the remediation plan.
 - A confidence level for each risk in the risk register.

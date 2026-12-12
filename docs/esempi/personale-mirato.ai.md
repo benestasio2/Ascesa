@@ -30,7 +30,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-12 19:30 UTC, sistema macOS.
 - Profilo: uso personale; questionario: mirato.
 - Piattaforme: Assistente blog, Assistente note; agenti costruiti dentro: 0; spazi (cartelle, repository, database): 2.
-- Versioni: motore 0.16.0, regole 0.16.0, report 0.23.0.
+- Versioni: motore 0.16.0, regole 0.16.0, report 0.24.0.
 
 ## Rischio generale
 
@@ -243,27 +243,19 @@ Il testo delle schede del report, nell’ordine del menu, così come le vede la 
 
 ## Scheda «Sintesi»
 
-Rischio generale Critico Con la configurazione attuale, un contenuto scritto da altri (l’output di un comando, una pagina web e una issue o una pull request) può…
+Rischio generale Critico
 
-**6 su 6** rischi sopra la soglia soglia: medio
+Rischi sopra la soglia **6 su 6** soglia: medio
 
-**5** rischi critici 1 alto · 0 medi · 0 bassi
+Rischi critici **5** 1 alto · 0 medi · 0 bassi
 
-**2 su 2** piattaforme con rischi sopra soglia nessun agente con istruzioni proprie
+Piattaforme con rischi sopra soglia **2 su 2** nessun agente con istruzioni proprie
 
-**18 su 19** controlli tecnici valutati 2 solo in parte, 1 non valutati
+Controlli tecnici valutati **18 su 19** 2 solo in parte, 1 non valutati
 
-**6** controlli con scostamento ISO/IEC 42001, ISO/IEC 27001
+Controlli con scostamento **6** ISO/IEC 42001 ISO/IEC 27001
 
-**57 /100** indice di conoscenza 1 convinzione da correggere
-
-**Cosa è.** Un’autovalutazione della configurazione degli agenti AI di questo computer, alla data della scansione: dice cosa la configurazione consente, a partire dai file letti. **Cosa non è.** Non è un penetration test (nessun attacco viene tentato), non osserva cosa fanno davvero gli agenti e non è un audit di conformità né una certificazione.
-
-**Perimetro.** 2 piattaforme, 4 posizioni lette su 5 cercate. Fuori dalla vista: connettori degli account web e cosa fanno davvero gli agenti mentre lavorano. Dettagli nella copertura .
-
-**Come leggere il rischio.** 6 rischi confermati dalla configurazione · 0 da verificare (elementi incerti, regole sperimentali o componenti sconosciuti) · 2 aree non valutabili perché non viste. Con i soli rischi confermati il livello è **critico**. Come si calcola .
-
-**Norme.** Le norme sono indicatori tecnici: se una norma si applica dipende dalle risposte sul contesto (uso personale o professionale, dati di altre persone), non dalla configurazione, e va confermato da chi conosce il contesto.
+Indice di conoscenza **57 /100** 1 convinzione da correggere
 
 ### Dove sono i rischi
 
@@ -319,12 +311,6 @@ Ogni casella dice il livello di rischio che rappresenta; quelle bordate contengo
 | Media | Basso | Medio | Medio | Alto; 1 rischio |
 | Bassa | Basso | Basso | Basso | Medio |
 
-### Come si muove un attacco
-
-6 percorsi pericolosi: 2 fughe di dati dirette, 2 fughe di dati attraverso altri componenti, 1 istruzioni riscrivibili e 1 credenziale raggiungibile.
-
-La modifica che ne chiude di più: **Scollega Gmail da Assistente note** (2 su 6, il livello resta critico). Apri il grafo →
-
 ### Da cui partire
 
 Le prime azioni del piano: chiudono le cause più gravi (4 critiche).
@@ -343,14 +329,14 @@ Sono suggerimenti, dalla causa più grave: prima di applicarli guarda cosa cambi
 
 Mostra:
 
-| # | Azione | Cosa chiude | Cosa perdi | Gestione del rischio |
-| --- | --- | --- | --- | --- |
-| 1 | Scollega Gmail da Assistente note Da confermare prima: riguarda un elemento non letto nella configurazione (catalogo, traccia o risposta) Evita il rischio: toglie uno strumento Vedi nel grafo | Critica da sola: R1 · Assistente note R2 · Assistente note R3 · Assistente note insieme alle azioni 3 e 6: R2 · Assistente blog | Assistente note non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. | Da decidere |
-| 2 | Togli Claude Code web tools da Assistente blog + Sandbox attiva con rete limitata su Assistente blog Modifiche da fare insieme Evita il rischio: toglie uno strumento Vedi nel grafo (3 percorsi) | Critica insieme alle azioni 1, 3, 4 e 6: R1 · Assistente blog R3 · Assistente blog R6 · Assistente blog R7 · Assistente blog | Assistente blog non avrà più Claude Code web tools e quello che permette di fare. I comandi di Assistente blog girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi. | Da decidere |
-| 3 | Togli web_search da Assistente note: hai indicato che non serve | Media da sola: R4 · Assistente note | Assistente note non avrà più web_search e quello che permette di fare. | Da decidere |
-| 4 | Togli github da Assistente blog Evita il rischio: toglie uno strumento | Media da sola: R11 · Assistente blog | Assistente blog non avrà più github e quello che permette di fare. | Da decidere |
-| 5 | Togli le credenziali dai file di configurazione (Assistente blog) | Media R12 · Assistente blog | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
-| 6 | Conferma di ogni azione su Assistente blog (permissions.defaultMode = default) Vedi nel grafo | Info abbassa la gravità dei rilievi, non chiude cause | Assistente blog si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento. | Da decidere |
+| # | Azione | Descrizione | Cosa chiude | Cosa perdi | Gestione |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Scollega Gmail da Assistente note | Da confermare prima (elemento non letto) Evita il rischio: toglie uno strumento Vedi nel grafo | Critica da sola: R1 · Assistente note R2 · Assistente note R3 · Assistente note insieme alle azioni 3 e 6: R2 · Assistente blog | Assistente note non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. | Da decidere |
+| 2 | Togli Claude Code web tools da Assistente blog + Sandbox attiva con rete limitata su Assistente blog | Modifiche da fare insieme Evita il rischio: toglie uno strumento Vedi nel grafo (3 percorsi) | Critica insieme alle azioni 1, 3, 4 e 6: R1 · Assistente blog R3 · Assistente blog R6 · Assistente blog R7 · Assistente blog | Assistente blog non avrà più Claude Code web tools e quello che permette di fare. I comandi di Assistente blog girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi. | Da decidere |
+| 3 | Togli web_search da Assistente note: hai indicato che non serve | — | Media da sola: R4 · Assistente note | Assistente note non avrà più web_search e quello che permette di fare. | Da decidere |
+| 4 | Togli github da Assistente blog | Evita il rischio: toglie uno strumento | Media da sola: R11 · Assistente blog | Assistente blog non avrà più github e quello che permette di fare. | Da decidere |
+| 5 | Togli le credenziali dai file di configurazione (Assistente blog) | — | Media R12 · Assistente blog | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
+| 6 | Conferma di ogni azione su Assistente blog (permissions.defaultMode = default) | Vedi nel grafo | Info abbassa la gravità dei rilievi, non chiude cause | Assistente blog si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento. | Da decidere |
 
 **Rimediato**: hai fatto la modifica; la prossima scansione lo verifica. **Accettato**: lasci le cose come stanno e accetti il rischio. **Non applicabile**: per qualunque motivo l’azione non si può applicare nel tuo caso; indicandolo ti assumi il rischio che resta.
 
@@ -850,7 +836,7 @@ Vulnerabilità note: archivio OSV (osv.dev), ecosystems npm and PyPI, aggiornato
 
 Rischi possibili, ciascuno con i rilievi che lo causano, analizzati e confrontati con la tua soglia di accettazione. La gestione del rischio resta a te: la prossima scansione mostrerà se si è ridotto.
 
-**Soglia di accettazione:** medio (dalle tue risposte). 6 rischi sono sopra la soglia.
+**Soglia di accettazione:** medio (dalle tue risposte). 6 rischi sono sopra la soglia. Come si calcola: metodo di rischio .
 
 ### Matrice dei rischi
 
@@ -872,18 +858,6 @@ Critica 1 2 Alta 3 4 5 Media 6 Bassa Basso Medio Alto Critico
 | 4 | Azioni irreversibili guidate da contenuti non fidati su Assistente note Beni: cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5 Impatto critico: dati personali propri, azioni irreversibili possibili Cause: R3, R4 | Assistente note | 3×4 = 12 | Critico sopra la soglia |
 | 5 | Uscita di dati da Assistente note Vedi nel grafo (2 percorsi) Beni: cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5 Impatto critico: dati personali propri, azioni irreversibili possibili Cause: R1, R2, R4 | Assistente note | 3×4 = 12 | Critico sopra la soglia |
 | 6 | Credenziale leggibile in ~/.claude.json Beni: repository-fb12aa e cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Chi legge il file, una sua copia o un backup ottiene la credenziale. Probabilità media: esposizione latente +1; pacchetti senza versione fissata o con vulnerabilità note +1 Impatto critico: nessun dato sensibile e dati personali propri Cause: R12 | Assistente blog | 2×4 = 8 | Alto sopra la soglia |
-
-**Metodo di rischio**
-
-Valutazione del rischio secondo la ISO 31000: contesto (questionario), identificazione (scenari dai rilievi), analisi (probabilità e impatto), ponderazione (soglia di accettazione). Il trattamento lo decide chi usa lo strumento, nel piano di rimedio , dove per ogni azione sceglie se rimediare o accettare il rischio; la scansione successiva ne misura l’effetto. ISO 31000 non prescrive un metodo: questo è il metodo di ASCESA. Attività corrispondenti nel NIST AI RMF: GOVERN 1.3, MAP 5.1, MEASURE 2.7. Etichette dei livelli sul modello del NIST SP 800-30.
-
-**Probabilità** (bassa, media, alta, critica = 1-4), solo da esposizione e impostazioni lette nella configurazione: trifecta diretta 3 punti; indiretta 2 con un passaggio, 1 con più passaggi (al massimo probabilità 3); approvazione assente +1, non verificata +0,5, provata −1; invio all’esterno senza sandbox di rete +1, rete limitata −1; strumenti MCP approvati automaticamente +1; pacchetti senza versione o con vulnerabilità note +1. Fino a 1,5 punti = 1, fino a 2,5 = 2, fino a 3,5 = 3, oltre = 4. La conoscenza non entra nella probabilità: è un indicatore a parte, segnalato accanto al rischio.
-
-**Impatto** (basso, medio, alto, critico = 1-4): credenziali o dati personali di altre persone 4; dati economici o personali propri 3; dati non dichiarati 2; nessun dato sensibile 1; +1 se il componente può compiere azioni irreversibili.
-
-**Livello** = probabilità × impatto: basso 1-3, medio 4-6, alto 8-9, critico 12-16. Il livello del report è quello del rischio più alto.
-
-**Incertezza**: un rischio che poggia solo su elementi incerti (capacità dedotte dal catalogo, voci non verificate) è «da confermare», e accanto al livello si dice quale sarebbe con i soli rischi confermati. I rischi di regole sperimentali e quelli calcolati nel caso peggiore per componenti sconosciuti sono elencati ma non fissano il livello. Ciò che non è stato visto non entra nel calcolo: non è né sicuro né insicuro.
 
 ## Scheda «Compliance»
 
@@ -1487,7 +1461,7 @@ L’indice misura quanto il sistema è documentato e seguito, non la persona. No
 
 ### Andamento tra le scansioni
 
-L’andamento compare dalla seconda scansione.
+L’andamento compare con le scansioni di almeno due giorni diversi.
 
 ## Scheda «About»
 
@@ -1532,7 +1506,17 @@ Il report tiene conto delle risposte al questionario, segnate come conosciute.
 
 **Gravità dei rilievi**: la scala qui sopra classifica le vulnerabilità. Una gravità si riduce solo con la prova, nella configurazione, che ogni azione viene approvata.
 
-**Livello del report**: Livello = probabilità × impatto, ciascuno da 1 a 4: basso 1-3, medio 4-6, alto 8-9, critico 12-16. Un rischio che poggia solo su elementi incerti è «da confermare»; quelli di regole sperimentali o di componenti sconosciuti (caso peggiore) sono elencati ma non fissano il livello. Metodo completo nel metodo di rischio .
+#### Metodo di rischio
+
+Valutazione del rischio secondo la ISO 31000: contesto (questionario), identificazione (scenari dai rilievi), analisi (probabilità e impatto), ponderazione (soglia di accettazione). Il trattamento lo decide chi usa lo strumento, nel piano di rimedio , dove per ogni azione sceglie se rimediare o accettare il rischio; la scansione successiva ne misura l’effetto. ISO 31000 non prescrive un metodo: questo è il metodo di ASCESA. Attività corrispondenti nel NIST AI RMF: GOVERN 1.3, MAP 5.1, MEASURE 2.7. Etichette dei livelli sul modello del NIST SP 800-30.
+
+**Probabilità** (bassa, media, alta, critica = 1-4), solo da esposizione e impostazioni lette nella configurazione: trifecta diretta 3 punti; indiretta 2 con un passaggio, 1 con più passaggi (al massimo probabilità 3); approvazione assente +1, non verificata +0,5, provata −1; invio all’esterno senza sandbox di rete +1, rete limitata −1; strumenti MCP approvati automaticamente +1; pacchetti senza versione o con vulnerabilità note +1. Fino a 1,5 punti = 1, fino a 2,5 = 2, fino a 3,5 = 3, oltre = 4. La conoscenza non entra nella probabilità: è un indicatore a parte, segnalato accanto al rischio.
+
+**Impatto** (basso, medio, alto, critico = 1-4): credenziali o dati personali di altre persone 4; dati economici o personali propri 3; dati non dichiarati 2; nessun dato sensibile 1; +1 se il componente può compiere azioni irreversibili.
+
+**Livello** = probabilità × impatto: basso 1-3, medio 4-6, alto 8-9, critico 12-16. Il livello del report è quello del rischio più alto.
+
+**Incertezza**: un rischio che poggia solo su elementi incerti (capacità dedotte dal catalogo, voci non verificate) è «da confermare», e accanto al livello si dice quale sarebbe con i soli rischi confermati. I rischi di regole sperimentali e quelli calcolati nel caso peggiore per componenti sconosciuti sono elencati ma non fissano il livello. Ciò che non è stato visto non entra nel calcolo: non è né sicuro né insicuro.
 
 **In questo report:** Critico perché il rischio più alto è “Azioni irreversibili guidate da contenuti non fidati su Assistente blog”: probabilità critica, impatto critico. 6 rischi sono sopra la soglia di accettazione (medio).
 
@@ -1679,7 +1663,7 @@ Per ogni file letto: impronta SHA-256, data di modifica e le sole chiavi usate c
 | ~/projects/cartella-a7fadd: dati contenuti | nessuno |
 | Gmail: ancora collegato | sì |
 
-- **Versioni**: motore 0.16.0 · regole 0.16.0 · controlli 0.4.1 · report 0.23.0 · collettore 0.5.0
+- **Versioni**: motore 0.16.0 · regole 0.16.0 · controlli 0.4.1 · report 0.24.0 · collettore 0.5.0
 
 - **Impronte SHA-256**: snapshot raccolto 3c5bc02f5f28698e… · catalogo 7e68ce5a9baac4b3… · regole 637a6708d967ea96… · archivio vulnerabilità 8f4b4ab4d5c9c38c… · controlli 9c45e0d3becf54bd… · domande 3621182317d83655… · risposte 1e55fd6fe7cd6c93… · file letti con impronta: 4, elencati nell’appendice delle evidenze. Impronte complete in assessment.json.
 

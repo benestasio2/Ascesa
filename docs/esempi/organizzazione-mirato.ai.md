@@ -30,7 +30,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-11 09:00 UTC, sistema macOS.
 - Profilo: organizzazione; questionario: mirato.
 - Piattaforme: Assistente codice, Triage supporto, Assistente vendite, Report automatici; agenti costruiti dentro: 1; spazi (cartelle, repository, database): 3.
-- Versioni: motore 0.16.0, regole 0.16.0, report 0.23.0.
+- Versioni: motore 0.16.0, regole 0.16.0, report 0.24.0.
 
 ## Rischio generale
 
@@ -290,27 +290,19 @@ Il testo delle schede del report, nell’ordine del menu, così come le vede la 
 
 ## Scheda «Sintesi»
 
-Rischio generale Critico Con la configurazione attuale, un contenuto scritto da altri (l’output di un comando, una pagina web e una issue o una pull request) può… 1 componente sconosciuto: anche nel caso peggiore il livello non cambierebbe. Verificalo per un livello completo.
+Rischio generale Critico 1 componente sconosciuto: anche nel caso peggiore il livello non cambierebbe.
 
-**7 su 12** rischi sopra la soglia soglia: medio
+Rischi sopra la soglia **7 su 12** soglia: medio
 
-**6** rischi critici 3 alti · 1 medio · 2 bassi
+Rischi critici **6** 3 alti · 1 medio · 2 bassi
 
-**3 su 4** piattaforme con rischi sopra soglia 1 agente in tutto
+Piattaforme con rischi sopra soglia **3 su 4** 1 agente in tutto
 
-**18 su 20** controlli tecnici valutati 1 solo in parte, 2 non valutati
+Controlli tecnici valutati **18 su 20** 1 solo in parte, 2 non valutati
 
-**9** controlli con scostamento ISO/IEC 42001, GDPR, ISO/IEC 27001
+Controlli con scostamento **9** ISO/IEC 42001 GDPR ISO/IEC 27001
 
-**48 /100** indice di conoscenza 2 convinzioni da correggere
-
-**Cosa è.** Un’autovalutazione della configurazione degli agenti AI di questo computer, alla data della scansione: dice cosa la configurazione consente, a partire dai file letti. **Cosa non è.** Non è un penetration test (nessun attacco viene tentato), non osserva cosa fanno davvero gli agenti e non è un audit di conformità né una certificazione.
-
-**Perimetro.** 4 piattaforme e 1 agente, 7 posizioni lette su 8 cercate. Fuori dalla vista: connettori degli account web, routine cloud e agenti online (visti solo dagli accessi alle cartelle) e cosa fanno davvero gli agenti mentre lavorano. Dettagli nella copertura .
-
-**Come leggere il rischio.** 9 rischi confermati dalla configurazione · 3 da verificare (elementi incerti, regole sperimentali o componenti sconosciuti) · 3 aree non valutabili perché non viste. Con i soli rischi confermati il livello è **critico**. Come si calcola .
-
-**Norme.** Le norme sono indicatori tecnici: se una norma si applica dipende dalle risposte sul contesto (uso personale o professionale, dati di altre persone), non dalla configurazione, e va confermato da chi conosce il contesto.
+Indice di conoscenza **48 /100** 2 convinzioni da correggere
 
 ### Dove sono i rischi
 
@@ -373,12 +365,6 @@ Ogni casella dice il livello di rischio che rappresenta; quelle bordate contengo
 | Media | Basso | Medio | Medio | Alto; 1 rischio |
 | Bassa | Basso; 1 rischio | Basso; 1 rischio | Basso | Medio; 1 rischio |
 
-### Come si muove un attacco
-
-7 percorsi pericolosi: 3 fughe di dati dirette, 2 fughe di dati attraverso altri componenti, 1 istruzioni riscrivibili e 1 credenziale raggiungibile.
-
-La modifica che ne chiude di più: **Scollega Gmail da Triage supporto** (3 su 7, il livello resta critico). Apri il grafo →
-
 ### Da cui partire
 
 Le prime azioni del piano: chiudono le cause più gravi (5 critiche).
@@ -397,20 +383,20 @@ Sono suggerimenti, dalla causa più grave: prima di applicarli guarda cosa cambi
 
 Mostra:
 
-| # | Azione | Cosa chiude | Cosa perdi | Gestione del rischio |
-| --- | --- | --- | --- | --- |
-| 1 | Togli webhook da Assistente vendite Evita il rischio: toglie uno strumento Vedi nel grafo | Critica da sola: R1 · Assistente vendite R2 · Assistente vendite R2 · Triage supporto | Assistente vendite non avrà più webhook e quello che permette di fare. | Da decidere |
-| 2 | Togli github da Assistente codice Evita il rischio: toglie uno strumento Vedi nel grafo (2 percorsi) | Critica insieme alle azioni 1, 5, 7, 8 e 11: R1 · Assistente codice R3 · Assistente codice R7 · Assistente codice | Assistente codice non avrà più github e quello che permette di fare. | Da decidere |
-| 3 | Scollega Gmail da Triage supporto Da confermare prima: riguarda un elemento non letto nella configurazione (catalogo, traccia o risposta) Evita il rischio: toglie uno strumento Vedi nel grafo | Critica da sola: R1 · Triage supporto insieme alle azioni 1, 2, 5, 7, 8 e 11: R3 · Triage supporto R3 · Assistente vendite | Triage supporto non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. | Da decidere |
-| 4 | Sandbox con rete limitata, o separa web e dati (Report automatici) Da confermare prima: riguarda un elemento non letto nella configurazione (catalogo, traccia o risposta) Vedi nel grafo | Critica R1 · Report automatici | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
-| 5 | repository-468ec7 in sola lettura per Assistente codice: permissions.deny Edit(~/cartella-63f0f8/cartella-67bdee/**) Vedi nel grafo | Alta insieme alle azioni 7, 8 e 11: R6 · code-reviewer | Assistente codice non potrà più modificare repository-468ec7: quelle note le aggiorni tu. | Da decidere |
-| 6 | Conferma prima delle azioni irreversibili (Report automatici) Da confermare prima: riguarda un elemento non letto nella configurazione (catalogo, traccia o risposta) | Alta R3 · Report automatici | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
-| 7 | Togli Claude Code web tools da Assistente codice: hai indicato che non serve | Media da sola: R4 · Assistente codice | Assistente codice non avrà più Claude Code web tools e quello che permette di fare. | Da decidere |
-| 8 | Sandbox attiva con rete limitata su Assistente codice | Media da sola: R10 · Assistente codice | I comandi di Assistente codice girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi. | Da decidere |
-| 9 | Togli le credenziali dai file di configurazione (Assistente codice) | Media R12 · Assistente codice | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
-| 10 | Indica un responsabile per ogni elemento | Info R15 · Elemento senza responsabile dichiarato | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
-| 11 | Conferma di ogni azione su Assistente codice (permissions.defaultMode = default) Vedi nel grafo | Info abbassa la gravità dei rilievi, non chiude cause | Assistente codice si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento. | Da decidere |
-| 12 | Verifica gli strumenti non classificati (Report automatici) | Info R5 · Report automatici | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
+| # | Azione | Descrizione | Cosa chiude | Cosa perdi | Gestione |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Togli webhook da Assistente vendite | Evita il rischio: toglie uno strumento Vedi nel grafo | Critica da sola: R1 · Assistente vendite R2 · Assistente vendite R2 · Triage supporto | Assistente vendite non avrà più webhook e quello che permette di fare. | Da decidere |
+| 2 | Togli github da Assistente codice | Evita il rischio: toglie uno strumento Vedi nel grafo (2 percorsi) | Critica insieme alle azioni 1, 5, 7, 8 e 11: R1 · Assistente codice R3 · Assistente codice R7 · Assistente codice | Assistente codice non avrà più github e quello che permette di fare. | Da decidere |
+| 3 | Scollega Gmail da Triage supporto | Da confermare prima (elemento non letto) Evita il rischio: toglie uno strumento Vedi nel grafo | Critica da sola: R1 · Triage supporto insieme alle azioni 1, 2, 5, 7, 8 e 11: R3 · Triage supporto R3 · Assistente vendite | Triage supporto non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. | Da decidere |
+| 4 | Sandbox con rete limitata, o separa web e dati (Report automatici) | Da confermare prima (elemento non letto) Vedi nel grafo | Critica R1 · Report automatici | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
+| 5 | repository-468ec7 in sola lettura per Assistente codice: permissions.deny Edit(~/cartella-63f0f8/cartella-67bdee/**) | Vedi nel grafo | Alta insieme alle azioni 7, 8 e 11: R6 · code-reviewer | Assistente codice non potrà più modificare repository-468ec7: quelle note le aggiorni tu. | Da decidere |
+| 6 | Conferma prima delle azioni irreversibili (Report automatici) | Da confermare prima (elemento non letto) | Alta R3 · Report automatici | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
+| 7 | Togli Claude Code web tools da Assistente codice: hai indicato che non serve | — | Media da sola: R4 · Assistente codice | Assistente codice non avrà più Claude Code web tools e quello che permette di fare. | Da decidere |
+| 8 | Sandbox attiva con rete limitata su Assistente codice | — | Media da sola: R10 · Assistente codice | I comandi di Assistente codice girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi. | Da decidere |
+| 9 | Togli le credenziali dai file di configurazione (Assistente codice) | — | Media R12 · Assistente codice | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
+| 10 | Indica un responsabile per ogni elemento | — | Info R15 · Elemento senza responsabile dichiarato | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
+| 11 | Conferma di ogni azione su Assistente codice (permissions.defaultMode = default) | Vedi nel grafo | Info abbassa la gravità dei rilievi, non chiude cause | Assistente codice si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento. | Da decidere |
+| 12 | Verifica gli strumenti non classificati (Report automatici) | — | Info R5 · Report automatici | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
 
 **Rimediato**: hai fatto la modifica; la prossima scansione lo verifica. **Accettato**: lasci le cose come stanno e accetti il rischio. **Non applicabile**: per qualunque motivo l’azione non si può applicare nel tuo caso; indicandolo ti assumi il rischio che resta.
 
@@ -1110,7 +1096,7 @@ Vulnerabilità note: archivio OSV (osv.dev), ecosystems npm and PyPI, aggiornato
 
 Rischi possibili, ciascuno con i rilievi che lo causano, analizzati e confrontati con la tua soglia di accettazione. La gestione del rischio resta a te: la prossima scansione mostrerà se si è ridotto. Tutti i rischi sono nuovi rispetto alla scansione precedente.
 
-**Soglia di accettazione:** medio (predefinita). 7 rischi sono sopra la soglia.
+**Soglia di accettazione:** medio (predefinita). 7 rischi sono sopra la soglia. Come si calcola: metodo di rischio .
 
 ### Matrice dei rischi
 
@@ -1138,18 +1124,6 @@ Critica 1 Alta 7 8 2 3 4 5 6 Media 9 Bassa 12 11 10 Basso Medio Alto Critico
 | 10 | Credenziale leggibile in ~/.claude.json Beni: repository-468ec7 angolo cieco o convinzione errata su questo componente Perché Chi legge il file, una sua copia o un backup ottiene la credenziale. Probabilità bassa: esposizione latente +1 Impatto critico: credenziali Cause: R12 | Assistente codice | 1×4 = 4 | Medio entro la soglia |
 | 11 | Strumento sconosciuto su Report automatici Perché Uno strumento di cui non si conoscono le capacità agisce senza che nessuno lo abbia valutato. Probabilità bassa: esposizione latente +1 Impatto medio: dati non dichiarati Cause: R5 | Report automatici | 1×2 = 2 | Basso entro la soglia |
 | 12 | Elementi senza responsabile Beni: repository-468ec7, cartella-f7407c e cartella-8f6dcb Perché Un cambiamento o un guasto passa inosservato perché nessuno ne risponde. Probabilità bassa: esposizione latente +1 Impatto basso: credenziali, dati economici e dati personali di altre persone Cause: R15 | owners | 1×1 = 1 | Basso entro la soglia |
-
-**Metodo di rischio**
-
-Valutazione del rischio secondo la ISO 31000: contesto (questionario), identificazione (scenari dai rilievi), analisi (probabilità e impatto), ponderazione (soglia di accettazione). Il trattamento lo decide chi usa lo strumento, nel piano di rimedio , dove per ogni azione sceglie se rimediare o accettare il rischio; la scansione successiva ne misura l’effetto. ISO 31000 non prescrive un metodo: questo è il metodo di ASCESA. Attività corrispondenti nel NIST AI RMF: GOVERN 1.3, MAP 5.1, MEASURE 2.7. Etichette dei livelli sul modello del NIST SP 800-30.
-
-**Probabilità** (bassa, media, alta, critica = 1-4), solo da esposizione e impostazioni lette nella configurazione: trifecta diretta 3 punti; indiretta 2 con un passaggio, 1 con più passaggi (al massimo probabilità 3); approvazione assente +1, non verificata +0,5, provata −1; invio all’esterno senza sandbox di rete +1, rete limitata −1; strumenti MCP approvati automaticamente +1; pacchetti senza versione o con vulnerabilità note +1. Fino a 1,5 punti = 1, fino a 2,5 = 2, fino a 3,5 = 3, oltre = 4. La conoscenza non entra nella probabilità: è un indicatore a parte, segnalato accanto al rischio.
-
-**Impatto** (basso, medio, alto, critico = 1-4): credenziali o dati personali di altre persone 4; dati economici o personali propri 3; dati non dichiarati 2; nessun dato sensibile 1; +1 se il componente può compiere azioni irreversibili.
-
-**Livello** = probabilità × impatto: basso 1-3, medio 4-6, alto 8-9, critico 12-16. Il livello del report è quello del rischio più alto.
-
-**Incertezza**: un rischio che poggia solo su elementi incerti (capacità dedotte dal catalogo, voci non verificate) è «da confermare», e accanto al livello si dice quale sarebbe con i soli rischi confermati. I rischi di regole sperimentali e quelli calcolati nel caso peggiore per componenti sconosciuti sono elencati ma non fissano il livello. Ciò che non è stato visto non entra nel calcolo: non è né sicuro né insicuro.
 
 ## Scheda «Compliance»
 
@@ -1841,7 +1815,7 @@ L’indice misura quanto il sistema è documentato e seguito, non la persona. No
 
 **Indice di conoscenza** da 31 a 48
 
-I valori di ogni scansione sono nella tabella qui sotto.
+Un punto per giorno, l’ultima scansione del giorno; i valori compaiono dove cambiano. Ogni scansione è nella tabella qui sotto.
 
 ### Cosa è cambiato
 
@@ -1924,7 +1898,17 @@ Il report tiene conto delle risposte al questionario, segnate come conosciute.
 
 **Gravità dei rilievi**: la scala qui sopra classifica le vulnerabilità. Una gravità si riduce solo con la prova, nella configurazione, che ogni azione viene approvata.
 
-**Livello del report**: Livello = probabilità × impatto, ciascuno da 1 a 4: basso 1-3, medio 4-6, alto 8-9, critico 12-16. Un rischio che poggia solo su elementi incerti è «da confermare»; quelli di regole sperimentali o di componenti sconosciuti (caso peggiore) sono elencati ma non fissano il livello. Metodo completo nel metodo di rischio .
+#### Metodo di rischio
+
+Valutazione del rischio secondo la ISO 31000: contesto (questionario), identificazione (scenari dai rilievi), analisi (probabilità e impatto), ponderazione (soglia di accettazione). Il trattamento lo decide chi usa lo strumento, nel piano di rimedio , dove per ogni azione sceglie se rimediare o accettare il rischio; la scansione successiva ne misura l’effetto. ISO 31000 non prescrive un metodo: questo è il metodo di ASCESA. Attività corrispondenti nel NIST AI RMF: GOVERN 1.3, MAP 5.1, MEASURE 2.7. Etichette dei livelli sul modello del NIST SP 800-30.
+
+**Probabilità** (bassa, media, alta, critica = 1-4), solo da esposizione e impostazioni lette nella configurazione: trifecta diretta 3 punti; indiretta 2 con un passaggio, 1 con più passaggi (al massimo probabilità 3); approvazione assente +1, non verificata +0,5, provata −1; invio all’esterno senza sandbox di rete +1, rete limitata −1; strumenti MCP approvati automaticamente +1; pacchetti senza versione o con vulnerabilità note +1. Fino a 1,5 punti = 1, fino a 2,5 = 2, fino a 3,5 = 3, oltre = 4. La conoscenza non entra nella probabilità: è un indicatore a parte, segnalato accanto al rischio.
+
+**Impatto** (basso, medio, alto, critico = 1-4): credenziali o dati personali di altre persone 4; dati economici o personali propri 3; dati non dichiarati 2; nessun dato sensibile 1; +1 se il componente può compiere azioni irreversibili.
+
+**Livello** = probabilità × impatto: basso 1-3, medio 4-6, alto 8-9, critico 12-16. Il livello del report è quello del rischio più alto.
+
+**Incertezza**: un rischio che poggia solo su elementi incerti (capacità dedotte dal catalogo, voci non verificate) è «da confermare», e accanto al livello si dice quale sarebbe con i soli rischi confermati. I rischi di regole sperimentali e quelli calcolati nel caso peggiore per componenti sconosciuti sono elencati ma non fissano il livello. Ciò che non è stato visto non entra nel calcolo: non è né sicuro né insicuro.
 
 **In questo report:** Critico perché il rischio più alto è “Uscita di dati da Assistente codice”: probabilità critica, impatto critico. 7 rischi sono sopra la soglia di accettazione (medio). 2 rischi vengono da regole sperimentali: sono elencati ma non contano nel livello finché lo studio pilota non ne misura la precisione. **1 componente da verificare** (mcp-internal-reporting): ASCESA non sa con certezza cosa fa, quindi il suo rischio è calcolato nel caso peggiore e non conta nel livello. Anche nel caso peggiore il livello non cambierebbe. Verifica cosa fa per avere un livello completo.
 
@@ -2091,7 +2075,7 @@ Per ogni file letto: impronta SHA-256, data di modifica e le sole chiavi usate c
 | ~/cartella-e16091/cartella-cff577: dati contenuti | dati personali di altre persone, dati economici |
 | ~/cartella-e16091/cartella-921891/file-2bfdbb.db: dati contenuti | dati personali di altre persone |
 
-- **Versioni**: motore 0.16.0 · regole 0.16.0 · controlli 0.4.1 · report 0.23.0 · collettore 0.0.1-example
+- **Versioni**: motore 0.16.0 · regole 0.16.0 · controlli 0.4.1 · report 0.24.0 · collettore 0.0.1-example
 
 - **Impronte SHA-256**: snapshot raccolto 0d5ba37c5690cb8e… · catalogo 7e68ce5a9baac4b3… · regole 637a6708d967ea96… · archivio vulnerabilità 8f4b4ab4d5c9c38c… · controlli 9c45e0d3becf54bd… · domande 3621182317d83655… · risposte 04a05cd934d13ed3… · file letti con impronta: 6, elencati nell’appendice delle evidenze. Impronte complete in assessment.json.
 

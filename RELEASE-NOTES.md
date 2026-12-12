@@ -1,4 +1,28 @@
-# ASCESA 0.5.2: release notes
+# ASCESA 0.5.3: release notes
+
+```
+npx ascesa
+```
+
+The first version on npm after 0.5.0. It holds what was prepared as 0.5.1 and 0.5.2 (tagged on GitHub, not published on npm) and a lighter report. Engine, rules and catalog are those of 0.5.0: the same configuration gives the same findings and risks. Files written by 0.5.0 (snapshot, answers, `prev.json`, history) still load.
+
+## What is new since 0.5.0
+
+- **A lighter summary.** The overall level, with "da confermare" under it and, on a second line, the level with confirmed risks only; six key numbers each with a small bar or ring; where the risks are, what is at stake, the matrix, where to start. The preview of the graph is gone: the graph is one tab away.
+- **"da confermare" said the same way everywhere**: under the level where there is room, smaller on the same line in the badges.
+- **Risks in three groups.** Confirmed by the configuration, to be verified (uncertain elements, experimental rules, unknown components) and areas that could not be assessed.
+- **What the report is and is not.** A self-assessment of the configuration at the date of the scan, not a penetration test, not an observation of what the agents do, not an audit or a certification: in About and in the document for an AI assistant, which asks the assistant not to present it otherwise.
+- **The whole report in the document for an AI assistant.** After the reasoned summary, every tab as you see it, written from the page itself so that the two always say the same thing. Give it to the assistant as a file (about 100-150 thousand characters).
+- **Choke points together.** The changes that do not remove a tool applied all at once: the paths they close and leave, the level after them and the risks that keep it there.
+- **Plan.** A "Descrizione" column after each action (avoids the risk, to confirm first, changes to make together, see in the graph). A risk counts as accepted only when all its actions are accepted.
+- **Trend between scans** redrawn: one point per day, values where they change, the level as steps; the table keeps every scan.
+- **About** gathers the method of risk, the legend (rules, capability letters, graph symbols), the notes of the scan under Coverage, versions and fingerprints, no longer repeated under every tab.
+- **Tooltips that show** at once with the pointer and with the keyboard.
+- **A fix of the redacted report** (`--redact`): a folder name written with backslashes inside a configuration key could appear in clear in the appendix of the evidence.
+
+Report 0.24.0, assessment schema 1.3.0; engine 0.16.0, collector 0.12.0, rules 0.16.0, other schemas 1.2.0, controls 0.4.1. Details in `CHANGELOG.md`.
+
+# ASCESA 0.5.2: release notes (tagged, not published on npm: included in 0.5.3)
 
 ```
 npx ascesa
@@ -16,7 +40,7 @@ This version makes the document for an AI assistant complete: many people will r
 
 Report 0.23.0, assessment schema 1.3.0; engine 0.16.0, collector 0.12.0, rules 0.16.0, other schemas 1.2.0, controls 0.4.1. Details in `CHANGELOG.md`.
 
-# ASCESA 0.5.1: release notes
+# ASCESA 0.5.1: release notes (tagged, not published on npm: included in 0.5.3)
 
 ```
 npx ascesa

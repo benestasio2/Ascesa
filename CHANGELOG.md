@@ -2,8 +2,14 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Package 0.5.3 (2026-12-12)
+The first package on npm after 0.5.0: it holds the changes tagged as 0.5.1 and 0.5.2, which were not published on npm,
+and a lighter report (report 0.24.0, assessment schema 1.3.0). Engine, rules, catalog and the other schemas are those of
+0.5.0: the same snapshot gives the same findings and risks. Files written by 0.5.0 still load. Summary:
+`RELEASE-NOTES.md`.
+
 ## Report 0.24.0
-Unreleased. A lighter page: each piece of information in one place.
+Released in package 0.5.3. A lighter page: each piece of information in one place.
 - **Summary.** The level alone, with the level from confirmed risks only and the note on unknown components; what is at
   stake stays in "Cosa si rischia". The six tiles have a label, the number and a small drawing (bars for risks,
   platforms and controls, chips for the norms touched, a ring for knowledge). The box on what the report is and is not
@@ -21,7 +27,7 @@ Unreleased. A lighter page: each piece of information in one place.
   written where they change, a light grid, the level of risk as steps with its scale on the axis. The table keeps
   every scan.
 
-## Package 0.5.2 (2026-12-12)
+## Package 0.5.2 (2026-12-12, tagged, not published on npm: included in 0.5.3)
 The document for an AI assistant holds the whole report; choke points applied together; accepted risks and the score
 of each risk said plainly; a fix of the redacted page (report 0.23.0, assessment schema 1.3.0). Engine, rules, catalog
 and the other schemas are those of 0.5.1: the same snapshot gives the same findings and risks. Files written by 0.5.1
@@ -44,7 +50,7 @@ Released in package 0.5.2. After a second external review, made by giving the do
 - **Redaction**: a configuration key that names a folder with backslashes (`projects.~\Folder…`, in the appendix of
   the evidence) now gets the placeholder too; before, the shared page could show the folder name there.
 
-## Package 0.5.1 (2026-12-12)
+## Package 0.5.1 (2026-12-12, tagged, not published on npm: included in 0.5.3)
 Report only (report 0.22.0): what the report is and is not, risks in three groups, the scoring in sight, tooltips that
 show, a legend in About, versions and fingerprints only in About. Engine, rules, catalog and schemas are those of 0.5.0:
 the same snapshot gives the same findings and risks. Summary: `RELEASE-NOTES.md`.

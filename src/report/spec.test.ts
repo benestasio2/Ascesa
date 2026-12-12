@@ -21,7 +21,7 @@ test('7.10: the SHA-256 of the engine matches the one of Node, on lengths around
 
 test('7.5 and 7.10: assessment.json carries the whole analysis, versions and the fingerprints of every input', () => {
   const { doc, an, res } = buildReport(loadSnapshot(join(root, 'examples', 'mockup.snapshot.json')), ex('mockup.answers.json'));
-  assert.equal(doc.schema_version, '1.2.0');
+  assert.equal(doc.schema_version, '1.3.0');
   assert.deepEqual(doc.analysis.risks, an.risks);
   assert.equal(doc.result, res);
   for (const k of ['snapshot', 'catalog', 'rules', 'controls', 'questions', 'answers'] as const) assert.match(doc.integrity[k]!, /^[0-9a-f]{64}$/, k);
@@ -129,7 +129,17 @@ test('document for an AI assistant: redacted, with the rules for the assistant, 
   assert.ok(md.includes(`Rischi sopra la soglia (medio): ${an.risks.filter(r => r.above && !r.experimental && !r.worst_case).length} su ${an.risks.length}`));
   for (const r of new Set(res.causes.map(c => c.rule))) assert.ok(md.includes(`(${r})`), r);
   for (const s of snap.stores ?? []) assert.ok(!md.includes(s.location), `leaks ${s.location}`);
-  assert.ok(md.length < 40000, 'short enough for a chat');
+  assert.ok(md.length < 200000, 'a file an assistant reads whole');
+  // The whole page is at the end, tab by tab, as the person sees it (except the questionnaire, in the annex).
+  const tabs = md.slice(md.indexOf('# Il report completo, scheda per scheda'));
+  for (const t of ['Sintesi', 'Piano di rimedio', 'Stato attuale', 'Rilievi', 'Rischi', 'Compliance', 'Conoscenza', 'About']) assert.ok(tabs.includes(`## Scheda «${t}»`), t);
+  for (const t of ['Chi raggiunge cosa', 'Controlli eseguiti', 'OWASP Top 10 for Agentic Applications', 'Gap analysis', 'Copertura', 'Legenda', 'Impronte SHA-256']) assert.ok(tabs.includes(t), t);
+  assert.ok(!/<[a-z][^>]*>/i.test(tabs.replace(/`[^`]*`/g, '')), 'no HTML left');
+  assert.ok(!tabs.includes('Contribuisci a migliorare') && !tabs.includes('Salva le decisioni'), 'no controls or contribution');
+  // The risk table has the numeric score and the causes.
+  for (const r of an.risks) assert.ok(md.includes(`${r.likelihood.value}×${r.consequence.value}=${r.score}`), r.id);
+  // The choke points together, when there are two mitigations or more.
+  if (an.chokes_all) assert.ok(md.includes('**Applicate tutte insieme**'));
   assert.equal(md, aiDocument(snap, answers, { salt: 'test-salt', username: 'someone' }), 'deterministic');
   // The paths and choke points under the graph are in the document too.
   assert.ok(an.paths.length && md.includes('## Percorsi di attacco') && md.includes(`Contano nel livello: ${an.paths.filter(x => x.counted).length} su ${an.paths.length}`));

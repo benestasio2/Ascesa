@@ -15,14 +15,17 @@ import { redactAnswers, redactSnapshot } from './redact.ts';
 import { REPORT_VERSION, render } from './render.ts';
 import { assessmentOf } from './export.ts';
 import { aiBrief } from './ai-brief.ts';
+import { reportAsMarkdown } from './html-md.ts';
 
 /* The document for an AI assistant. With redact: the anonymous version, to share (placeholders for folders, accounts and
    paths). With null: the version with the real names, for the person's own assistant. Secret values are in neither:
    the snapshot never holds them. */
 export function aiDocument(original: Snapshot, answers: Answers | undefined, redact: { salt: string; username?: string } | null, ctx: Context2 = {}): string {
-  const { res, an } = buildReport(original, answers, redact ?? undefined, ctx);
+  const { res, an, html } = buildReport(original, answers, redact ?? undefined, ctx);
   const snap = redact ? redactSnapshot(original, redact.salt, redact.username) : original;
-  return aiBrief(snap, res, an, loadRules(), { reportVersion: REPORT_VERSION, redacted: !!redact, profile: answers?.context?.use, level: answers?.meta?.level });
+  // The whole page too, tab by tab, so that the assistant sees what the person sees (2026-12-12).
+  const page = html.slice(0, html.indexOf('<script type="application/json" id="data">'));
+  return aiBrief(snap, res, an, loadRules(), { reportVersion: REPORT_VERSION, redacted: !!redact, profile: answers?.context?.use, level: answers?.meta?.level, tabs: reportAsMarkdown(page) });
 }
 
 const ASCESA_VERSION = (JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { version: string }).version;

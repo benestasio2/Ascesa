@@ -196,6 +196,8 @@ test('first real use: the page saves the redacted text for an AI assistant; cont
     const shared = buildReport(snap, answers, { salt: 'test-salt' }, {}, { ai, aiAnon }).html;
     const sm = /<script type="application\/json" id="ai-doc">([\s\S]*?)<\/script>/.exec(shared);
     assert.ok(sm && JSON.parse(sm[1]) === aiAnon, 'the shared page carries only the anonymous text');
+    // Not even in a configuration key that names the folder with backslashes (appendix of the evidence).
+    assert.ok(!shared.includes('Progetto Zeta'), 'the shared page never names the folder');
     assert.ok(html.includes('data-cmpl="dev"') && /class="nodev"/.test(html), 'filter with the rows without deviation marked');
     // The page also embeds the engine code, which contains the template of the tag: look for an embedded string.
     assert.ok(!/<script type="application\/json" id="ai-doc">"/.test(buildReport(snap, answers).html), 'without the text, nothing embedded');
@@ -227,7 +229,9 @@ test('first real use: grants question, comparison across versions, readable text
     // The two copies of the repository: the finding says why one reaches the other.
     assert.ok(res.findings.some(f => f.assumptions.some(a => a.includes('copie dello stesso repository'))));
     const ai = aiDocument(snap, { version: 2, context: { use: 'personal' } }, null, { prev: { causes: [] } });
-    assert.ok(ai.includes('6 sessioni remote') && !ai.includes('session_a1') && !/remote-session|other declared/.test(ai), 'grantees in plain words');
+    // The summary names grantees in plain words; the full page at the end may also show the session id, as the page does.
+    const head = ai.slice(0, ai.indexOf('# Il report completo'));
+    assert.ok(head.includes('6 sessioni remote') && !head.includes('session_a1') && !/remote-session|other declared/.test(ai), 'grantees in plain words');
     assert.ok(ai.includes('Non coperto: Routine cloud e agenti online') && !ai.includes('Seen only through'), 'not covered in Italian');
     assert.ok(ai.includes('non registra la versione di ASCESA'), 'previous scan without versions');
     const same = aiDocument(snap, { version: 2, context: { use: 'personal' } }, null, { prev: { causes: [], versions: { engine: res.meta.engine_version, rules: res.meta.rules_version, catalog: res.meta.catalog_hash } } });

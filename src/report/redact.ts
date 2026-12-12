@@ -29,7 +29,9 @@ export function redactor(salt: string, username?: string) {
   // Free text (coverage notes, commands): known paths replaced, longest first, then the user name.
   const text = (s: string) => {
     let out = s;
-    [...seen.keys()].sort((a, b) => b.length - a.length).forEach(k => { out = out.split(k).join(seen.get(k)!); });
+    // Also with the other separator: a configuration key can name a folder with backslashes ("projects.~\\Folder.x").
+    [...seen.keys()].sort((a, b) => b.length - a.length).forEach(k => { const v = seen.get(k)!;
+      for (const [x, y] of [[k, v], [k.replace(/\//g, '\\'), v.replace(/\//g, '\\')], [k.replace(/\\/g, '/'), v.replace(/\\/g, '/')]]) out = out.split(x).join(y); });
     return user ? out.replace(user, 'utente') : out;
   };
   return { h, path, text };

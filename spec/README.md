@@ -25,8 +25,8 @@ Each component has its own version, written in the report and in `assessment.jso
 | Catalog | `catalog/` (one entry per file, with status, source and review date) | per entry |
 | Common controls and norms | `controls/` | 0.4.1 |
 | Questions | `questions/triggers.yaml` | 0.2.1 |
-| Report | `src/report/render.ts` (`REPORT_VERSION`) | 0.22.0 |
-| File schemas | `schemas/` | 1.2.0 (snapshot 0.1.0, catalog entry 0.2.0, rules 0.3.0) |
+| Report | `src/report/render.ts` (`REPORT_VERSION`) | 0.23.0 |
+| File schemas | `schemas/` | 1.2.0 (assessment 1.3.0, snapshot 0.1.0, catalog entry 0.2.0, rules 0.3.0) |
 
 ### Versioning policy
 

@@ -2,6 +2,23 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Report 0.23.0, assessment schema 1.3.0
+Unreleased. After a second external review, made by giving the document for an AI assistant to a chat assistant.
+- **The document for an AI assistant has the whole report.** After the reasoned summary, every tab of the page as the
+  person sees it (inventory, who reaches what, tools and capabilities, findings with evidence, checks run, register,
+  OWASP, gap analysis of the norms, knowledge, coverage, appendix of the evidence, answers, legend, versions and
+  fingerprints), written from the page itself so that the two cannot drift apart. The questionnaire is in the annex;
+  controls, the graph drawing and the anonymous contribution are left out. The assistant is told that both parts hold
+  the same data.
+- **Choke points together.** Under the choke points, the mitigations among them (not the removal of a tool) applied at
+  once: the paths they close and leave, the level after them and the risks that keep it there
+  (`analysis.chokes_all`, assessment schema 1.3.0; earlier files stay valid).
+- **Accepted risks, said plainly.** "Rischi accettati per intero" counts the risks whose actions are all accepted; the
+  actions accepted are counted next to it. A risk with one action accepted and others open is not accepted.
+- **Score of each risk** (probability × impact) and its causes in the risk table of the document for an assistant.
+- **Redaction**: a configuration key that names a folder with backslashes (`projects.~\Folder…`, in the appendix of
+  the evidence) now gets the placeholder too; before, the shared page could show the folder name there.
+
 ## Package 0.5.1 (2026-12-12)
 Report only (report 0.22.0): what the report is and is not, risks in three groups, the scoring in sight, tooltips that
 show, a legend in About, versions and fingerprints only in About. Engine, rules, catalog and schemas are those of 0.5.0:

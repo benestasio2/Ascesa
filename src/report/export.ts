@@ -11,7 +11,7 @@ import { sha256 } from '../engine/sha256.ts';
 import type { RuleSet, Snapshot } from '../engine/types.ts';
 
 export const SCHEMA_BASE = 'https://ascesa.dev/schemas';
-export const ASSESSMENT_SCHEMA_VERSION = '1.2.0';
+export const ASSESSMENT_SCHEMA_VERSION = '1.3.0';
 /* Version of the files written next to the report (7.1): result, previous scan, history. */
 export const FILE_SCHEMA_VERSION = '1.2.0';
 

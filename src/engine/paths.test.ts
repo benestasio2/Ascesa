@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { applyInterventions, chokes, interventions, pathsOf } from './analysis.ts';
+import { applyInterventions, chokes, chokesAll, interventions, pathsOf } from './analysis.ts';
 import { assess } from './engine.ts';
 import { loadCatalog, loadRules, loadSnapshot, root } from './load.ts';
 import type { Snapshot } from './types.ts';
@@ -85,6 +85,18 @@ test('choke points: detaching one copy of a repository cuts what passes between 
   assert.ok(!interventions(s, res, catalog).some(i => i.id === 'unsync:notes'));
   // Sorted: most counted paths closed first, then effort.
   for (let i = 1; i < cs.length; i++) assert.ok(cs[i - 1].counted >= cs[i].counted);
+  // Together: the mitigations (revoke the cloud access, detach the copy) applied at once close at least what each
+  // closes alone, and the level is never higher than after the best of them.
+  const mit = cs.filter(c => !c.avoid);
+  assert.ok(mit.length >= 2, 'two mitigations at least');
+  const all = chokesAll(s, catalog, rules, res, cs, opts)!;
+  assert.deepEqual(all.ids, mit.map(c => c.id));
+  for (const c of mit) for (const p of c.closes) assert.ok(all.closes.includes(p), p);
+  assert.ok(all.left.every(p => !all.closes.includes(p)) && all.closes.length + all.left.length === pathsOf(res).length);
+  const LV = ['critical', 'high', 'medium', 'low', null];
+  assert.ok(mit.every(c => LV.indexOf(all.level) >= LV.indexOf(c.level)));
+  // With fewer than two mitigations there is nothing to combine.
+  assert.equal(chokesAll(s, catalog, rules, res, mit.slice(0, 1), opts), undefined);
 });
 
 test('phase 6: credentials an exposed agent can read and accounts shared by agents are in the graph; findings do not change', () => {

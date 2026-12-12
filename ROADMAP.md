@@ -40,6 +40,7 @@ Phases, in order:
 
 ## Next
 
+- **Cloud configuration by guided import** (next technical goal, decided 2026-12-12): what the local files do not show (scheduled routines and their instructions, skills and connectors active in the account, tool approvals given inside the apps, sharing of Drive folders, visibility and collaborators of GitHub repositories), from files the user exports and ASCESA reads offline. No network, no access to the accounts: the scan stays local and read-only, the import is optional and declared in the coverage.
 - Graph in the report, phase 7: pilot validation. Phases 1-6 done in 0.5.0 (paths and choke points as data; graph panel with paths, simulated choke points and a preview in Sintesi; plan, risks and causes linked to the graph; accessibility, print, routing of long lines; credentials, shared accounts and unattended agents in the graph).
 - Separate exits in the graph (Internet, email, file sharing): needs a catalog field with the channel of each tool that sends data out, filled while the entries are reviewed; not guessed from names.
 - VS Code: the names of the other permission levels in `chat.defaultConfiguration` (only `assisted` is documented by name) and the agent sandbox settings (`chat.agent.sandbox.enabled`, network allowed by default): read them once documented. Codex approval and VS Code `assisted` are aligned (collector 0.10.5).
@@ -53,7 +54,6 @@ Phases, in order:
 
 - Scope flags of MCP servers beyond read-only (`--toolsets` of the GitHub server, the Read only option of Azure, the `/mcp/readonly` address of Linear): keep only the flag, and let catalog conditions remove what it turns off.
 
-- Cloud components, by guided import (files the user exports, read offline): scheduled routines, connectors active in the account, sharing of Drive folders, visibility and collaborators of GitHub repositories.
 - Site lists of the Claude Desktop built-in browser (`builtinBrowserDefaultDomainPolicy`, `builtinBrowserAllowedDomains`,
   `builtinBrowserBlockedDomains`, `coworkEgressAllowedHosts`): set only in managed installations (policy, registry or
   `Claude-3p` configuration), so deferred until the audience includes them.

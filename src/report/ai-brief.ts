@@ -1,7 +1,8 @@
 /* Document for an AI assistant: the assessment as a short Markdown file, written to be given to an assistant
    (Claude, for example) that has to explain it and help decide what to do. Built from the redacted assessment: the
    file is meant to leave the computer. It says first what the assistant may and may not conclude, then the facts:
-   overall risk, risks, causes with their remedies, attack paths and choke points, plan, controls, knowledge, comparison, what was not seen.
+   overall risk, risks, causes with their remedies, attack paths and choke points, plan, controls, knowledge,
+   comparison, what was not seen; at the end the whole page, tab by tab (html-md.ts).
    Pure and deterministic. */
 import type { Analysis } from '../engine/analysis.ts';
 import type { Result } from '../engine/engine.ts';
@@ -31,7 +32,7 @@ const code = (s: string) => BT + s + BT;
 const uniqB = (a: string[]) => [...new Set(a)];
 const cell = (s: unknown) => String(s ?? '').replace(/\|/g, '/').replace(/\s+/g, ' ').trim();
 
-export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSet, meta: { reportVersion: string; redacted: boolean; profile?: string; level?: string }): string {
+export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSet, meta: { reportVersion: string; redacted: boolean; profile?: string; level?: string; tabs?: string }): string {
   // Grantees in plain words: "una sessione remota", "scrittori dichiarati (cloud)", never the raw kind and id.
   const grantOf = new Map((snap.grants ?? []).map(g => [`grant:${g.id}`, g]));
   const granteeName = (g: { grantee: { kind: string; ref: string } }) => g.grantee.kind === 'other'
@@ -60,6 +61,7 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
     '- La «conoscenza» confronta ciò che la persona ha dichiarato con ciò che la scansione vede: non è un giudizio sulla persona.',
     `- ${meta.redacted ? 'Nomi di cartelle, account e percorsi personali sono sostituiti da segnaposto stabili: usali così come sono, senza indovinare cosa nascondono.' : 'Il documento non è oscurato: contiene nomi di cartelle e percorsi reali.'}`,
     '- Non inventare impostazioni o file che qui non compaiono; se un rimedio dipende da qualcosa che non sai, chiedilo.',
+    '- Il documento ha due parti: un riepilogo ragionato e, in fondo, il report completo scheda per scheda. Hanno gli stessi dati: se trovi una differenza, segnalala invece di sceglierne una.',
     '- Rispondi in italiano, in modo semplice: prima il giudizio complessivo in due frasi, poi al massimo tre azioni, partendo dalle prime del piano di rimedio, con il file e l’impostazione da cambiare quando sono indicati.', '');
 
   const cov0 = snap.coverage as { searched?: { status: string }[]; not_covered?: unknown[] };
@@ -83,8 +85,8 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
     `${SCORE_RULE} Probabilità solo dall’esposizione e dalle impostazioni lette; impatto dai dati dichiarati negli spazi toccati e dalle azioni irreversibili.`, '');
 
   if (an.risks.length) {
-    p('## Rischi', '', '| Livello | Probabilità | Impatto | Scenario | Dove | Fattori della probabilità | Sopra soglia |', '|---|---|---|---|---|---|---|');
-    for (const r of an.risks) p(`| ${LV[r.level]}${r.tentative ? ' (da confermare)' : ''}${r.experimental ? ' (sperimentale, non conta nel livello)' : ''}${r.worst_case ? ' (componente sconosciuto, caso peggiore: non conta nel livello)' : ''} | ${PL[r.likelihood.value]} | ${IL[r.consequence.value]} | ${KIND[r.kind] ?? r.kind} | ${cell(r.kind === 'credential' && r.agent ? `${nm(r.agent)} · ${r.subject}` : nm(r.agent ?? r.subject))} | ${cell(r.likelihood.factors.map(f => `${FACTOR[f.code] ?? f.code} ${f.points > 0 ? '+' : ''}${String(f.points).replace('.', ',')}`).join('; '))} | ${r.above ? 'sì' : 'no'} |`);
+    p('## Rischi', '', 'Punteggio = probabilità × impatto, ciascuno da 1 a 4 (basso 1-3, medio 4-6, alto 8-9, critico 12-16).', '', '| Livello | Punteggio | Probabilità | Impatto | Scenario | Dove | Fattori della probabilità | Cause | Sopra soglia |', '|---|---|---|---|---|---|---|---|---|');
+    for (const r of an.risks) p(`| ${LV[r.level]}${r.tentative ? ' (da confermare)' : ''}${r.experimental ? ' (sperimentale, non conta nel livello)' : ''}${r.worst_case ? ' (componente sconosciuto, caso peggiore: non conta nel livello)' : ''} | ${r.likelihood.value}×${r.consequence.value}=${r.likelihood.value * r.consequence.value} | ${PL[r.likelihood.value]} | ${IL[r.consequence.value]} | ${KIND[r.kind] ?? r.kind} | ${cell(r.kind === 'credential' && r.agent ? `${nm(r.agent)} · ${r.subject}` : nm(r.agent ?? r.subject))} | ${cell(r.likelihood.factors.map(f => `${FACTOR[f.code] ?? f.code} ${f.points > 0 ? '+' : ''}${String(f.points).replace('.', ',')}`).join('; '))} | ${cell(r.causes.map(id => res.causes.find(c => c.id === id)?.rule).filter(Boolean).join(', ') || '—')} | ${r.above ? 'sì' : 'no'} |`);
     p('');
   }
 
@@ -126,6 +128,11 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
     p('', '### Punti di strozzatura', '', 'Modifiche che il motore ha simulato una alla volta su una copia della configurazione: i numeri sono calcolati, non stimati.', '');
     if (an.chokes.length) an.chokes.forEach(c => p(`- **${c.label}**: chiude ${c.counted} percorsi su ${counted}${c.closes.length > c.counted ? ` (e ${c.closes.length - c.counted} che non contano)` : ''}${c.lowers.length ? `, ne attenua ${c.lowers.length}` : ''}; rischio generale dopo: ${c.level ? LV[c.level] : 'nessuno'}${c.tentative ? '; da confermare prima' : ''}.`));
     else p('Nessuna modifica che ASCESA sa simulare chiude o attenua da sola un percorso: vedi il piano di rimedio.');
+    const ca = an.chokes_all;
+    if (ca) {
+      const caN = paths.filter(x => x.counted && ca.closes.includes(x.id)).length;
+      p(`- **Applicate tutte insieme** (le ${ca.ids.length} modifiche che non tolgono strumenti): chiudono ${caN} percorsi su ${counted}${ca.left.length ? `, ne ${ca.left.length === 1 ? 'resta' : 'restano'} ${ca.left.length}` : ''}; rischio generale dopo: ${ca.level ? LV[ca.level] : 'nessuno'}.${ca.level && ca.top.length ? ` Restano a quel livello: ${ca.top.map(r => `${KIND[r.kind] ?? r.kind} (${nm(r.agent ?? r.client ?? r.subject)})`).join('; ')}.` : ''} Per altre combinazioni il piano di rimedio ricalcola il rischio dopo le decisioni.`);
+    }
     p('');
   }
 
@@ -144,7 +151,7 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
     const tr = an.treatment;
     p('## Piano di rimedio', '', 'Azioni suggerite, dalla causa più grave, come nel report. Le modifiche sono state simulate dal motore sulla configurazione; le righe che rimandano a una causa dipendono dal rimedio scelto e le verifica la prossima scansione. «Evita il rischio» vuol dire che toglie uno strumento: viene proposto solo quando nessuna mitigazione chiude la causa.', '');
     rows.forEach((r, i) => p(`${i + 1}. **${label(r)}**. Gravità ${SEV[r.severity]}. ${closes(r)}${r.avoid ? ' Evita il rischio.' : ''}${r.tentative ? ' Da confermare prima.' : ''}${r.loss.length ? ` Cosa si perde: ${r.loss.join(' ')}` : ''} Decisione: ${DEC[tr.decisions[r.key]] ?? 'da decidere'}.`));
-    if (Object.keys(tr.decisions).length) p('', `Situazione ipotetica dopo le decisioni (quella reale la dice la prossima scansione): ${tr.after.level ? `rischio generale ${LV[tr.after.level]}` : 'nessun rischio tra quelli valutati'}${tr.after.tentative ? ' (da confermare: poggia su elementi incerti o su azioni da confermare)' : ''}, ${tr.after.above} rischi sopra la soglia tra quelli valutati, senza quelli accettati. Rischi accettati: ${tr.accepted.length}; restano nel registro. Vale solo per ciò che la scansione ha letto: non dire che l’ambiente è sicuro, i componenti della sezione «Cosa non è stato visto» restano fuori.`);
+    if (Object.keys(tr.decisions).length) p('', `Situazione ipotetica dopo le decisioni (quella reale la dice la prossima scansione): ${tr.after.level ? `rischio generale ${LV[tr.after.level]}` : 'nessun rischio tra quelli valutati'}${tr.after.tentative ? ' (da confermare: poggia su elementi incerti o su azioni da confermare)' : ''}, ${tr.after.above} rischi sopra la soglia tra quelli valutati, senza quelli accettati. Azioni accettate o non applicabili: ${Object.values(tr.decisions).filter(d => d !== 'remediated').length}. Rischi accettati per intero (tutte le loro azioni accettate): ${tr.accepted.length}; restano nel registro. Un rischio con anche una sola azione non accettata resta aperto: non dire che un rischio è accettato se lo è solo una delle sue azioni. Vale solo per ciò che la scansione ha letto: non dire che l’ambiente è sicuro, i componenti della sezione «Cosa non è stato visto» restano fuori.`);
     p('');
   }
 
@@ -193,5 +200,7 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
     '- Capacità: U legge contenuti scritti da altri (web, email, file condivisi); P vede dati privati; E può inviare dati all’esterno; W scrive in spazi letti da altri; A compie azioni irreversibili.',
     '- Trifecta: U + P + E sullo stesso componente (diretta) o con U che arriva da un altro componente (indiretta): un’istruzione nascosta può far uscire i dati.',
     '- Approvazione di ogni azione: la piattaforma chiede conferma prima di agire; conta solo se provata da file e chiave.', '');
+  // The whole report, tab by tab, as the person sees it in the dashboard.
+  if (meta.tabs) p('# Il report completo, scheda per scheda', '', 'Il testo delle schede del report, nell’ordine del menu, così come le vede la persona (il questionario è nell’allegato della scheda About). Le sezioni qui sopra lo riassumono; per le domande di dettaglio usa queste. Comandi, filtri e disegni del report non ci sono: il grafo è descritto dai percorsi e dalla tabella «Chi raggiunge cosa».', '', meta.tabs, '');
   return L.join(NL);
 }

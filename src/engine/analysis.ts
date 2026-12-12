@@ -433,6 +433,21 @@ export function chokes(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     || EFF_ORDER.indexOf(a.effort) - EFF_ORDER.indexOf(b.effort) || Number(a.avoid) - Number(b.avoid) || (a.id < b.id ? -1 : 1));
 }
 
+/* The choke points together (2026-12-12): the mitigations among them (not the removal of a tool) applied at once, the
+   paths left, the level after them and the risks that keep it there. Only with two mitigations or more. */
+export interface ChokesAll { ids: string[]; closes: string[]; left: string[]; level: RiskLevel | null; above: number;
+  top: Pick<Risk, 'id' | 'kind' | 'agent' | 'client' | 'subject' | 'causes' | 'level' | 'above'>[] }
+export function chokesAll(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, res: Result, cks: Choke[], opts: { threshold: RiskLevel; storeData: Record<string, string[]> }): ChokesAll | undefined {
+  const ids = cks.filter(c => !c.avoid).map(c => c.id);
+  if (ids.length < 2) return undefined;
+  const base = pathsOf(res);
+  const s2 = applyInterventions(snap, ids, catalog), r2 = assess(s2, catalog, rules, { inner: true });
+  const after = new Set(pathsOf(r2).map(p => p.id));
+  const reg = risks(s2, r2, { threshold: opts.threshold, storeData: opts.storeData, open: levelOf(r2).open.map(c => c.id), catalog }), lv = riskLevel(reg);
+  return { ids, closes: base.filter(p => !after.has(p.id)).map(p => p.id), left: base.filter(p => after.has(p.id)).map(p => p.id), level: lv.level, above: lv.above,
+    top: reg.filter(r => !r.experimental && !r.worst_case && r.level === lv.level).map(r => ({ id: r.id, kind: r.kind, agent: r.agent, client: r.client, subject: r.subject, causes: r.causes, level: r.level, above: r.above })) };
+}
+
 /* ---------- 1.3: remedies checked by the engine ---------- */
 
 /* closes: the remedy applied to a copy of the snapshot closes the cause; partial: it lowers or narrows it; none: the
@@ -736,7 +751,7 @@ export interface Analysis {
   /* Risks resting on a component the user has a blind spot or a wrong belief about (4.4, option A): shown, not scored. */
   blindRisks: string[];
   /* The graph (2026-12-12): dangerous paths and the changes that close the most of them. */
-  paths: AttackPath[]; chokes: Choke[];
+  paths: AttackPath[]; chokes: Choke[]; chokes_all?: ChokesAll;
 }
 
 /* snap is the snapshot with the answers applied, res its result. */
@@ -764,13 +779,14 @@ export function analyse(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet,
     causes: Object.fromEntries(SEV.map(sv => [sv, level.open.filter(c => c.severity === sv).length])), knowledge: know.score,
     risk: riskLevel(register).level, above: riskLevel(register).above };
   const pl = plan(snap, catalog, rules, res, ivs, new Set(), 8), rows = remediationRows(res, pl.steps);
+  const cks = chokes(snap, catalog, rules, res, ivs, { threshold, storeData }), cksAll = chokesAll(snap, catalog, rules, res, cks, { threshold, storeData });
   return {
     calibration: calibration_, knowledge: know, interventions: ivs,
     plan: pl, remediation: rows, treatment: treatment(snap, catalog, rules, rows, register, answers?.treatment, { threshold, storeData }, res), impact: impact(snap, res), ...(ctx.prev ? { diff: diff(ctx.prev, res, register, fingerprints(qb.snap, qb.res), componentPrints(qb.snap)) } : {}),
     history: [...(ctx.history ?? []).filter(h => h.at !== now.at), now], level, remedies: remedyChecks(snap, catalog, rules, res), inventory,
     ...(ctx.questions ? { questionnaire: questionnaire(qb.snap, qb.res, ctx.questions, answers, blocks, ctx.prev?.inventory, ctx.controls ? (off, profile) => controlQuestions(ctx.controls!, off, profile) : undefined) } : {}),
     ...(ctx.controls ? { compliance: assessControls(snap, res, ctx.controls, answers, contextOf(answers, snap)) } : {}), ...(ctx.stale ? { stale: true } : {}),
-    paths: pathsOf(res), chokes: chokes(snap, catalog, rules, res, ivs, { threshold, storeData }),
+    paths: pathsOf(res), chokes: cks, ...(cksAll ? { chokes_all: cksAll } : {}),
     risks: register, risk: riskLevel(register), threshold, blindRisks: register.filter(r => know.items.some(i => (i.state === 'blind' || i.state === 'wrong') && (i.value === r.agent || i.value === r.client))).map(r => r.id),
   };
 }

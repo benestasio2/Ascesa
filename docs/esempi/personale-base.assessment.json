@@ -1,21 +1,21 @@
 {
-  "$schema": "https://ascesa.dev/schemas/assessment/1.0.0",
-  "schema_version": "1.0.0",
+  "$schema": "https://ascesa.dev/schemas/assessment/1.1.0",
+  "schema_version": "1.1.0",
   "versions": {
-    "engine": "0.14.4",
-    "rules": "0.12.4",
-    "controls": "0.4.0",
+    "engine": "0.15.0",
+    "rules": "0.16.0",
+    "controls": "0.4.1",
     "questions": "0.2.1",
-    "report": "0.19.0",
+    "report": "0.20.0",
     "collector": "0.5.0"
   },
   "integrity": {
     "algorithm": "sha256",
     "snapshot": "3c5bc02f5f28698e7445fea5448d865ac8568d95bf5c679e1dfe09aacfc7f43d",
-    "catalog": "98c6d2dc1c42d21c3835a883449637cc565cd45d73338c1cb72dc5e29aa62b6f",
-    "rules": "011adb28542bce4b75cc3185270c31380d99b953320c2f5487295bcf8d3d68e0",
+    "catalog": "0d122908b831c4471ca1d10d5e2d70a1c5b71f59c7e8473cca0b4997e0587feb",
+    "rules": "637a6708d967ea9690940d407e2beb82a1a4fc83414cb59e25683342d864e2a0",
     "advisories": "8f4b4ab4d5c9c38ce8d6819590d60d04c859fed5eb8efcf5f717324703c88326",
-    "controls": "425f21766e9fa01220894a328f150afb199e49d415e7e04d82594478150cf9f2",
+    "controls": "9c45e0d3becf54bd8348179c76b1896e3024caa1ae2aeca582ec3f9d2b06c6b4",
     "questions": "3621182317d83655f8a3580cd5bbc8e8ec1884c0bca0aeb0935e7066cec07e47",
     "answers": "1990fcc9ca9a35df5283a7b2a98b9847cf8c5c3b35cd945131242839cafeeacd",
     "files_read": 4
@@ -23,11 +23,11 @@
   "redacted": false,
   "result": {
     "meta": {
-      "engine_version": "0.14.4",
-      "rules_version": "0.12.4",
+      "engine_version": "0.15.0",
+      "rules_version": "0.16.0",
       "snapshot_hash": "3c5bc02f5f28698e7445fea5448d865ac8568d95bf5c679e1dfe09aacfc7f43d",
-      "catalog_hash": "98c6d2dc1c42d21c3835a883449637cc565cd45d73338c1cb72dc5e29aa62b6f",
-      "rules_hash": "011adb28542bce4b75cc3185270c31380d99b953320c2f5487295bcf8d3d68e0"
+      "catalog_hash": "0d122908b831c4471ca1d10d5e2d70a1c5b71f59c7e8473cca0b4997e0587feb",
+      "rules_hash": "637a6708d967ea9690940d407e2beb82a1a4fc83414cb59e25683342d864e2a0"
     },
     "agents": [
       {
@@ -92,7 +92,7 @@
           },
           {
             "id": "claude-code:claude-code-shell",
-            "name": "Claude Code shell (Bash, PowerShell)",
+            "name": "Claude Code shell (Bash, PowerShell, Monitor)",
             "entry": "claude-code-shell",
             "caps": [
               "U",
@@ -307,7 +307,7 @@
           "claude-code:claude-code-web",
           "claude-code:mcp-github"
         ],
-        "detail": "untrusted input: Claude Code shell (Bash, PowerShell), Claude Code web tools, github; private data: Claude Code file tools, Claude Code shell (Bash, PowerShell), github; egress: Claude Code shell (Bash, PowerShell), Claude Code web tools, github",
+        "detail": "untrusted input: Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github; private data: Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor), github; egress: Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github",
         "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, approve each action.",
         "refs": [
           "OWASP ASI01",
@@ -317,13 +317,7 @@
         "confidence": "confirmed",
         "uncertain": [],
         "assumptions": [],
-        "cause": "claude-code",
-        "unverified": [
-          "claude-code-files",
-          "claude-code-shell",
-          "claude-code-web",
-          "mcp-github"
-        ]
+        "cause": "claude-code"
       },
       {
         "id": "R1-aab509c5",
@@ -357,12 +351,7 @@
           }
         ],
         "assumptions": [],
-        "cause": "claude-desktop",
-        "unverified": [
-          "connector-gmail",
-          "feature-claude-desktop-web-search",
-          "mcp-filesystem"
-        ]
+        "cause": "claude-desktop"
       },
       {
         "id": "R2-5c8f7947",
@@ -385,11 +374,12 @@
           "claude-desktop",
           "st-notes"
         ],
-        "detail": "untrusted content arrives via claude-desktop > st-notes > claude-code; private data: Claude Code file tools, Claude Code shell (Bash, PowerShell), github; egress: Claude Code shell (Bash, PowerShell), Claude Code web tools, github",
+        "detail": "untrusted content arrives via claude-desktop > st-notes > claude-code; private data: Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor), github; egress: Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github",
         "remediation": "Break the path shown, for example make the shared store read-only for the agent that brings in untrusted content, or remove egress from this agent.",
         "refs": [
           "OWASP ASI01",
-          "OWASP ASI07"
+          "OWASP ASI07",
+          "OWASP ASI08"
         ],
         "basis": "detected",
         "confidence": "confirmed",
@@ -401,13 +391,7 @@
           }
         ],
         "assumptions": [],
-        "cause": "claude-code",
-        "unverified": [
-          "claude-code-files",
-          "claude-code-shell",
-          "claude-code-web",
-          "mcp-github"
-        ]
+        "cause": "claude-code"
       },
       {
         "id": "R2-a74666c8",
@@ -432,7 +416,8 @@
         "remediation": "Break the path shown, for example make the shared store read-only for the agent that brings in untrusted content, or remove egress from this agent.",
         "refs": [
           "OWASP ASI01",
-          "OWASP ASI07"
+          "OWASP ASI07",
+          "OWASP ASI08"
         ],
         "basis": "detected",
         "confidence": "uncertain",
@@ -444,11 +429,7 @@
           }
         ],
         "assumptions": [],
-        "cause": "claude-desktop",
-        "unverified": [
-          "connector-gmail",
-          "mcp-filesystem"
-        ]
+        "cause": "claude-desktop"
       },
       {
         "id": "R3-7fb61487",
@@ -464,7 +445,7 @@
           "claude-code:claude-code-shell",
           "claude-code:mcp-github"
         ],
-        "detail": "irreversible actions: Claude Code shell (Bash, PowerShell), github",
+        "detail": "irreversible actions: Claude Code shell (Bash, PowerShell, Monitor), github",
         "remediation": "Require approval for destructive actions, or remove them from this agent.",
         "refs": [
           "OWASP ASI02"
@@ -473,11 +454,7 @@
         "confidence": "confirmed",
         "uncertain": [],
         "assumptions": [],
-        "cause": "claude-code",
-        "unverified": [
-          "claude-code-shell",
-          "mcp-github"
-        ]
+        "cause": "claude-code"
       },
       {
         "id": "R3-c057d324",
@@ -507,10 +484,7 @@
           }
         ],
         "assumptions": [],
-        "cause": "claude-desktop",
-        "unverified": [
-          "connector-gmail"
-        ]
+        "cause": "claude-desktop"
       },
       {
         "id": "R6-698c312e",
@@ -1002,6 +976,39 @@
         "subject": "-",
         "outcome": "not-applicable",
         "note": "nessuna impostazione git che si fidi di ogni repository"
+      },
+      {
+        "rule": "R25",
+        "subject": "srv-github",
+        "outcome": "passed"
+      },
+      {
+        "rule": "R25",
+        "subject": "srv-notes",
+        "outcome": "passed"
+      },
+      {
+        "rule": "R26",
+        "subject": "claude-code",
+        "outcome": "passed"
+      },
+      {
+        "rule": "R26",
+        "subject": "claude-desktop",
+        "outcome": "not-applicable",
+        "note": "nessun file di istruzioni, skill o agente letto"
+      },
+      {
+        "rule": "R27",
+        "subject": "claude-code",
+        "outcome": "not-applicable",
+        "note": "nessun hook o comando automatico letto"
+      },
+      {
+        "rule": "R27",
+        "subject": "claude-desktop",
+        "outcome": "not-applicable",
+        "note": "nessun hook o comando automatico letto"
       }
     ],
     "notes": [],
@@ -1565,6 +1572,12 @@
     },
     "interventions": [
       {
+        "id": "approval:claude-code",
+        "label": "Conferma di ogni azione su Assistente blog (permissions.defaultMode = default)",
+        "effort": "low",
+        "loss": "Assistente blog si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento."
+      },
+      {
         "id": "item:claude-code|claude-code-web",
         "label": "Togli Claude Code web tools da Assistente blog",
         "effort": "medium",
@@ -1602,6 +1615,24 @@
     ],
     "plan": {
       "steps": [
+        {
+          "ids": [
+            "approval:claude-code"
+          ],
+          "label": "Conferma di ogni azione su Assistente blog (permissions.defaultMode = default)",
+          "effort": "low",
+          "tentative": false,
+          "combined": false,
+          "closes": [],
+          "closesAlone": [],
+          "closesWith": [],
+          "findings": 0,
+          "reduction": 3,
+          "loss": [
+            "Assistente blog si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento."
+          ],
+          "avoid": false
+        },
         {
           "ids": [
             "item:claude-desktop|connector-gmail"
@@ -1644,7 +1675,7 @@
             "R2-20707e"
           ],
           "findings": 1,
-          "reduction": 4,
+          "reduction": 3,
           "loss": [
             "Assistente note non avrà più web_search e quello che permette di fare."
           ],
@@ -1695,7 +1726,7 @@
             "R7-84113c"
           ],
           "findings": 4,
-          "reduction": 13,
+          "reduction": 11,
           "loss": [
             "Assistente blog non avrà più Claude Code web tools e quello che permette di fare.",
             "I comandi di Assistente blog girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi."
@@ -1731,6 +1762,7 @@
           "R7-84113c"
         ],
         "after": [
+          "approval:claude-code",
           "item:claude-desktop|connector-gmail",
           "item:claude-desktop|feature-claude-desktop-web-search",
           "item:claude-code|mcp-github"
@@ -1790,6 +1822,7 @@
           "R2-20707e"
         ],
         "after": [
+          "approval:claude-code",
           "item:claude-desktop|connector-gmail"
         ],
         "loss": [
@@ -1845,11 +1878,32 @@
         "avoid": false,
         "combined": false,
         "findings": 1
+      },
+      {
+        "key": "approval:claude-code",
+        "kind": "change",
+        "ids": [
+          "approval:claude-code"
+        ],
+        "cause": null,
+        "label": "Conferma di ogni azione su Assistente blog (permissions.defaultMode = default)",
+        "severity": "review",
+        "closes": [],
+        "closesAlone": [],
+        "closesWith": [],
+        "after": [],
+        "loss": [
+          "Assistente blog si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento."
+        ],
+        "tentative": false,
+        "avoid": false,
+        "combined": false,
+        "findings": 0
       }
     ],
     "treatment": {
       "decisions": {},
-      "undecided": 5,
+      "undecided": 6,
       "after": {
         "level": "critical",
         "tentative": false,
@@ -2536,7 +2590,7 @@
           "rows": [
             [
               "claude-code-shell",
-              "Claude Code shell (Bash, PowerShell)"
+              "Claude Code shell (Bash, PowerShell, Monitor)"
             ],
             [
               "claude-code-web",
@@ -3414,7 +3468,7 @@
       }
     },
     "compliance": {
-      "version": "0.4.0",
+      "version": "0.4.1",
       "controls": [
         {
           "id": "CC-01",
@@ -3613,10 +3667,10 @@
             "R6-911a64"
           ],
           "subjects": {
-            "passed": 1,
+            "passed": 2,
             "failed": 1,
             "notEvaluated": 0,
-            "notApplicable": 2
+            "notApplicable": 3
           },
           "contradiction": false,
           "declarationOnly": false,
@@ -3654,7 +3708,7 @@
             "R11-ca7615"
           ],
           "subjects": {
-            "passed": 4,
+            "passed": 6,
             "failed": 1,
             "notEvaluated": 1,
             "notApplicable": 0
@@ -3787,7 +3841,7 @@
             "passed": 2,
             "failed": 2,
             "notEvaluated": 1,
-            "notApplicable": 1
+            "notApplicable": 3
           },
           "proof": "approval-each-action",
           "proofHolds": false,
@@ -7315,47 +7369,6 @@
         "tentative": false
       },
       {
-        "id": "RK-leak|claude-desktop",
-        "kind": "leak",
-        "agent": "claude-desktop",
-        "client": "claude-desktop",
-        "subject": "claude-desktop",
-        "causes": [
-          "R1-695843",
-          "R2-b6f1d9"
-        ],
-        "assets": [
-          "st-notes"
-        ],
-        "likelihood": {
-          "points": 4.5,
-          "value": 4,
-          "factors": [
-            {
-              "code": "exposure-direct",
-              "points": 3
-            },
-            {
-              "code": "approval-unverified",
-              "points": 0.5
-            },
-            {
-              "code": "no-network-sandbox",
-              "points": 1
-            }
-          ]
-        },
-        "consequence": {
-          "value": 3,
-          "data": [],
-          "irreversible": true
-        },
-        "score": 12,
-        "level": "critical",
-        "above": true,
-        "tentative": true
-      },
-      {
         "id": "RK-instructions|claude-code",
         "kind": "instructions",
         "agent": "claude-code",
@@ -7406,6 +7419,43 @@
         "subject": "claude-desktop",
         "causes": [
           "R3-18ee5f"
+        ],
+        "assets": [
+          "st-notes"
+        ],
+        "likelihood": {
+          "points": 3.5,
+          "value": 3,
+          "factors": [
+            {
+              "code": "exposure-direct",
+              "points": 3
+            },
+            {
+              "code": "approval-unverified",
+              "points": 0.5
+            }
+          ]
+        },
+        "consequence": {
+          "value": 3,
+          "data": [],
+          "irreversible": true
+        },
+        "score": 9,
+        "level": "high",
+        "above": true,
+        "tentative": true
+      },
+      {
+        "id": "RK-leak|claude-desktop",
+        "kind": "leak",
+        "agent": "claude-desktop",
+        "client": "claude-desktop",
+        "subject": "claude-desktop",
+        "causes": [
+          "R1-695843",
+          "R2-b6f1d9"
         ],
         "assets": [
           "st-notes"
@@ -7518,15 +7568,18 @@
         "level": "critical",
         "above": true,
         "tentative": false
-      }
+      },
+      "experimental": 0,
+      "worst_case": 0,
+      "worst_case_level": null
     },
     "threshold": "medium",
     "blindRisks": [
       "RK-integrity|claude-code",
       "RK-leak|claude-code",
-      "RK-leak|claude-desktop",
       "RK-instructions|claude-code",
       "RK-integrity|claude-desktop",
+      "RK-leak|claude-desktop",
       "RK-credential|.claude.json"
     ]
   }

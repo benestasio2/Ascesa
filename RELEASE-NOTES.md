@@ -1,3 +1,27 @@
+# ASCESA 0.4.0: release notes
+
+```
+npx ascesa
+```
+
+This version makes the report more honest about what it knows. Every catalog entry now says where its capabilities come from, components ASCESA does not know are shown in the worst case without raising the level, and the report says what each check rests on. Files written by 0.3.0 (snapshot, answers, `prev.json`, history) still load: the new fields are optional.
+
+## What is new
+
+- **A verifiable catalog.** All 63 entries were reviewed against their documentation or code, each with its source, the version examined and a review date. An entry counts as verified for 183 days from its review; findings that rest on an entry not verified say so.
+- **Experimental rules.** Rules that read free text or names (R17, R18, R20, R22, and the new R26 and R27) are listed and marked, but do not set the level until the pilot measures their precision.
+- **Unknown components in the worst case.** A server or connector not in the catalog gets the worst plausible capabilities. Its risks are listed with the label "componente sconosciuto" but do not set the level; next to the level the report says how many components are unknown and what the level would be in the worst case.
+- **Known malicious packages (R25).** The package of every MCP server is checked against the OSV list of malicious packages (npm and PyPI), included in the package and used offline.
+- **Fewer false alarms from connectors.** The network sandbox no longer counts for account connectors, which send from the cloud: a connector with approval of each action is a medium risk, not a high one.
+- **The plan proposes mitigations first.** Where a file sets it, approval of each action (Claude Code) is a plan step with its effect computed; removing a tool comes only for what no mitigation closes. The plan proposes only changes it can simulate, and the coverage says why for connectors it can only propose to disconnect them.
+- **Severity and risk side by side.** Under the severity of each finding the report shows the level of the risk it leads to, when they differ.
+- **What each OWASP category rests on.** Under each of the ten OWASP Agentic categories: the rules that check it, experimental rules only, or none (ASI10 is not covered, with the reason).
+- **Environment or ASCESA.** From the second scan with this version, each change says whether it comes from your environment, from an update of ASCESA, or from neither (for example the answers).
+- **New checks, experimental.** Hidden text in instructions, skills and agent definitions (R26); hooks, the status line and the credential helpers of Claude Code that download code or reach the network (R27); MCP servers that change package, version, command or address between scans. Only the outcome is kept, never the text.
+- **Codex and VS Code.** The retired Codex value `approval_policy = "untrusted"` is no longer read as approval of each action; Codex web search is seen when on by default; the VS Code "assisted" level is read.
+
+Engine 0.15.0, collector 0.11.0, rules 0.16.0, report 0.20.0, schemas 1.1.0, controls 0.4.1. Details in `CHANGELOG.md`.
+
 # ASCESA 0.3.0: release notes
 
 ```

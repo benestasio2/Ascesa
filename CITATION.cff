@@ -7,8 +7,8 @@ authors:
     family-names: Polizzi
 repository-code: "https://github.com/benestasio2/Ascesa"
 license: Apache-2.0
-version: "0.3.0"
-date-released: "2026-12-10"
+version: "0.4.0"
+date-released: "2026-12-12"
 keywords:
   - AI agents
   - MCP

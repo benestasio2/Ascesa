@@ -2,8 +2,14 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Package 0.4.0 (2026-12-12)
+Releases the verifiable catalog, the experimental rules, the worst case for unknown components, known malicious
+packages, the transparency of phase C and the new checks of phase D (engine 0.15.0, collector 0.11.0, rules 0.16.0,
+report 0.20.0, schemas 1.1.0, controls 0.4.1). Files written by 0.3.0 still load: the new fields are optional.
+Summary: `RELEASE-NOTES.md`.
+
 ## Verifiable catalog and experimental rules (engine 0.15.0, collector 0.11.0, rules 0.16.0, report 0.20.0, schemas 1.1.0, catalog entry 0.2.0)
-Unreleased. First step of the plan in `ROADMAP.md` (phase A).
+Released in package 0.4.0. Phases A-D of the plan in `ROADMAP.md`.
 - **Catalog entries have a status.** `draft`: capabilities proposed, not checked on a source; `reviewed`: checked by a
   person, with `source` (document or code and the version examined) and `reviewer`, both required. An entry is verified
   only when reviewed within the 183 days before the scan (date of the snapshot, so the result stays deterministic);

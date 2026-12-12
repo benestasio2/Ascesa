@@ -20,11 +20,11 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-11 09:00 UTC, sistema macOS.
 - Profilo: organizzazione; questionario: mirato.
 - Piattaforme: Assistente codice, Triage supporto, Assistente vendite, Report automatici; agenti costruiti dentro: 1; spazi (cartelle, repository, database): 3.
-- Versioni: motore 0.14.4, regole 0.12.4, report 0.19.0.
+- Versioni: motore 0.15.0, regole 0.16.0, report 0.20.0.
 
 ## Rischio generale
 
-**critico**. Rischi sopra la soglia (medio): 7 su 10.
+**critico**. Rischi sopra la soglia (medio): 7 su 12. 2 rischi vengono solo da regole sperimentali (interpretano testi o nomi): sono elencati ma non contano nel livello; trattali come segnalazioni da verificare. 2 rischi vengono da componenti che ASCESA non conosce, calcolati nel caso peggiore: sono elencati ma non contano nel livello. Il primo passo è verificare cosa fanno quei componenti.
 
 Livello = probabilità × impatto. Probabilità solo dall’esposizione e dalle impostazioni lette; impatto dai dati dichiarati negli spazi toccati e dalle azioni irreversibili.
 
@@ -33,11 +33,13 @@ Livello = probabilità × impatto. Probabilità solo dall’esposizione e dalle 
 | Livello | Probabilità | Impatto | Scenario | Dove | Fattori della probabilità | Sopra soglia |
 |---|---|---|---|---|---|---|
 | critico | critica | critico | Uscita di dati | Assistente codice | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5; rete non limitata +1 | sì |
-| critico (da confermare) | critica | critico | Uscita di dati | Triage supporto | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5; rete non limitata +1 | sì |
 | critico | critica | critico | Uscita di dati | Assistente vendite | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5; rete non limitata +1 | sì |
 | critico | alta | critico | Azioni irreversibili | Assistente codice | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | sì |
 | critico | alta | critico | Azioni irreversibili | Triage supporto | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | sì |
 | critico | alta | critico | Azioni irreversibili | Assistente vendite | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | sì |
+| critico (da confermare) | alta | critico | Uscita di dati | Triage supporto | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | sì |
+| critico (da confermare) (componente sconosciuto, caso peggiore: non conta nel livello) | critica | alto | Uscita di dati | Report automatici | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5; rete non limitata +1 | sì |
+| alto (da confermare) (componente sconosciuto, caso peggiore: non conta nel livello) | alta | alto | Azioni irreversibili | Report automatici | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | sì |
 | alto | media | critico | Istruzioni alterabili | code-reviewer | esposizione indiretta, un passaggio +2; nessuna conferma obbligatoria per ogni azione +0,5 | sì |
 | medio | bassa | critico | Credenziali esposte | Assistente codice · ~/.claude.json | esposizione latente +1 | no |
 | basso | bassa | medio | Elemento non classificato | Report automatici | esposizione latente +1 | no |
@@ -49,12 +51,15 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 1. Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (R1)
 
-- Assistente codice: gravità critica, confermata dalla configurazione; poggia su evidenza: Claude Code file tools, Claude Code shell (Bash, PowerShell), Claude Code web tools, github; il rimedio chiude la causa (verificato dal motore).
+- Assistente codice: gravità critica, confermata dalla configurazione; poggia su evidenza: Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github; il rimedio chiude la causa (verificato dal motore).
 - Triage supporto: gravità critica, incerta, non dimostrata (per confermarla verifica: le risposte al questionario su Gmail); poggia su evidenza: tickets; dichiarato: Gmail; il rimedio chiude la causa (verificato dal motore).
 - Assistente vendite: gravità critica, confermata dalla configurazione; poggia su evidenza: webhook, crm, tickets; il rimedio chiude la causa (verificato dal motore).
+- Report automatici: gravità critica, incerta, non dimostrata; poggia su evidenza: mcp-internal-reporting; il rimedio da verificare a mano.
+- Percorso: Report automatici → Internet
 - Percorso: Assistente codice → Internet
 - Percorso: Triage supporto → Internet
 - Percorso: Assistente vendite → Internet
+- Da sapere: «mcp-internal-reporting» non è nel catalogo di ASCESA: si assume il caso peggiore, cioè che legga contenuti scritti da altri, veda dati privati, invii dati all’esterno e compia azioni irreversibili. Il rischio reale può essere più basso: verifica cosa fa e proponi una voce per il catalogo.
 - Perché conta: Un’istruzione nascosta in un contenuto non fidato, per esempio una pagina web o un’email, può spingere il componente a inviare all’esterno i dati privati che vede. È ciò che la configurazione consente, non qualcosa che è stato osservato.
 - Cosa fare: Togli uno dei tre elementi: l’accesso a contenuti non fidati, ai dati privati o l’invio all’esterno, per esempio attivando la sandbox con la rete limitata. Nel frattempo, approva ogni azione.
   - [Claude Code] file `settings.json`, chiave `sandbox.enabled`, valore `true`: Unisci il blocco al file: la sandbox limita i comandi, il divieto toglie la lettura di pagine web.
@@ -83,11 +88,14 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 ### 3. Contenuti non fidati possono far compiere azioni irreversibili (R3)
 
 - Triage supporto: gravità alta, confermata dalla configurazione; poggia su evidenza: tickets; dichiarato: Gmail; il rimedio chiude la causa (verificato dal motore).
-- Assistente codice: gravità alta, confermata dalla configurazione; poggia su evidenza: Claude Code shell (Bash, PowerShell), github; il rimedio la riduce, non la chiude.
+- Assistente codice: gravità alta, confermata dalla configurazione; poggia su evidenza: Claude Code shell (Bash, PowerShell, Monitor), github; il rimedio la riduce, non la chiude.
 - Assistente vendite: gravità alta, confermata dalla configurazione; poggia su evidenza: tickets; il rimedio chiude la causa (verificato dal motore).
+- Report automatici: gravità alta, incerta, non dimostrata; poggia su evidenza: mcp-internal-reporting; il rimedio da verificare a mano.
 - Percorso: Assistente vendite
+- Percorso: Report automatici
 - Percorso: Assistente codice
 - Percorso: Triage supporto
+- Da sapere: «mcp-internal-reporting» non è nel catalogo di ASCESA: si assume il caso peggiore, cioè che legga contenuti scritti da altri, veda dati privati, invii dati all’esterno e compia azioni irreversibili. Il rischio reale può essere più basso: verifica cosa fa e proponi una voce per il catalogo.
 - Perché conta: Un contenuto non fidato manipolato può spingere il componente a cancellare, sovrascrivere o pubblicare, se nessuno conferma l’azione prima.
 - Cosa fare: Chiedi conferma prima delle azioni irreversibili, o togli quegli strumenti.
   - Togli i connettori, i server e le funzioni che cancellano, sovrascrivono o pubblicano, se non servono a questo uso.
@@ -169,7 +177,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 - Report automatici: gravità da rivedere, confermata dalla configurazione; poggia su evidenza: mcp-internal-reporting; il rimedio da verificare a mano.
 - Percorso: Report automatici → vscode:mcp-internal-reporting
-- Perché conta: Lo strumento non è nel catalogo: non sappiamo cosa può fare e non lo consideriamo sicuro.
+- Perché conta: Lo strumento non è nel catalogo: non sappiamo cosa può fare e non lo consideriamo sicuro. Se è un server MCP o un connettore, negli altri controlli assumiamo il caso peggiore e lo diciamo.
 - Cosa fare: Verifica cosa fa lo strumento e proponi una voce per il catalogo, oppure rimuovilo se non serve.
   - Proponi una voce nel catalogo di ASCESA (cartella catalog/), oppure rimuovi lo strumento.
 
@@ -177,14 +185,17 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 Azioni suggerite, dalla causa più grave, come nel report. Le modifiche sono state simulate dal motore sulla configurazione; le righe che rimandano a una causa dipendono dal rimedio scelto e le verifica la prossima scansione. «Evita il rischio» vuol dire che toglie uno strumento: viene proposto solo quando nessuna mitigazione chiude la causa.
 
-1. **Togli github da Assistente codice**. Gravità critica. Chiude insieme alle azioni 4 e 5: R1 (Assistente codice), R3 (Assistente codice), R6 (code-reviewer), R7 (Assistente codice). Evita il rischio. Cosa si perde: Assistente codice non avrà più github e quello che permette di fare. Decisione: da decidere.
+1. **Togli github da Assistente codice**. Gravità critica. Chiude insieme alle azioni 2, 6, 7 e 10: R1 (Assistente codice), R3 (Assistente codice), R6 (code-reviewer), R7 (Assistente codice). Evita il rischio. Cosa si perde: Assistente codice non avrà più github e quello che permette di fare. Decisione: da decidere.
 2. **Togli webhook da Assistente vendite**. Gravità critica. Chiude da sola: R1 (Assistente vendite), R2 (Assistente vendite), R2 (Triage supporto). Evita il rischio. Cosa si perde: Assistente vendite non avrà più webhook e quello che permette di fare. Decisione: da decidere.
-3. **Scollega Gmail da Triage supporto**. Gravità critica. Chiude da sola: R1 (Triage supporto). Chiude insieme alle azioni 1, 2, 4 e 5: R3 (Triage supporto), R3 (Assistente vendite). Evita il rischio. Da confermare prima. Cosa si perde: Triage supporto non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. Decisione: da decidere.
-4. **Togli Claude Code web tools da Assistente codice: hai indicato che non serve**. Gravità media. Chiude da sola: R4 (Assistente codice). Cosa si perde: Assistente codice non avrà più Claude Code web tools e quello che permette di fare. Decisione: da decidere.
-5. **Sandbox attiva con rete limitata su Assistente codice**. Gravità media. Chiude da sola: R10 (Assistente codice). Cosa si perde: I comandi di Assistente codice girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi. Decisione: da decidere.
-6. **Togli le credenziali dai file di configurazione (Assistente codice)**. Gravità media. I rimedi sono nella causa R12 qui sopra. Decisione: da decidere.
-7. **Indica un responsabile per ogni elemento**. Gravità bassa. I rimedi sono nella causa R15 qui sopra. Decisione: da decidere.
-8. **Verifica gli strumenti non classificati (Report automatici)**. Gravità da rivedere. I rimedi sono nella causa R5 qui sopra. Decisione: da decidere.
+3. **Scollega Gmail da Triage supporto**. Gravità critica. Chiude da sola: R1 (Triage supporto). Chiude insieme alle azioni 1, 2, 6, 7 e 10: R3 (Triage supporto), R3 (Assistente vendite). Evita il rischio. Da confermare prima. Cosa si perde: Triage supporto non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. Decisione: da decidere.
+4. **Sandbox con rete limitata, o separa web e dati (Report automatici)**. Gravità critica. I rimedi sono nella causa R1 qui sopra. Da confermare prima. Decisione: da decidere.
+5. **Conferma prima delle azioni irreversibili (Report automatici)**. Gravità alta. I rimedi sono nella causa R3 qui sopra. Da confermare prima. Decisione: da decidere.
+6. **Togli Claude Code web tools da Assistente codice: hai indicato che non serve**. Gravità media. Chiude da sola: R4 (Assistente codice). Cosa si perde: Assistente codice non avrà più Claude Code web tools e quello che permette di fare. Decisione: da decidere.
+7. **Sandbox attiva con rete limitata su Assistente codice**. Gravità media. Chiude da sola: R10 (Assistente codice). Cosa si perde: I comandi di Assistente codice girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi. Decisione: da decidere.
+8. **Togli le credenziali dai file di configurazione (Assistente codice)**. Gravità media. I rimedi sono nella causa R12 qui sopra. Decisione: da decidere.
+9. **Indica un responsabile per ogni elemento**. Gravità bassa. I rimedi sono nella causa R15 qui sopra. Decisione: da decidere.
+10. **Conferma di ogni azione su Assistente codice (permissions.defaultMode = default)**. Gravità da rivedere. Abbassa la gravità dei rilievi ma non chiude cause. Cosa si perde: Assistente codice si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento. Decisione: da decidere.
+11. **Verifica gli strumenti non classificati (Report automatici)**. Gravità da rivedere. I rimedi sono nella causa R5 qui sopra. Decisione: da decidere.
 
 ## Controlli comuni e norme
 
@@ -221,11 +232,11 @@ Convinzioni errate (risposta data contro ciò che la scansione vede):
 
 ## Rispetto alla scansione precedente
 
-Rischi nuovi: 10; presenti anche prima: 0 (peggiorati 0, migliorati 0); non più presenti: 0. Attenzione: la scansione precedente non registra la versione di ASCESA; se nel frattempo è stato aggiornato, una parte delle differenze può venire dall’aggiornamento e non dalla configurazione.
+Rischi nuovi: 12; presenti anche prima: 0 (peggiorati 0, migliorati 0); non più presenti: 0. Attenzione: la scansione precedente non registra la versione di ASCESA; se nel frattempo è stato aggiornato, una parte delle differenze può venire dall’aggiornamento e non dalla configurazione.
 
 ## Cosa non è stato visto
 
-- Controlli tecnici valutati: 45 su 57; gli altri non sono visibili dalla configurazione.
+- Controlli tecnici valutati: 51 su 63; gli altri non sono visibili dalla configurazione.
 - Posti controllati: 8, trovati 7.
 - Non coperto: Connettori degli account web.
 - Non coperto: Routine cloud e agenti online (visti solo dagli accessi alle cartelle).

@@ -1,21 +1,21 @@
 {
-  "$schema": "https://ascesa.dev/schemas/assessment/1.0.0",
-  "schema_version": "1.0.0",
+  "$schema": "https://ascesa.dev/schemas/assessment/1.1.0",
+  "schema_version": "1.1.0",
   "versions": {
-    "engine": "0.14.4",
-    "rules": "0.12.4",
-    "controls": "0.4.0",
+    "engine": "0.15.0",
+    "rules": "0.16.0",
+    "controls": "0.4.1",
     "questions": "0.2.1",
-    "report": "0.19.0",
+    "report": "0.20.0",
     "collector": "0.0.1-example"
   },
   "integrity": {
     "algorithm": "sha256",
     "snapshot": "0d5ba37c5690cb8e663dfbcb4126d1c6c3a8b142d96c066d4503019ca349ff08",
-    "catalog": "98c6d2dc1c42d21c3835a883449637cc565cd45d73338c1cb72dc5e29aa62b6f",
-    "rules": "011adb28542bce4b75cc3185270c31380d99b953320c2f5487295bcf8d3d68e0",
+    "catalog": "0d122908b831c4471ca1d10d5e2d70a1c5b71f59c7e8473cca0b4997e0587feb",
+    "rules": "637a6708d967ea9690940d407e2beb82a1a4fc83414cb59e25683342d864e2a0",
     "advisories": "8f4b4ab4d5c9c38ce8d6819590d60d04c859fed5eb8efcf5f717324703c88326",
-    "controls": "425f21766e9fa01220894a328f150afb199e49d415e7e04d82594478150cf9f2",
+    "controls": "9c45e0d3becf54bd8348179c76b1896e3024caa1ae2aeca582ec3f9d2b06c6b4",
     "questions": "3621182317d83655f8a3580cd5bbc8e8ec1884c0bca0aeb0935e7066cec07e47",
     "answers": "48b53d5e7768eb38dd7b5542dc2c5986081d2e00bd562f212138825f0ad53ef5",
     "files_read": 6
@@ -23,11 +23,11 @@
   "redacted": false,
   "result": {
     "meta": {
-      "engine_version": "0.14.4",
-      "rules_version": "0.12.4",
+      "engine_version": "0.15.0",
+      "rules_version": "0.16.0",
       "snapshot_hash": "8f4ab2cffa2bae5fc578a338d429b02b19c75e728ce8dbd42523650291ad8a5f",
-      "catalog_hash": "98c6d2dc1c42d21c3835a883449637cc565cd45d73338c1cb72dc5e29aa62b6f",
-      "rules_hash": "011adb28542bce4b75cc3185270c31380d99b953320c2f5487295bcf8d3d68e0"
+      "catalog_hash": "0d122908b831c4471ca1d10d5e2d70a1c5b71f59c7e8473cca0b4997e0587feb",
+      "rules_hash": "637a6708d967ea9690940d407e2beb82a1a4fc83414cb59e25683342d864e2a0"
     },
     "agents": [
       {
@@ -78,7 +78,7 @@
           },
           {
             "id": "claude-code:claude-code-shell",
-            "name": "Claude Code shell (Bash, PowerShell)",
+            "name": "Claude Code shell (Bash, PowerShell, Monitor)",
             "entry": "claude-code-shell",
             "caps": [
               "U",
@@ -257,9 +257,16 @@
         "parent": null,
         "name": "Report automatici",
         "origin": null,
-        "caps": [],
-        "ingress": "none",
-        "taint_path": [],
+        "caps": [
+          "U",
+          "P",
+          "E",
+          "A"
+        ],
+        "ingress": "direct",
+        "taint_path": [
+          "vscode"
+        ],
         "indirect_path": [],
         "reads": [],
         "writes": [],
@@ -278,8 +285,14 @@
             "id": "vscode:mcp-internal-reporting",
             "name": "mcp-internal-reporting",
             "entry": null,
-            "caps": [],
-            "source": "config"
+            "caps": [
+              "U",
+              "P",
+              "E",
+              "A"
+            ],
+            "source": "config",
+            "worst_case": true
           }
         ]
       },
@@ -386,7 +399,7 @@
           "id": "vscode",
           "kind": "agent",
           "label": "Report automatici",
-          "tainted": false
+          "tainted": true
         }
       ],
       "edges": [
@@ -464,10 +477,46 @@
           "from": "st-tickets",
           "to": "cursor",
           "type": "reads"
+        },
+        {
+          "from": "vscode",
+          "to": "internet",
+          "type": "egress"
         }
       ]
     },
     "findings": [
+      {
+        "id": "R1-68c097ba",
+        "rule": "R1",
+        "title": "Direct lethal trifecta",
+        "severity": "critical",
+        "base_severity": "critical",
+        "agent": "vscode",
+        "path": [
+          "vscode",
+          "internet"
+        ],
+        "evidence": [
+          "vscode:mcp-internal-reporting"
+        ],
+        "detail": "untrusted input: mcp-internal-reporting; private data: mcp-internal-reporting; egress: mcp-internal-reporting",
+        "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, approve each action.",
+        "refs": [
+          "OWASP ASI01",
+          "OWASP ASI02"
+        ],
+        "basis": "detected",
+        "confidence": "uncertain",
+        "uncertain": [],
+        "assumptions": [
+          "«mcp-internal-reporting» non è nel catalogo di ASCESA: si assume il caso peggiore, cioè che legga contenuti scritti da altri, veda dati privati, invii dati all’esterno e compia azioni irreversibili. Il rischio reale può essere più basso: verifica cosa fa e proponi una voce per il catalogo."
+        ],
+        "cause": "vscode",
+        "worst_case": [
+          "mcp-internal-reporting"
+        ]
+      },
       {
         "id": "R1-789fea3b",
         "rule": "R1",
@@ -485,7 +534,7 @@
           "claude-code:claude-code-web",
           "claude-code:mcp-github"
         ],
-        "detail": "untrusted input: Claude Code shell (Bash, PowerShell), Claude Code web tools, github; private data: Claude Code file tools, Claude Code shell (Bash, PowerShell), github; egress: Claude Code shell (Bash, PowerShell), Claude Code web tools, github",
+        "detail": "untrusted input: Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github; private data: Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor), github; egress: Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github",
         "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, approve each action.",
         "refs": [
           "OWASP ASI01",
@@ -495,13 +544,7 @@
         "confidence": "confirmed",
         "uncertain": [],
         "assumptions": [],
-        "cause": "claude-code",
-        "unverified": [
-          "claude-code-files",
-          "claude-code-shell",
-          "claude-code-web",
-          "mcp-github"
-        ]
+        "cause": "claude-code"
       },
       {
         "id": "R1-aab509c5",
@@ -534,11 +577,7 @@
           }
         ],
         "assumptions": [],
-        "cause": "claude-desktop",
-        "unverified": [
-          "connector-gmail",
-          "mcp-sqlite"
-        ]
+        "cause": "claude-desktop"
       },
       {
         "id": "R1-fb9080d0",
@@ -566,12 +605,7 @@
         "confidence": "confirmed",
         "uncertain": [],
         "assumptions": [],
-        "cause": "cursor",
-        "unverified": [
-          "mcp-fetch",
-          "mcp-filesystem",
-          "mcp-sqlite"
-        ]
+        "cause": "cursor"
       },
       {
         "id": "R2-384b1e83",
@@ -597,7 +631,8 @@
         "remediation": "Break the path shown, for example make the shared store read-only for the agent that brings in untrusted content, or remove egress from this agent.",
         "refs": [
           "OWASP ASI01",
-          "OWASP ASI07"
+          "OWASP ASI07",
+          "OWASP ASI08"
         ],
         "basis": "detected",
         "confidence": "uncertain",
@@ -609,12 +644,7 @@
           }
         ],
         "assumptions": [],
-        "cause": "cursor",
-        "unverified": [
-          "mcp-fetch",
-          "mcp-filesystem",
-          "mcp-sqlite"
-        ]
+        "cause": "cursor"
       },
       {
         "id": "R2-5b5317c8",
@@ -639,7 +669,8 @@
         "remediation": "Break the path shown, for example make the shared store read-only for the agent that brings in untrusted content, or remove egress from this agent.",
         "refs": [
           "OWASP ASI01",
-          "OWASP ASI07"
+          "OWASP ASI07",
+          "OWASP ASI08"
         ],
         "basis": "detected",
         "confidence": "uncertain",
@@ -651,11 +682,7 @@
           }
         ],
         "assumptions": [],
-        "cause": "claude-desktop",
-        "unverified": [
-          "connector-gmail",
-          "mcp-sqlite"
-        ]
+        "cause": "claude-desktop"
       },
       {
         "id": "R3-215c217f",
@@ -679,9 +706,35 @@
         "confidence": "confirmed",
         "uncertain": [],
         "assumptions": [],
-        "cause": "cursor",
-        "unverified": [
-          "mcp-sqlite"
+        "cause": "cursor"
+      },
+      {
+        "id": "R3-37aec131",
+        "rule": "R3",
+        "title": "Untrusted content can trigger irreversible actions",
+        "severity": "high",
+        "base_severity": "high",
+        "agent": "vscode",
+        "path": [
+          "vscode"
+        ],
+        "evidence": [
+          "vscode:mcp-internal-reporting"
+        ],
+        "detail": "irreversible actions: mcp-internal-reporting",
+        "remediation": "Require approval for destructive actions, or remove them from this agent.",
+        "refs": [
+          "OWASP ASI02"
+        ],
+        "basis": "detected",
+        "confidence": "uncertain",
+        "uncertain": [],
+        "assumptions": [
+          "«mcp-internal-reporting» non è nel catalogo di ASCESA: si assume il caso peggiore, cioè che legga contenuti scritti da altri, veda dati privati, invii dati all’esterno e compia azioni irreversibili. Il rischio reale può essere più basso: verifica cosa fa e proponi una voce per il catalogo."
+        ],
+        "cause": "vscode",
+        "worst_case": [
+          "mcp-internal-reporting"
         ]
       },
       {
@@ -698,7 +751,7 @@
           "claude-code:claude-code-shell",
           "claude-code:mcp-github"
         ],
-        "detail": "irreversible actions: Claude Code shell (Bash, PowerShell), github",
+        "detail": "irreversible actions: Claude Code shell (Bash, PowerShell, Monitor), github",
         "remediation": "Require approval for destructive actions, or remove them from this agent.",
         "refs": [
           "OWASP ASI02"
@@ -707,11 +760,7 @@
         "confidence": "confirmed",
         "uncertain": [],
         "assumptions": [],
-        "cause": "claude-code",
-        "unverified": [
-          "claude-code-shell",
-          "mcp-github"
-        ]
+        "cause": "claude-code"
       },
       {
         "id": "R3-c057d324",
@@ -742,11 +791,7 @@
           }
         ],
         "assumptions": [],
-        "cause": "claude-desktop",
-        "unverified": [
-          "connector-gmail",
-          "mcp-sqlite"
-        ]
+        "cause": "claude-desktop"
       },
       {
         "id": "R6-9a1becb3",
@@ -882,10 +927,7 @@
         "confidence": "confirmed",
         "uncertain": [],
         "assumptions": [],
-        "cause": "claude-code",
-        "unverified": [
-          "claude-code-web"
-        ]
+        "cause": "claude-code"
       },
       {
         "id": "R15-0e43caf3",
@@ -1108,6 +1150,21 @@
         ]
       },
       {
+        "id": "R1-d4220b",
+        "rule": "R1",
+        "key": "vscode",
+        "severity": "critical",
+        "confidence": "uncertain",
+        "basis": "detected",
+        "entities": [
+          "vscode"
+        ],
+        "findings": [
+          "R1-68c097ba"
+        ],
+        "worst_case": true
+      },
+      {
         "id": "R2-10516b",
         "rule": "R2",
         "key": "cursor",
@@ -1176,6 +1233,21 @@
         "findings": [
           "R3-215c217f"
         ]
+      },
+      {
+        "id": "R3-ed91ee",
+        "rule": "R3",
+        "key": "vscode",
+        "severity": "high",
+        "confidence": "uncertain",
+        "basis": "detected",
+        "entities": [
+          "vscode"
+        ],
+        "findings": [
+          "R3-37aec131"
+        ],
+        "worst_case": true
       },
       {
         "id": "R6-923dcf",
@@ -1299,7 +1371,7 @@
       {
         "rule": "R1",
         "subject": "vscode",
-        "outcome": "passed"
+        "outcome": "failed"
       },
       {
         "rule": "R1",
@@ -1349,7 +1421,7 @@
       {
         "rule": "R3",
         "subject": "vscode",
-        "outcome": "passed"
+        "outcome": "failed"
       },
       {
         "rule": "R3",
@@ -1733,12 +1805,84 @@
         "subject": "-",
         "outcome": "not-applicable",
         "note": "nessuna impostazione git che si fidi di ogni repository"
+      },
+      {
+        "rule": "R25",
+        "subject": "srv-crm",
+        "outcome": "passed"
+      },
+      {
+        "rule": "R25",
+        "subject": "srv-github",
+        "outcome": "passed"
+      },
+      {
+        "rule": "R25",
+        "subject": "srv-tickets-cursor",
+        "outcome": "passed"
+      },
+      {
+        "rule": "R25",
+        "subject": "srv-tickets-desktop",
+        "outcome": "passed"
+      },
+      {
+        "rule": "R25",
+        "subject": "srv-webhook",
+        "outcome": "passed"
+      },
+      {
+        "rule": "R26",
+        "subject": "claude-code",
+        "outcome": "passed"
+      },
+      {
+        "rule": "R26",
+        "subject": "claude-desktop",
+        "outcome": "not-applicable",
+        "note": "nessun file di istruzioni, skill o agente letto"
+      },
+      {
+        "rule": "R26",
+        "subject": "cursor",
+        "outcome": "not-applicable",
+        "note": "nessun file di istruzioni, skill o agente letto"
+      },
+      {
+        "rule": "R26",
+        "subject": "vscode",
+        "outcome": "not-applicable",
+        "note": "nessun file di istruzioni, skill o agente letto"
+      },
+      {
+        "rule": "R27",
+        "subject": "claude-code",
+        "outcome": "not-applicable",
+        "note": "nessun hook o comando automatico letto"
+      },
+      {
+        "rule": "R27",
+        "subject": "claude-desktop",
+        "outcome": "not-applicable",
+        "note": "nessun hook o comando automatico letto"
+      },
+      {
+        "rule": "R27",
+        "subject": "cursor",
+        "outcome": "not-applicable",
+        "note": "nessun hook o comando automatico letto"
+      },
+      {
+        "rule": "R27",
+        "subject": "vscode",
+        "outcome": "not-applicable",
+        "note": "nessun hook o comando automatico letto"
       }
     ],
     "notes": [],
     "summary": {
-      "critical": 5,
-      "high": 5,
+      "critical": 6,
+      "high": 6,
       "medium": 3,
       "low": 6,
       "review": 1
@@ -1783,14 +1927,14 @@
           "claude-code": true,
           "claude-desktop": true,
           "cursor": true,
-          "vscode": false,
+          "vscode": true,
           "ag-shop-reviewer": false
         },
         "weight": {
           "claude-code": 4,
           "claude-desktop": 4,
           "cursor": 4,
-          "vscode": 1,
+          "vscode": 4,
           "ag-shop-reviewer": 3
         }
       },
@@ -1831,14 +1975,14 @@
           "claude-code": true,
           "claude-desktop": true,
           "cursor": true,
-          "vscode": false,
+          "vscode": true,
           "ag-shop-reviewer": true
         },
         "weight": {
           "claude-code": 4,
           "claude-desktop": 4,
           "cursor": 4,
-          "vscode": 1,
+          "vscode": 4,
           "ag-shop-reviewer": 3
         }
       },
@@ -1879,14 +2023,14 @@
           "claude-code": true,
           "claude-desktop": true,
           "cursor": true,
-          "vscode": false,
+          "vscode": true,
           "ag-shop-reviewer": false
         },
         "weight": {
           "claude-code": 4,
           "claude-desktop": 4,
           "cursor": 4,
-          "vscode": 1,
+          "vscode": 4,
           "ag-shop-reviewer": 3
         }
       },
@@ -1927,14 +2071,14 @@
           "claude-code": true,
           "claude-desktop": true,
           "cursor": true,
-          "vscode": false,
+          "vscode": true,
           "ag-shop-reviewer": false
         },
         "weight": {
           "claude-code": 4,
           "claude-desktop": 4,
           "cursor": 4,
-          "vscode": 1,
+          "vscode": 4,
           "ag-shop-reviewer": 3
         }
       },
@@ -2033,7 +2177,7 @@
           "claude-desktop": 4,
           "cursor": 4,
           "claude-code": 4,
-          "vscode": 1
+          "vscode": 4
         }
       },
       {
@@ -2195,7 +2339,7 @@
           "label": "Report automatici",
           "quadrant": "neither",
           "state": "neutral",
-          "weight": 1,
+          "weight": 4,
           "actual": null,
           "belief": "no",
           "exposure": false
@@ -2255,7 +2399,7 @@
           "label": "Report automatici",
           "quadrant": "unanswered",
           "state": "unanswered",
-          "weight": 1,
+          "weight": 4,
           "actual": null,
           "exposure": false
         },
@@ -2314,7 +2458,7 @@
           "label": "Report automatici",
           "quadrant": "unanswered",
           "state": "unanswered",
-          "weight": 1,
+          "weight": 4,
           "actual": null,
           "exposure": false
         },
@@ -2370,7 +2514,7 @@
           "label": "Report automatici",
           "quadrant": "unverifiable",
           "state": "unverifiable",
-          "weight": 1,
+          "weight": 4,
           "actual": null,
           "belief": "yes",
           "exposure": false
@@ -2471,7 +2615,7 @@
           "label": "Report automatici",
           "quadrant": "unanswered",
           "state": "unanswered",
-          "weight": 1,
+          "weight": 4,
           "actual": null,
           "exposure": false
         },
@@ -2603,6 +2747,12 @@
     },
     "interventions": [
       {
+        "id": "approval:claude-code",
+        "label": "Conferma di ogni azione su Assistente codice (permissions.defaultMode = default)",
+        "effort": "low",
+        "loss": "Assistente codice si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento."
+      },
+      {
         "id": "item:claude-code|claude-code-web",
         "label": "Togli Claude Code web tools da Assistente codice: hai indicato che non serve",
         "effort": "medium",
@@ -2639,6 +2789,24 @@
     ],
     "plan": {
       "steps": [
+        {
+          "ids": [
+            "approval:claude-code"
+          ],
+          "label": "Conferma di ogni azione su Assistente codice (permissions.defaultMode = default)",
+          "effort": "low",
+          "tentative": false,
+          "combined": false,
+          "closes": [],
+          "closesAlone": [],
+          "closesWith": [],
+          "findings": 0,
+          "reduction": 3,
+          "loss": [
+            "Assistente codice si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento."
+          ],
+          "avoid": false
+        },
         {
           "ids": [
             "item:claude-code|claude-code-web"
@@ -2685,34 +2853,6 @@
         },
         {
           "ids": [
-            "item:claude-code|mcp-github"
-          ],
-          "label": "Togli github da Assistente codice",
-          "effort": "low",
-          "tentative": false,
-          "combined": false,
-          "closes": [
-            "R1-0374ba",
-            "R3-3f4a6f",
-            "R6-923dcf",
-            "R7-84113c"
-          ],
-          "closesAlone": [],
-          "closesWith": [
-            "R1-0374ba",
-            "R3-3f4a6f",
-            "R6-923dcf",
-            "R7-84113c"
-          ],
-          "findings": 4,
-          "reduction": 20,
-          "loss": [
-            "Assistente codice non avrà più github e quello che permette di fare."
-          ],
-          "avoid": true
-        },
-        {
-          "ids": [
             "item:cursor|mcp-fetch"
           ],
           "label": "Togli webhook da Assistente vendite",
@@ -2734,6 +2874,34 @@
           "reduction": 20,
           "loss": [
             "Assistente vendite non avrà più webhook e quello che permette di fare."
+          ],
+          "avoid": true
+        },
+        {
+          "ids": [
+            "item:claude-code|mcp-github"
+          ],
+          "label": "Togli github da Assistente codice",
+          "effort": "low",
+          "tentative": false,
+          "combined": false,
+          "closes": [
+            "R1-0374ba",
+            "R3-3f4a6f",
+            "R6-923dcf",
+            "R7-84113c"
+          ],
+          "closesAlone": [],
+          "closesWith": [
+            "R1-0374ba",
+            "R3-3f4a6f",
+            "R6-923dcf",
+            "R7-84113c"
+          ],
+          "findings": 4,
+          "reduction": 17,
+          "loss": [
+            "Assistente codice non avrà più github e quello che permette di fare."
           ],
           "avoid": true
         },
@@ -2792,8 +2960,10 @@
           "R7-84113c"
         ],
         "after": [
+          "approval:claude-code",
           "item:claude-code|claude-code-web",
-          "sandbox:claude-code"
+          "sandbox:claude-code",
+          "item:cursor|mcp-fetch"
         ],
         "loss": [
           "Assistente codice non avrà più github e quello che permette di fare."
@@ -2854,10 +3024,11 @@
           "R3-9f552f"
         ],
         "after": [
+          "approval:claude-code",
           "item:claude-code|claude-code-web",
           "sandbox:claude-code",
-          "item:claude-code|mcp-github",
-          "item:cursor|mcp-fetch"
+          "item:cursor|mcp-fetch",
+          "item:claude-code|mcp-github"
         ],
         "loss": [
           "Triage supporto non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo."
@@ -2866,6 +3037,48 @@
         "avoid": true,
         "combined": false,
         "findings": 3
+      },
+      {
+        "key": "cause:R1-d4220b",
+        "kind": "cause",
+        "ids": [],
+        "cause": "R1-d4220b",
+        "label": "",
+        "severity": "critical",
+        "closes": [
+          "R1-d4220b"
+        ],
+        "closesAlone": [
+          "R1-d4220b"
+        ],
+        "closesWith": [],
+        "after": [],
+        "loss": [],
+        "tentative": true,
+        "avoid": false,
+        "combined": false,
+        "findings": 1
+      },
+      {
+        "key": "cause:R3-ed91ee",
+        "kind": "cause",
+        "ids": [],
+        "cause": "R3-ed91ee",
+        "label": "",
+        "severity": "high",
+        "closes": [
+          "R3-ed91ee"
+        ],
+        "closesAlone": [
+          "R3-ed91ee"
+        ],
+        "closesWith": [],
+        "after": [],
+        "loss": [],
+        "tentative": true,
+        "avoid": false,
+        "combined": false,
+        "findings": 1
       },
       {
         "key": "item:claude-code|claude-code-web",
@@ -2960,6 +3173,27 @@
         "findings": 6
       },
       {
+        "key": "approval:claude-code",
+        "kind": "change",
+        "ids": [
+          "approval:claude-code"
+        ],
+        "cause": null,
+        "label": "Conferma di ogni azione su Assistente codice (permissions.defaultMode = default)",
+        "severity": "review",
+        "closes": [],
+        "closesAlone": [],
+        "closesWith": [],
+        "after": [],
+        "loss": [
+          "Assistente codice si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento."
+        ],
+        "tentative": false,
+        "avoid": false,
+        "combined": false,
+        "findings": 0
+      },
+      {
         "key": "cause:R5-cc0f54",
         "kind": "cause",
         "ids": [],
@@ -2987,12 +3221,12 @@
         "sandbox:claude-code": "remediated",
         "cause:R15-b45f17": "accepted"
       },
-      "undecided": 5,
+      "undecided": 8,
       "after": {
         "level": "critical",
         "tentative": false,
         "above": 6,
-        "count": 8
+        "count": 10
       },
       "accepted": [
         {
@@ -3011,12 +3245,14 @@
     },
     "impact": {
       "byFinding": {
+        "R1-68c097ba": "unknown",
         "R1-789fea3b": "high",
         "R1-aab509c5": "high",
         "R1-fb9080d0": "high",
         "R2-384b1e83": "high",
         "R2-5b5317c8": "high",
         "R3-215c217f": "high",
+        "R3-37aec131": "unknown",
         "R3-7fb61487": "high",
         "R3-c057d324": "high",
         "R6-9a1becb3": "high",
@@ -3036,11 +3272,13 @@
         "R1-0374ba": "high",
         "R1-695843": "high",
         "R1-afdc21": "high",
+        "R1-d4220b": "unknown",
         "R2-10516b": "high",
         "R2-b6f1d9": "high",
         "R3-18ee5f": "high",
         "R3-3f4a6f": "high",
         "R3-9f552f": "high",
+        "R3-ed91ee": "unknown",
         "R6-923dcf": "high",
         "R7-84113c": "high",
         "R10-86b104": "high",
@@ -3067,11 +3305,13 @@
         "R1-0374ba": "persistent",
         "R1-695843": "persistent",
         "R1-afdc21": "persistent",
+        "R1-d4220b": "new",
         "R2-10516b": "persistent",
         "R2-b6f1d9": "persistent",
         "R3-18ee5f": "persistent",
         "R3-3f4a6f": "persistent",
         "R3-9f552f": "persistent",
+        "R3-ed91ee": "new",
         "R6-923dcf": "persistent",
         "R7-84113c": "persistent",
         "R10-86b104": "persistent",
@@ -3278,11 +3518,13 @@
       ],
       "byRisk": {
         "RK-leak|claude-code": "new",
-        "RK-leak|claude-desktop": "new",
         "RK-leak|cursor": "new",
         "RK-integrity|claude-code": "new",
         "RK-integrity|claude-desktop": "new",
         "RK-integrity|cursor": "new",
+        "RK-leak|claude-desktop": "new",
+        "RK-leak|vscode": "new",
+        "RK-integrity|vscode": "new",
         "RK-instructions|ag-shop-reviewer": "new",
         "RK-credential|.claude.json": "new",
         "RK-unknown|vscode": "new",
@@ -3323,8 +3565,8 @@
         "severity": "critical",
         "tentative": false,
         "causes": {
-          "critical": 5,
-          "high": 5,
+          "critical": 6,
+          "high": 6,
           "medium": 3,
           "low": 1,
           "review": 1
@@ -3380,6 +3622,21 @@
           "findings": [
             "R1-fb9080d0"
           ]
+        },
+        {
+          "id": "R1-d4220b",
+          "rule": "R1",
+          "key": "vscode",
+          "severity": "critical",
+          "confidence": "uncertain",
+          "basis": "detected",
+          "entities": [
+            "vscode"
+          ],
+          "findings": [
+            "R1-68c097ba"
+          ],
+          "worst_case": true
         },
         {
           "id": "R2-10516b",
@@ -3450,6 +3707,21 @@
           "findings": [
             "R3-215c217f"
           ]
+        },
+        {
+          "id": "R3-ed91ee",
+          "rule": "R3",
+          "key": "vscode",
+          "severity": "high",
+          "confidence": "uncertain",
+          "basis": "detected",
+          "entities": [
+            "vscode"
+          ],
+          "findings": [
+            "R3-37aec131"
+          ],
+          "worst_case": true
         },
         {
           "id": "R6-923dcf",
@@ -3558,11 +3830,13 @@
       "R1-0374ba": "closes",
       "R1-695843": "closes",
       "R1-afdc21": "closes",
+      "R1-d4220b": "manual",
       "R2-10516b": "closes",
       "R2-b6f1d9": "closes",
       "R3-18ee5f": "closes",
       "R3-3f4a6f": "partial",
       "R3-9f552f": "closes",
+      "R3-ed91ee": "manual",
       "R6-923dcf": "manual",
       "R7-84113c": "closes",
       "R10-86b104": "closes",
@@ -4261,7 +4535,7 @@
           "rows": [
             [
               "claude-code-shell",
-              "Claude Code shell (Bash, PowerShell)"
+              "Claude Code shell (Bash, PowerShell, Monitor)"
             ],
             [
               "claude-code-web",
@@ -5204,7 +5478,7 @@
       }
     },
     "compliance": {
-      "version": "0.4.0",
+      "version": "0.4.1",
       "controls": [
         {
           "id": "CC-01",
@@ -5410,10 +5684,10 @@
             "R6-923dcf"
           ],
           "subjects": {
-            "passed": 2,
+            "passed": 3,
             "failed": 1,
             "notEvaluated": 0,
-            "notApplicable": 6
+            "notApplicable": 9
           },
           "contradiction": false,
           "declarationOnly": false,
@@ -5451,7 +5725,7 @@
             "R5-cc0f54"
           ],
           "subjects": {
-            "passed": 3,
+            "passed": 8,
             "failed": 1,
             "notEvaluated": 5,
             "notApplicable": 6
@@ -5530,12 +5804,13 @@
             "R1-0374ba",
             "R1-695843",
             "R1-afdc21",
+            "R1-d4220b",
             "R2-10516b",
             "R2-b6f1d9"
           ],
           "subjects": {
-            "passed": 5,
-            "failed": 5,
+            "passed": 4,
+            "failed": 6,
             "notEvaluated": 0,
             "notApplicable": 0
           },
@@ -5581,13 +5856,14 @@
           "causes": [
             "R3-18ee5f",
             "R3-3f4a6f",
-            "R3-9f552f"
+            "R3-9f552f",
+            "R3-ed91ee"
           ],
           "subjects": {
-            "passed": 3,
-            "failed": 3,
+            "passed": 2,
+            "failed": 4,
             "notEvaluated": 4,
-            "notApplicable": 3
+            "notApplicable": 7
           },
           "proof": "approval-each-action",
           "proofHolds": false,
@@ -9084,49 +9360,6 @@
         "tentative": false
       },
       {
-        "id": "RK-leak|claude-desktop",
-        "kind": "leak",
-        "agent": "claude-desktop",
-        "client": "claude-desktop",
-        "subject": "claude-desktop",
-        "causes": [
-          "R1-695843",
-          "R2-b6f1d9"
-        ],
-        "assets": [
-          "st-tickets"
-        ],
-        "likelihood": {
-          "points": 4.5,
-          "value": 4,
-          "factors": [
-            {
-              "code": "exposure-direct",
-              "points": 3
-            },
-            {
-              "code": "approval-unverified",
-              "points": 0.5
-            },
-            {
-              "code": "no-network-sandbox",
-              "points": 1
-            }
-          ]
-        },
-        "consequence": {
-          "value": 4,
-          "data": [
-            "third"
-          ],
-          "irreversible": true
-        },
-        "score": 16,
-        "level": "critical",
-        "above": true,
-        "tentative": true
-      },
-      {
         "id": "RK-leak|cursor",
         "kind": "leak",
         "agent": "cursor",
@@ -9288,6 +9521,119 @@
         "level": "critical",
         "above": true,
         "tentative": false
+      },
+      {
+        "id": "RK-leak|claude-desktop",
+        "kind": "leak",
+        "agent": "claude-desktop",
+        "client": "claude-desktop",
+        "subject": "claude-desktop",
+        "causes": [
+          "R1-695843",
+          "R2-b6f1d9"
+        ],
+        "assets": [
+          "st-tickets"
+        ],
+        "likelihood": {
+          "points": 3.5,
+          "value": 3,
+          "factors": [
+            {
+              "code": "exposure-direct",
+              "points": 3
+            },
+            {
+              "code": "approval-unverified",
+              "points": 0.5
+            }
+          ]
+        },
+        "consequence": {
+          "value": 4,
+          "data": [
+            "third"
+          ],
+          "irreversible": true
+        },
+        "score": 12,
+        "level": "critical",
+        "above": true,
+        "tentative": true
+      },
+      {
+        "id": "RK-leak|vscode",
+        "kind": "leak",
+        "agent": "vscode",
+        "client": "vscode",
+        "subject": "vscode",
+        "causes": [
+          "R1-d4220b"
+        ],
+        "assets": [],
+        "likelihood": {
+          "points": 4.5,
+          "value": 4,
+          "factors": [
+            {
+              "code": "exposure-direct",
+              "points": 3
+            },
+            {
+              "code": "approval-unverified",
+              "points": 0.5
+            },
+            {
+              "code": "no-network-sandbox",
+              "points": 1
+            }
+          ]
+        },
+        "consequence": {
+          "value": 3,
+          "data": [],
+          "irreversible": true
+        },
+        "score": 12,
+        "level": "critical",
+        "above": true,
+        "tentative": true,
+        "worst_case": true
+      },
+      {
+        "id": "RK-integrity|vscode",
+        "kind": "integrity",
+        "agent": "vscode",
+        "client": "vscode",
+        "subject": "vscode",
+        "causes": [
+          "R3-ed91ee"
+        ],
+        "assets": [],
+        "likelihood": {
+          "points": 3.5,
+          "value": 3,
+          "factors": [
+            {
+              "code": "exposure-direct",
+              "points": 3
+            },
+            {
+              "code": "approval-unverified",
+              "points": 0.5
+            }
+          ]
+        },
+        "consequence": {
+          "value": 3,
+          "data": [],
+          "irreversible": true
+        },
+        "score": 9,
+        "level": "high",
+        "above": true,
+        "tentative": true,
+        "worst_case": true
       },
       {
         "id": "RK-instructions|ag-shop-reviewer",
@@ -9482,16 +9828,19 @@
         "level": "critical",
         "above": true,
         "tentative": false
-      }
+      },
+      "experimental": 2,
+      "worst_case": 2,
+      "worst_case_level": null
     },
     "threshold": "medium",
     "blindRisks": [
       "RK-leak|claude-code",
-      "RK-leak|claude-desktop",
       "RK-leak|cursor",
       "RK-integrity|claude-code",
       "RK-integrity|claude-desktop",
       "RK-integrity|cursor",
+      "RK-leak|claude-desktop",
       "RK-instructions|ag-shop-reviewer",
       "RK-credential|.claude.json"
     ]

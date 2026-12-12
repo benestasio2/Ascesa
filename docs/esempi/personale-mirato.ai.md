@@ -20,7 +20,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-12 19:30 UTC, sistema macOS.
 - Profilo: uso personale; questionario: mirato.
 - Piattaforme: Assistente blog, Assistente note; agenti costruiti dentro: 0; spazi (cartelle, repository, database): 2.
-- Versioni: motore 0.14.4, regole 0.12.4, report 0.19.0.
+- Versioni: motore 0.15.0, regole 0.16.0, report 0.20.0.
 
 ## Rischio generale
 
@@ -34,9 +34,9 @@ Livello = probabilità × impatto. Probabilità solo dall’esposizione e dalle 
 |---|---|---|---|---|---|---|
 | critico | critica | critico | Azioni irreversibili | Assistente blog | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5; pacchetti non fissati o vulnerabili +1 | sì |
 | critico | critica | critico | Uscita di dati | Assistente blog | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5; rete non limitata +1; pacchetti non fissati o vulnerabili +1 | sì |
-| critico | critica | critico | Uscita di dati | Assistente note | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5; rete non limitata +1 | sì |
 | critico | alta | critico | Istruzioni alterabili | Assistente blog | esposizione indiretta, un passaggio +2; nessuna conferma obbligatoria per ogni azione +0,5; pacchetti non fissati o vulnerabili +1 | sì |
 | critico | alta | critico | Azioni irreversibili | Assistente note | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | sì |
+| critico | alta | critico | Uscita di dati | Assistente note | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | sì |
 | alto | media | critico | Credenziali esposte | Assistente blog · ~/.claude.json | esposizione latente +1; pacchetti non fissati o vulnerabili +1 | sì |
 
 ## Cause e rimedi
@@ -45,7 +45,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 1. Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (R1)
 
-- Assistente blog: gravità critica, confermata dalla configurazione; poggia su evidenza: Claude Code file tools, Claude Code shell (Bash, PowerShell), Claude Code web tools, github; il rimedio chiude la causa (verificato dal motore).
+- Assistente blog: gravità critica, confermata dalla configurazione; poggia su evidenza: Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github; il rimedio chiude la causa (verificato dal motore).
 - Assistente note: gravità critica, incerta, non dimostrata (per confermarla verifica: le risposte al questionario su Gmail); poggia su evidenza: web_search, notes; dichiarato: Gmail; il rimedio chiude la causa (verificato dal motore).
 - Percorso: Assistente blog → Internet
 - Percorso: Assistente note → Internet
@@ -65,7 +65,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 2. Contenuti non fidati arrivano attraverso un altro componente (R2)
 
-- Assistente blog: gravità critica, confermata dalla configurazione; poggia su evidenza: cartella-c69f85, Claude Code file tools, Claude Code shell (Bash, PowerShell), Claude Code web tools, github; dichiarato: Gmail; il rimedio chiude la causa (verificato dal motore).
+- Assistente blog: gravità critica, confermata dalla configurazione; poggia su evidenza: cartella-c69f85, Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github; dichiarato: Gmail; il rimedio chiude la causa (verificato dal motore).
 - Assistente note: gravità critica, incerta, non dimostrata (per confermarla verifica: le risposte al questionario su Gmail); poggia su evidenza: cartella-c69f85, notes; dichiarato: Gmail; il rimedio chiude la causa (verificato dal motore).
 - Percorso: Assistente blog → cartella-c69f85 → Assistente note → Internet
 - Percorso: Assistente note → cartella-c69f85 → Assistente blog → Internet
@@ -86,7 +86,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 ### 3. Contenuti non fidati possono far compiere azioni irreversibili (R3)
 
 - Assistente note: gravità alta, incerta, non dimostrata (per confermarla verifica: le risposte al questionario su Gmail); poggia su dichiarato: Gmail; il rimedio chiude la causa (verificato dal motore).
-- Assistente blog: gravità alta, confermata dalla configurazione; poggia su evidenza: Claude Code shell (Bash, PowerShell), github; il rimedio la riduce, non la chiude.
+- Assistente blog: gravità alta, confermata dalla configurazione; poggia su evidenza: Claude Code shell (Bash, PowerShell, Monitor), github; il rimedio la riduce, non la chiude.
 - Percorso: Assistente blog
 - Percorso: Assistente note
 - Perché conta: Un contenuto non fidato manipolato può spingere il componente a cancellare, sovrascrivere o pubblicare, se nessuno conferma l’azione prima.
@@ -154,11 +154,12 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 Azioni suggerite, dalla causa più grave, come nel report. Le modifiche sono state simulate dal motore sulla configurazione; le righe che rimandano a una causa dipendono dal rimedio scelto e le verifica la prossima scansione. «Evita il rischio» vuol dire che toglie uno strumento: viene proposto solo quando nessuna mitigazione chiude la causa.
 
-1. **Scollega Gmail da Assistente note**. Gravità critica. Chiude da sola: R1 (Assistente note), R2 (Assistente note), R3 (Assistente note). Chiude insieme all’azione 3: R2 (Assistente blog). Evita il rischio. Da confermare prima. Cosa si perde: Assistente note non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. Decisione: da decidere.
-2. **Togli Claude Code web tools da Assistente blog + Sandbox attiva con rete limitata su Assistente blog**. Gravità critica. Chiude insieme alle azioni 1, 3 e 4: R1 (Assistente blog), R3 (Assistente blog), R6 (Assistente blog), R7 (Assistente blog). Evita il rischio. Cosa si perde: Assistente blog non avrà più Claude Code web tools e quello che permette di fare. I comandi di Assistente blog girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi. Decisione: da decidere.
+1. **Scollega Gmail da Assistente note**. Gravità critica. Chiude da sola: R1 (Assistente note), R2 (Assistente note), R3 (Assistente note). Chiude insieme alle azioni 3 e 6: R2 (Assistente blog). Evita il rischio. Da confermare prima. Cosa si perde: Assistente note non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. Decisione: da decidere.
+2. **Togli Claude Code web tools da Assistente blog + Sandbox attiva con rete limitata su Assistente blog**. Gravità critica. Chiude insieme alle azioni 1, 3, 4 e 6: R1 (Assistente blog), R3 (Assistente blog), R6 (Assistente blog), R7 (Assistente blog). Evita il rischio. Cosa si perde: Assistente blog non avrà più Claude Code web tools e quello che permette di fare. I comandi di Assistente blog girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi. Decisione: da decidere.
 3. **Togli web_search da Assistente note: hai indicato che non serve**. Gravità media. Chiude da sola: R4 (Assistente note). Cosa si perde: Assistente note non avrà più web_search e quello che permette di fare. Decisione: da decidere.
 4. **Togli github da Assistente blog**. Gravità media. Chiude da sola: R11 (Assistente blog). Evita il rischio. Cosa si perde: Assistente blog non avrà più github e quello che permette di fare. Decisione: da decidere.
 5. **Togli le credenziali dai file di configurazione (Assistente blog)**. Gravità media. I rimedi sono nella causa R12 qui sopra. Decisione: da decidere.
+6. **Conferma di ogni azione su Assistente blog (permissions.defaultMode = default)**. Gravità da rivedere. Abbassa la gravità dei rilievi ma non chiude cause. Cosa si perde: Assistente blog si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento. Decisione: da decidere.
 
 ## Controlli comuni e norme
 
@@ -193,7 +194,7 @@ Da verificare: la persona ha risposto che non sono collegati, ma sul computer c�
 
 ## Cosa non è stato visto
 
-- Controlli tecnici valutati: 25 su 31; gli altri non sono visibili dalla configurazione.
+- Controlli tecnici valutati: 28 su 34; gli altri non sono visibili dalla configurazione.
 - Posti controllati: 5, trovati 4.
 - Non coperto: Connettori degli account web.
 - Non coperto: Cosa fanno davvero gli agenti mentre lavorano.

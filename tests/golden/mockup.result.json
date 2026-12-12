@@ -355,6 +355,12 @@
         "tainted": false
       },
       {
+        "id": "sec-github-pat",
+        "kind": "secret",
+        "label": "GITHUB_PERSONAL_ACCESS_TOKEN",
+        "tainted": true
+      },
+      {
         "id": "st-crm",
         "kind": "store",
         "label": "CRM export",
@@ -389,6 +395,11 @@
         "from": "claude-code",
         "to": "internet",
         "type": "egress"
+      },
+      {
+        "from": "claude-code",
+        "to": "sec-github-pat",
+        "type": "reaches"
       },
       {
         "from": "claude-code",

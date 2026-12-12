@@ -2,8 +2,14 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
-## Graph in the report (report 0.21.0)
+## Graph in the report (engine 0.16.0, report 0.21.0, schemas 1.2.0)
 Unreleased.
+- **Credentials and shared accounts (engine)**: the graph has a node for each credential an agent can read, with an edge
+  `reaches`, and one for each account two or more agents act as, with an edge `acts-as`. They are drawn only, added
+  after the rules: findings do not change. A reachable-secret cause (R7) of an exposed component becomes a path.
+  Schemas of result, previous scan and history 1.2.0 (new node kinds and edge types); earlier files stay valid.
+- **Nobody in front of the screen**: agents that run as cloud routines, and routines with cloud access, carry a
+  "da solo" tag in the graph and in its text version.
 - **New graph panel** in Stato attuale, following the theme (light panel with darker hues, night panel in the dark theme, light in print): five columns from where untrusted content enters
   (outside content, cloud access) through platforms, spaces and agents to where data goes out; capabilities of each
   platform and agent as letters on the node. Views, relation chips and Play stay.

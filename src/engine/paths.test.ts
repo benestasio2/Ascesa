@@ -86,3 +86,25 @@ test('choke points: detaching one copy of a repository cuts what passes between 
   // Sorted: most counted paths closed first, then effort.
   for (let i = 1; i < cs.length; i++) assert.ok(cs[i - 1].counted >= cs[i].counted);
 });
+
+test('phase 6: credentials an exposed agent can read and accounts shared by agents are in the graph; findings do not change', () => {
+  const base = notes('macos');
+  const s: Snapshot = { ...base,
+    clients: [{ ...base.clients[0], identity: 'id-gh' }, { id: 'cd', kind: 'claude-desktop', builtin_tools: [], identity: 'id-gh' }, { id: 'cx', kind: 'claude-desktop', builtin_tools: [], identity: 'id-solo' }],
+    secrets: [{ id: 'sec-tok', name: 'EXAMPLE_TOKEN', kind: 'env', client: 'cc', file: '~/.example.json' }],
+    identities: [{ id: 'id-local', kind: 'local-user' }, { id: 'id-gh', kind: 'github', label: 'example-account' }, { id: 'id-solo', kind: 'github', label: 'other-account' }] } as Snapshot;
+  const res = assess(s, catalog, rules), node = (id: string) => res.graph.nodes.find(n => n.id === id);
+  // The credential: a node, read by its component; the reachable-secret finding is now a path of the graph.
+  assert.equal(node('sec-tok')?.kind, 'secret');
+  assert.ok(res.graph.edges.some(e => e.from === 'cc' && e.to === 'sec-tok' && e.type === 'reaches'));
+  const r7 = res.findings.find(f => f.rule === 'R7');
+  assert.ok(r7 && pathsOf(res).some(p => p.id === r7.id && p.edges.some(e => e.type === 'reaches')));
+  // The shared account: a node with one edge per agent acting as it; an account of one agent, or the local user, is not drawn.
+  assert.equal(node('id-gh')?.kind, 'identity');
+  assert.deepEqual(res.graph.edges.filter(e => e.type === 'acts-as').map(e => e.from).sort(), ['cc', 'cd']);
+  assert.ok(!node('id-solo') && !node('id-local'));
+  // The new edges are drawn only: the findings that do not rest on a credential or an account are the same without them.
+  const plain = assess({ ...s, secrets: [], identities: [] } as Snapshot, catalog, rules);
+  const other = (fs: typeof res.findings) => fs.filter(f => ![...f.path, ...f.evidence].some(id => id.startsWith('sec-') || id.startsWith('id-'))).map(f => f.id);
+  assert.deepEqual(other(res.findings), other(plain.findings));
+});

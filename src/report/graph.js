@@ -136,20 +136,33 @@ window.ascesaGraph = function () {
     nodes[key].n++; nodes[key].refs.push(g.label.split(' ').slice(1).join(' '));
   }
   for (const k in nodes) { const g = nodes[k]; g.label = g.n + ' ' + (g.gkind === 'routine' ? 'routine cloud' : g.gkind === 'remote-session' ? (g.n > 1 ? 'sessioni remote' : 'sessione remota') : g.gkind === 'other' ? 'altri scrittori (conosciuto)' : g.gkind); g.tainted = true; }
-  D.graph.nodes.filter(n => n.kind !== 'grantee').forEach(n => { nodes[n.id] = Object.assign({}, n); });
+  // Credentials of the same component in one node (phase 6): what matters is that it can read them.
+  const secrets = D.graph.nodes.filter(n => n.kind === 'secret');
+  for (const x of secrets) {
+    const who = (D.graph.edges.find(e => e.to === x.id && e.type === 'reaches') || {}).from || '', key = 'sec:' + who;
+    gmap[x.id] = key;
+    nodes[key] = nodes[key] || { id: key, kind: 'secret', n: 0, refs: [], tainted: false };
+    nodes[key].n++; nodes[key].refs.push(x.label); nodes[key].tainted = nodes[key].tainted || x.tainted;
+  }
+  for (const k in nodes) if (nodes[k].kind === 'secret') nodes[k].label = nodes[k].n === 1 ? nodes[k].refs[0] : nodes[k].n + ' credenziali';
+  D.graph.nodes.filter(n => n.kind !== 'grantee' && n.kind !== 'secret').forEach(n => { nodes[n.id] = Object.assign({}, n); });
   const direct = D.agents.filter(a => a.ingress === 'direct');
   if (direct.length) nodes.ext = { id: 'ext', kind: 'source', label: 'Contenuti non fidati', tainted: true };
   const seen = new Set();
   const addE = (from, to, type) => { const k = from + '>' + to + '>' + type; if (!seen.has(k)) { seen.add(k); edges.push({ from, to, type }); } };
   direct.forEach(a => addE('ext', a.id, 'untrusted'));
-  D.graph.edges.forEach(e => addE(gmap[e.from] || e.from, e.to, e.type));
+  D.graph.edges.forEach(e => addE(gmap[e.from] || e.from, gmap[e.to] || e.to, e.type));
   const name = id => (nodes[id] ? nodes[id].label : id);
   const capItems = (a, c) => a.items.filter(i => i.caps.includes(c)).map(i => i.name);
+  // Nobody in front of the screen (phase 6): agents that run as cloud routines, and routines granted cloud access.
+  const alone = n => (n.kind === 'agent' && A[n.id] && (A[n.id].runs_on || []).includes('cloud-routine')) || (n.kind === 'grantee' && n.gkind === 'routine');
   const subOf = n => {
     const sev = n.kind === 'agent' ? sevOf(n.id) : null;
-    return n.kind === 'agent' ? (A[n.id].parent ? 'agente su ' + name(A[n.id].parent) : (D.products && D.products[n.id]) || 'piattaforma') + (sev ? ' · ' + D.sevIt[sev].toLowerCase() : '')
+    return (n.kind === 'agent' ? (A[n.id].parent ? 'agente su ' + name(A[n.id].parent) : (D.products && D.products[n.id]) || 'piattaforma') + (sev ? ' · ' + D.sevIt[sev].toLowerCase() : '')
       : n.kind === 'store' ? (n.tainted ? 'raggiungibile da contenuti non fidati' : 'spazio')
-      : n.kind === 'grantee' ? 'accesso dal cloud' : n.kind === 'source' ? 'pagine web, email, file' : 'invio all’esterno';
+      : n.kind === 'grantee' ? 'accesso dal cloud' : n.kind === 'source' ? 'pagine web, email, file'
+      : n.kind === 'secret' ? (n.tainted ? 'leggibile da un componente esposto' : 'credenziale leggibile')
+      : n.kind === 'identity' ? 'account usato da più agenti' : 'invio all’esterno') + (alone(n) ? ' · lavora da solo, senza nessuno davanti allo schermo' : '');
   };
 
   // Views
@@ -196,9 +209,9 @@ window.ascesaGraph = function () {
   const NW = 178, NH = 46, GAP = 18, TOP = 40, GUT = 92;
   const SC = { critical: 'crit', high: 'high', medium: 'med', low: 'info', review: 'info' };
   const COLS = ['Da dove entra', 'Piattaforme', 'Spazi', 'Agenti', 'Dove esce'];
-  const colOf = n => (n.kind === 'source' || n.kind === 'grantee' ? 0 : n.kind === 'store' ? 2 : n.kind === 'egress' ? 4 : n.kind === 'agent' && A[n.id] && A[n.id].parent ? 3 : 1);
-  const ET = { unt: 'contenuti non fidati', scr: 'scrive', let: 'viene letta da', ins: 'dà istruzioni', del: 'esegue l’agente', egr: 'invia all’esterno', syn: 'sincronizzata con' };
-  const kindOf = e => ({ untrusted: 'unt', writes: 'scr', reads: 'let', instructs: 'ins', delegates: 'del', egress: 'egr', syncs: 'syn' }[e.type] || 'let');
+  const colOf = n => (n.kind === 'source' || n.kind === 'grantee' ? 0 : n.kind === 'store' || n.kind === 'secret' ? 2 : n.kind === 'egress' || n.kind === 'identity' ? 4 : n.kind === 'agent' && A[n.id] && A[n.id].parent ? 3 : 1);
+  const ET = { unt: 'contenuti non fidati', scr: 'scrive', let: 'viene letta da', ins: 'dà istruzioni', del: 'esegue l’agente', egr: 'invia all’esterno', syn: 'sincronizzata con', cred: 'può leggere la credenziale', act: 'agisce come' };
+  const kindOf = e => ({ untrusted: 'unt', writes: 'scr', reads: 'let', instructs: 'ins', delegates: 'del', egress: 'egr', syncs: 'syn', reaches: 'cred', 'acts-as': 'act' }[e.type] || 'let');
   const off = window.ascesaOff = window.ascesaOff || new Set();
   const sevRank = n => (n.kind === 'agent' && sevOf(n.id) ? D.sevOrder.indexOf(sevOf(n.id)) : 9);
   const short = (s, max) => (String(s).length > max ? String(s).slice(0, max - 1) + '…' : String(s));
@@ -269,10 +282,11 @@ window.ascesaGraph = function () {
       el('text', { x: x - nw / 2 + 22, y: o.mini ? y + 4 : y - 4, class: 'gt' }, g, short(n.label, o.mini ? 19 : 22));
       if (!o.mini) {
         const caps = n.kind === 'agent' && A[n.id] ? CAPS.filter(c => A[n.id].caps.includes(c)) : [];
+        if (alone(n)) { const bx = x + nw / 2 - 52; el('rect', { x: bx, y: y + 3, width: 46, height: 14, rx: 3, class: 'alone' }, g); el('text', { x: bx + 23, y: y + 13.5, 'text-anchor': 'middle', class: 'alonet' }, g, 'da solo'); }
         if (caps.length) caps.forEach((c, i) => { const cx = x - nw / 2 + 22 + i * 19; el('rect', { x: cx, y: y + 3, width: 16, height: 14, rx: 3, class: 'cap c-' + c.toLowerCase() }, g); el('text', { x: cx + 8, y: y + 13.5, 'text-anchor': 'middle', class: 'capt' }, g, c); });
-        else el('text', { x: x - nw / 2 + 22, y: y + 14, class: 'gs' }, g, short(subOf(n), 28));
+        else el('text', { x: x - nw / 2 + 22, y: y + 14, class: 'gs' }, g, short(subOf(n).split(' · ')[0], alone(n) ? 18 : 28));
       }
-      el('title', {}, g, (n.kind === 'grantee' ? n.label + ': ' + n.refs.join(', ') : n.label) + ' · ' + subOf(n) + (n.kind === 'agent' && A[n.id] && A[n.id].caps.length ? ' · capacità: ' + A[n.id].caps.join(' ') : ''));
+      el('title', {}, g, (n.kind === 'grantee' || (n.kind === 'secret' && n.n > 1) ? n.label + ': ' + n.refs.join(', ') : n.label) + ' · ' + subOf(n) + (n.kind === 'agent' && A[n.id] && A[n.id].caps.length ? ' · capacità: ' + A[n.id].caps.join(' ') : ''));
     });
     return { pos, items, W, H };
   }
@@ -361,7 +375,7 @@ window.ascesaGraph = function () {
       const h = document.createElement('p'); h.textContent = `Il grafo in testo (${caption()}):`; gtx.append(h);
       const ul = document.createElement('ul');
       // Each connection once, under the element it starts from; an element with none says where it is reached from.
-      const OUT = { untrusted: 'arriva a', writes: 'scrive in', reads: 'viene letto da', instructs: 'dà istruzioni a', delegates: 'delega il compito a', egress: 'invia dati a', syncs: 'si sincronizza con' };
+      const OUT = { untrusted: 'arriva a', writes: 'scrive in', reads: 'viene letto da', instructs: 'dà istruzioni a', delegates: 'delega il compito a', egress: 'invia dati a', syncs: 'si sincronizza con', reaches: 'può leggere la credenziale', 'acts-as': 'agisce come' };
       Object.keys(pos).sort((x, y) => (name(x) < name(y) ? -1 : 1)).forEach(id => {
         const out = es.filter(e => e.from === id), inn = es.filter(e => e.to === id);
         const li = document.createElement('li');
@@ -458,6 +472,10 @@ window.ascesaGraph = function () {
       const rd = edges.filter(x => x.from === e.to && (x.type === 'reads' || x.type === 'instructs') && x.to !== a.id);
       S.push({ k: [key(e.from, e.to), ...rd.map(x => key(x.from, x.to))], n: [a.id, e.to, ...rd.map(x => x.to)], t: `Può scrivere in ${name(e.to)}.` + (rd.length ? ` Lo legge ${list(rd.map(x => name(x.to)))}${rd.some(x => x.type === 'instructs') ? ' come istruzioni' : ''}: così può influenzarl${rd.length > 1 ? 'i' : 'o'}.` : '') });
     });
+    const cr = edges.filter(e => e.from === a.id && e.type === 'reaches');
+    if (cr.length) S.push({ k: cr.map(e => key(e.from, e.to)), n: [a.id, ...cr.map(e => e.to)], t: `Può leggere ${list(cr.map(e => name(e.to)))}: chi lo manipola può usarle.` });
+    const ac = edges.filter(e => e.from === a.id && e.type === 'acts-as');
+    if (ac.length) S.push({ k: ac.map(e => key(e.from, e.to)), n: [a.id, ...ac.map(e => e.to)], t: `Agisce come ${list(ac.map(e => name(e.to)))}, lo stesso account di altri agenti: non si potrebbe dire chi ha fatto cosa.` });
     if (a.caps.includes('E')) S.push({ k: [key(a.id, 'internet')], n: [a.id, 'internet'], t: `Può inviare dati all’esterno con ${list(capItems(a, 'E'))}.` });
     const sev = sevOf(a.id);
     S.push({ k: S.flatMap(s => s.k), n: S.flatMap(s => s.n), t: `Fine. ${sev ? 'Esposizione ' + D.sevIt[sev].toLowerCase() + ': ' : ''}${a.ingress === 'none' ? 'nessun contenuto non fidato lo raggiunge' : a.ingress === 'direct' ? 'i contenuti non fidati lo raggiungono direttamente' : 'i contenuti non fidati lo raggiungono attraverso altri componenti'}${a.caps.includes('E') ? ' e può inviare dati all’esterno.' : ', ma non può inviare dati all’esterno.'}` });

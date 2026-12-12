@@ -762,16 +762,16 @@ table.heat.tcaps td.cap-w{background:#257DE0}table.heat.tcaps td.cap-a{backgroun
 .gpanel{--g-bg:#F8FAFC;--g-grid:#E2E8F0;--g-node:#FFFFFF;--g-line:#CBD5E1;--g-ink:#0F172A;--g-ink2:#475569;--g-dim:#64748B;--g-cap:#334155;
   --g-unt:#BE185D;--g-scr:#1D4ED8;--g-let:#64748B;--g-ins:#7C3AED;--g-del:#0369A1;--g-egr:#DC2626;--g-syn:#0F766E;
   --g-src:#E11D48;--g-plat:#2563EB;--g-sub:#60A5FA;--g-store:#0D9488;--g-out:#DB2777;
-  --g-crit:#DC2626;--g-high:#EA580C;--g-on:#0F172A;--g-focus:#B45309;--g-cut:#DC2626;
+  --g-crit:#DC2626;--g-high:#EA580C;--g-on:#0F172A;--g-focus:#B45309;--g-cut:#DC2626;--g-cred:#B45309;--g-act:#475569;
   background:var(--g-bg);color:var(--g-ink);border:1px solid var(--rule);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gpanel{--g-bg:#0B1020;--g-grid:#1C2740;--g-node:#121A2F;--g-line:#24304A;--g-ink:#E5E7EB;--g-ink2:#A3B1C6;--g-dim:#8B9BB4;--g-cap:#475569;
   --g-unt:#FDA4AF;--g-scr:#60A5FA;--g-let:#7C8BA1;--g-ins:#A78BFA;--g-del:#93C5FD;--g-egr:#FB7185;--g-syn:#22D3EE;
   --g-src:#FB7185;--g-plat:#60A5FA;--g-sub:#93C5FD;--g-store:#2DD4BF;--g-out:#F472B6;
-  --g-crit:#F87171;--g-high:#FB923C;--g-on:#E2E8F0;--g-focus:#FDE68A;--g-cut:#F87171;border-color:transparent;color-scheme:dark}}
+  --g-crit:#F87171;--g-high:#FB923C;--g-on:#E2E8F0;--g-focus:#FDE68A;--g-cut:#F87171;--g-cred:#FBBF24;--g-act:#CBD5E1;border-color:transparent;color-scheme:dark}}
 :root[data-theme="dark"] .gpanel{--g-bg:#0B1020;--g-grid:#1C2740;--g-node:#121A2F;--g-line:#24304A;--g-ink:#E5E7EB;--g-ink2:#A3B1C6;--g-dim:#8B9BB4;--g-cap:#475569;
   --g-unt:#FDA4AF;--g-scr:#60A5FA;--g-let:#7C8BA1;--g-ins:#A78BFA;--g-del:#93C5FD;--g-egr:#FB7185;--g-syn:#22D3EE;
   --g-src:#FB7185;--g-plat:#60A5FA;--g-sub:#93C5FD;--g-store:#2DD4BF;--g-out:#F472B6;
-  --g-crit:#F87171;--g-high:#FB923C;--g-on:#E2E8F0;--g-focus:#FDE68A;--g-cut:#F87171;border-color:transparent;color-scheme:dark}
+  --g-crit:#F87171;--g-high:#FB923C;--g-on:#E2E8F0;--g-focus:#FDE68A;--g-cut:#F87171;--g-cred:#FBBF24;--g-act:#CBD5E1;border-color:transparent;color-scheme:dark}
 .gpanel p{margin:0}.gpanel #gisol:empty{display:none}
 .gpanel .small,.gpanel #gisol{color:var(--g-ink2)}
 .gpanel .gtop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
@@ -807,6 +807,11 @@ table.heat.tcaps td.cap-w{background:#257DE0}table.heat.tcaps td.cap-a{backgroun
 .gpanel .ge.del{stroke:var(--g-del);stroke-dasharray:10 3 2 3;stroke-width:1.8}
 .gpanel .ge.egr{stroke:var(--g-egr);stroke-width:3}
 .gpanel .ge.syn{stroke:var(--g-syn);stroke-dasharray:2 2;stroke-width:2}
+.gpanel .ge.cred{stroke:var(--g-cred);stroke-dasharray:6 4;stroke-width:1.6}
+.gpanel .ge.act{stroke:var(--g-act);stroke-dasharray:3 3 8 3;stroke-width:1.6}
+.gpanel .mk.cred{fill:var(--g-cred)}.gpanel .mk.act{fill:var(--g-act)}
+.gpanel svg .dot.k-secret{fill:var(--g-cred)}.gpanel svg .dot.k-identity{fill:var(--g-act)}
+.gpanel svg .alone{fill:#FBBF24}.gpanel svg .alonet{font-size:9.5px;font-weight:700;fill:#0B1020}
 .gpanel .mk.unt{fill:var(--g-unt)}.gpanel .mk.scr{fill:var(--g-scr)}.gpanel .mk.let{fill:var(--g-let)}.gpanel .mk.ins{fill:var(--g-ins)}.gpanel .mk.del{fill:var(--g-del)}.gpanel .mk.egr{fill:var(--g-egr)}.gpanel .mk.syn{fill:var(--g-syn)}
 .gpanel svg.lens .ge{opacity:.1}.gpanel svg.lens .gn{opacity:.3;transition:opacity .2s}
 .gpanel svg.lens .gn.on{opacity:1}.gpanel svg.lens .gn.on rect{stroke:var(--g-on)}
@@ -845,7 +850,7 @@ a.gback{align-self:flex-end;margin-right:4px}
 a.gsee::before{content:"◈ ";font-size:.9em}
 @media print{.gpanel,:root[data-theme="dark"] .gpanel{--g-bg:#FFFFFF;--g-grid:#FFFFFF;--g-node:#FFFFFF;--g-line:#CBD5E1;--g-ink:#0F172A;--g-ink2:#475569;--g-dim:#64748B;
   --g-unt:#BE185D;--g-scr:#1D4ED8;--g-let:#64748B;--g-ins:#7C3AED;--g-del:#0369A1;--g-egr:#DC2626;--g-syn:#0F766E;--g-src:#E11D48;--g-plat:#2563EB;--g-sub:#60A5FA;--g-store:#0D9488;--g-out:#DB2777;
-  --g-crit:#DC2626;--g-high:#EA580C;--g-on:#0F172A;--g-cut:#DC2626;color-scheme:light}
+  --g-crit:#DC2626;--g-high:#EA580C;--g-on:#0F172A;--g-cut:#DC2626;--g-cred:#B45309;--g-act:#475569;color-scheme:light}
   .gpanel,.gpanel *{-webkit-print-color-adjust:exact;print-color-adjust:exact}.gpanel .ghelp{display:none}}
 /* Phase 5: text for screen readers only; the graph on narrow screens and in print. */
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}

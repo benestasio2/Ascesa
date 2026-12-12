@@ -40,7 +40,8 @@ Phases, in order:
 
 ## Next
 
-- Graph in the report, phases 6-7: new edges, pilot validation. Phases 1-5 done (paths and choke points as data; graph panel with paths, simulated choke points and a preview in Sintesi; plan, risks and causes linked to the graph; accessibility, print, routing of long lines).
+- Graph in the report, phase 7: pilot validation. Phases 1-6 done (paths and choke points as data; graph panel with paths, simulated choke points and a preview in Sintesi; plan, risks and causes linked to the graph; accessibility, print, routing of long lines; credentials, shared accounts and unattended agents in the graph).
+- Separate exits in the graph (Internet, email, file sharing): needs a catalog field with the channel of each tool that sends data out, filled while the entries are reviewed; not guessed from names.
 - VS Code: the names of the other permission levels in `chat.defaultConfiguration` (only `assisted` is documented by name) and the agent sandbox settings (`chat.agent.sandbox.enabled`, network allowed by default): read them once documented. Codex approval and VS Code `assisted` are aligned (collector 0.10.5).
 - Deprecated tools and packages in the remediation plan.
 - A confidence level for each risk in the risk register.

@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ascesa.dev/schemas/result/1.1.0",
+  "$id": "https://ascesa.dev/schemas/result/1.2.0",
   "title": "ASCESA result",
   "description": "Output of the engine (result.json): components with their capabilities, the data-flow graph, findings grouped by cause. Deterministic: same snapshot, catalog and rules give the same result. License: CC BY-SA 4.0.",
   "type": "object",
   "additionalProperties": false,
   "required": ["meta", "agents", "possible_agents", "graph", "findings", "causes", "not_evaluated", "controls", "notes", "summary"],
   "properties": {
-    "$schema": { "description": "In result.json written next to the report.", "enum": ["https://ascesa.dev/schemas/result/1.0.0", "https://ascesa.dev/schemas/result/1.1.0"] },
-    "schema_version": { "description": "1.1.0 adds optional fields (experimental rules); files written as 1.0.0 stay valid.", "enum": ["1.0.0", "1.1.0"] },
+    "$schema": { "description": "In result.json written next to the report.", "enum": ["https://ascesa.dev/schemas/result/1.0.0", "https://ascesa.dev/schemas/result/1.1.0", "https://ascesa.dev/schemas/result/1.2.0"] },
+    "schema_version": { "description": "1.1.0 adds optional fields (experimental rules), 1.2.0 credentials and shared accounts in the graph; files written with an earlier version stay valid.", "enum": ["1.0.0", "1.1.0", "1.2.0"] },
     "meta": {
       "description": "Versions and fingerprints of what produced the result.",
       "type": "object", "additionalProperties": false,
@@ -70,9 +70,9 @@
       "type": "object", "additionalProperties": false, "required": ["nodes", "edges"],
       "properties": {
         "nodes": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "kind", "label", "tainted"],
-          "properties": { "id": { "type": "string" }, "kind": { "enum": ["agent", "store", "grantee", "egress"] }, "label": { "type": "string" }, "parent": { "type": "string" }, "tainted": { "type": "boolean" } } } },
+          "properties": { "id": { "type": "string" }, "kind": { "enum": ["agent", "store", "grantee", "egress", "secret", "identity"] }, "label": { "type": "string" }, "parent": { "type": "string" }, "tainted": { "type": "boolean" } } } },
         "edges": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["from", "to", "type"],
-          "properties": { "from": { "type": "string" }, "to": { "type": "string" }, "type": { "enum": ["reads", "writes", "instructs", "delegates", "egress", "syncs"] } } } }
+          "properties": { "from": { "type": "string" }, "to": { "type": "string" }, "type": { "enum": ["reads", "writes", "instructs", "delegates", "egress", "syncs", "reaches", "acts-as"] } } } }
       }
     },
     "findings": {

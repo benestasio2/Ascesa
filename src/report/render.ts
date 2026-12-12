@@ -25,7 +25,7 @@ const SEV_IT = SEV_LABEL, LEVEL_IT = LEVEL, CAP_IT = CAP;
 const STATUS_IT: Record<string, string> = { found: 'trovato', absent: 'assente', unreadable: 'non leggibile', unparsable: 'non interpretabile', skipped: 'saltato', unsupported: 'non supportato' };
 const OS_IT: Record<string, string> = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
 const ORIGIN_IT: Record<string, string> = { user: 'te', project: 'un repository', plugin: 'un plugin di terzi', extension: 'un’estensione di terzi', managed: 'l’organizzazione', unknown: 'non si sa' };
-const EDGE_IT: Record<string, string> = { reads: 'legge', writes: 'scrive', instructs: 'dà istruzioni', delegates: 'delega il compito', egress: 'invia all’esterno', untrusted: 'legge contenuti non fidati', syncs: 'si sincronizza con (stesso repository remoto)' };
+const EDGE_IT: Record<string, string> = { reads: 'legge', writes: 'scrive', instructs: 'dà istruzioni', delegates: 'delega il compito', egress: 'invia all’esterno', untrusted: 'legge contenuti non fidati', syncs: 'si sincronizza con (stesso repository remoto)', reaches: 'può leggere la credenziale', 'acts-as': 'agisce come' };
 const APPLIES_IT: Record<string, [string, string]> = { yes: ['si applica', 'high'], no: ['non si applica', 'info'], limited: ['obblighi limitati', 'info'], voluntary: ['volontaria', 'info'], unknown: ['da determinare', 'med'] };
 const CLIENT_IT: Record<string, string> = { 'claude-code': 'Claude Code', 'claude-desktop': 'Claude Desktop', 'claude-account': 'Account Claude', vscode: 'VS Code', cursor: 'Cursor', cline: 'Cline', windsurf: 'Windsurf', continue: 'Continue', 'gemini-cli': 'Gemini CLI', 'codex-cli': 'Codex CLI', zed: 'Zed', goose: 'Goose', 'lm-studio': 'LM Studio' };
 const SIGNAL_IT: Record<string, string> = { collection: 'in una raccolta di agenti', registry: 'in un elenco di agenti', 'routine-mentioned': 'citato come routine', 'skill-mentioned': 'citato come skill', 'skill-package': 'pacchetto di skill', 'role-content': 'descrive un ruolo', 'role-section': 'sezione di ruolo', 'trigger-phrase': 'frase di attivazione' };
@@ -184,6 +184,7 @@ export function render(snap: Snap, res: Result, rules: RuleSet,
       else if (e.type === 'instructs') out.push(`${name(b)} prende istruzioni da ${name(a)}.`);
       else if (e.type === 'reads') out.push(`${name(b)} legge ${name(a)}.`);
       else if (e.type === 'delegates') out.push(`${name(b)} riceve compiti da ${name(a)}.`);
+      else if (e.type === 'reaches') out.push(`${name(a)} può leggere la credenziale ${name(b)}.`);
     }
     return out;
   };

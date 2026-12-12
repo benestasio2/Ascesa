@@ -29,7 +29,7 @@
       }
     },
     "redacted": { "description": "Personal identifiers replaced by stable placeholders (--redact).", "type": "boolean" },
-    "result": { "$ref": "https://ascesa.dev/schemas/result/1.1.0" },
+    "result": { "$ref": "https://ascesa.dev/schemas/result/1.2.0" },
     "analysis": {
       "type": "object", "additionalProperties": false,
       "required": ["calibration", "knowledge", "interventions", "plan", "remediation", "treatment", "impact", "history", "level", "remedies", "inventory", "risks", "risk", "threshold", "blindRisks"],
@@ -67,7 +67,7 @@
           }
         },
         "diff": { "$ref": "#/$defs/diff" },
-        "history": { "type": "array", "items": { "$ref": "https://ascesa.dev/schemas/history/1.1.0#/$defs/entry" } },
+        "history": { "type": "array", "items": { "$ref": "https://ascesa.dev/schemas/history/1.2.0#/$defs/entry" } },
         "level": {
           "description": "Worst open cause, by severity of the findings.",
           "type": "object", "required": ["severity", "confirmed", "tentative", "open"],

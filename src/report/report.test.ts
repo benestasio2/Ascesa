@@ -178,7 +178,7 @@ test('graph phase 5: each relation has its own stroke, the graph is also in word
   const css = readFileSync(join(root, 'src', 'report', 'style.css'), 'utf8');
   // Stroke of each kind of line: dash pattern and width, so that kinds differ without colour.
   const stroke = (k: string) => { const m = css.match(new RegExp(`\\.gpanel \\.ge\\.${k}\\{([^}]*)\\}`)); assert.ok(m, k); return `${m![1].match(/stroke-dasharray:([^;}]*)/)?.[1] ?? 'none'}|${m![1].match(/stroke-width:([^;}]*)/)?.[1] ?? ''}`; };
-  const kinds = ['unt', 'scr', 'let', 'ins', 'del', 'egr', 'syn'], strokes = kinds.map(stroke);
+  const kinds = ['unt', 'scr', 'let', 'ins', 'del', 'egr', 'syn', 'cred', 'act'], strokes = kinds.map(stroke);
   assert.equal(new Set(strokes).size, kinds.length, strokes.join(' / '));
   // The graph in words for screen readers, tied to the drawing.
   const html = buildReport(mock()).html;

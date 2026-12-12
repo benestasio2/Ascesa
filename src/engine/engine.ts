@@ -92,7 +92,9 @@ export interface AgentResult {
   inherits: boolean; runs_on: string[];
   items: { id: string; name: string; entry: string | null; caps: Cap[]; source: Source; worst_case?: true }[];
 }
-export interface Edge { from: string; to: string; type: 'reads' | 'writes' | 'instructs' | 'delegates' | 'egress' | 'syncs' }
+/* reaches (agent to a credential it can read) and acts-as (agent to an account shared with other agents) are drawn in the
+   graph only (2026-12-12): they are added after the rules ran, so taint and findings do not depend on them. */
+export interface Edge { from: string; to: string; type: 'reads' | 'writes' | 'instructs' | 'delegates' | 'egress' | 'syncs' | 'reaches' | 'acts-as' }
 export interface Finding {
   id: string; rule: string; title: string; severity: Severity; base_severity: Severity;
   agent: string | null; path: string[]; evidence: string[]; detail: string; remediation: string; refs: string[];
@@ -125,7 +127,7 @@ export interface Cause {
 export interface Result {
   meta: { engine_version: string; rules_version: string; snapshot_hash: string; catalog_hash: string; rules_hash: string };
   agents: AgentResult[];
-  graph: { nodes: { id: string; kind: 'agent' | 'store' | 'grantee' | 'egress'; label: string; parent?: string; tainted: boolean }[]; edges: Edge[] };
+  graph: { nodes: { id: string; kind: 'agent' | 'store' | 'grantee' | 'egress' | 'secret' | 'identity'; label: string; parent?: string; tainted: boolean }[]; edges: Edge[] };
   findings: Finding[];
   causes: Cause[];
   possible_agents: { id: string; name: string; path: string; evidence: string[] }[];
@@ -778,11 +780,25 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     ...stores.map(s => ({ id: s.id, kind: 'store' as const, label: s.label ?? s.location, tainted: origin.has(s.id) })),
     ...grants.map(g => ({ id: granteeId(g), kind: 'grantee' as const, label: `${g.grantee.kind} ${g.grantee.ref}`, tainted: true })),
     ...(sorted.some(e => e.type === 'egress') ? [{ id: INTERNET, kind: 'egress' as const, label: 'Internet', tainted: false }] : []),
-  ].sort((a, b) => cmp(a.id, b.id));
+  ];
+  // Credentials an agent can read (R7) and accounts several agents act as (R8), as nodes of the graph (phase 6).
+  const isAgent = new Set(agents.map(a => a.id)), extra: Edge[] = [];
+  for (const x of (snap.secrets ?? []).filter(x => isAgent.has(x.client))) {
+    graphNodes.push({ id: x.id, kind: 'secret', label: x.name, tainted: origin.has(x.client) });
+    extra.push({ from: x.client, to: x.id, type: 'reaches' });
+  }
+  for (const i of (snap.identities ?? []).filter(i => i.kind !== 'local-user')) {
+    const users = snap.clients.filter(c => c.identity === i.id && isAgent.has(c.id)).map(c => c.id);
+    if (users.length < 2) continue;
+    graphNodes.push({ id: i.id, kind: 'identity', label: i.label ?? i.id, tainted: false });
+    users.forEach(u => extra.push({ from: u, to: i.id, type: 'acts-as' }));
+  }
+  graphNodes.sort((a, b) => cmp(a.id, b.id));
+  const graphEdges = [...sorted, ...extra].sort((a, b) => cmp(key3(a), key3(b)));
 
   return {
     meta: { engine_version: ENGINE_VERSION, rules_version: rules.version, snapshot_hash: opts.inner ? '' : sha256(canonical(snap)), catalog_hash: hashOf(catalog, () => [...catalog].sort((a, b) => cmp(a.id, b.id))), rules_hash: hashOf(rules, () => (rules.malicious ? { ...rules, malicious: { updated: rules.malicious.updated, source: rules.malicious.source, digest: rules.malicious.digest } } : rules)) },
-    agents, possible_agents, graph: { nodes: graphNodes, edges: sorted }, findings, causes, not_evaluated, controls, notes,
+    agents, possible_agents, graph: { nodes: graphNodes, edges: graphEdges }, findings, causes, not_evaluated, controls, notes,
     summary: Object.fromEntries(SEVERITY.map(s => [s, findings.filter(f => f.severity === s).length])) as Record<Severity, number>,
   };
 }

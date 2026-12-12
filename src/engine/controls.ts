@@ -102,13 +102,13 @@ export function assessControls(snap: Snapshot, res: Result, set: ControlSet, ans
   const applies = (n: Norm): [Applies, string] => {
     switch (n.id) {
       case 'gdpr':
-        if (personal) return ['no', 'Uso solo personale: esenzione domestica. Si applica appena gli agenti trattano dati di altre persone per lavoro.'];
+        if (personal) return ['no', 'Dichiarato uso solo personale: esenzione domestica. Si applica appena gli agenti trattano dati di altre persone per lavoro.'];
         if (ctx.personal_stores?.length) return ['yes', `Dichiarato: dati personali di altre persone in ${ctx.personal_stores.map(label).join(', ')}.`];
         if (ctx.personal_data === true) return ['yes', 'Dichiarato: gli agenti trattano dati personali di altre persone.'];
         if (ctx.personal_data === false) return ['no', 'Dichiarato: gli agenti non trattano dati personali di altre persone.'];
         return ['unknown', 'Dipende da cosa trattano gli agenti: si applica se toccano dati di altre persone per lavoro.'];
       case 'aiact':
-        if (personal) return ['no', 'Uso personale e non professionale: gli obblighi dell’utilizzatore non si applicano.'];
+        if (personal) return ['no', 'Dichiarato uso personale e non professionale: gli obblighi dell’utilizzatore non si applicano.'];
         if (org && ctx.high_risk_area === true) return ['yes', 'Dichiarato: uso in un’area ad alto rischio. Valgono anche gli obblighi dell’utilizzatore di un sistema ad alto rischio.'];
         if (org) return ['limited', 'Uso professionale fuori dalle aree ad alto rischio: valgono alfabetizzazione e trasparenza, non gli obblighi dell’articolo 26.'];
         return ['unknown', 'Dipende dall’uso: personale, professionale, o in un’area ad alto rischio.'];

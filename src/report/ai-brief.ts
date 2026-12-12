@@ -8,6 +8,7 @@ import type { Result } from '../engine/engine.ts';
 import type { RuleSet, Snapshot } from '../engine/types.ts';
 import { basisOf, basisParts, toConfirm } from './basis.ts';
 import { GRANTEE_IT, granteesIt, groupNotes, NOT_COVERED_IT, TOOL_NOTE } from './glossary.ts';
+import { riskSplit, SCOPE_IS, SCOPE_NORMS, SCOPE_NOT, SCORE_RULE } from './scope.ts';
 
 const LV: Record<string, string> = { critical: 'critico', high: 'alto', medium: 'medio', low: 'basso' };
 const PL: Record<number, string> = { 1: 'bassa', 2: 'media', 3: 'alta', 4: 'critica' };
@@ -53,12 +54,19 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
     '- I rilievi dicono ciò che la configurazione **consente**, non ciò che è successo: non parlare di attacchi avvenuti.',
     '- Una causa «incerta» o un rischio «da confermare» non è una vulnerabilità dimostrata: presentala come ipotesi, con la sua gravità, e indica cosa verificare per confermarla (è scritto accanto alla causa).',
     '- Ciò che non è stato visto (sezione «Cosa non è stato visto») non è sicuro né insicuro: non dire che l’ambiente è sicuro.',
-    '- Gli indicatori sulle norme non sono pareri legali né certificazioni.',
+    '- Non presentarlo come penetration test, audit completo o verifica di conformità: è un’autovalutazione della configurazione locale, con il perimetro scritto qui sotto.',
+    '- Gli indicatori sulle norme non sono pareri legali né certificazioni; l’applicabilità di una norma viene dalle risposte sul contesto, non dalla configurazione.',
+    '- Quando dai il livello, dai anche quello dei soli rischi confermati (sezione «Rischio generale»).',
     '- La «conoscenza» confronta ciò che la persona ha dichiarato con ciò che la scansione vede: non è un giudizio sulla persona.',
     `- ${meta.redacted ? 'Nomi di cartelle, account e percorsi personali sono sostituiti da segnaposto stabili: usali così come sono, senza indovinare cosa nascondono.' : 'Il documento non è oscurato: contiene nomi di cartelle e percorsi reali.'}`,
     '- Non inventare impostazioni o file che qui non compaiono; se un rimedio dipende da qualcosa che non sai, chiedilo.',
     '- Rispondi in italiano, in modo semplice: prima il giudizio complessivo in due frasi, poi al massimo tre azioni, partendo dalle prime del piano di rimedio, con il file e l’impostazione da cambiare quando sono indicati.', '');
 
+  const cov0 = snap.coverage as { searched?: { status: string }[]; not_covered?: unknown[] };
+  const split = riskSplit(an, (cov0.not_covered ?? []).length + res.not_evaluated.length);
+  p('## Cosa è e cosa non è', '', `- Cosa è: ${SCOPE_IS}`, `- Cosa non è: ${SCOPE_NOT}`,
+    `- Perimetro: le piattaforme elencate nel contesto; posti controllati ${(cov0.searched ?? []).length}, trovati ${(cov0.searched ?? []).filter(s => s.status === 'found').length}; ciò che resta fuori è nella sezione «Cosa non è stato visto».`,
+    `- Norme: ${SCOPE_NORMS}`, '');
   p('## Contesto', '',
     `- Scansione: ${at.slice(0, 16).replace('T', ' ')} UTC, sistema ${OS[snap.host.os] ?? snap.host.os}.`,
     `- Profilo: ${PROFILE[meta.profile ?? ''] ?? 'non dichiarato'}; questionario: ${LEVEL[meta.level ?? ''] ?? 'non compilato'}.`,
@@ -71,7 +79,8 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
   const above = an.risks.filter(r => r.above && !r.experimental && !r.worst_case);
   p('## Rischio generale', '',
     `**${an.risk.level ? LV[an.risk.level] : 'nessun rischio rilevato'}**${an.risk.tentative ? ' (da confermare: il rischio peggiore poggia su elementi incerti)' : ''}. Rischi sopra la soglia (${LV[an.threshold]}): ${above.length} su ${an.risks.length}.${an.risk.experimental ? ` ${an.risk.experimental} rischi vengono solo da regole sperimentali (interpretano testi o nomi): sono elencati ma non contano nel livello; trattali come segnalazioni da verificare.` : ''}${an.risk.worst_case ? ` ${an.risk.worst_case} rischi vengono da componenti che ASCESA non conosce, calcolati nel caso peggiore: sono elencati ma non contano nel livello.${an.risk.worst_case_level ? ` Se fossero reali, il livello sarebbe ${LV[an.risk.worst_case_level]}.` : ''} Il primo passo è verificare cosa fanno quei componenti.` : ''}`, '',
-    'Livello = probabilità × impatto. Probabilità solo dall’esposizione e dalle impostazioni lette; impatto dai dati dichiarati negli spazi toccati e dalle azioni irreversibili.', '');
+    `Rischi confermati dalla configurazione: ${split.confirmed}; da verificare (elementi incerti, regole sperimentali o componenti sconosciuti): ${split.toVerify}; aree non valutabili perché non viste: ${split.unseen}. Con i soli rischi confermati il livello è ${split.confirmedLevel ? LV[split.confirmedLevel] : 'nessun rischio'}.`, '',
+    `${SCORE_RULE} Probabilità solo dall’esposizione e dalle impostazioni lette; impatto dai dati dichiarati negli spazi toccati e dalle azioni irreversibili.`, '');
 
   if (an.risks.length) {
     p('## Rischi', '', '| Livello | Probabilità | Impatto | Scenario | Dove | Fattori della probabilità | Sopra soglia |', '|---|---|---|---|---|---|---|');
@@ -144,7 +153,7 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
     p('## Controlli comuni e norme', '', `Controlli comuni con scostamento rilevato: ${dev.length} su ${an.compliance.controls.length}.`, '');
     for (const c of dev) p(`- ${c.id} ${c.title}: ${STATE[c.state]}${c.contradiction ? '; la dichiarazione è contraddetta da un rilievo' : ''}.`);
     p('', 'Norme (indicatori, non pareri):', '');
-    for (const n of an.compliance.norms) p(`- ${n.name}: ${APPLIES[n.applies]}${n.applies === 'no' ? '' : `; riferimenti con scostamento: ${n.counts.deviations}`}.`);
+    for (const n of an.compliance.norms) p(`- ${n.name}: ${APPLIES[n.applies]}${n.reason ? ` (${cell(n.reason)})` : ''}${n.applies === 'no' ? '' : `; riferimenti con scostamento: ${n.counts.deviations}`}.`);
     p('');
   }
 

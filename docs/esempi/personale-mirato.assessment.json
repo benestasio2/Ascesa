@@ -6,7 +6,7 @@
     "rules": "0.16.0",
     "controls": "0.4.1",
     "questions": "0.2.1",
-    "report": "0.21.0",
+    "report": "0.22.0",
     "collector": "0.5.0"
   },
   "integrity": {
@@ -5665,7 +5665,7 @@
             "note": "Tutti i riferimenti trovati con titoli coerenti; i nomi dei principi dell’art. 5(1)(c), (d), (f) coincidono."
           },
           "applies": "no",
-          "reason": "Uso solo personale: esenzione domestica. Si applica appena gli agenti trattano dati di altre persone per lavoro.",
+          "reason": "Dichiarato uso solo personale: esenzione domestica. Si applica appena gli agenti trattano dati di altre persone per lavoro.",
           "refs": [
             {
               "ref": "Art. 5(1)(c)",
@@ -5792,7 +5792,7 @@
             "note": "Tutti i riferimenti trovati con titoli coerenti, compresi i paragrafi 1, 2, 5 e 6 dell’art. 26. Verificato sul testo pubblicato, non su una versione consolidata: le modifiche successive agli artt. 4, 27 e 50 segnalate da fonti secondarie il 18/11 non sono verificate."
           },
           "applies": "no",
-          "reason": "Uso personale e non professionale: gli obblighi dell’utilizzatore non si applicano.",
+          "reason": "Dichiarato uso personale e non professionale: gli obblighi dell’utilizzatore non si applicano.",
           "refs": [
             {
               "ref": "Art. 4",

@@ -9,24 +9,35 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - I rilievi dicono ciò che la configurazione **consente**, non ciò che è successo: non parlare di attacchi avvenuti.
 - Una causa «incerta» o un rischio «da confermare» non è una vulnerabilità dimostrata: presentala come ipotesi, con la sua gravità, e indica cosa verificare per confermarla (è scritto accanto alla causa).
 - Ciò che non è stato visto (sezione «Cosa non è stato visto») non è sicuro né insicuro: non dire che l’ambiente è sicuro.
-- Gli indicatori sulle norme non sono pareri legali né certificazioni.
+- Non presentarlo come penetration test, audit completo o verifica di conformità: è un’autovalutazione della configurazione locale, con il perimetro scritto qui sotto.
+- Gli indicatori sulle norme non sono pareri legali né certificazioni; l’applicabilità di una norma viene dalle risposte sul contesto, non dalla configurazione.
+- Quando dai il livello, dai anche quello dei soli rischi confermati (sezione «Rischio generale»).
 - La «conoscenza» confronta ciò che la persona ha dichiarato con ciò che la scansione vede: non è un giudizio sulla persona.
 - Nomi di cartelle, account e percorsi personali sono sostituiti da segnaposto stabili: usali così come sono, senza indovinare cosa nascondono.
 - Non inventare impostazioni o file che qui non compaiono; se un rimedio dipende da qualcosa che non sai, chiedilo.
 - Rispondi in italiano, in modo semplice: prima il giudizio complessivo in due frasi, poi al massimo tre azioni, partendo dalle prime del piano di rimedio, con il file e l’impostazione da cambiare quando sono indicati.
+
+## Cosa è e cosa non è
+
+- Cosa è: Un’autovalutazione della configurazione degli agenti AI di questo computer, alla data della scansione: dice cosa la configurazione consente, a partire dai file letti.
+- Cosa non è: Non è un penetration test (nessun attacco viene tentato), non osserva cosa fanno davvero gli agenti e non è un audit di conformità né una certificazione.
+- Perimetro: le piattaforme elencate nel contesto; posti controllati 5, trovati 4; ciò che resta fuori è nella sezione «Cosa non è stato visto».
+- Norme: Le norme sono indicatori tecnici: se una norma si applica dipende dalle risposte sul contesto (uso personale o professionale, dati di altre persone), non dalla configurazione, e va confermato da chi conosce il contesto.
 
 ## Contesto
 
 - Scansione: 2026-11-12 19:30 UTC, sistema macOS.
 - Profilo: uso personale; questionario: base.
 - Piattaforme: Assistente blog, Assistente note; agenti costruiti dentro: 0; spazi (cartelle, repository, database): 2.
-- Versioni: motore 0.16.0, regole 0.16.0, report 0.21.0.
+- Versioni: motore 0.16.0, regole 0.16.0, report 0.22.0.
 
 ## Rischio generale
 
 **critico**. Rischi sopra la soglia (medio): 6 su 6.
 
-Livello = probabilità × impatto. Probabilità solo dall’esposizione e dalle impostazioni lette; impatto dai dati dichiarati negli spazi toccati e dalle azioni irreversibili.
+Rischi confermati dalla configurazione: 4; da verificare (elementi incerti, regole sperimentali o componenti sconosciuti): 2; aree non valutabili perché non viste: 2. Con i soli rischi confermati il livello è critico.
+
+Livello = probabilità × impatto, ciascuno da 1 a 4: basso 1-3, medio 4-6, alto 8-9, critico 12-16. Un rischio che poggia solo su elementi incerti è «da confermare»; quelli di regole sperimentali o di componenti sconosciuti (caso peggiore) sono elencati ma non fissano il livello. Probabilità solo dall’esposizione e dalle impostazioni lette; impatto dai dati dichiarati negli spazi toccati e dalle azioni irreversibili.
 
 ## Rischi
 
@@ -183,13 +194,13 @@ Controlli comuni con scostamento rilevato: 5 su 24.
 
 Norme (indicatori, non pareri):
 
-- ISO/IEC 42001: volontaria; riferimenti con scostamento: 3.
-- GDPR: non si applica.
-- AI Act: non si applica.
-- DORA: non si applica.
-- NIS2: non si applica.
-- PCI DSS: non si applica.
-- ISO/IEC 27001: volontaria; riferimenti con scostamento: 4.
+- ISO/IEC 42001: volontaria (Norma di riferimento di ASCESA per la gestione dell’AI. Volontaria: vincolante solo se sei certificato o vuoi certificarti.); riferimenti con scostamento: 3.
+- GDPR: non si applica (Dichiarato uso solo personale: esenzione domestica. Si applica appena gli agenti trattano dati di altre persone per lavoro.).
+- AI Act: non si applica (Dichiarato uso personale e non professionale: gli obblighi dell’utilizzatore non si applicano.).
+- DORA: non si applica (Riguarda solo le entità finanziarie.).
+- NIS2: non si applica (Settore o dimensione fuori dal perimetro.).
+- PCI DSS: non si applica (Dichiarato: nessun dato di carte di pagamento raggiungibile.).
+- ISO/IEC 27001: volontaria (Norma volontaria: vincolante solo se sei certificato o vuoi certificarti.); riferimenti con scostamento: 4.
 
 ## Conoscenza
 

@@ -13,8 +13,9 @@ import { CAP, dateOf, detailIt, GLOSSARY, GRANTEE_IT, inputKind, LEVEL, NOT_COVE
 import { basisOf, basisParts, NOT_PROVEN, toConfirm } from './basis.ts';
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
+import { riskSplit, SCOPE_IS, SCOPE_NORMS, SCOPE_NOT, SCORE_RULE } from './scope.ts';
 
-export const REPORT_VERSION = '0.21.1';
+export const REPORT_VERSION = '0.22.0';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -293,6 +294,16 @@ ${d.outcomes.length ? `<h3>Cause della scansione precedente</h3><ul class="outco
   // One list for what was not seen (C8): the same in the summary, the coverage and the method.
   const unseen = [...snap.coverage.not_covered.map(x => NOT_COVERED_IT[x.area] ?? x.area), ...res.not_evaluated.map(x => t(x.rule).title + ' (regola non valutata)')];
   const hasAnswers = !!answers && Object.keys(answers).length > 1;
+  // What the report is and is not, and the risks in three groups (2026-12-12): first thing under the level, so that the
+  // level is never read alone.
+  const split = an ? riskSplit(an, unseen.length) : null;
+  const readFound = snap.coverage.searched.filter(s => s.status === 'found').length;
+  const confirmedOnly = split ? (split.confirmedLevel ? RL_IT[split.confirmedLevel].toLowerCase() : 'nessun rischio') : '';
+  const scopeBox = !an || !split ? '' : `<section class="note wide scope" id="cosa-e" aria-label="Cosa è e cosa non è questo report">
+<p><b>Cosa è.</b> ${esc(SCOPE_IS)} <b>Cosa non è.</b> ${esc(SCOPE_NOT)}</p>
+<p><b>Perimetro.</b> ${plural(platforms.length, 'piattaforma', 'piattaforme')}${subagents.length ? ` e ${plural(subagents.length, 'agente', 'agenti')}` : ''}, ${plural(readFound, 'posizione letta', 'posizioni lette')} su ${snap.coverage.searched.length} cercate. ${unseen.length ? `Fuori dalla vista: ${esc(list(unseen.slice(0, 4)))}${unseen.length > 4 ? ` e altre ${unseen.length - 4}` : ''}. ` : ''}Dettagli nella ${goto('copertura', 'metodo', 'copertura')}.</p>
+<p><b>Come leggere il rischio.</b> ${plural(split.confirmed, 'rischio confermato', 'rischi confermati')} dalla configurazione · ${split.toVerify} da verificare (elementi incerti, regole sperimentali o componenti sconosciuti) · ${plural(split.unseen, 'area non valutabile perché non vista', 'aree non valutabili perché non viste')}. Con i soli rischi confermati il livello è <b>${esc(confirmedOnly)}</b>. ${goto('rischio-metodo', 'rischi', 'Come si calcola')}.</p>
+<p><b>Norme.</b> ${esc(SCOPE_NORMS)}</p></section>`;
   // Matrix probability x impact: each cell shows the level of risk it stands for; cells holding risks of this
   // assessment are outlined, with how many (Tappa 6).
   const matrixOf = (rs: Risk[]) => `<table class="matrix" aria-label="Matrice probabilità per impatto"><thead><tr><th class="ax">Probabilità ↓ · Impatto →</th>${[1, 2, 3, 4].map(cv => `<th>${cap1(IL_IT[cv])}</th>`).join('')}</tr></thead><tbody>${[4, 3, 2, 1].map(pv => `<tr><th>${cap1(PL_IT[pv])}</th>${[1, 2, 3, 4].map(cv => {
@@ -399,7 +410,7 @@ ${HSEV.filter(s => nOf(s) || s !== 'low').map(s => `<div class="sevrow"><span cl
   const sintesi = !an ? '' : `
 <div id="decide">
 <div class="kpis">
-  <div class="stat hero ${levelClass}"><span class="ring" aria-hidden="true">!</span><span class="hcol"><span class="label">Rischio generale</span><span class="level ${levelClass}">${esc(levelLabel)}</span><small>${esc(stake.length > 140 ? stake.slice(0, stake.lastIndexOf(' ', 137)) + '…' : stake)}</small>${worstNames.length ? `<small class="unknown-note">${one ? '1 componente sconosciuto' : `${worstNames.length} componenti sconosciuti`}: ${wcLevel && wcLevel !== 'higher' ? `nel caso peggiore il livello sarebbe ${RL_IT[wcLevel].toLowerCase()}` : 'anche nel caso peggiore il livello non cambierebbe'}. Verifica${one ? 'lo' : 'li'} per un livello completo.</small>` : ''}</span></div>
+  <div class="stat hero ${levelClass}"><span class="ring" aria-hidden="true">!</span><span class="hcol"><span class="label">Rischio generale</span><span class="level ${levelClass}">${esc(levelLabel)}</span>${split && split.toVerify && split.confirmedLevel !== an.risk.level ? `<small>Con i soli rischi confermati: ${esc(confirmedOnly)}</small>` : ''}<small>${esc(stake.length > 140 ? stake.slice(0, stake.lastIndexOf(' ', 137)) + '…' : stake)}</small>${worstNames.length ? `<small class="unknown-note">${one ? '1 componente sconosciuto' : `${worstNames.length} componenti sconosciuti`}: ${wcLevel && wcLevel !== 'higher' ? `nel caso peggiore il livello sarebbe ${RL_IT[wcLevel].toLowerCase()}` : 'anche nel caso peggiore il livello non cambierebbe'}. Verifica${one ? 'lo' : 'li'} per un livello completo.</small>` : ''}</span></div>
   ${stat(`${above.length}<small> su ${an.risks.length}</small>`, 'rischi sopra la soglia', `soglia: ${THR_IT[an.threshold]}`, above.length ? 'crit' : '')}
   ${stat(String(lvN('critical')), lvN('critical') === 1 ? 'rischio critico' : 'rischi critici', (['high', 'medium', 'low'] as const).map(l => `${lvN(l)} ${LV_PL[l][lvN(l) === 1 ? 0 : 1]}`).join(' · '), lvN('critical') ? 'crit' : '')}
   ${stat(`${exposedPlatforms}<small> su ${platforms.length}</small>`, 'piattaforme con rischi sopra soglia', subagents.length ? plural(subagents.length, 'agente in tutto', 'agenti in tutto') : 'nessun agente con istruzioni proprie')}
@@ -407,6 +418,7 @@ ${HSEV.filter(s => nOf(s) || s !== 'low').map(s => `<div class="sevrow"><span cl
   ${stat(String(ctlEval), ctlEval === 1 ? 'controllo con scostamento' : 'controlli con scostamento', normsTouched.join(', '))}
   ${stat(K?.answered ? `${K.score ?? '—'}<small>/100</small>` : '—', 'indice di conoscenza', K?.answered ? plural(K.counts.contradicted, 'convinzione da correggere', 'convinzioni da correggere') : answers && Object.keys(answers).some(k => k !== 'version' && k !== 'meta') ? 'blocco «Quanto conosci i tuoi agenti» senza risposte' : 'questionario non compilato')}
 </div>
+${scopeBox}
 <div class="dgrid wide">
   ${heat}
   <div class="dcol">${sevBars}${residual}</div>
@@ -494,11 +506,12 @@ ${deducedOn.length ? `<p class="small basis deduced-note">Le capacità di ${esc(
 <section class="card"><h2>Registro</h2><p class="small">${plural(rsk.length, 'rischio', 'rischi')}, dal punteggio più alto. «Perché» apre scenario, probabilità, impatto e cause.</p>
 <div class="tablewrap flat"><table class="list reg"><thead><tr><th>#</th><th>Rischio</th><th>Su</th><th>P×I</th><th>Livello</th></tr></thead><tbody>${rskSorted.map(regRow).join('')}</tbody></table></div></section>
 </div>
-<section class="card"><details class="plain"><summary>Metodo di rischio</summary><div class="small">
+<section class="card" id="rischio-metodo"><details class="plain" open><summary>Metodo di rischio</summary><div class="small">
 <p>Valutazione del rischio secondo la ISO 31000: contesto (questionario), identificazione (scenari dai rilievi), analisi (probabilità e impatto), ponderazione (soglia di accettazione). Il trattamento lo decide chi usa lo strumento, nel <a href="#raccomandazioni" data-goto="piano">piano di rimedio</a>, dove per ogni azione sceglie se rimediare o accettare il rischio; la scansione successiva ne misura l’effetto. ISO 31000 non prescrive un metodo: questo è il metodo di ASCESA. Attività corrispondenti nel NIST AI RMF: GOVERN 1.3, MAP 5.1, MEASURE 2.7. Etichette dei livelli sul modello del NIST SP 800-30.</p>
 <p><b>Probabilità</b> (bassa, media, alta, critica = 1-4), solo da esposizione e impostazioni lette nella configurazione: trifecta diretta 3 punti; indiretta 2 con un passaggio, 1 con più passaggi (al massimo probabilità 3); approvazione assente +1, non verificata +0,5, provata −1; invio all’esterno senza sandbox di rete +1, rete limitata −1; strumenti MCP approvati automaticamente +1; pacchetti senza versione o con vulnerabilità note +1. Fino a 1,5 punti = 1, fino a 2,5 = 2, fino a 3,5 = 3, oltre = 4. La conoscenza non entra nella probabilità: è un indicatore a parte, segnalato accanto al rischio.</p>
 <p><b>Impatto</b> (basso, medio, alto, critico = 1-4): credenziali o dati personali di altre persone 4; dati economici o personali propri 3; dati non dichiarati 2; nessun dato sensibile 1; +1 se il componente può compiere azioni irreversibili.</p>
-<p><b>Livello</b> = probabilità × impatto: basso 1-3, medio 4-6, alto 8-9, critico 12-16.</p></div></details></section>`;
+<p><b>Livello</b> = probabilità × impatto: basso 1-3, medio 4-6, alto 8-9, critico 12-16. Il livello del report è quello del rischio più alto.</p>
+<p><b>Incertezza</b>: un rischio che poggia solo su elementi incerti (capacità dedotte dal catalogo, voci non verificate) è «da confermare», e accanto al livello si dice quale sarebbe con i soli rischi confermati. I rischi di regole sperimentali e quelli calcolati nel caso peggiore per componenti sconosciuti sono elencati ma non fissano il livello. Ciò che non è stato visto non entra nel calcolo: non è né sicuro né insicuro.</p></div></details></section>`;
 
   // ---- Norme (Tappa 5): common controls evaluated once, impact on the norms, gap analysis ISO/IEC 42001.
   const CS_IT: Record<string, [string, string]> = { evidence: ['attuato con evidenza', 'ok'], declared: ['attuato (dichiarato)', 'known'], partial: ['parziale', 'med'],
@@ -584,7 +597,7 @@ ${devs ? '' : '<p class="note devonly">Nessuno scostamento rilevato sui controll
 
 ${cmpl.norms.some(x => x.applies === 'unknown') ? '<p class="note">Senza le risposte sul contesto alcune norme restano “da determinare”. <a href="#questionario" data-goto="questionario">Rispondi al questionario</a>.</p>' : ''}
 <div class="kpis">${stat(String(cmpl.norms.length), 'norme analizzate', `${cmpl.norms.filter(n => n.applies !== 'no').length} si applicano, ${cmpl.norms.filter(n => n.applies === 'no').length} non applicabili e mostrate comunque`)}${stat(`${cmpl.controls.filter(c => ['evidence', 'declared', 'partial', 'absent'].includes(c.state)).length}<small> su ${cmpl.controls.filter(c => c.state !== 'not-applicable').length}</small>`, 'controlli comuni valutati', 'gli altri si valutano solo per dichiarazione o non hanno inneschi')}${stat(String(devs), devs === 1 ? 'controllo con scostamento' : 'controlli con scostamento', esc(cmpl.controls.filter(c => c.deviation).map(c => c.id).join(', ')), devs ? 'crit' : '')}${stat(`${Object.keys(OWASP_ASI).filter(id => asiCauses(id).length).length}<small> su 10</small>`, 'categorie OWASP Agentic toccate', plural(new Set(Object.keys(OWASP_ASI).flatMap(id => asiCauses(id).map(c => c.id))).size, 'causa', 'cause'))}</div>
-<section id="norme-schede"><h2>Norme</h2><p class="small">Gap riscontrati: riferimenti della norma su cui è stato rilevato uno scostamento. Le norme che non si applicano al tuo contesto sono mostrate comunque, per sapere dove saresti.</p><div class="ncards">${cmpl.norms.map(normCard).join('')}</div></section>
+<section id="norme-schede"><h2>Norme</h2><p class="small">${esc(SCOPE_NORMS)}</p><p class="small">Gap riscontrati: riferimenti della norma su cui è stato rilevato uno scostamento. Le norme che non si applicano al tuo contesto sono mostrate comunque, per sapere dove saresti.</p><div class="ncards">${cmpl.norms.map(normCard).join('')}</div></section>
 ${owasp}
 <section id="controlli-comuni"><h2>Controlli comuni</h2><p class="small">Valutati ${cmpl.controls.filter(c => ['evidence', 'declared', 'partial', 'absent'].includes(c.state)).length} controlli su ${cmpl.controls.filter(c => c.state !== 'not-applicable').length} applicabili; ${cmpl.controls.filter(c => c.deviation).length} con scostamento rilevato.</p>
 <div class="tablewrap"><table class="ctab"><thead><tr><th>Controllo</th><th>Stato</th><th>Su cosa si basa</th><th>Norme toccate</th></tr></thead><tbody>${cmpl.controls.map(ctlRow).join('')}</tbody></table></div></section>
@@ -779,13 +792,14 @@ ${[...rows.values()].map(s => `<tr><td>${esc(s.source)}</td><td><code>${esc(s.lo
 <dt>Eseguita da</dt><dd>Utente locale (nome non registrato), con ASCESA in sola lettura: nessun file del computer è stato modificato e nessun dato è stato inviato.</dd>
 <dt>Fonti lette</dt><dd>${plural(found, 'posizione letta', 'posizioni lette')}: file di configurazione delle piattaforme, file di istruzioni, definizioni degli agenti e spazi. Elenco completo nella ${goto('copertura', 'dettagli', 'copertura')}.</dd>
 <dt>Cosa è escluso</dt><dd>Elencato più sotto, in «Cosa non abbiamo visto».</dd>
+<dt>Cosa non è</dt><dd>${esc(SCOPE_NOT)}</dd>
 <dt>Avvertenza</dt><dd>${esc(DISCLAIMER)}</dd>
 <dt>Limiti noti</dt><dd><ul class="small"><li>Legge la configurazione, non osserva cosa fanno gli agenti: ogni rilievo dice cosa la configurazione consente.</li><li>Quando la configurazione non elenca gli strumenti integrati, le capacità vengono dal catalogo e possono essere incomplete per le versioni più recenti.</li><li>Gli agenti nel cloud e i connettori degli account si vedono solo in parte dal computer.</li><li>Gli accessi concessi a sessioni e routine restano finché non vengono revocati: dal computer non si vede se sono ancora usati.</li><li>Le capacità di una voce del catalogo sono verificate solo se una persona le ha controllate su una fonte dichiarata negli ultimi sei mesi; le altre voci sono bozze e i rilievi che ne dipendono lo dicono.</li><li>Le regole sperimentali (${esc(rules.rules.filter(r => r.status === 'experimental').map(r => r.id).join(', ') || 'nessuna')}) interpretano testi o nomi: i loro rilievi sono elencati ma non contano nel livello finché lo studio pilota non ne misura la precisione.</li><li>Il risultato vale alla data della scansione.</li></ul></dd>
 </dl>
 <h3 id="scala">Scala di gravità</h3>
 <div class="tablewrap"><table class="scale"><thead><tr><th>Gravità</th><th>Quando</th><th>Esempio</th></tr></thead><tbody>${SCALE.map(([g, crit, ex]) => `<tr><td><b>${esc(g)}</b></td><td class="small">${esc(crit)}</td><td class="small">${esc(ex)}</td></tr>`).join('')}</tbody></table></div>
 <p class="small"><b>Gravità dei rilievi</b>: la scala qui sopra classifica le vulnerabilità. Una gravità si riduce solo con la prova, nella configurazione, che ogni azione viene approvata.</p>
-<p class="small"><b>Livello del report</b> = il rischio più alto del registro (probabilità × conseguenza, vedi la scheda Rischi). Se dipende solo da elementi incerti è “(da confermare)”.</p>
+<p class="small"><b>Livello del report</b>: ${esc(SCORE_RULE)} Metodo completo nel ${goto('rischio-metodo', 'rischi', 'metodo di rischio')}.</p>
 <p class="small"><b>In questo report:</b> ${levelReason}</p>
 <h3>Glossario</h3><dl class="gloss">${GLOSSARY.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
 <h3 id="legenda">Legenda</h3>

@@ -2,6 +2,21 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Report 0.22.0
+Unreleased. After an external review of a report, where the reader stopped at the word "critico" and took the
+assessment for a complete audit.
+- **What the report is and is not**, in Sintesi under the numbers: a self-assessment of the local configuration at the
+  date of the scan; not a penetration test, not an observation of what agents do, not an audit or a certification; the
+  perimeter (platforms, positions read, what was not seen) and how the norms are to be read. The same text is in the
+  document for an assistant, with an instruction not to present it as a pentest or an audit.
+- **Risks in three groups**: confirmed by the configuration, to be verified (uncertain elements, experimental rules,
+  unknown components) and areas that could not be assessed; the level with confirmed risks only is said next to the
+  overall level when it differs, and always in the document for an assistant.
+- **Scoring in sight**: the risk method is open in Rischi and also says how uncertainty is treated; About and the
+  document for an assistant give the thresholds of the levels.
+- **Applicability of the norms** says it comes from the answers about context ("Dichiarato uso solo personale"), and the
+  document for an assistant gives the reason next to each norm.
+
 ## Report 0.21.1
 Unreleased.
 - **Tooltips that show.** Names of rules, cells of the map and other hints appear at once in a box of the page when

@@ -67,7 +67,6 @@
     const fresh = doc.getElementById('qtab');
     if (fresh && ids(fresh) !== ids($('qtab'))) { $('qtab').innerHTML = fresh.innerHTML; bind(); }
     $('data').textContent = doc.getElementById('data').textContent;
-    document.querySelector('footer').innerHTML = doc.querySelector('footer').innerHTML;
     document.querySelector('header .meta').innerHTML = doc.querySelector('header .meta').innerHTML;
     steps(); count();
     if (window.ascesaGraph) window.ascesaGraph();

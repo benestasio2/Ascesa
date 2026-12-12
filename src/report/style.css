@@ -866,3 +866,9 @@ button.gitem:focus-visible,.gpanel button:focus-visible,a.gsee:focus-visible{out
   ol.glist>li,ul.glist>li{break-inside:avoid}
   button.gitem{border-color:#CBD5E1}
 }
+/* Tooltips of the page (title shown at once, also on keyboard focus). */
+.tip{position:fixed;z-index:60;max-width:340px;padding:6px 9px;border-radius:6px;background:var(--ink);color:var(--paper);font-size:.8rem;line-height:1.35;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}
+.tip[hidden]{display:none}
+dl.legend-dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;align-items:baseline}dl.legend-dl dt{font-weight:700}dl.legend-dl dd{margin:0}
+table.heat thead th[tabindex]{cursor:help}
+@media print{.tip{display:none!important}}

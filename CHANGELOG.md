@@ -2,6 +2,15 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Report 0.21.1
+Unreleased.
+- **Tooltips that show.** Names of rules, cells of the map and other hints appear at once in a box of the page when
+  the pointer is on them, and on keyboard focus; the browser's own tooltip came late or not at all in some viewers. The
+  rule codes of the map in Sintesi can be reached with the keyboard.
+- **Legend in About**: every rule with its code (experimental ones marked), the letters of the capabilities and the
+  symbols of the graph.
+- **Versions, fingerprints and note only in About**, at the end, instead of under every tab.
+
 ## Package 0.5.0 (2026-12-12)
 Releases the attack paths and choke points, the new graph of the report, credentials and shared accounts in the graph,
 the more precise risk calculation (network sandbox only for the shell, read-only flags of MCP servers, pre-approved

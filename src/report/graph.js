@@ -7,6 +7,29 @@ window.ascesaGraph = function () {
   const el = (tag, attrs, parent, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; };
   const list = a => { a = [...new Set(a)]; return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1]; };
 
+  // Tooltips: the title of a page element shown at once in a box, also on keyboard focus. The browser's own appears
+  // late or not at all in some viewers. While the box is shown the title moves to data-tip, so the two do not overlap;
+  // it comes back when the pointer leaves. Elements of the graph keep their SVG <title>. Installed once.
+  if (!window.ascesaTip) {
+    const box = window.ascesaTip = document.createElement('div');
+    box.className = 'tip'; box.setAttribute('role', 'tooltip'); box.hidden = true; document.body.appendChild(box);
+    let cur = null;
+    const hide = () => { box.hidden = true; if (cur) { cur.setAttribute('title', cur.dataset.tip); delete cur.dataset.tip; cur = null; } };
+    const open = ev => {
+      const t = ev.target instanceof Element ? ev.target.closest('[title]') : null;
+      if (!t || t === cur || t instanceof SVGElement || !t.getAttribute('title')) return;
+      hide(); cur = t; t.dataset.tip = t.getAttribute('title'); t.removeAttribute('title');
+      box.textContent = t.dataset.tip; box.hidden = false;
+      const r = t.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;
+      box.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
+      box.style.top = (r.bottom + 6 + h > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
+    };
+    const close = ev => { if (cur && !(ev.relatedTarget instanceof Node && cur.contains(ev.relatedTarget))) hide(); };
+    document.addEventListener('mouseover', open); document.addEventListener('focusin', open);
+    document.addEventListener('mouseout', close); document.addEventListener('focusout', close);
+    addEventListener('scroll', hide, true);
+  }
+
   // Tabs
   const tabs = [...document.querySelectorAll('[role=tab]')];
   const show = id => { tabs.forEach(t => { const on = t.dataset.tab === id; t.setAttribute('aria-selected', on); $('tab-' + t.dataset.tab).hidden = !on; });

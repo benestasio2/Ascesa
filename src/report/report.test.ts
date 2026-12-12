@@ -253,6 +253,20 @@ test('4.5 and 4.7 regression: the Risks tab has threshold, matrix, register with
   assert.ok(high.risks.filter(r => r.above).length <= an.risks.filter(r => r.above).length);
 });
 
+test('versions, fingerprints and note only in About; a legend of rules, capabilities and graph symbols', () => {
+  const html = buildReport(mock()).html;
+  const about = html.slice(html.indexOf('<div id="tab-metodo"'), html.indexOf('</main>'));
+  assert.equal(html.slice(0, html.indexOf('<script type="application/json" id="data">')).split('<footer>').length - 1, 1);
+  assert.ok(about.includes('<footer>') && about.includes('Impronte SHA-256'));
+  const legend = about.slice(about.indexOf('id="legenda"'));
+  for (const r of loadRules().rules) assert.ok(legend.includes(`<td><b>${r.id}</b></td>`), r.id);
+  for (const k of ['U', 'P', 'E', 'W', 'A']) assert.ok(legend.includes(`<dt>${k}</dt>`), k);
+  assert.ok(legend.includes('× rossa') && legend.includes('da solo'));
+  // Rule codes in the summary map show their name at once, with the mouse or the keyboard.
+  assert.ok(/<th title="R1: [^"]+" tabindex="0">R1<\/th>/.test(html));
+  assert.ok(html.includes('window.ascesaTip') && html.includes('.tip{position:fixed'));
+});
+
 test('one disclaimer only: in the method and in the footer, not repeated in the tabs', () => {
   const html = buildReport(mock()).html;
   const body = html.slice(html.indexOf('<main>'), html.indexOf('</main>'));

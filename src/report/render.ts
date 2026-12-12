@@ -14,7 +14,7 @@ import { basisOf, basisParts, NOT_PROVEN, toConfirm } from './basis.ts';
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 
-export const REPORT_VERSION = '0.21.0';
+export const REPORT_VERSION = '0.21.1';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -340,7 +340,7 @@ ${d.outcomes.length ? `<h3>Cause della scansione precedente</h3><ul class="outco
   const heatRows = res.agents.map(a => ({ a, cs: causesOf(a.id) })).filter(r => r.cs.length).sort((x, y) => worstIdx(x.cs) - worstIdx(y.cs) || (x.a.parent ? 1 : 0) - (y.a.parent ? 1 : 0));
   const heatRules = rules.rules.map(r => r.id).filter(id => heatRows.some(h => h.cs.some(c => c.rule === id)));
   const heat = !heatRows.length ? '' : `<section class="card" id="mappa"><h2>Dove sono i rischi</h2><p class="small">Gravità più alta per componente e regola. Passa sopra una cella per il dettaglio, clicca un nome per vederlo nel grafo.</p>
-<div class="heatwrap"><table class="heat"><thead><tr><th></th>${heatRules.map(id => `<th title="${esc(t(id).title)}">${esc(id)}</th>`).join('')}</tr></thead><tbody>${heatRows.map(({ a, cs }) => `<tr><th scope="row"><a href="#grafo" data-goto="stato" data-scroll="grafo" data-agent="${esc(a.id)}">${esc(a.name)}</a></th>${heatRules.map(id => { const k = cs.filter(c => c.rule === id), w = HSEV.find(s => k.some(c => c.severity === s));
+<div class="heatwrap"><table class="heat"><thead><tr><th></th>${heatRules.map(id => `<th title="${esc(id)}: ${esc(t(id).title)}" tabindex="0">${esc(id)}</th>`).join('')}</tr></thead><tbody>${heatRows.map(({ a, cs }) => `<tr><th scope="row"><a href="#grafo" data-goto="stato" data-scroll="grafo" data-agent="${esc(a.id)}">${esc(a.name)}</a></th>${heatRules.map(id => { const k = cs.filter(c => c.rule === id), w = HSEV.find(s => k.some(c => c.severity === s));
     return `<td class="${w ? SEV_CLASS[w] : 'none'}" title="${esc(a.name)} · ${esc(id)} ${esc(t(id).title)}: ${w ? esc(SEV_IT[w]) : 'nessuna causa'}"></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
 <p class="legend hleg">${HSEV.filter(s => s !== 'low').map(s => `<span><i class="${SEV_CLASS[s]}"></i>${esc(SEV_IT[s])}</span>`).join('')}<span><i class="none"></i>Nessuna</span></p></section>`;
   // Causes by severity: one bar each, with the badge (shape and word, not colour alone).
@@ -788,6 +788,12 @@ ${[...rows.values()].map(s => `<tr><td>${esc(s.source)}</td><td><code>${esc(s.lo
 <p class="small"><b>Livello del report</b> = il rischio più alto del registro (probabilità × conseguenza, vedi la scheda Rischi). Se dipende solo da elementi incerti è “(da confermare)”.</p>
 <p class="small"><b>In questo report:</b> ${levelReason}</p>
 <h3>Glossario</h3><dl class="gloss">${GLOSSARY.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+<h3 id="legenda">Legenda</h3>
+<p class="small">I codici e i simboli che compaiono nelle schede.</p>
+<h4>Regole</h4>
+<div class="tablewrap"><table class="scale legend-rules"><thead><tr><th>Codice</th><th>Cosa segnala</th></tr></thead><tbody>${rules.rules.map(r => `<tr><td><b>${esc(r.id)}</b></td><td class="small">${esc(t(r.id).title)}${r.status === 'experimental' ? ' <span class="chip">sperimentale: non conta nel livello</span>' : ''}</td></tr>`).join('')}</tbody></table></div>
+<h4>Capacità degli strumenti</h4><dl class="gloss legend-dl">${(Object.keys(CAP_IT) as Cap[]).map(k => `<dt>${k}</dt><dd>${esc(CAP_IT[k])}</dd>`).join('')}</dl>
+<h4>Simboli del grafo</h4><dl class="gloss legend-dl"><dt>Linea tratteggiata</dt><dd>Un percorso che non conta nel livello: viene da una regola sperimentale o dal caso peggiore di un componente sconosciuto.</dd><dt>× rossa</dt><dd>Un collegamento che la modifica simulata toglie.</dd><dt>da solo</dt><dd>Un agente che lavora nel cloud senza nessuno davanti allo schermo.</dd><dt>Lettere sul nodo</dt><dd>Le capacità della piattaforma o dell’agente, con le lettere qui sopra.</dd></dl>
 </section>`;
   type Cov = { location: string; status: string; sha256?: string; modified?: string; keys?: { key: string; value: string }[] };
   const withProof = (snap.coverage.searched as Cov[]).filter(s => s.sha256);
@@ -898,7 +904,7 @@ ${trend}`;
 ${contribTable(assets.contribution)}
 <details class="plain"><summary>Contenuto esatto del riepilogo</summary><pre class="contrib">${esc(JSON.stringify(assets.contribution, null, 2))}</pre></details></section>` : '';
   const thanks = `<section id="grazie"><h2>Grazie</h2><p class="lead">Grazie per aver usato ASCESA. È un progetto open source e gratuito: ogni riepilogo inviato, segnalazione o strumento aggiunto al catalogo lo rende più preciso per chi lo usa dopo di te.</p></section>`;
-  const covCard = `<section><h2>Metodo e copertura</h2><p class="small">${plural(found, 'posizione letta', 'posizioni lette')} su ${rows.size} controllate, in sola lettura: nessun file modificato, nessun dato inviato. ${goto('metodo', 'metodo', 'Metodo e perimetro')} · ${goto('copertura', 'metodo', 'Copertura completa')} · ${goto('appendice', 'metodo', 'Appendice delle evidenze')}</p></section>`;
+  const covCard = `<section><h2>Metodo e copertura</h2><p class="small">${plural(found, 'posizione letta', 'posizioni lette')} su ${rows.size} controllate, in sola lettura: nessun file modificato, nessun dato inviato. ${goto('metodo', 'metodo', 'Metodo e perimetro')} · ${goto('legenda', 'metodo', 'Legenda')} · ${goto('copertura', 'metodo', 'Copertura completa')} · ${goto('appendice', 'metodo', 'Appendice delle evidenze')}</p></section>`;
   const metodoTab = `${thanks}
 ${contribute}
 <div class="dgrid">${unseenBox}${covCard}</div>
@@ -959,14 +965,14 @@ ${an ? `<div id="tab-rischi" role="tabpanel" data-title="Rischi">${rischi}</div>
 <div id="tab-norme" role="tabpanel" data-title="Compliance">${compliance}</div>
 <div id="tab-conoscenza" role="tabpanel" data-title="Conoscenza">${conoscenza}</div>
 <div id="tab-questionario" role="tabpanel" data-title="Questionario"><div id="qtab">${questionnaire(answers, an?.questionnaire, an?.stale)}</div></div>
-<div id="tab-metodo" role="tabpanel" data-title="About">${metodoTab}</div>
+<div id="tab-metodo" role="tabpanel" data-title="About">${metodoTab}
 <footer><dl>
   <dt>Versioni</dt><dd>motore ${esc(res.meta.engine_version)} · regole ${esc(res.meta.rules_version)} · controlli ${esc(an?.compliance?.version ?? '—')} · report ${REPORT_VERSION} · collettore ${esc(snap.collector?.version ?? '')}</dd>
   <dt>Impronte SHA-256</dt><dd>${(() => { const h = (label: string, v: string | null) => `${label} <code title="${esc(v ?? '')}">${v ? esc(v.slice(0, 16)) + '…' : '—'}</code>`; const g = assets.integrity;
-    return g ? [h('snapshot raccolto', g.snapshot), h('catalogo', g.catalog), h('regole', g.rules), h('archivio vulnerabilità', g.advisories), h('controlli', g.controls), h('domande', g.questions), h('risposte', g.answers)].join(' · ') + ` · file letti con impronta: ${g.files_read}, elencati nella scheda About. Impronte complete in assessment.json.`
+    return g ? [h('snapshot raccolto', g.snapshot), h('catalogo', g.catalog), h('regole', g.rules), h('archivio vulnerabilità', g.advisories), h('controlli', g.controls), h('domande', g.questions), h('risposte', g.answers)].join(' · ') + ` · file letti con impronta: ${g.files_read}, elencati nell’appendice delle evidenze. Impronte complete in assessment.json.`
       : [h('snapshot', res.meta.snapshot_hash), h('catalogo', res.meta.catalog_hash), h('regole', res.meta.rules_hash)].join(' · '); })()}</dd>
   <dt>Nota</dt><dd>${DISCLAIMER} Stesso snapshot, stesso catalogo e stesse regole danno sempre questo risultato. Il report è un file locale: non contiene segreti e non invia dati. ${privacy}</dd>
-</dl></footer>
+</dl></footer></div>
 </div>
 </main>
 </div>

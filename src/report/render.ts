@@ -132,6 +132,11 @@ export function render(snap: Snap, res: Result, rules: RuleSet,
   const THR_IT: Record<string, string> = { low: 'basso', medium: 'medio', high: 'alto' };
   const levelClass = rk?.level ? RL_CLASS[rk.level] : worstAll ? SEV_CLASS[worstAll] : 'ok';
   const levelLabel = !an ? levelText : rk?.level ? RL_IT[rk.level] + (rk.tentative ? ' (da confermare)' : '') : 'Nessun rischio';
+  // «da confermare» (2026-12-12): under the level, on a line of its own, where there is room; lighter and on the same
+  // line in the badges (header, graph).
+  const tentBelow = (tent: boolean) => (tent ? ' <span class="tent">da confermare</span>' : '');
+  const tentInline = (tent: boolean) => (tent ? ' <small class="tent-i">da confermare</small>' : '');
+  const levelWord = !an ? levelText : rk?.level ? RL_IT[rk.level] : 'Nessun rischio', levelTent = !!an && !!rk?.level && !!rk?.tentative;
   // Experimental rules (shown, not counted): said next to the level so that nobody misses them.
   const expN = an ? (an.risk.experimental ?? 0) : OPEN.length - COUNTED.length;
   const expNote = expN ? ` ${an ? plural(expN, 'rischio viene', 'rischi vengono') : plural(expN, 'causa viene', 'cause vengono')} da regole sperimentali: ${expN === 1 ? 'è elencato' : 'sono elencati'} ma non ${expN === 1 ? 'conta' : 'contano'} nel livello finché lo studio pilota non ne misura la precisione.` : '';
@@ -372,7 +377,7 @@ ${d.outcomes.length ? `<h3>Cause della scansione precedente</h3><ul class="outco
 ${HSEV.filter(s => nOf(s) || s !== 'low').map(s => `<div class="sevrow"><span class="sev ${SEV_CLASS[s]}">${esc(SEV_IT[s])}</span><span class="sevtrack"><i class="${SEV_CLASS[s]}" style="flex:${nOf(s)}"></i><i style="flex:${sevMax - nOf(s)}"></i></span><b>${nOf(s)}</b></div>`).join('')}</section>`;
   // The risk that would remain after the decisions taken in the plan.
   const trS = an?.treatment, decided = trS ? Object.values(trS.decisions).filter(Boolean).length : 0;
-  const lvBox = (l: string | null, tent: boolean) => `<b class="lv ${l ? RL_CLASS[l] : 'ok'}">${l ? RL_IT[l] + (tent ? ' (da confermare)' : '') : 'Nessuno'}</b>`;
+  const lvBox = (l: string | null, tent: boolean) => `<b class="lv ${l ? RL_CLASS[l] : 'ok'}">${l ? RL_IT[l] + tentBelow(tent) : 'Nessuno'}</b>`;
   const residual = !an || !trS ? '' : `<section class="card"><h2>Rischio che resterebbe</h2><p class="small">Dopo le decisioni del piano; vale solo per ciò che la scansione ha letto.</p>
 <div class="resid"><div><span class="small">Oggi</span>${lvBox(an.risk.level, an.risk.tentative)}</div><span class="arr" aria-hidden="true">→</span><div><span class="small">Dopo il piano</span>${lvBox(trS.after.level, trS.after.tentative)}</div></div>
 <p class="small">${remRows.length ? `${decided} decise su ${remRows.length} azioni del piano` : 'Nessuna azione nel piano'}</p></section>`;
@@ -403,7 +408,7 @@ ${HSEV.filter(s => nOf(s) || s !== 'low').map(s => `<div class="sevrow"><span cl
   const pathBox = !paths.length ? '' : `<section class="card" id="percorsi"><h2>${plural(paths.length, 'percorso pericoloso', 'percorsi pericolosi')}</h2><p class="small">Da dove entra un contenuto manipolato a dove fa danno.<span class="gclick"> Clicca un percorso per vederlo nel grafo.</span>${countedN < paths.length ? ` Quelli tratteggiati non contano nel livello: ${plural(paths.length - countedN, 'poggia', 'poggiano')} su una regola sperimentale o sul caso peggiore di un componente sconosciuto.` : ''}</p><ul class="glist">${paths.map(pathItem).join('')}</ul></section>`;
   const grafo = `
 <div class="gpanel">
-<div class="gtop"><div class="pick" id="pick" role="group" aria-label="Vista del grafo"></div>${an?.risk.level ? `<span class="glevel">Rischio generale <b id="glevel" class="${RL_CLASS[an.risk.level]}">${esc(RL_IT[an.risk.level])}${an.risk.tentative ? ' (da confermare)' : ''}</b></span>` : ''}</div>
+<div class="gtop"><div class="pick" id="pick" role="group" aria-label="Vista del grafo"></div>${an?.risk.level ? `<span class="glevel">Rischio generale <b id="glevel" class="${RL_CLASS[an.risk.level]}">${esc(RL_IT[an.risk.level])}${tentInline(an.risk.tentative)}</b></span>` : ''}</div>
 <p class="gcap" id="gcap" aria-live="polite"></p>
 <div class="pick gtypes" id="gtypes" role="group" aria-label="Relazioni da mostrare"></div>
 <div class="playbar" id="playbar" hidden><button class="btn primary" type="button" id="play">▶ Play</button><button class="btn" type="button" id="pprev" aria-label="Passo precedente">‹</button><button class="btn" type="button" id="pnext" aria-label="Passo successivo">›</button><span id="pstep" aria-live="polite"></span></div>
@@ -418,7 +423,7 @@ ${HSEV.filter(s => nOf(s) || s !== 'low').map(s => `<div class="sevrow"><span cl
   const sintesi = !an ? '' : `
 <div id="decide">
 <div class="kpis">
-  <div class="stat hero ${levelClass}"><span class="ring" aria-hidden="true">!</span><span class="hcol"><span class="label">Rischio generale</span><span class="level ${levelClass}">${esc(levelLabel)}</span>${split && split.toVerify && split.confirmedLevel !== an.risk.level ? `<small>Con i soli rischi confermati: ${esc(confirmedOnly)}</small>` : ''}${worstNames.length ? `<small class="unknown-note">${one ? '1 componente sconosciuto' : `${worstNames.length} componenti sconosciuti`}: ${wcLevel && wcLevel !== 'higher' ? `nel caso peggiore il livello sarebbe ${RL_IT[wcLevel].toLowerCase()}` : 'anche nel caso peggiore il livello non cambierebbe'}.</small>` : ''}</span></div>
+  <div class="stat hero ${levelClass}"><span class="label">Rischio generale</span><span class="hrow"><span class="ring" aria-hidden="true">!</span><span class="hcol"><span class="level ${levelClass}">${esc(levelWord)}${tentBelow(levelTent)}</span>${split && split.toVerify && split.confirmedLevel !== an.risk.level ? `<small class="conf">Con i soli rischi confermati: <b class="lvtxt ${split.confirmedLevel ? RL_CLASS[split.confirmedLevel] : 'ok'}">${esc(cap1(confirmedOnly))}</b></small>` : ''}${worstNames.length ? `<small class="unknown-note">${one ? '1 componente sconosciuto' : `${worstNames.length} componenti sconosciuti`}: ${wcLevel && wcLevel !== 'higher' ? `nel caso peggiore il livello sarebbe ${RL_IT[wcLevel].toLowerCase()}` : 'anche nel caso peggiore il livello non cambierebbe'}.</small>` : ''}</span></span></div>
   ${kpi('Rischi sopra la soglia', `${above.length}<small> su ${an.risks.length}</small>`, kbar([[above.length, 'crit']], an.risks.length), `soglia: ${THR_IT[an.threshold]}`, above.length ? 'crit' : '')}
   ${kpi(lvN('critical') === 1 ? 'Rischio critico' : 'Rischi critici', String(lvN('critical')), kbar((['critical', 'high', 'medium', 'low'] as const).map(l => [lvN(l), RL_CLASS[l]]), an.risks.length), (['high', 'medium', 'low'] as const).map(l => `${lvN(l)} ${LV_PL[l][lvN(l) === 1 ? 0 : 1]}`).join(' · '), lvN('critical') ? 'crit' : '')}
   ${kpi('Piattaforme con rischi sopra soglia', `${exposedPlatforms}<small> su ${platforms.length}</small>`, kbar([[exposedPlatforms, 'high']], platforms.length), subagents.length ? plural(subagents.length, 'agente in tutto', 'agenti in tutto') : 'nessun agente con istruzioni proprie')}
@@ -463,11 +468,11 @@ ${subagents.length ? `<h3 class="grp">Agenti <span class="small">hanno istruzion
 <td><select data-treat="${esc(k)}" aria-label="Gestione del rischio per l’azione ${i + 1}">${TREAT.map(([v, l]) => `<option value="${v}"${cur === v ? ' selected' : ''}>${l}</option>`).join('')}</select></td></tr>`;
   };
   const riskLine = (r: Analysis['treatment']['accepted'][0]) => `<li><span class="sev ${RL_CLASS[r.level]}">${RL_IT[r.level]}</span> ${esc(riskTitle(r as Risk))}${r.above ? ' <span class="small">(sopra la soglia)</span>' : ''}</li>`;
-  const lvTxt = (l: string | null, tent: boolean) => (l ? RL_IT[l] + (tent ? ' (da confermare)' : '') : 'Nessun rischio');
+  const lvTxt = (l: string | null, tent: boolean) => (l ? esc(RL_IT[l]) + tentBelow(tent) : 'Nessun rischio');
   const anyRem = !!tr && Object.values(tr.decisions).includes('remediated');
   const accN = tr ? Object.values(tr.decisions).filter(d => d !== 'remediated').length : 0;
   const situation = !an || !tr ? '' : `<section id="situazione"><h2>Situazione dopo le tue decisioni</h2>
-<div class="stats">${stat(esc(lvTxt(an.risk.level, an.risk.tentative)), 'rischio oggi', `${an.risk.above} sopra la soglia`, an.risk.level ? RL_CLASS[an.risk.level] : '')}${stat(esc(tr.after.level ? lvTxt(tr.after.level, tr.after.tentative) : `Nessuno${tr.after.tentative ? ' (da confermare)' : ''}`), 'rischio dopo i rimedi', anyRem ? `${tr.after.above} sopra la soglia tra i rischi valutati, senza quelli accettati` : 'nessuna azione segnata come rimediata', tr.after.level ? RL_CLASS[tr.after.level] : '')}${stat(String(tr.accepted.length), tr.accepted.length === 1 ? 'rischio accettato per intero' : 'rischi accettati per intero', `${plural(accN, 'azione accettata', 'azioni accettate')} o non applicabili`)}${stat(String(tr.undecided), tr.undecided === 1 ? 'azione da decidere' : 'azioni da decidere', `su ${remRows.length}`)}</div>
+<div class="stats">${stat(lvTxt(an.risk.level, an.risk.tentative), 'rischio oggi', `${an.risk.above} sopra la soglia`, an.risk.level ? RL_CLASS[an.risk.level] : '')}${stat(tr.after.level ? lvTxt(tr.after.level, tr.after.tentative) : `Nessuno${tentBelow(tr.after.tentative)}`, 'rischio dopo i rimedi', anyRem ? `${tr.after.above} sopra la soglia tra i rischi valutati, senza quelli accettati` : 'nessuna azione segnata come rimediata', tr.after.level ? RL_CLASS[tr.after.level] : '')}${stat(String(tr.accepted.length), tr.accepted.length === 1 ? 'rischio accettato per intero' : 'rischi accettati per intero', `${plural(accN, 'azione accettata', 'azioni accettate')} o non applicabili`)}${stat(String(tr.undecided), tr.undecided === 1 ? 'azione da decidere' : 'azioni da decidere', `su ${remRows.length}`)}</div>
 <p class="small basis"><b>Rischi accettati per intero</b>: quelli di cui hai accettato (o segnato non applicabili) tutte le azioni. Restano tali e quali e restano nel registro. Un rischio con anche una sola azione non accettata resta aperto.</p>${tr.accepted.length ? `<ul class="risk-say">${tr.accepted.map(riskLine).join('')}</ul>` : '<p class="small">Nessuno.</p>'}
 <p class="small">Situazione ipotetica, come se le azioni segnate «Rimediato» fossero fatte: quella reale la dice la prossima scansione. Il rischio dopo i rimedi non conta i rischi accettati, che però non spariscono. Vale solo per ciò che la scansione ha letto: quello che non ha visto (per esempio connettori dell’account, routine e skill nel cloud) resta fuori, vedi «Cosa non abbiamo visto». Se poggia su azioni «da confermare prima», è da confermare anche la previsione.</p>
 <p><button class="btn" type="button" data-treat-save>Salva le decisioni</button> <span class="small" id="treat-msg" role="status"></span></p></section>`;
@@ -949,7 +954,7 @@ ${annex}`;
   const tab = (id: string, label: string) => `<button role="tab" type="button" data-tab="${id}" aria-controls="tab-${id}"><span class="ic" aria-hidden="true">${ICON[id] ?? ''}</span>${label}${COUNT[id] ? `<span class="n">${COUNT[id]}</span>` : ''}</button>`;
   const sep = (label: string) => `<span class="sep" role="presentation">${label}</span>`;
   // Overall risk in the header, next to the date: redrawn with the meta line when the answers change.
-  const hdrRisk = an ? ` · <span class="hdr-risk ${levelClass}">Rischio ${esc(lcFirst(levelLabel))}</span>` : '';
+  const hdrRisk = an ? ` · <span class="hdr-risk ${levelClass}">Rischio ${esc(lcFirst(levelWord))}${tentInline(levelTent)}</span>` : '';
   return `<!DOCTYPE html>
 <html lang="it">
 <head>

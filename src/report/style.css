@@ -215,10 +215,10 @@ ol.actions li .small{grid-column:2}
 table.plan{min-width:760px}
 table.plan td{white-space:normal;vertical-align:top}
 table.plan td.num{width:2em;color:var(--ink-2)}
-table.plan td:nth-child(2){width:22%}
+table.plan td:nth-child(2){width:20%}
 table.plan td:nth-child(3){width:20%}
 table.plan td:nth-child(4){width:24%}
-table.plan td:nth-child(5){width:20%}
+table.plan td:nth-child(5){width:18%}
 table.plan ul.closes{margin:0;padding-left:16px}
 table.plan .chips{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px}
 table.plan .note{margin:8px 0 0}
@@ -607,7 +607,7 @@ table.list td{padding:12px 10px;border-top:1px solid var(--rule);vertical-align:
 table.list tbody tr:first-child td{border-top:0}
 table.list td.num{color:var(--ink-2);width:2em}
 table.plan.list td:last-child,table.plan.list th.treat{width:155px}
-table.plan.list select{width:100%}
+table.plan.list select{width:100%;min-width:140px}
 .again{margin-top:6px;font-size:.78rem;color:var(--s-crit)}
 .nowrap{white-space:nowrap}
 body[data-planf=no] tr[data-dec=yes],body[data-planf=yes] tr[data-dec=no]{display:none}
@@ -904,3 +904,18 @@ figure.tchart svg{width:100%;height:auto;display:block;margin-top:4px}
 @media (max-width:900px){#decide .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#decide .kpis .stat.hero{grid-column:1/-1;grid-row:auto}}
 .kbar i.half{background:var(--s-ok);opacity:.45}
 .kchips .chip{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--s-none);color:var(--ink);font-size:.72rem;line-height:1.4}
+/* «da confermare» (2026-12-12): under the level where there is room, lighter on the same line in the badges. */
+.tent{display:block;font-size:.8rem;font-weight:600;color:var(--ink-2);line-height:1.3;margin-top:2px}
+.tent::before{content:none}
+.tent-i{font-size:.78em;font-weight:500;opacity:.85;margin-left:2px}
+#decide .kpis .stat.hero{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;border-left:1px solid var(--rule)}
+#decide .kpis .stat.hero>.label{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;font-weight:600;color:var(--ink-2)}
+#decide .kpis .stat.hero .hrow{display:flex;align-items:center;gap:16px;flex:1}
+#decide .kpis .stat.hero .level{font-size:2.4rem;line-height:1.05}
+#decide .kpis .stat.hero .level .tent{font-size:.95rem}
+#decide .kpis .stat.hero .level.crit{color:var(--s-crit)}#decide .kpis .stat.hero .level.high{color:var(--s-high)}#decide .kpis .stat.hero .level.med{color:#B07D00}#decide .kpis .stat.hero .level.ok{color:var(--s-ok)}
+#decide .kpis .stat.hero small.conf{font-size:.92rem;margin-top:12px}
+.lvtxt{font-weight:700}.lvtxt.crit{color:var(--s-crit)}.lvtxt.high{color:var(--s-high)}.lvtxt.med{color:#B07D00}.lvtxt.info{color:var(--s-low)}.lvtxt.ok{color:var(--s-ok)}
+.stat b .tent{font-family:inherit}
+#decide .kpis .stat.hero small.conf b{font-size:inherit;margin:0;font-family:inherit;line-height:inherit}
+#decide .stat.hero .conf .lvtxt.crit{color:var(--s-crit)}#decide .stat.hero .conf .lvtxt.high{color:var(--s-high)}#decide .stat.hero .conf .lvtxt.med{color:#B07D00}#decide .stat.hero .conf .lvtxt.info{color:var(--s-low)}#decide .stat.hero .conf .lvtxt.ok{color:var(--s-ok)}

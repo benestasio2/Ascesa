@@ -9,6 +9,9 @@ Unreleased. A lighter page: each piece of information in one place.
   platforms and controls, chips for the norms touched, a ring for knowledge). The box on what the report is and is not
   leaves the summary: About says what it is not, the document for an AI assistant keeps the whole box. The preview of
   the graph ("Come si muove un attacco") is gone: the graph is one tab away.
+- **"da confermare"** goes under the level, on a line of its own and lighter (summary, risk that would remain,
+  situation after the decisions); in the badges (header, graph) it stays on the same line, smaller. The summary tile
+  has "Rischio generale" as its heading and the level with confirmed risks only in bold, in the colour of that level.
 - **Plan.** A "Descrizione" column after the action (avoids the risk, to confirm first, changes to make together, see
   in the graph); the action column holds the title only; the decision column is narrower.
 - **Method of risk** moved from Risks to About, after the severity scale, in place of the shorter rule of the level

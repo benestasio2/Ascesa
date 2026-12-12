@@ -384,7 +384,10 @@ window.ascesaGraph = function () {
     }
     const lv = $('glevel');
     if (lv && D.level) { const c = lens && lens.kind === 'choke' ? D.chokes.find(x => x.id === lens.id) : null, l = c ? c.level : D.level;
-      lv.textContent = l ? D.levelIt[l] + ((c ? c.tentative : D.tentative) ? ' (da confermare)' : '') + (c ? ' · simulato' : '') : 'Nessuno · simulato'; lv.className = l ? D.levelClass[l] : 'ok'; }
+      lv.replaceChildren(l ? D.levelIt[l] : 'Nessuno');
+      if (l && (c ? c.tentative : D.tentative)) { const t = document.createElement('small'); t.className = 'tent-i'; t.textContent = 'da confermare'; lv.append(' ', t); }
+      if (c || !l) lv.append(' · simulato');
+      lv.className = l ? D.levelClass[l] : 'ok'; }
     // Around a node: where things come from and where they can go.
     const sel = $('gsel'), around = L && L.f ? L : A[view] && !lens ? { f: reachOf(view, 1), b: reachOf(view, -1) } : null;
     if (sel) { sel.hidden = !around; sel.replaceChildren();

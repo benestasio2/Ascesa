@@ -156,7 +156,8 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
 
   if (an.diff) {
     const v = Object.values(an.diff.byRisk);
-    p('## Rispetto alla scansione precedente', '', `Rischi nuovi: ${v.filter(x => x === 'new').length}; presenti anche prima: ${v.filter(x => x !== 'new').length} (peggiorati ${v.filter(x => x === 'worse').length}, migliorati ${v.filter(x => x === 'better').length}); non più presenti: ${an.diff.risksGone.length}.${TOOL_NOTE[an.diff.tool ?? 'same']}`, '');
+    const originText = (o: Record<string, string>) => { const xs = Object.values(o); return xs.length ? ` Cause cambiate per la configurazione di un componente: ${xs.filter(x => x === 'environment').length}; per l’aggiornamento di ASCESA (catalogo, regole o motore) senza cambiamenti nei componenti: ${xs.filter(x => x === 'ascesa').length}; per altro, per esempio le risposte: ${xs.filter(x => x === 'other').length}.` : ''; };
+    p('## Rispetto alla scansione precedente', '', `Rischi nuovi: ${v.filter(x => x === 'new').length}; presenti anche prima: ${v.filter(x => x !== 'new').length} (peggiorati ${v.filter(x => x === 'worse').length}, migliorati ${v.filter(x => x === 'better').length}); non più presenti: ${an.diff.risksGone.length}.${an.diff.origin ? originText(an.diff.origin) : TOOL_NOTE[an.diff.tool ?? 'same']}`, '');
   }
 
   const cov = snap.coverage as { searched?: { status: string }[]; not_covered?: { area: string; reason: string }[] };

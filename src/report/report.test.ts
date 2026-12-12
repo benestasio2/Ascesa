@@ -248,3 +248,37 @@ test('one home for each piece of information: the causes do not repeat what is s
   const st = section(html, 'tab-stato', 'tab-rilievi');
   assert.ok(st.includes('id="componenti"'));
 });
+
+test('findings: the level of the risk stands next to the severity of the rule when they differ', () => {
+  const { html, an } = buildReport(mock());
+  const part = section(html, 'tab-rilievi', 'tab-rischi');
+  const differ = an.risks.filter(r => r.causes.some(cid => an && html.includes(`id="causa-${cid}"`)));
+  assert.ok(differ.length > 0);
+  const notes = part.match(/class="small risklv"[^>]*>rischio (basso|medio|alto|critico)</g) ?? [];
+  assert.ok(notes.length > 0, 'the example has risks whose level differs from the severity');
+  // Every note names a level that one of the risks of that cause has.
+  for (const n of notes) assert.ok(an.risks.some(r => n.endsWith(`rischio ${({ low: 'basso', medium: 'medio', high: 'alto', critical: 'critico' } as Record<string, string>)[r.level]}<`)));
+  assert.ok(part.includes('Gravità della combinazione in sé'));
+});
+
+test('OWASP Agentic: each category says what it rests on; a category no rule checks is "not covered", not "no cause"', () => {
+  const html = buildReport(mock()).html;
+  const part = html.slice(html.indexOf('id="owasp"'), html.indexOf('</section>', html.indexOf('id="owasp"')));
+  const row = (id: string) => part.slice(part.indexOf(`<b>OWASP ${id}</b>`), part.indexOf('<div class="asi', part.indexOf(`<b>OWASP ${id}</b>`)));
+  for (const id of ['ASI08', 'ASI09', 'ASI10']) assert.ok(row(id).includes('non coperta') && row(id).includes('non controllata'), id);
+  assert.ok(row('ASI01').includes('controllata dalla configurazione') && /regole R1\b/.test(row('ASI01')));
+  assert.ok(!row('ASI01').includes('non coperta'));
+});
+
+test('comparison: the report says where the changes come from when the previous scan kept the fingerprints', async () => {
+  const { prevOf } = await import('../engine/analysis.ts');
+  const snap = mock(), res = assess(snap, loadCatalog(), loadRules());
+  const p = prevOf(res, '2026-11-01', undefined, snap);
+  const prev = { ...p, causes: p.causes.slice(1), versions: { ...p.versions!, rules: '0.0.1' } };
+  const changed = (h: string) => h.slice(h.indexOf('<h2>Cosa è cambiato</h2>'), h.indexOf('</section>', h.indexOf('<h2>Cosa è cambiato</h2>')));
+  const html = changed(buildReport(snap, undefined, undefined, { prev }).html);
+  assert.ok(html.includes('Da dove vengono i cambiamenti: ') && html.includes('1 dall’aggiornamento di ASCESA'));
+  assert.ok(!html.includes('una parte delle differenze può venire dall’aggiornamento'), 'the precise split replaces the general note');
+  const old = changed(buildReport(snap, undefined, undefined, { prev: { ...prev, fingerprints: undefined } }).html);
+  assert.ok(old.includes('una parte delle differenze può venire dall’aggiornamento'));
+});

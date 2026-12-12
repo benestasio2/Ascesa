@@ -23,15 +23,14 @@ Phases, in order:
 |---|---|---|
 | A. Foundations | catalog entries with status, source, version examined and review expiry; rules stable or experimental (experimental ones do not set the level) | done (unreleased); all 63 entries reviewed (`docs/revisione-catalogo.md`) |
 | B. Unknown components | worst case deduced for components not in the catalog; known malicious packages and vulnerabilities checked for every package in the configuration, not only those in the catalog | done (unreleased): worst case, known malicious packages for every package; vulnerabilities stay limited to the catalog packages (offline) |
-| C. Transparency | coverage of the ten OWASP Agentic categories with the basis of each (detected, deduced, declared, not covered); changes between scans split between "your environment changed" and "the catalog changed" | |
+| C. Transparency | coverage of the ten OWASP Agentic categories with the basis of each (detected, deduced, declared, not covered); changes between scans split between "your environment changed" and "the catalog changed" | done (unreleased): basis under each category, origin of each change (`spec/method.md`, section 9) |
 | D. New checks | hidden characters and text in instruction files and skills; shell commands in hooks and in fields that run commands; component changes between scans (package, version, command, address). All start experimental; only the outcome is kept, never the text | |
 | In parallel | draft script with a language model; growth towards the 100-150 most used servers, from anonymous contributions and the pilot; share of classified servers in the pilot as the measure | |
 
 ## Next
 
-- Severity of a finding and level of its risk side by side: the list of findings shows the severity of the rule (the direct trifecta stays "alta" with approval of every action) while the risk, which sets the level of the report, can be medium. Show them so that a reader who is not technical does not take them for a contradiction, for example the risk level next to the finding and the severity explained as "how serious the combination is in itself".
 - Network sandbox and local MCP servers: the Claude Code sandbox restricts the shell, not the MCP servers, which run as their own processes. Check whether the "restricted network" point should still lower the likelihood when the egress comes from a local server.
-- Permission settings of Codex and VS Code: `approval_policy` untrusted is retired and on-failure deprecated in Codex; VS Code has new permission levels (Allow all, `chat.defaultConfiguration`) and terminal sandbox settings (`chat.agent.sandbox.enabled`, network allowed by default). Align the collector.
+- VS Code: the names of the other permission levels in `chat.defaultConfiguration` (only `assisted` is documented by name) and the agent sandbox settings (`chat.agent.sandbox.enabled`, network allowed by default): read them once documented. Codex approval and VS Code `assisted` are aligned (collector 0.10.5).
 - Deprecated tools and packages in the remediation plan.
 - A confidence level for each risk in the risk register.
 - New automatic checks: plain-text session transcripts under `~/.claude` reachable by other agents or synced folders, log retention (`cleanupPeriodDays`), the tamper-evident `audit.jsonl` of Claude Desktop agent sessions.

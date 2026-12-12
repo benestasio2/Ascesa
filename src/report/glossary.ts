@@ -50,7 +50,7 @@ export const NOT_COVERED_IT: Record<string, string> = {
   'Claude Desktop extensions': 'Estensioni di Claude Desktop',
   'Connectors of the Claude Desktop account': 'Connettori dell’account di Claude Desktop (Gmail, Drive…)',
   'Connectors of web accounts': 'Connettori degli account web',
-  'Tool approvals given in the apps': 'Approvazioni «consenti sempre» date dalle finestre di Claude Desktop o claude.ai agli strumenti di server e connettori: le tiene l’app o l’account, non i file',
+  'Tool approvals given in the apps': 'Approvazioni date dalle finestre di Claude Desktop o claude.ai agli strumenti di server e connettori («consenti sempre», «chiedi sempre»): le tiene l’app o l’account, non i file. Per questo ASCESA non vede se un connettore chiede conferma prima di ogni invio, e per quei connettori il piano può proporre solo di scollegarli',
   'Agents running in the Claude account': 'Strumenti e permessi degli agenti che girano nell’account Claude (routine, skill)',
   'Folders around the projects': 'Credenziali in sottocartelle profonde: nelle cartelle raggiunte dagli agenti si guarda un solo livello, e solo nomi e date dei file',
 };
@@ -84,6 +84,13 @@ export const OWASP_ASI: Record<string, [string, string]> = {
   ASI08: ['Cascading Failures', 'Un errore in un agente si propaga agli altri.'],
   ASI09: ['Human-Agent Trust Exploitation', 'La fiducia dell’utente nell’agente sfruttata per far approvare azioni dannose.'],
   ASI10: ['Rogue Agents', 'Agenti che agiscono fuori dal controllo previsto.'],
+};
+
+/* OWASP Agentic categories no rule covers: why, in our words. */
+export const OWASP_UNCOVERED: Record<string, string> = {
+  ASI08: 'Come un errore si propaga da un agente all’altro dipende da cosa fanno mentre lavorano: i file di configurazione non bastano. ASCESA mostra solo i collegamenti tra agenti (cartelle condivise, deleghe), che sono la strada di una propagazione.',
+  ASI09: 'Riguarda come la persona valuta ciò che l’agente le chiede di approvare: non si vede dai file. ASCESA rileva se ogni azione va approvata, che è la condizione per accorgersene, non la protezione.',
+  ASI10: 'Riguarda un agente che a runtime agisce fuori dal controllo previsto: ASCESA legge solo la configurazione e non osserva il comportamento.',
 };
 
 export const TOOL_NOTE: Record<string, string> = { same: '',

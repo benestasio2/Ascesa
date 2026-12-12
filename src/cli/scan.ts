@@ -76,7 +76,7 @@ writeFileSync(join(out, 'result.json'), JSON.stringify(withSchema('result', res)
 // Everything the report shows, with versions and fingerprints (7.5, 7.10).
 writeFileSync(join(out, 'assessment.json'), JSON.stringify(doc, null, 2) + '\n');
 writeFileSync(join(out, 'findings.sarif'), JSON.stringify(sarif(res, loadRules(), ENGINE_VERSION), null, 2) + '\n');
-writeFileSync(join(out, 'prev.json'), JSON.stringify(withSchema('previous', prevOf(res, at, an)), null, 2) + '\n');
+writeFileSync(join(out, 'prev.json'), JSON.stringify(withSchema('previous', prevOf(res, at, an, snap as unknown as Snapshot)), null, 2) + '\n');
 writeFileSync(join(out, 'history.json'), JSON.stringify(historyFile(hist), null, 2) + '\n');
 // Anonymous summary (6.4): only on purpose. The environment id comes from the local salt and cannot be reversed.
 if (args.includes('--summary')) writeFileSync(join(out, 'summary.json'), JSON.stringify(summaryOf(snap as unknown as Snapshot, res, an, answers, envId, REPORT_VERSION), null, 2) + '\n');

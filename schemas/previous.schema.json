@@ -18,6 +18,7 @@
     "knowledge": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["q", "value", "actual"],
       "properties": { "q": { "type": "string" }, "value": { "type": "string" }, "belief": { "enum": ["yes", "no", "unknown"] }, "actual": { "type": ["boolean", "null"] } } } },
     "inventory": { "type": "array", "items": { "type": "string" } },
+    "fingerprints": { "description": "Short fingerprint of the configuration of each component (without the answers): tells a change of the environment from a change of ASCESA.", "type": "object", "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{8}$" } },
     "risks": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "kind", "agent", "subject", "score", "level", "likelihood", "consequence"],
       "properties": { "id": { "type": "string" }, "kind": { "type": "string" }, "agent": { "type": ["string", "null"] }, "subject": { "type": "string" },
         "score": { "type": "integer" }, "level": { "enum": ["low", "medium", "high", "critical"] }, "likelihood": { "type": "integer" }, "consequence": { "type": "integer" } } } }

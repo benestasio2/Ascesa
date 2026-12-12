@@ -2,7 +2,7 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
-## Verifiable catalog and experimental rules (engine 0.15.0, collector 0.10.4, rules 0.13.0, report 0.20.0, schemas 1.1.0, catalog entry 0.2.0)
+## Verifiable catalog and experimental rules (engine 0.15.0, collector 0.10.5, rules 0.13.0, report 0.20.0, schemas 1.1.0, catalog entry 0.2.0)
 Unreleased. First step of the plan in `ROADMAP.md` (phase A).
 - **Catalog entries have a status.** `draft`: capabilities proposed, not checked on a source; `reviewed`: checked by a
   person, with `source` (document or code and the version examined) and `reviewer`, both required. An entry is verified
@@ -65,6 +65,28 @@ Unreleased. First step of the plan in `ROADMAP.md` (phase A).
   to high, the risk factor of the approval drops. Not proposed for clients whose approval no file sets (Claude Desktop,
   VS Code): the plan proposes only changes the engine can simulate and the next scan can check. A step that lowers the
   severity without closing a cause says so.
+- **Permission settings of Codex and VS Code aligned.** Codex retired `approval_policy = "untrusted"` (0.149: Codex
+  does not start with it): it was read as approval of each action, now it is logged and the approval is not assessed.
+  The `granular` table is read like `on-request` (commands in the sandbox run without asking). No current Codex value
+  asks before every command, so the plan does not propose one. VS Code: the starting level `assisted` of
+  `chat.defaultConfiguration` is read as an auto mode; other levels are logged, not assessed (collector 0.10.5).
+- **Severity and risk level side by side.** In the list of findings, under the severity of the rule, the report
+  shows the level of the risk the cause leads to when it differs (for example a direct trifecta "alta" with approval
+  of each action, whose risk is medium), with a short explanation: severity is how serious the combination is in
+  itself, the risk level is how likely and harmful it is here, and is what sets the level of the report.
+- **Coverage: approvals given in the apps.** The coverage now also names the "always ask" choices of Claude Desktop and
+  claude.ai: they are kept by the app or the account, so whether a connector asks before each send is not seen, and
+  for those connectors the plan can only propose to disconnect them.
+- **OWASP Agentic coverage with its basis** (phase C). Under each of the ten categories the report names the rules that
+  check it from the configuration, or says it rests only on experimental rules, or that no rule checks it: ASI08,
+  ASI09 and ASI10 are "non coperta", with the reason, and their empty bar reads "non controllata" instead of "nessuna
+  causa". Causes deduced from an unknown component or resting only on the answers are counted under each category.
+- **Environment or ASCESA: where a change comes from** (phase C). Each scan keeps a short fingerprint of the
+  configuration of every component (`prev.json`, `fingerprints`). At the next scan each new, changed or resolved
+  cause says whether it comes from the environment (a component it involves changed), from an update of ASCESA
+  (catalog, rules or engine, with the components unchanged) or from neither, for example the answers
+  (`analysis.diff.origin`). The report and the document for an AI assistant show the split; with a previous scan
+  without fingerprints the general note stays. `spec/method.md`, section 9.
 - **Rules have a status.** R17, R18, R20 and R22 interpret free text or names and are `experimental`: their findings and
   risks are listed and marked, but they do not set the report level or the count above the threshold, and are counted
   apart, until the pilot study measures their precision. A new rule of that kind starts experimental. Method change:

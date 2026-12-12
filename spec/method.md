@@ -151,3 +151,13 @@ Reference code: `remediationRows` and `treatment` in `src/engine/analysis.ts`.
 **Decisions.** For each row the person chooses: to decide (default), remediated, accepted, not applicable. Remediated is a declaration that the next scan checks; accepted and not applicable both accept the risk. Decisions are kept in `answers.json` (`treatment`, by row key) and last as long as the row is in the plan; a row declared remediated and still in the plan at the next scan says so.
 
 **Hypothetical situation.** The engine runs again on a copy with the remediated changes applied; the causes of remediated cause rows are taken as closed. A cause that the change leaves with another key (fewer components on its path) counts as the same cause when it has the same rule and a component in common. The risks whose causes are all accepted are left out of the level after the remedies but stay listed, with their level, and stay in the register.
+
+## 9. Comparison between scans
+
+Reference code: `diff` and `fingerprints` in `src/engine/analysis.ts`.
+
+**Present before or not.** A cause is the same when its rule and key are the same; a risk when its id is the same. Each is new, present with the same, lower or higher values, or no longer present.
+
+**Where a change comes from.** Each scan keeps, for every component, a short fingerprint of its configuration in the snapshot without the answers: its client entry, its servers, its own definition, the folder grants of its client and the folders that configuration names. Nothing that comes from the catalog or the rules enters it. At the next scan each new, changed or resolved cause gets an origin from the components it involves: **environment** if the fingerprint of one of them changed, or the component is new or gone; otherwise **ascesa** if engine, rules or catalog changed; otherwise **other** (for example the answers). A previous scan without fingerprints gets no origin, and the report keeps the general note that part of the differences may come from an update of ASCESA.
+
+**OWASP Agentic coverage.** For each of the ten categories the report says what it rests on: the rules that check it from the configuration and were evaluated, only experimental rules, or none. A category no rule checks (today ASI08, ASI09, ASI10) is "not covered", with the reason, and never reads as "no cause".

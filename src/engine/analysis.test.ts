@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { analyse, applyInterventions, calibration, diff, interventions, knowledge, plan, prevOf, remedyChecks } from './analysis.ts';
+import { analyse, applyInterventions, calibration, diff, fingerprints, interventions, knowledge, plan, prevOf, remedyChecks } from './analysis.ts';
 import { applyAnswers, contextOf } from './answers.ts';
 import type { Answers } from './answers.ts';
 import { assessControls } from './controls.ts';
@@ -141,6 +141,26 @@ test('approval of each action: a plan step only where a file sets it, measured b
   assert.ok(!interventions(ok, assess(ok, catalog, rules), catalog).some(i => i.id.startsWith('approval:')));
   const cd = mk('claude-desktop', 'unknown', []);
   assert.ok(!interventions(cd, assess(cd, catalog, rules), catalog).some(i => i.id.startsWith('approval:')));
+});
+
+test('comparison: a change of the environment is told from a change of ASCESA', () => {
+  const fp = fingerprints(snap, res);
+  assert.deepEqual(fingerprints(JSON.parse(JSON.stringify(snap)), res), fp, 'deterministic');
+  // Same environment, a cause new only because ASCESA changed (fewer causes before, other rules version).
+  const prev = { ...prevOf(res, undefined, undefined, snap) };
+  const fewer = { ...prev, causes: prev.causes.slice(1), versions: { ...prev.versions!, rules: '0.0.1' } };
+  const d1 = diff(fewer, res, [], fp);
+  assert.equal(d1.origin![res.causes.find(c => !fewer.causes.some(p => p.key === c.key && p.rule === c.rule))!.id], 'ascesa');
+  // Same environment and same ASCESA: neither (for example the answers).
+  assert.equal(Object.values(diff({ ...fewer, versions: prev.versions }, res, [], fp).origin!)[0], 'other');
+  // The environment changed: the sandbox turned on in Claude Code; what it closes comes from the environment.
+  const fixed = applyInterventions(snap, [interventions(snap, res, catalog).find(i => i.id.startsWith('sandbox:claude-code'))!.id], catalog);
+  const res2 = assess(fixed, catalog, rules);
+  const d2 = diff(prev, res2, [], fingerprints(fixed, res2));
+  const r10 = d2.resolved.find(c => c.rule === 'R10')!;
+  assert.equal(d2.origin![r10.id], 'environment');
+  // A previous scan without fingerprints: no origin, the general note stays.
+  assert.equal(diff({ ...prev, fingerprints: undefined }, res2, [], fingerprints(fixed, res2)).origin, undefined);
 });
 
 test('comparison: new, resolved and the outcome of each remedy', () => {

@@ -9,7 +9,7 @@ import type { Answers } from './answers.ts';
 import { assess } from './engine.ts';
 import { loadCatalog, loadRules, loadSnapshot, root } from './load.ts';
 import { buildReport } from '../report/build.ts';
-import { redactAnswers } from '../report/redact.ts';
+import { redactAnswers, redactSnapshot } from '../report/redact.ts';
 
 const snap = loadSnapshot(join(root, 'examples', 'mockup.snapshot.json'));
 const catalog = loadCatalog(), rules = loadRules();
@@ -66,6 +66,13 @@ test('treatment: folders in the keys of a redacted page are placeholders', () =>
   const r = redactAnswers({ version: 2, treatment: t }, 'sale')!;
   const keys = Object.keys(r.treatment!).join(' ');
   assert.ok(!keys.includes('mario') && !keys.includes('Clienti') && keys.includes('sandbox:cursor'));
+});
+
+test('treatment: unlinking a copy and read-only for an agent keep their decision in a redacted page', () => {
+  const s = loadSnapshot(join(root, 'examples', 'mockup.snapshot.json')), st = s.stores![0];
+  const red = redactSnapshot(s, 'sale').stores![0].id;
+  const r = redactAnswers({ version: 2, treatment: { [`unsync:${st.id}`]: 'accepted', [`readonly:claude-code|${st.id}+sandbox:cursor`]: 'remediated' } }, 'sale')!;
+  assert.deepEqual(Object.keys(r.treatment!).sort(), [`readonly:claude-code|${red}+sandbox:cursor`, `unsync:${red}`]);
 });
 
 test('plan: mitigate before avoiding; credentials are protected, the shell is never taken away', () => {

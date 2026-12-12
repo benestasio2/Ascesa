@@ -131,6 +131,10 @@ test('document for an AI assistant: redacted, with the rules for the assistant, 
   for (const s of snap.stores ?? []) assert.ok(!md.includes(s.location), `leaks ${s.location}`);
   assert.ok(md.length < 40000, 'short enough for a chat');
   assert.equal(md, aiDocument(snap, answers, { salt: 'test-salt', username: 'someone' }), 'deterministic');
+  // The paths and choke points under the graph are in the document too.
+  assert.ok(an.paths.length && md.includes('## Percorsi di attacco') && md.includes(`Contano nel livello: ${an.paths.filter(x => x.counted).length} su ${an.paths.length}`));
+  assert.equal(md.split('## Percorsi di attacco')[1].split('### Punti di strozzatura')[0].split('\n').filter(l => l.startsWith('- ')).length, an.paths.length);
+  assert.ok(an.chokes.length); for (const c of an.chokes) assert.ok(md.includes(`**${c.label}**`), c.id);
 });
 
 test('document for an AI assistant: the same remediation plan as the report, rows, order and decisions', async () => {

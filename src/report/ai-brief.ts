@@ -1,7 +1,7 @@
 /* Document for an AI assistant: the assessment as a short Markdown file, written to be given to an assistant
    (Claude, for example) that has to explain it and help decide what to do. Built from the redacted assessment: the
    file is meant to leave the computer. It says first what the assistant may and may not conclude, then the facts:
-   overall risk, risks, causes with their remedies, plan, controls, knowledge, comparison, what was not seen.
+   overall risk, risks, causes with their remedies, attack paths and choke points, plan, controls, knowledge, comparison, what was not seen.
    Pure and deterministic. */
 import type { Analysis } from '../engine/analysis.ts';
 import type { Result } from '../engine/engine.ts';
@@ -107,6 +107,17 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
       }
       p('');
     });
+  }
+
+  // Attack paths and choke points, as under the graph of the report.
+  const paths = an.paths ?? [], counted = paths.filter(x => x.counted).length;
+  if (paths.length) {
+    p('## Percorsi di attacco', '', `Catene di componenti dal punto in cui entra contenuto non fidato fino a dove i dati possono uscire, le istruzioni essere alterate o un’azione irreversibile partire. Ogni percorso viene da un rilievo della sezione precedente. Contano nel livello: ${counted} su ${paths.length}.`, '');
+    paths.forEach(x => p(`- ${it(x.rule).title} (${x.rule}), gravità ${SEV[x.severity]}${x.confidence === 'confirmed' ? '' : ', incerto'}${x.counted ? '' : `, non conta nel livello (${x.experimental ? 'regola sperimentale' : 'componente sconosciuto, caso peggiore'})`}: ${x.nodes.map(nm).join(' → ')}.`));
+    p('', '### Punti di strozzatura', '', 'Modifiche che il motore ha simulato una alla volta su una copia della configurazione: i numeri sono calcolati, non stimati.', '');
+    if (an.chokes.length) an.chokes.forEach(c => p(`- **${c.label}**: chiude ${c.counted} percorsi su ${counted}${c.closes.length > c.counted ? ` (e ${c.closes.length - c.counted} che non contano)` : ''}${c.lowers.length ? `, ne attenua ${c.lowers.length}` : ''}; rischio generale dopo: ${c.level ? LV[c.level] : 'nessuno'}${c.tentative ? '; da confermare prima' : ''}.`));
+    else p('Nessuna modifica che ASCESA sa simulare chiude o attenua da sola un percorso: vedi il piano di rimedio.');
+    p('');
   }
 
   // The same rows as the report's remediation plan, in the same order (from the most severe cause).

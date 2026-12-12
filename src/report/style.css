@@ -862,7 +862,7 @@ button.gitem:focus-visible,.gpanel button:focus-visible,a.gsee:focus-visible{out
   .gpanel{border:1px solid #CBD5E1;padding:8px;break-inside:avoid}
   .gpanel figure.graph,.gpanel.mini{background-image:none;overflow:visible}
   .gpanel svg,.gpanel.mini svg{min-width:0!important;width:100%;max-height:24cm}
-  .gpanel .gtop .pick,.gpanel .gtypes,.gpanel .playbar,.gpanel .gsel,.gacts .btn,a.gsee,a.gback{display:none!important}
+  .gpanel .gtop .pick,.gpanel .gtypes,.gpanel .playbar,.gpanel .gsel,.gacts .btn,a.gsee,a.gback,.gclick{display:none!important}
   ol.glist>li,ul.glist>li{break-inside:avoid}
   button.gitem{border-color:#CBD5E1}
 }

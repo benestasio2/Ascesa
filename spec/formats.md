@@ -8,7 +8,7 @@ Every file written by ASCESA carries `$schema` (the address of the schema with i
 | `answers.json` | `answers.schema.json` | Questionnaire answers, which stand next to the evidence and do not replace it, and the decisions on the remediation plan (`treatment`, by row key). |
 | `result.json` | `result.schema.json` | Engine output: components, graph, findings, causes, technical controls, versions and fingerprints. |
 | `assessment.json` | `assessment.schema.json` | **Complete export**: everything the report shows (engine result, risks, common controls and norms, knowledge, plan, comparison, trend, questionnaire), with versions and fingerprints of every input. |
-| `per-assistente-ai.md` | — | Document for an AI assistant: a Markdown summary, always redacted, with instructions for the assistant (what it may and may not conclude), risks, causes with remedies, plan, controls, knowledge, what was not seen. |
+| `per-assistente-ai.md` | — | Document for an AI assistant: a Markdown summary, always redacted, with instructions for the assistant (what it may and may not conclude), risks, causes with remedies, attack paths and choke points, plan, controls, knowledge, what was not seen. |
 | `prev.json` | `previous.schema.json` | What the next scan needs for the comparison. |
 | `history.json` | `history.schema.json` | One row per scan, for the trend. |
 | `summary.json` | `summary.schema.json` | Anonymous summary (only with `--summary`): scores, counts, date, profile. |

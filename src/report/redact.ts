@@ -65,9 +65,10 @@ export function redactSnapshot(snap: Snapshot, salt: string, username?: string):
 export function redactAnswers(a: Answers | undefined, salt: string): Answers | undefined {
   if (!a?.stores && !a?.treatment && !a?.grants_needed) return a;
   const r = redactor(salt);
-  // Keys that hold a folder: "client|folder" (cloud access) and the plan steps that revoke it.
+  // Keys that hold a folder or a space: "client|folder" (cloud access) and the plan steps that revoke it, unlink or protect a space.
   const cf = (k: string) => { const i = k.indexOf('|'); return i < 0 ? k : `${k.slice(0, i)}|${r.path(k.slice(i + 1))}`; };
-  const step = (k: string) => k.split('+').map(id => (id.startsWith('revoke:') ? `revoke:${cf(id.slice(7))}` : id.startsWith('credfile:') ? `credfile:st-${r.h(id.slice(9))}` : id)).join('+');
+  const step = (k: string) => k.split('+').map(id => (id.startsWith('revoke:') ? `revoke:${cf(id.slice(7))}` : id.startsWith('credfile:') ? `credfile:st-${r.h(id.slice(9))}`
+    : id.startsWith('unsync:') ? `unsync:st-${r.h(id.slice(7))}` : id.startsWith('readonly:') && id.includes('|') ? `readonly:${id.slice(9, id.indexOf('|'))}|st-${r.h(id.slice(id.indexOf('|') + 1))}` : id)).join('+');
   return { ...a, ...(a.stores ? { stores: Object.fromEntries(Object.entries(a.stores).map(([k, v]) => [r.path(k), v])) } : {}),
     ...(a.grants_needed ? { grants_needed: Object.fromEntries(Object.entries(a.grants_needed).map(([k, v]) => [cf(k), v])) } : {}),
     ...(a.treatment ? { treatment: Object.fromEntries(Object.entries(a.treatment).map(([k, v]) => [step(k), v])) } : {}) };

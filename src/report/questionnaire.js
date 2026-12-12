@@ -89,20 +89,7 @@
     };
   }
   $('qtab').addEventListener('change', ev => {
-    if (ev.target.dataset && ev.target.dataset.iv) return;
     answers = read(); recompute();
-  });
-  // What-if (M3): the chosen changes are applied to a copy of the configuration; only the graph and the counts change.
-  document.addEventListener('change', ev => {
-    if (!ev.target.dataset || !ev.target.dataset.iv) return;
-    const ids = [...document.querySelectorAll('[data-iv]:checked')].map(i => i.dataset.iv);
-    const base = A.applyAnswers(model.snap, answers), res0 = A.assess(base, model.catalog, model.rules);
-    const snap = A.applyInterventions(base, ids, model.catalog), res = A.assess(snap, model.catalog, model.rules);
-    const doc = new DOMParser().parseFromString(A.render(snap, res, model.rules, { css: '', js: '' }, answers), 'text/html');
-    $('data').textContent = doc.getElementById('data').textContent;
-    const lv = A.levelOf(res), lv0 = A.levelOf(res0), L = { critical: 'Critico', high: 'Alto', medium: 'Medio', low: 'Info', review: 'Info' };
-    $('wiout').textContent = ids.length ? `Con queste modifiche: livello ${lv.severity ? L[lv.severity] + (lv.tentative ? ' (da confermare)' : '') : 'nessuna esposizione'} (ora ${lv0.severity ? L[lv0.severity] : 'nessuna esposizione'}), ${res.causes.length} cause (ora ${res0.causes.length}), ${res.findings.length} rilievi (ora ${res0.findings.length}). Il grafo mostra la situazione simulata.` : '';
-    if (window.ascesaGraph) window.ascesaGraph();
   });
   // Remediation plan: a decision on an action recomputes the hypothetical situation; nothing is kept unless saved.
   document.addEventListener('change', ev => {

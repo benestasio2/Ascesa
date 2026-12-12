@@ -167,7 +167,7 @@ window.ascesaGraph = function () {
 
   // Views
   const ALL = '__all', SHARED = '__shared';
-  // The view survives a redraw (answers, what-if) when it still exists.
+  // The view survives a redraw (answers) when it still exists.
   let view = window.ascesaView && (window.ascesaView === SHARED || A[window.ascesaView]) ? window.ascesaView : ALL;
   const setView = v => { view = window.ascesaView = v; };
   const sharedStores = () => {
@@ -427,7 +427,7 @@ window.ascesaGraph = function () {
   document.querySelectorAll('[data-path],[data-choke]').forEach(b => {
     b.onclick = () => {
       const l = b.dataset.path ? { kind: 'path', id: b.dataset.path } : { kind: 'choke', id: b.dataset.choke };
-      // A redraw of the what-if keeps the lists but simulates without paths: nothing to show then.
+      // A link whose path or change is not in the data (an old link after a redraw): nothing to show.
       if (!lensOk(l)) return;
       stopPlay(); setLens(lens && lens.kind === l.kind && lens.id === l.id ? null : l); setView(ALL); pick(); marks(); draw();
       const f = $('graph'); if (f && f.scrollIntoView) f.closest('.gpanel').scrollIntoView({ block: 'start', behavior: 'smooth' });

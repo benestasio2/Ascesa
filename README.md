@@ -6,7 +6,7 @@ An evidence-based exposure self-assessment for AI agents. ASCESA reads how the A
 
 It is read-only and offline: it starts nothing, changes nothing, sends nothing.
 
-> Version 0.2 ([npm](https://www.npmjs.com/package/ascesa)). Windows is tested; macOS paths are in place but not yet verified on a real machine; Linux is not supported yet. Release notes: [`RELEASE-NOTES.md`](RELEASE-NOTES.md); full history: [`CHANGELOG.md`](CHANGELOG.md).
+> Version 0.4 ([npm](https://www.npmjs.com/package/ascesa)). Windows is tested; macOS paths are in place but not yet verified on a real machine; Linux is not supported yet. Release notes: [`RELEASE-NOTES.md`](RELEASE-NOTES.md); full history: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## What you get
 
@@ -15,9 +15,9 @@ A single HTML report, opened in your browser:
 | Tab | For whom | What |
 |---|---|---|
 | Questionario | you | optional questions, built from what the scan found (base, targeted, extended level); every answer recomputes the report |
-| Sintesi | whoever decides | overall risk, what is at stake with the current configuration, six key numbers, the probability × impact matrix, what to do first |
+| Sintesi | whoever decides | overall risk, what is at stake with the current configuration, six key numbers, the probability × impact matrix, how an attack moves (a preview of the graph), what to do first |
 | Piano di rimedio | you, whoever decides | one row for every open cause, from the most severe: the changes simulated by the engine (mitigations first; removing a tool only when nothing else closes the cause), each with what you give up; for each one you mark remediated, accepted or not applicable, and see the risk left after your decisions (accepted risks stay listed) |
-| Stato attuale | anyone | platforms and agents, the graph of who reads and writes what (**Play** follows one agent), the inventory |
+| Stato attuale | anyone | platforms and agents, the graph from where untrusted content enters to where data goes out (**Play** follows one agent), the attack paths and the choke points (one change, simulated, that closes several paths), the inventory |
 | Rilievi | whoever fixes things | findings grouped by cause with path, evidence and remedy; every check run |
 | Rischi | risk, GRC | the register: scenarios with likelihood, impact and level, above or below your threshold; comparison with the previous scan |
 | Controlli e norme | compliance | 24 common controls (deviations found, declarations), ISO/IEC 42001 (reference norm) and ISO/IEC 27001 in full, each with its gap analysis, indicators for GDPR, AI Act, DORA, NIS2, PCI DSS (not legal advice) |

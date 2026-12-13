@@ -24,6 +24,8 @@ The snapshot schema stays 0.1.0 (one optional field added).
 - **Confidence of each risk** (`confidence` in `assessment.json`, schema 1.4.0): high, medium or low with its reasons.
   The register has an "Affidabilità" column (reasons in the tooltip and under "Perché"), the method in About explains
   it, the document for an AI assistant has it in the risk table. It does not change the level.
+- **Contribuisci**, a tab of its own before About: the thanks and the anonymous summary of the scan. It appears only
+  when the scan gave a summary; otherwise the thanks stay in About. About keeps everything else.
 
 ## Package 0.5.3 (2026-12-12)
 The first package on npm after 0.5.0: it holds the changes tagged as 0.5.1 and 0.5.2, which were not published on npm,

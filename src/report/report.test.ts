@@ -405,3 +405,15 @@ test('4: the register shows the confidence of each risk, with its reasons, and t
   assert.deepEqual(cells.map(c => c[3]).sort(), an!.risks.map(r => IT[r.confidence.level]).sort());
   assert.match(html, /<b>Affidabilità<\/b> di ogni rischio, nel registro/);
 });
+
+test('Contribuisci: its own tab with thanks and the anonymous summary, only when the scan gave one; About keeps the rest', () => {
+  const plain = buildReport(mock()).html;
+  assert.ok(!plain.includes('data-tab="contribuisci"') && plain.slice(plain.indexOf('<div id="tab-metodo"')).includes('id="grazie"'));
+  const { html } = buildReport(mock(), undefined, undefined, {}, { env: 'env-test' });
+  const nav = html.slice(html.indexOf('<nav class="tabs"'), html.indexOf('</nav>'));
+  assert.deepEqual([...nav.matchAll(/data-tab="([a-z]+)"/g)].map(m => m[1]).slice(-2), ['contribuisci', 'metodo']);
+  const contrib = html.slice(html.indexOf('<div id="tab-contribuisci"'), html.indexOf('<div id="tab-metodo"'));
+  assert.ok(contrib.includes('id="grazie"') && contrib.includes('id="contribuisci"') && contrib.includes('data-contrib="issue"'));
+  const about = html.slice(html.indexOf('<div id="tab-metodo"'), html.indexOf('</main>'));
+  assert.ok(!about.includes('id="grazie"') && !about.includes('id="contribuisci"') && about.includes('id="copertura"') && about.includes('<footer>'));
+});

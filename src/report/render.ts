@@ -71,9 +71,9 @@ export function render(snap: Snap, res: Result, rules: RuleSet,
   const withCap = (a: Agent | undefined, c: Cap) => (a ? a.items.filter(i => i.caps.includes(c)).map(i => i.name) : []);
   const storeOf = (id: string) => (snap.stores ?? []).find(s => s.id === id);
   const spaceOf = (x: Finding) => x.rule === 'R6' ? x.evidence[0] : x.rule === 'R9' ? x.path[x.path.length - 1] : x.rule === 'R2' ? x.path.find(p => storeOf(p)) : undefined;
-  // Tab holding an element (Tappa 6): findings and checks in Rilievi, controls in Norme, thanks, contribution, method and coverage in About.
+  // Tab holding an element (Tappa 6): findings and checks in Rilievi, controls in Norme, thanks and contribution in Contribuisci (About when there is nothing to send), method and coverage in About.
   const tabOf = (id: string) => id.startsWith('causa-') || id === 'controlli' ? 'rilievi' : id === 'raccomandazioni' || id === 'situazione' ? 'piano' : id.startsWith('ctl-') || id.startsWith('norma-') || id === 'controlli-comuni' ? 'norme'
-    : id === 'rischio-metodo' ? 'metodo' : id.startsWith('rischio') || id === 'rischi' ? 'rischi' : id === 'conoscenza' || id === 'andamento' ? 'conoscenza' : 'metodo';
+    : id === 'contribuisci' || (id === 'grazie' && !!assets.contribution) ? 'contribuisci' : id === 'rischio-metodo' ? 'metodo' : id.startsWith('rischio') || id === 'rischi' ? 'rischi' : id === 'conoscenza' || id === 'andamento' ? 'conoscenza' : 'metodo';
   const goto = (id: string, _tab: string, label: string) => `<a href="#${esc(id)}" data-goto="${tabOf(id)}" data-scroll="${esc(id)}">${label}</a>`;
 
   // ---- Sintesi: one sentence, a severity bar, one tile per agent, three short actions.
@@ -939,8 +939,9 @@ ${contribTable(assets.contribution)}
 <details class="plain"><summary>Contenuto esatto del riepilogo</summary><pre class="contrib">${esc(JSON.stringify(assets.contribution, null, 2))}</pre></details></section>` : '';
   const thanks = `<section id="grazie"><h2>Grazie</h2><p class="lead">Grazie per aver usato ASCESA. È un progetto open source e gratuito: ogni riepilogo inviato, segnalazione o strumento aggiunto al catalogo lo rende più preciso per chi lo usa dopo di te.</p></section>`;
   const covCard = `<section><h2>Metodo e copertura</h2><p class="small">${plural(found, 'posizione letta', 'posizioni lette')} su ${rows.size} controllate, in sola lettura: nessun file modificato, nessun dato inviato. ${goto('metodo', 'metodo', 'Metodo e perimetro')} · ${goto('legenda', 'metodo', 'Legenda')} · ${goto('copertura', 'metodo', 'Copertura completa')} · ${goto('appendice', 'metodo', 'Appendice delle evidenze')}</p></section>`;
-  const metodoTab = `${thanks}
-${contribute}
+  // Contribuisci: thanks and the anonymous summary, only when a scan gave one; otherwise the thanks stay in About.
+  const contribTab = assets.contribution ? `${thanks}\n${contribute}` : '';
+  const metodoTab = `${assets.contribution ? '' : thanks}
 <div class="dgrid">${unseenBox}${covCard}</div>
 ${metodo}
 <section id="copertura"><h2>Copertura</h2><p class="lead">Ogni posizione controllata e il suo esito.</p>${coverage}${res.notes.length ? `<h3 id="note-scansione">Note della scansione</h3><ul class="small">${res.notes.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</section>
@@ -959,7 +960,7 @@ ${annex}`;
     : 'Contiene identificatori personali (nomi di cartelle e repository, ID di sessione, percorsi): condividilo con attenzione, oppure rigeneralo con l’opzione --redact.';
 
   // Panels are tab-<id> so that #<id> in the address selects a tab without scrolling to it.
-  const ICON: Record<string, string> = { questionario: '✎', sintesi: '◉', piano: '☰', rischi: '⚠', rilievi: '⌕', stato: '▦', conoscenza: '✦', norme: '§', metodo: 'ⓘ' };
+  const ICON: Record<string, string> = { questionario: '✎', sintesi: '◉', piano: '☰', rischi: '⚠', rilievi: '⌕', stato: '▦', conoscenza: '✦', norme: '§', contribuisci: '♡', metodo: 'ⓘ' };
   const COUNT: Record<string, number> = { piano: remRows.length, rischi: an?.risks.length ?? 0, rilievi: OPEN.length };
   const tab = (id: string, label: string) => `<button role="tab" type="button" data-tab="${id}" aria-controls="tab-${id}"><span class="ic" aria-hidden="true">${ICON[id] ?? ''}</span>${label}${COUNT[id] ? `<span class="n">${COUNT[id]}</span>` : ''}</button>`;
   const sep = (label: string) => `<span class="sep" role="presentation">${label}</span>`;
@@ -978,7 +979,7 @@ ${annex}`;
 <div class="app">
 <aside class="side">
 <div class="brand">ASCESA<small>Agent Security &amp; Compliance: Exposure Self-Assessment</small></div>
-<nav class="tabs" role="tablist" aria-orientation="vertical" data-start="${hasAnswers ? 'sintesi' : 'questionario'}">${tab('questionario', 'Questionario')}${sep('Valutazione')}${tab('sintesi', 'Sintesi')}${tab('piano', 'Piano di rimedio')}${an ? tab('rischi', 'Rischi') : ''}${tab('rilievi', 'Rilievi')}${sep('Ambiente')}${tab('stato', 'Stato attuale')}${tab('conoscenza', 'Conoscenza')}${sep('Conformità')}${tab('norme', 'Compliance')}${sep('Altro')}${tab('metodo', 'About')}</nav>
+<nav class="tabs" role="tablist" aria-orientation="vertical" data-start="${hasAnswers ? 'sintesi' : 'questionario'}">${tab('questionario', 'Questionario')}${sep('Valutazione')}${tab('sintesi', 'Sintesi')}${tab('piano', 'Piano di rimedio')}${an ? tab('rischi', 'Rischi') : ''}${tab('rilievi', 'Rilievi')}${sep('Ambiente')}${tab('stato', 'Stato attuale')}${tab('conoscenza', 'Conoscenza')}${sep('Conformità')}${tab('norme', 'Compliance')}${sep('Altro')}${contribTab ? tab('contribuisci', 'Contribuisci') : ''}${tab('metodo', 'About')}</nav>
 <p class="side-foot">${esc(scanOf)}<br>Report ${REPORT_VERSION} · offline</p>
 </aside>
 <main>
@@ -999,7 +1000,7 @@ ${an ? `<div id="tab-rischi" role="tabpanel" data-title="Rischi">${rischi}</div>
 <div id="tab-norme" role="tabpanel" data-title="Compliance">${compliance}</div>
 <div id="tab-conoscenza" role="tabpanel" data-title="Conoscenza">${conoscenza}</div>
 <div id="tab-questionario" role="tabpanel" data-title="Questionario"><div id="qtab">${questionnaire(answers, an?.questionnaire, an?.stale)}</div></div>
-<div id="tab-metodo" role="tabpanel" data-title="About">${metodoTab}
+${contribTab ? `<div id="tab-contribuisci" role="tabpanel" data-title="Contribuisci">${contribTab}</div>\n` : ''}<div id="tab-metodo" role="tabpanel" data-title="About">${metodoTab}
 <footer><dl>
   <dt>Versioni</dt><dd>motore ${esc(res.meta.engine_version)} · regole ${esc(res.meta.rules_version)} · controlli ${esc(an?.compliance?.version ?? '—')} · report ${REPORT_VERSION} · collettore ${esc(snap.collector?.version ?? '')}</dd>
   <dt>Impronte SHA-256</dt><dd>${(() => { const h = (label: string, v: string | null) => `${label} <code title="${esc(v ?? '')}">${v ? esc(v.slice(0, 16)) + '…' : '—'}</code>`; const g = assets.integrity;

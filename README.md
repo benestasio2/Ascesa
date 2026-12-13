@@ -22,7 +22,8 @@ A single HTML report, opened in your browser:
 | Rischi | risk, GRC | the register: scenarios with likelihood, impact and level, above or below your threshold; comparison with the previous scan (the method is in About) |
 | Controlli e norme | compliance | 24 common controls (deviations found, declarations), ISO/IEC 42001 (reference norm) and ISO/IEC 27001 in full, each with its gap analysis, indicators for GDPR, AI Act, DORA, NIS2, PCI DSS (not legal advice) |
 | Conoscenza | you | what you knew against what the scan saw, and the trend |
-| About | anyone | thanks, the anonymous contribution, method, what the report is not, the method of risk, the legend of rules, capabilities and graph symbols, what was not seen, coverage with the notes of the scan, the files read with their SHA-256, versions and fingerprints of the inputs |
+| Contribuisci | anyone | thanks and the anonymous summary of the scan you can send to improve ASCESA (only in reports of a real scan) |
+| About | anyone | method, what the report is not, the method of risk, the legend of rules, capabilities and graph symbols, what was not seen, coverage with the notes of the scan, the files read with their SHA-256, versions and fingerprints of the inputs |
 
 The report is in Italian; data keys, schemas and rule texts are in English.
 
@@ -124,7 +125,7 @@ Next to each report: its `assessment.json` and the short version for an AI assis
 
 The catalog is the part that benefits most from contributions: a server or connector that ASCESA reports as unclassified is a missing YAML file in `catalog/`. How to propose entries, rules and cases: `CONTRIBUTING.md`.
 
-You can also help without writing anything: the report's **About** tab, first section after the thanks, shows an anonymous summary of
+You can also help without writing anything: the report's **Contribuisci** tab shows an anonymous summary of
 your scan (versions, platform kinds, unknown public package names, coverage problems, findings per rule, questionnaire
 discrepancy counts; no names of folders, files, accounts or projects, no paths, no answers, no secrets). Read it, then
 copy it, open a prefilled GitHub issue with it, or download it as `contributo.json`. The scan never writes it and ASCESA

@@ -78,6 +78,8 @@ const IN_PAGE = String(async function () {
   return out;
 });
 
+const LIMIT = 120_000;
+
 async function main() {
   const file = process.argv[2];
   if (!file) { console.error('usage: npm run page-check -- <report.html>'); process.exit(2); }
@@ -97,22 +99,27 @@ async function main() {
     await new Promise(r => ws.addEventListener('open', r, { once: true }));
     let id = 0;
     const pending = new Map<number, (v: unknown) => void>();
-    const errors: string[] = [];
+    const errors: string[] = [], dialogs: string[] = [];
     ws.addEventListener('message', ev => {
       const m = JSON.parse(String(ev.data));
       if (m.id && pending.has(m.id)) { pending.get(m.id)!(m.result); pending.delete(m.id); }
       if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
+      // A dialog (alert, confirm) stops the page until someone closes it: close it and count it as a problem.
+      if (m.method === 'Page.javascriptDialogOpening') { dialogs.push(`dialog opened: ${m.params.message}`); ws.send(JSON.stringify({ id: ++id, method: 'Page.handleJavaScriptDialog', params: { accept: true } })); }
       if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map((a: { value?: string; description?: string }) => a.value ?? a.description).join(' '));
     });
     const send = (method: string, params = {}) => new Promise<unknown>(r => { pending.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
     await send('Runtime.enable');
+    await send('Page.enable');
     await send('Page.reload');
     await new Promise(r => setTimeout(r, 1500));
-    const r = await send('Runtime.evaluate', { expression: `(${IN_PAGE})()`, awaitPromise: true, returnByValue: true }) as { result: { value?: { problems: string[]; clicks: number; questions: number; knowledge: string } }; exceptionDetails?: unknown };
+    // A page that never finishes (a dialog not seen, a loop) ends the check with an error instead of waiting for ever.
+    const r = await Promise.race([send('Runtime.evaluate', { expression: `(${IN_PAGE})()`, awaitPromise: true, returnByValue: true }),
+      new Promise((_, no) => setTimeout(() => no(new Error(`the page did not finish the check within ${LIMIT / 1000} s`)), LIMIT).unref())]) as { result: { value?: { problems: string[]; clicks: number; questions: number; knowledge: string } }; exceptionDetails?: unknown };
     ws.close();
     const v = r.result.value;
     if (!v) throw new Error('page script failed: ' + JSON.stringify(r.exceptionDetails ?? r).slice(0, 400));
-    const problems = [...new Set([...errors.map(e => 'script error: ' + e.split('\n')[0]), ...v.problems])];
+    const problems = [...new Set([...errors.map(e => 'script error: ' + e.split('\n')[0]), ...dialogs, ...v.problems])];
     console.log(`${v.questions} questions, ${v.clicks} answers clicked. Summary: ${v.knowledge}`);
     console.log(problems.length ? `PROBLEMS:\n- ${problems.join('\n- ')}` : 'no problems');
     process.exitCode = problems.length ? 1 : 0;

@@ -5,7 +5,7 @@ import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { parseToml } from './toml.ts';
 
 export type Status = 'found' | 'absent' | 'unreadable' | 'unparsable' | 'skipped' | 'unsupported';
-export interface Env { home: string; appData: string; localAppData: string; programData: string; os: 'windows' | 'macos' | 'linux' }
+export interface Env { home: string; appData: string; localAppData: string; programData: string; programFiles: string; os: 'windows' | 'macos' | 'linux' }
 
 /* Everything the collector touched, in order. Paths are stored with ~ for the home folder. */
 /* For each file read (M7): its fingerprint, when it was last modified and the keys the collector used, so that a third
@@ -46,6 +46,9 @@ export const untilde = (env: Env, p: string) => (p === '~' || p.startsWith('~/')
 
 export const isDir = (p: string) => { try { return statSync(p).isDirectory(); } catch { return false; } };
 export const isFile = (p: string) => { try { return statSync(p).isFile(); } catch { return false; } };
+export const fileSize = (p: string) => { try { const s = statSync(p); return s.isFile() ? s.size : undefined; } catch { return undefined; } };
+/* Folders synced by a cloud drive app, by the name the app gives them (not the user's folder names). */
+export const SYNC_NAME = /^(?:OneDrive(?: - .+)?|Dropbox(?: \(.+\))?|iCloudDrive|iCloud Drive|Google Drive|My Drive|Box)$/i;
 export const list = (dir: string) => { try { return readdirSync(dir).sort(); } catch { return []; } };
 
 /* JSON with comments and trailing commas (VS Code style); also tolerates single backslashes in Windows paths. */

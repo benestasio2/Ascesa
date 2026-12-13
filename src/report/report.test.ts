@@ -394,3 +394,14 @@ test('phase D: the comparison lists the servers whose package or version changed
   assert.ok(part.includes('Componenti cambiati') && part.includes('versione'));
   assert.ok(!part.includes('9.9.9'), 'the value is not shown');
 });
+
+test('4: the register shows the confidence of each risk, with its reasons, and the method explains it', () => {
+  const { html, an } = buildReport(mock());
+  const reg = html.slice(html.indexOf('<table class="list reg">'), html.indexOf('</table>', html.indexOf('<table class="list reg">')));
+  assert.match(reg, /<th><span title="Quanto ci si può fidare[^"]*" tabindex="0">Affidabilità<\/span><\/th>/);
+  const cells = [...reg.matchAll(/<span class="conf-lv (hi|med|low)" title="([^"]+)" tabindex="0">(Alta|Media|Bassa)<\/span>/g)];
+  assert.equal(cells.length, an!.risks.length);
+  const IT = { high: 'Alta', medium: 'Media', low: 'Bassa' } as const;
+  assert.deepEqual(cells.map(c => c[3]).sort(), an!.risks.map(r => IT[r.confidence.level]).sort());
+  assert.match(html, /<b>Affidabilità<\/b> di ogni rischio, nel registro/);
+});

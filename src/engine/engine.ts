@@ -6,12 +6,13 @@
 import type { Cap, CatalogEntry, Check, Client, Malicious, MaliciousEntry, Predicate, Rule, RuleSet, Severity, Snapshot, Store } from './types.ts';
 import { sha256 } from './sha256.ts';
 
-export const ENGINE_VERSION = '0.16.0';
+export const ENGINE_VERSION = '0.17.0';
 const CAPS: Cap[] = ['U', 'P', 'E', 'W', 'A'];
 const SEVERITY: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
 const IMPLEMENTED: Check[] = ['direct-trifecta', 'indirect-trifecta', 'integrity', 'latent-capability', 'unclassified', 'contaminable-instructions', 'reachable-secret', 'shared-identity', 'folder-grant', 'disabled-sandbox',
   'unpinned-package', 'plaintext-credential', 'no-approval', 'auto-approved-mcp', 'no-owner', 'known-vulnerability',
-  'download-and-run', 'read-only-claim', 'multi-project-reach', 'embedded-instructions', 'usable-credentials', 'production-identity', 'forgotten-credentials', 'git-trust-all', 'known-malicious', 'hidden-text', 'networked-hook'];
+  'download-and-run', 'read-only-claim', 'multi-project-reach', 'embedded-instructions', 'usable-credentials', 'production-identity', 'forgotten-credentials', 'git-trust-all', 'known-malicious', 'hidden-text', 'networked-hook',
+  'reachable-transcripts', 'synced-transcripts', 'session-retention'];
 const INTERNET = 'internet';
 /* Whether the sandbox of a platform runs. The Claude Code sandbox does not run on native Windows, whatever the settings;
    other platforms (Codex CLI) have their own Windows sandbox, so the exception is not general. */
@@ -428,6 +429,14 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   const nodeOf = (id: string) => nodes.find(n => n.id === id);
   const runsCommands = (id: string) => !!nodeOf(id)?.items.some(it => it.kind === 'builtin-tool' && (it.tools ?? []).some(t => RUNS.includes(t)));
   const credStores = [...(snap.credential_stores ?? [])].sort((a, b) => cmp(a.id, b.id));
+  // Session transcripts (R28, R29): platforms that keep them, and how another platform reaches their folder: its commands
+  // (unless a running sandbox denies reading the folder) or a tool whose paths cover it. Returns the ids that reach it.
+  const keeping = snap.clients.filter(c => c.session_data && (c.session_data.transcripts > 0 || c.session_data.history)).sort((a, b) => cmp(a.id, b.id));
+  const transcriptsVia = (id: string, o: Client) => {
+    const folder = o.session_data!.folder, c = nodeOf(id)?.client;
+    const denied = !!c && sandboxRuns(snap.host.os, c) && (c.sandbox?.filesystem?.deny_read ?? []).some(d => within(folder, d));
+    return [...(runsCommands(id) && !denied ? [id] : []), ...(nodeOf(id)?.items ?? []).filter(it => it.kind !== 'builtin-tool' && it.paths.some(p => within(folder, p))).map(it => it.id)];
+  };
   const credsOf = (id: string) => credStores.filter(cs => runsCommands(id) || !!nodeOf(id)?.items.some(it => it.paths.some(p => within(cs.path, p))));
   // Which identity of which tool a platform acts with: chosen by a variable of its settings (when it runs commands) or of
   // one of its servers, otherwise the default of a reachable store. Names only.
@@ -560,6 +569,20 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       .sort((a, b) => cmp(a.id, b.id)).flatMap(x => { const a = agents.find(y => y.id === x.client && !y.parent);
         return a && a.caps.includes('A') ? [{ agent: a.id, path: [a.id, x.id, INTERNET], evidence: [x.id], detail: `${x.path ?? x.id} tells the agent to run code it downloads` }] : []; }),
     // R21: credentials of cloud and developer tools the platform can use. High when untrusted content reaches it.
+    // R28: another exposed platform can read the session transcripts of Claude Code (it runs commands, or a tool reaches them).
+    'reachable-transcripts': () => keeping.flatMap(o => agents.filter(a => !a.parent && a.client !== o.id && a.caps.includes('E') && origin.has(a.id)).sort((x, y) => cmp(x.id, y.id)).flatMap(a => {
+      const via = transcriptsVia(a.id, o);
+      return via.length ? [{ agent: a.id, path: [a.id, o.id], evidence: [o.id, ...via], detail: `can read ${o.session_data!.folder} (${o.session_data!.transcripts} transcripts of ${o.label ?? o.id})${via.includes(a.id) ? ' with the commands it runs' : ''}; it reads untrusted content and can send data out` }] : [];
+    })),
+    // R29: the session folder is synced by a cloud drive app or versioned in a repository.
+    'synced-transcripts': () => keeping.filter(c => c.session_data!.synced || c.session_data!.git_repo).map(c => ({ agent: c.id, path: [c.id], evidence: [c.id],
+      detail: c.session_data!.synced ? `${c.session_data!.folder} is in a folder synced by ${c.session_data!.synced}` : `${c.session_data!.folder} is in the repository ${c.session_data!.git_repo} (whether it ignores the transcripts is not read)` })),
+    // R30: retention over 90 days (data piles up), under 7 or transcripts off (little trace left).
+    'session-retention': () => snap.clients.filter(c => c.session_data && (c.session_data.retention_days > 90 || c.session_data.retention_days < 7 || !c.session_data.persist)).sort((a, b) => cmp(a.id, b.id)).map(c => {
+      const d = c.session_data!, where = d.persist ? d.retention_set_in : d.persist_set_in;
+      return { agent: c.id, path: [c.id], evidence: [c.id], detail: (!d.persist ? 'writing transcripts is turned off: little trace of what the agents did'
+        : d.retention_days > 90 ? `sessions kept ${d.retention_days} days: transcripts pile up` : `sessions kept ${d.retention_days} days: little trace of what the agents did`) + (where ? ` (${where.file}, ${where.key})` : '') };
+    }),
     'usable-credentials': () => agents.filter(a => !a.parent && credsOf(a.id).length).map(a => { const cs = credsOf(a.id);
       return { agent: a.id, path: [a.id, ...cs.map(c => c.id)], evidence: cs.map(c => c.id),
         detail: cs.map(c => `${c.kind} (${c.path}${c.plaintext ? ', values written in the file' : ', kept by a helper'})`).join('; '),
@@ -678,6 +701,10 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     'download-and-run': () => plat.map(a => { const has = [...(snap.instructions ?? []), ...(snap.skills ?? [])].some(x => x.client === a.id);
       return { subject: a.id, state: has ? 'ok' as const : 'na' as const, ...(has ? {} : { note: 'nessun file di istruzioni o skill letto' }) }; }),
     'multi-project-reach': () => (projects.length >= 2 ? plat.map(a => ({ subject: a.id, state: 'ok' as const })) : none('meno di due progetti riconosciuti nella configurazione')),
+    'reachable-transcripts': () => { const others = plat.filter(a => keeping.some(o => o.id !== a.client));
+      return !keeping.length ? none('nessuna trascrizione di sessione trovata') : others.length ? others.map(a => ({ subject: a.id, state: 'ok' as const })) : none('nessun’altra piattaforma oltre a quella che conserva le sessioni'); },
+    'synced-transcripts': () => (keeping.length ? keeping.map(c => ({ subject: c.id, state: 'ok' as const })) : none('nessuna trascrizione di sessione trovata')),
+    'session-retention': () => { const cs = snap.clients.filter(c => c.session_data); return cs.length ? cs.map(c => ({ subject: c.id, state: 'ok' as const })) : none('nessuna piattaforma che conserva le sessioni letta'); },
     'usable-credentials': () => (credStores.length ? plat.map(a => ({ subject: a.id, state: 'ok' as const })) : none('nessuna credenziale di strumenti cloud o di sviluppo trovata nella cartella utente')),
     'production-identity': () => (credStores.length || servers.some(m => m.credential_selectors?.length) ? plat.map(a => ({ subject: a.id, state: 'ok' as const })) : none('nessun profilo o contesto di strumenti cloud trovato')),
     'forgotten-credentials': () => (stores.some(s => s.credential_files?.length) ? stores.filter(s => s.credential_files?.length).map(s => ({ subject: s.id, state: 'ok' as const })) : none('nessun file di credenziali nelle cartelle raggiunte')),

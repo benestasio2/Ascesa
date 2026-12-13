@@ -43,7 +43,7 @@ function fakeHome() {
     mcpServers: {},
     preferences: { coworkWebSearchEnabled: true, routineFolderGrants: { trig_fake01: { orgUuid: 'x', accountUuid: 'y', folders: [join(home, 'vault')] } } },
   });
-  const env: Env = { home, os: 'windows', appData: join(home, 'AppData', 'Roaming'), localAppData: join(home, 'AppData', 'Local'), programData: join(home, 'ProgramData') };
+  const env: Env = { home, os: 'windows', appData: join(home, 'AppData', 'Roaming'), localAppData: join(home, 'AppData', 'Local'), programData: join(home, 'ProgramData'), programFiles: join(home, 'Program Files') };
   return { home, env };
 }
 

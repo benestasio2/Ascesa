@@ -6,7 +6,7 @@
 # refs: every reference of the norm that a common control maps to; for ISO/IEC 42001 the whole Annex A and
 # clauses 4-10, so that the gap analysis can say what is covered and what is not.
 # License: CC BY-SA 4.0.
-version: 0.4.0
+version: 0.4.1
 norms:
   - id: gdpr
     name: GDPR
@@ -17,6 +17,7 @@ norms:
     refs:
       - { ref: "Art. 5(1)(c)", title: "Minimizzazione dei dati" }
       - { ref: "Art. 5(1)(d)", title: "Esattezza dei dati" }
+      - { ref: "Art. 5(1)(e)", title: "Limitazione della conservazione" }
       - { ref: "Art. 5(1)(f)", title: "Integrità e riservatezza" }
       - { ref: "Art. 13-14", title: "Informazioni alle persone interessate" }
       - { ref: "Art. 25", title: "Protezione dei dati fin dalla progettazione e per impostazione predefinita" }

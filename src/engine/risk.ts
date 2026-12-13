@@ -29,7 +29,12 @@ export interface Risk {
   /* Rests only on findings that assume the worst case for components not in the catalog: listed with its level, not
      counted in the level of the report; the report says what the level would be in the worst case. */
   worst_case?: true;
+  /* How much the risk can be relied on (4): low when it rests only on uncertain causes, on the worst case of unknown
+     components or on experimental rules; medium when part of it rests on answers, on catalog entries not verified, on
+     uncertain elements or on an approval that could not be read; high otherwise. Reasons as codes, explained in the report. */
+  confidence: { level: 'high' | 'medium' | 'low'; reasons: ConfidenceReason[] };
 }
+export type ConfidenceReason = 'tentative' | 'worst-case' | 'experimental' | 'partly-uncertain' | 'declared' | 'unverified-catalog' | 'approval-unverified';
 export const LEVELS: RiskLevel[] = ['low', 'medium', 'high', 'critical'];
 export const levelOfScore = (s: number): RiskLevel => (s >= 12 ? 'critical' : s >= 8 ? 'high' : s >= 4 ? 'medium' : 'low');
 const SENS4 = ['credentials', 'third'], SENS3 = ['economic', 'personal'];
@@ -43,8 +48,10 @@ const SCENARIO: Record<string, RiskKind> = { R1: 'leak', R2: 'leak', R7: 'leak',
   // of the real environment.
   R21: 'credential', R23: 'credential', R22: 'integrity', R20: 'instructions',
   // Hidden text in instructions changes what the agent does; a command run at every event can bring code in or data out.
-  R26: 'instructions', R27: 'integrity' };
-const WEAKNESS = ['R4', 'R10', 'R11', 'R13', 'R14', 'R16', 'R18', 'R19', 'R24'];
+  R26: 'instructions', R27: 'integrity',
+  // Session transcripts another exposed platform can read: one more way for what the sessions saw to leave.
+  R28: 'leak' };
+const WEAKNESS = ['R4', 'R10', 'R11', 'R13', 'R14', 'R16', 'R18', 'R19', 'R24', 'R29', 'R30'];
 
 /* Entries whose egress exists only without a network sandbox (the shell of Claude Code and of Codex): the only ones a
    network sandbox limits. MCP servers run as processes of their own, account connectors send from the cloud. */
@@ -101,7 +108,7 @@ export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel
     const hops = (p: string[]) => Math.max(1, p.length - 2);
     let cap: number | undefined;
     if (g.kind === 'leak' || g.kind === 'integrity') {
-      const direct = rules.has('R1') || (a?.ingress === 'direct' && (rules.has('R3') || rules.has('R7')));
+      const direct = rules.has('R1') || (a?.ingress === 'direct' && (rules.has('R3') || rules.has('R7') || rules.has('R28')));
       if (direct) factors.push({ code: 'exposure-direct', points: 3 });
       else if (a && a.ingress !== 'none') {
         const p = rules.has('R2') ? a.indirect_path : a.taint_path;
@@ -149,12 +156,16 @@ export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel
     const irreversible = ['leak', 'integrity', 'instructions'].includes(g.kind) && !!a?.caps.includes('A');
     const consequence = Math.min(4, base + (irreversible ? 1 : 0));
     const score = value * consequence, level = levelOfScore(score);
+    const tentative = cs.every(c => c.confidence === 'uncertain'), experimental = cs.every(c => c.experimental), worst = fs.length > 0 && fs.every(f => f.worst_case?.length);
+    const low: ConfidenceReason[] = [...(tentative ? ['tentative' as const] : []), ...(worst ? ['worst-case' as const] : []), ...(experimental ? ['experimental' as const] : [])];
+    const mid: ConfidenceReason[] = [...(!tentative && cs.some(c => c.confidence === 'uncertain') ? ['partly-uncertain' as const] : []), ...(cs.some(c => c.basis === 'declared') ? ['declared' as const] : []),
+      ...(fs.some(f => f.unverified?.length) ? ['unverified-catalog' as const] : []), ...(factors.some(x => x.code === 'approval-unverified') ? ['approval-unverified' as const] : [])];
     const above = LEVELS.indexOf(level) > LEVELS.indexOf(threshold);
     out.push({ id: `RK-${key.replace(/[^\w|.-]/g, '').slice(0, 60)}`, kind: g.kind, agent: g.agent, client: g.client, subject: g.subject, causes: g.causes, assets,
       likelihood: { points, value, factors, ...(cap ? { cap } : {}) }, consequence: { value: consequence, data, irreversible },
       score, level, above,
-      tentative: cs.every(c => c.confidence === 'uncertain'), ...(cs.every(c => c.experimental) ? { experimental: true as const } : {}),
-      ...(fs.length && fs.every(f => f.worst_case?.length) ? { worst_case: true as const } : {}) });
+      tentative, ...(experimental ? { experimental: true as const } : {}), ...(worst ? { worst_case: true as const } : {}),
+      confidence: { level: low.length ? 'low' : mid.length ? 'medium' : 'high', reasons: [...low, ...mid] } });
   }
   return out.sort((x, y) => y.score - x.score || (x.id < y.id ? -1 : 1));
 }

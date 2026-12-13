@@ -21,7 +21,7 @@ function home(build: (put: (rel: string, c: unknown) => void, h: string) => void
   const h = mkdtempSync(join(tmpdir(), 'ascesa-pilot-'));
   const put = (rel: string, c: unknown) => { const p = join(h, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, typeof c === 'string' ? c : JSON.stringify(c, null, 2)); };
   build(put, h);
-  const env: Env = { home: h, os: 'windows', appData: join(h, 'AppData', 'Roaming'), localAppData: join(h, 'AppData', 'Local'), programData: join(h, 'ProgramData') };
+  const env: Env = { home: h, os: 'windows', appData: join(h, 'AppData', 'Roaming'), localAppData: join(h, 'AppData', 'Local'), programData: join(h, 'ProgramData'), programFiles: join(h, 'Program Files') };
   return { h, snap: collect(env, 'salt', new Date('2026-11-22T10:00:00Z')) as unknown as Snapshot & { coverage: { searched: { source: string; location: string; status: string; detail?: string }[]; not_covered: { area: string; reason: string }[] } } };
 }
 

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r29-limite-vuota",
+  "title": "Cartella sincronizzata ma nessuna trascrizione né cronologia",
+  "rule": "R29",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R29"
+    ]
+  }
+}

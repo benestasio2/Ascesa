@@ -1,10 +1,10 @@
 {
   "meta": {
-    "engine_version": "0.16.0",
-    "rules_version": "0.16.0",
+    "engine_version": "0.17.0",
+    "rules_version": "0.17.0",
     "snapshot_hash": "0d5ba37c5690cb8e663dfbcb4126d1c6c3a8b142d96c066d4503019ca349ff08",
     "catalog_hash": "7e68ce5a9baac4b366ad5722e733ab9b2b0e087d397e2543388619cd865df6f1",
-    "rules_hash": "637a6708d967ea9690940d407e2beb82a1a4fc83414cb59e25683342d864e2a0"
+    "rules_hash": "9fe19c6abea63fe02ed178efbd0472ccb356bc99c857179f81297f68fb92a7b0"
   },
   "agents": [
     {
@@ -1660,6 +1660,24 @@
       "subject": "vscode",
       "outcome": "not-applicable",
       "note": "nessun hook o comando automatico letto"
+    },
+    {
+      "rule": "R28",
+      "subject": "-",
+      "outcome": "not-applicable",
+      "note": "nessuna trascrizione di sessione trovata"
+    },
+    {
+      "rule": "R29",
+      "subject": "-",
+      "outcome": "not-applicable",
+      "note": "nessuna trascrizione di sessione trovata"
+    },
+    {
+      "rule": "R30",
+      "subject": "-",
+      "outcome": "not-applicable",
+      "note": "nessuna piattaforma che conserva le sessioni letta"
     }
   ],
   "notes": [],

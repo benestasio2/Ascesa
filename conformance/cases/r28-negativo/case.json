@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r28-negativo",
+  "title": "La sandbox di Codex limita la rete: non legge il web e non invia",
+  "rule": "R28",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R28"
+    ],
+    "controls": [
+      {
+        "rule": "R28",
+        "subject": "codex",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

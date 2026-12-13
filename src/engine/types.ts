@@ -16,6 +16,9 @@ export interface Client {
   /* MCP tools approved without asking (2.4): where the configuration says so. */
   auto_approved_mcp?: { file: string; key: string; value: string }[];
   pending_mcp?: { name: string; file: string; package?: string; url_host?: string }[];
+  /* Sessions kept by the client (5a, 5b): retention, counts and where they sit; never the content. */
+  session_data?: { folder: string; retention_days: number; retention_set_in?: { file: string; key: string }; persist: boolean; persist_set_in?: { file: string; key: string };
+    transcripts: number; bytes?: number; history?: boolean; file_history?: number; paste_cache?: number; synced?: string; git_repo?: string };
   /* From the questionnaire: who answers for this platform (3.6); capabilities it really needs, by catalog entry (R4). */
   owner?: string; declared_needs?: Record<string, 'yes' | 'no'>;
   credential_selectors?: Selector[];
@@ -68,7 +71,7 @@ export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'review';
 export type Check = 'direct-trifecta' | 'indirect-trifecta' | 'integrity' | 'latent-capability'
   | 'unclassified' | 'contaminable-instructions' | 'reachable-secret' | 'shared-identity' | 'folder-grant' | 'disabled-sandbox'
   | 'unpinned-package' | 'plaintext-credential' | 'no-approval' | 'auto-approved-mcp' | 'no-owner' | 'known-vulnerability' | 'download-and-run' | 'read-only-claim' | 'multi-project-reach' | 'embedded-instructions'
-  | 'usable-credentials' | 'production-identity' | 'forgotten-credentials' | 'git-trust-all' | 'known-malicious' | 'hidden-text' | 'networked-hook';
+  | 'usable-credentials' | 'production-identity' | 'forgotten-credentials' | 'git-trust-all' | 'known-malicious' | 'hidden-text' | 'networked-hook' | 'reachable-transcripts' | 'synced-transcripts' | 'session-retention';
 export interface Rule {
   id: string; check: Check; title: string; severity: Severity;
   /* experimental: shown, but it does not set the level of the report until the pilot measures its precision. */

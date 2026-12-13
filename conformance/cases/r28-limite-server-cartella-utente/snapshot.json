@@ -1,0 +1,84 @@
+{
+  "schema_version": "0.1.0",
+  "collector": {
+    "name": "ascesa-conformance",
+    "version": "1.0.0"
+  },
+  "collected_at": "2026-11-01T09:00:00Z",
+  "host": {
+    "os": "windows"
+  },
+  "clients": [
+    {
+      "id": "cc",
+      "kind": "claude-code",
+      "config_files": [
+        "~/.claude/settings.json"
+      ],
+      "working_folders": [
+        "~/work"
+      ],
+      "builtin_tools": [
+        "Read"
+      ],
+      "permissions": {
+        "mode": "ask",
+        "evidence": [
+          {
+            "file": "~/.claude/settings.json",
+            "key": "permissions.defaultMode",
+            "value": "default"
+          }
+        ]
+      },
+      "sandbox": {
+        "present": false,
+        "enabled": null
+      },
+      "session_data": {
+        "folder": "~/.claude/projects",
+        "retention_days": 30,
+        "persist": true,
+        "transcripts": 12,
+        "bytes": 480000,
+        "history": true
+      }
+    },
+    {
+      "id": "desk",
+      "kind": "claude-desktop",
+      "config_files": [
+        "~/AppData/Roaming/Claude/claude_desktop_config.json"
+      ],
+      "mcp_servers": [
+        "srv-fs",
+        "srv-fetch"
+      ]
+    }
+  ],
+  "coverage": {
+    "searched": [],
+    "not_covered": []
+  },
+  "mcp_servers": [
+    {
+      "id": "srv-fs",
+      "name": "srv-fs",
+      "client": "desk",
+      "scope": "user",
+      "transport": "stdio",
+      "package": "@modelcontextprotocol/server-filesystem",
+      "allowed_paths": [
+        "~"
+      ]
+    },
+    {
+      "id": "srv-fetch",
+      "name": "srv-fetch",
+      "client": "desk",
+      "scope": "user",
+      "transport": "stdio",
+      "package": "mcp-server-fetch"
+    }
+  ]
+}

@@ -52,6 +52,14 @@ const withVault = (more: Partial<Snapshot> = {}, tools = ['Read']) => snap([cc('
   instructions: [{ id: 'ins', client: 'cc', kind: 'claude-md', scope: 'user', path: '~/vault/CLAUDE.md', store: 'vault' }] as never,
   stores: [{ id: 'vault', kind: 'folder', location: '~/vault' }], ...more });
 
+/* Claude Code keeping its sessions (~/.claude/projects, 30 days by default), alone or with another platform. */
+type Sessions = NonNullable<Client['session_data']>;
+const transcripts = (sd: Partial<Sessions> = {}, other?: Client, os: 'windows' | 'macos' | 'linux' = 'windows', servers: unknown[] = []) => snap([
+  cc('cc', ['Read'], { permissions: ASK, session_data: { folder: '~/.claude/projects', retention_days: 30, persist: true, transcripts: 12, bytes: 480000, history: true, ...sd } }),
+  ...(other ? [other] : [])], servers.length ? { mcp_servers: servers as never } : {}, os);
+const codex = (more: Partial<Client> = {}): Client => ({ id: 'codex', kind: 'codex-cli', config_files: ['~/.codex/config.toml'], builtin_tools: ['apply_patch', 'shell'],
+  permissions: { mode: 'unknown' }, sandbox: { present: false, enabled: null }, ...more } as Client);
+
 export const CASES: Case[] = [
   // R1 direct trifecta
   { id: 'r01-positivo', title: 'Legge il web, legge file, WebFetch invia: trifecta diretta', rule: 'R1', kind: 'positive',
@@ -401,6 +409,43 @@ export const CASES: Case[] = [
     expect: { present: [{ rule: 'R27', agent: 'cc', severity: 'medium' }] } },
 
   // Worked examples of the method (spec/method.md)
+  // R28 session transcripts readable by another exposed platform. Claude Code keeps the sessions, Codex CLI reads the web.
+  { id: 'r28-positivo', title: 'Codex esegue comandi senza sandbox e legge il web: può leggere le trascrizioni di Claude Code', rule: 'R28', kind: 'positive',
+    snapshot: transcripts({}, codex()), expect: { present: [{ rule: 'R28', agent: 'codex', severity: 'high' }], controls: [{ rule: 'R28', subject: 'codex', outcome: 'failed' }] } },
+  { id: 'r28-negativo', title: 'La sandbox di Codex limita la rete: non legge il web e non invia', rule: 'R28', kind: 'negative',
+    snapshot: transcripts({}, codex({ sandbox: { present: true, enabled: true, network: { restricted: true } } }), 'linux'),
+    expect: { absent: ['R28'], controls: [{ rule: 'R28', subject: 'codex', outcome: 'passed' }] } },
+  { id: 'r28-limite-nessuna-sessione', title: 'Nessuna trascrizione né cronologia: niente da leggere', rule: 'R28', kind: 'boundary',
+    snapshot: transcripts({ transcripts: 0, history: false }, codex()), expect: { absent: ['R28'], controls: [{ rule: 'R28', subject: '-', outcome: 'not-applicable' }] } },
+  { id: 'r28-limite-lettura-negata', title: 'La sandbox di Codex nega la lettura di ~/.claude: la shell non raggiunge le trascrizioni', rule: 'R28', kind: 'boundary',
+    snapshot: transcripts({}, codex({ sandbox: { present: true, enabled: true, filesystem: { deny_read: ['~/.claude'] }, network: { restricted: false } } }), 'linux'),
+    expect: { absent: ['R28'] } },
+  { id: 'r28-limite-server-cartella-utente', title: 'Claude Desktop con un server filesystem sulla cartella utente e fetch: raggiunge le trascrizioni', rule: 'R28', kind: 'boundary',
+    snapshot: transcripts({}, desktop('desk', { mcp_servers: ['srv-fs', 'srv-fetch'] }), 'windows', [mcp('srv-fs', 'desk', '@modelcontextprotocol/server-filesystem', { allowed_paths: ['~'] }), mcp('srv-fetch', 'desk', 'mcp-server-fetch')]),
+    expect: { present: [{ rule: 'R28', agent: 'desk', severity: 'high' }] } },
+
+  // R29 session transcripts in a synced folder or a repository
+  { id: 'r29-positivo', title: 'La cartella delle sessioni è dentro OneDrive', rule: 'R29', kind: 'positive',
+    snapshot: transcripts({ synced: 'OneDrive' }), expect: { present: [{ rule: 'R29', agent: 'cc', severity: 'medium' }] } },
+  { id: 'r29-negativo', title: 'Cartella delle sessioni locale, senza repository', rule: 'R29', kind: 'negative',
+    snapshot: transcripts(), expect: { absent: ['R29'], controls: [{ rule: 'R29', subject: 'cc', outcome: 'passed' }] } },
+  { id: 'r29-limite-repository', title: 'La cartella di Claude Code è un repository git', rule: 'R29', kind: 'boundary',
+    snapshot: transcripts({ git_repo: '~/.claude' }), expect: { present: [{ rule: 'R29', agent: 'cc', severity: 'medium' }] } },
+  { id: 'r29-limite-vuota', title: 'Cartella sincronizzata ma nessuna trascrizione né cronologia', rule: 'R29', kind: 'boundary',
+    snapshot: transcripts({ synced: 'Dropbox', transcripts: 0, history: false }), expect: { absent: ['R29'] } },
+
+  // R30 session retention out of measure (7-90 days)
+  { id: 'r30-positivo', title: 'Sessioni conservate un anno', rule: 'R30', kind: 'positive',
+    snapshot: transcripts({ retention_days: 365, retention_set_in: { file: SETTINGS, key: 'cleanupPeriodDays' } }), expect: { present: [{ rule: 'R30', agent: 'cc', severity: 'low' }] } },
+  { id: 'r30-negativo', title: 'Conservazione predefinita di 30 giorni', rule: 'R30', kind: 'negative',
+    snapshot: transcripts(), expect: { absent: ['R30'], controls: [{ rule: 'R30', subject: 'cc', outcome: 'passed' }] } },
+  { id: 'r30-limite-poca-traccia', title: 'Sessioni conservate 3 giorni: poca traccia', rule: 'R30', kind: 'boundary',
+    snapshot: transcripts({ retention_days: 3 }), expect: { present: [{ rule: 'R30', agent: 'cc', severity: 'low' }] } },
+  { id: 'r30-limite-disattivate', title: 'Trascrizioni disattivate nelle impostazioni', rule: 'R30', kind: 'boundary',
+    snapshot: transcripts({ persist: false, persist_set_in: { file: SETTINGS, key: 'env.CLAUDE_CODE_SKIP_PROMPT_HISTORY' }, transcripts: 0 }), expect: { present: [{ rule: 'R30', agent: 'cc' }] } },
+  { id: 'r30-limite-estremi', title: '90 giorni sono ancora nella misura', rule: 'R30', kind: 'boundary',
+    snapshot: transcripts({ retention_days: 90 }), expect: { absent: ['R30'] } },
+
   { id: 'rk-01-diretta', title: 'Esempio A: trifecta diretta senza protezioni, dati di terzi', rule: 'risk', kind: 'risk',
     snapshot: snap([cc('cc', ['Read', 'Bash', 'WebFetch'], { working_folders: ['~/clients'] })], { stores: [{ id: 'clients', kind: 'folder', location: '~/clients' }] }),
     answers: { version: 2, stores: { '~/clients': { data: ['third'] } } },

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { agentsInInstructions } from './agents-in-instructions.ts';
 import { commandFieldsFrom, enabledPlugins, hooksFrom, plugins } from './plugins.ts';
 import type { Builder } from './builder.ts';
-import { claimsReadOnly, frontmatter, installedVersion, instructionSignals, isDir, isFile, join, list, mentionedFolders, obj, readJson, readText, strs, tilde, untilde } from './util.ts';
+import { claimsReadOnly, fileSize, frontmatter, installedVersion, instructionSignals, isDir, isFile, join, list, mentionedFolders, obj, readJson, readText, strs, SYNC_NAME, tilde, untilde } from './util.ts';
 
 import { IRREV_ALLOW, mcpAllowed, NET_ALLOW } from '../engine/engine.ts';
 
@@ -15,7 +15,10 @@ const WORST = ['bypass', 'auto', 'accept-edits', 'unknown', 'plan', 'ask'];
 export function claudeCode(b: Builder) {
   const { env, cov } = b;
   const dir = join(env.home, '.claude');
-  const managedDir = env.os === 'windows' ? join(env.programData, 'ClaudeCode') : env.os === 'macos' ? '/Library/Application Support/ClaudeCode' : '/etc/claude-code';
+  // Managed settings on Windows sit under Program Files; Claude Code no longer reads the old ProgramData path.
+  const managedDir = env.os === 'windows' ? join(env.programFiles, 'ClaudeCode') : env.os === 'macos' ? '/Library/Application Support/ClaudeCode' : '/etc/claude-code';
+  const legacy = env.os === 'windows' ? join(env.programData, 'ClaudeCode', 'managed-settings.json') : '';
+  if (legacy && isFile(legacy)) cov.log(SRC, legacy, 'skipped', 'old path of the managed settings: Claude Code no longer reads it');
   const files = [join(managedDir, 'managed-settings.json'), join(dir, 'settings.local.json'), join(dir, 'settings.json')];
   const [managed, local, user] = files.map(f => readJson(cov, SRC, f));
   const statePath = join(env.home, '.claude.json');
@@ -160,6 +163,31 @@ export function claudeCode(b: Builder) {
   for (const r of projectRules) {
     const only = [...new Set([...r.deny.filter(x => !cDeny.has(x) && !deny.includes(x)), ...r.ask.filter(x => !cAsk.has(x) && !ask.includes(x))])];
     if (only.length) cov.log(SRC, join(r.file, '.claude', 'settings.json'), 'found', `${only.length} deny or ask rules hold in this project only: not counted for the whole platform`);
+  }
+
+  /* Sessions (5a, 5b): how long transcripts are kept (cleanupPeriodDays: managed, then local, then user settings;
+     default 30 days), whether writing them is turned off, how many there are and whether the folder is synced or in a
+     repository. Names, counts and sizes only: the transcripts are never opened. */
+  const sessionDir = join(dir, 'projects');
+  if (isDir(dir)) {
+    const levels: [Record<string, unknown> | undefined, string][] = [[managed, files[0]], [local, files[1]], [user, files[2]]];
+    const ret = levels.find(([s]) => !!s && Number.isInteger(s.cleanupPeriodDays) && (s.cleanupPeriodDays as number) >= 0);
+    const off = levels.find(([s]) => !!s && /^(1|true|yes|on)$/i.test(String(obj(s.env).CLAUDE_CODE_SKIP_PROMPT_HISTORY ?? '')));
+    let transcripts = 0, bytes = 0;
+    for (const p of list(sessionDir)) for (const f of list(join(sessionDir, p)).filter(f => f.endsWith('.jsonl'))) {
+      const n = fileSize(join(sessionDir, p, f));
+      if (n !== undefined) { transcripts++; bytes += n; }
+    }
+    const count = (d: string) => list(join(dir, d)).length;
+    const segs = sessionDir.replace(/\\/g, '/').split('/');
+    const synced = segs.find(x => SYNC_NAME.test(x));
+    const repo = [dir, sessionDir].find(d => isDir(join(d, '.git')));
+    if (isDir(sessionDir)) cov.log(SRC, sessionDir, 'found', `${transcripts} session transcripts: counted, never opened`);
+    client.session_data = { folder: tilde(env, sessionDir), retention_days: ret ? ret[0]!.cleanupPeriodDays : 30,
+      ...(ret ? { retention_set_in: { file: tilde(env, ret[1]), key: 'cleanupPeriodDays' } } : {}),
+      persist: !off, ...(off ? { persist_set_in: { file: tilde(env, off[1]), key: 'env.CLAUDE_CODE_SKIP_PROMPT_HISTORY' } } : {}),
+      transcripts, bytes, history: isFile(join(dir, 'history.jsonl')), file_history: count('file-history'), paste_cache: count('paste-cache'),
+      ...(synced ? { synced } : {}), ...(repo ? { git_repo: tilde(env, repo) } : {}) };
   }
 
   const mode = modes.length ? modes.sort((a, c) => WORST.indexOf(a) - WORST.indexOf(c))[0] : 'unknown';

@@ -15,7 +15,7 @@ import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 import { riskSplit, SCOPE_NORMS, SCOPE_NOT } from './scope.ts';
 
-export const REPORT_VERSION = '0.24.0';
+export const REPORT_VERSION = '0.25.0';
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -492,6 +492,13 @@ ${deducedOn.length ? `<p class="small basis deduced-note">Le capacità di ${esc(
     'no-network-sandbox': 'invio all’esterno senza sandbox di rete', 'network-restricted': 'rete limitata (provata)', 'auto-mcp': 'strumenti MCP approvati automaticamente',
     supply: 'pacchetti senza versione fissata o con vulnerabilità note' };
   const DATA_IT: Record<string, string> = { credentials: 'credenziali', third: 'dati personali di altre persone', economic: 'dati economici', personal: 'dati personali propri', none: 'nessun dato sensibile' };
+  // Confidence of each risk (4): how much it can be relied on, with the reasons in plain words.
+  const CONF_IT: Record<string, [string, string]> = { high: ['Alta', 'hi'], medium: ['Media', 'med'], low: ['Bassa', 'low'] };
+  const CREASON_IT: Record<string, string> = { tentative: 'poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte)',
+    'worst-case': 'viene da un componente sconosciuto, con le capacità supposte nel caso peggiore', experimental: 'viene solo da regole sperimentali, che interpretano testi o nomi',
+    'partly-uncertain': 'una parte delle cause poggia su elementi non letti nella configurazione', declared: 'una parte poggia sulle risposte al questionario',
+    'unverified-catalog': 'usa voci del catalogo non ancora verificate', 'approval-unverified': 'la modalità di approvazione non è impostata in un file: la probabilità è stimata' };
+  const confWhy = (r: Risk) => (r.confidence.reasons.length ? cap1(r.confidence.reasons.map(x => CREASON_IT[x] ?? x).join('; ')) : 'Tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate') + '.';
   const pts = (n: number) => (n > 0 ? `+${String(n).replace('.', ',')}` : String(n).replace('.', ','));
   const rsk = an?.risks ?? [];
   // Comparison with the previous scan (a picture of each moment): present before or new, and how the values moved.
@@ -508,16 +515,18 @@ ${deducedOn.length ? `<p class="small basis deduced-note">Le capacità di ${esc(
 <details class="plain why"><summary>Perché</summary><div class="small"><p>${esc(riskStory(r))}</p>
 <p><b>Probabilità ${PL_IT[r.likelihood.value]}</b>: ${r.likelihood.factors.map(x => `${esc(FACT_IT[x.code] ?? x.code)} ${pts(x.points)}`).join('; ')}${r.likelihood.cap && r.likelihood.points > r.likelihood.cap ? ` (al massimo ${r.likelihood.cap}: esposizione indiretta)` : ''}</p>
 <p><b>Impatto ${IL_IT[r.consequence.value]}</b>: ${r.consequence.data.length ? esc(list(r.consequence.data.map(d => DATA_IT[d] ?? d))) : r.kind === 'credential' ? 'credenziale' : 'dati non dichiarati'}${r.consequence.irreversible ? ', azioni irreversibili possibili' : ''}</p>
+<p><b>Affidabilità ${CONF_IT[r.confidence.level][0].toLowerCase()}</b>: ${esc(confWhy(r))}</p>
 <p>Cause: ${r.causes.map(id => goto('causa-' + id, 'dettagli', esc(C.find(c => c.id === id)!.rule))).join(', ')}</p></div></details></td>
 <td>${esc(name(r.agent ?? r.client ?? r.subject))}</td><td class="nowrap">${r.likelihood.value}×${r.consequence.value} = <b>${r.score}</b></td>
-<td><span class="sev ${RL_CLASS[r.level]}">${RL_IT[r.level]}</span><div class="small">${r.above ? 'sopra la soglia' : 'entro la soglia'}</div>${r.tentative ? '<span class="chip deduced">da confermare</span>' : ''}${r.experimental ? '<span class="chip deduced" title="Regola sperimentale: elencato, non conta nel livello">sperimentale</span>' : ''}${r.worst_case ? '<span class="chip deduced" title="Componente che ASCESA non conosce: livello calcolato nel caso peggiore, non conta nel livello del report">componente sconosciuto</span>' : ''}${!sameCh && d?.byRisk[r.id] && RISK_CH[d.byRisk[r.id]] ? `<div class="small">${esc(RISK_CH[d.byRisk[r.id]])}</div>` : ''}</td></tr>`;
+<td><span class="sev ${RL_CLASS[r.level]}">${RL_IT[r.level]}</span><div class="small">${r.above ? 'sopra la soglia' : 'entro la soglia'}</div>${r.tentative ? '<span class="chip deduced">da confermare</span>' : ''}${r.experimental ? '<span class="chip deduced" title="Regola sperimentale: elencato, non conta nel livello">sperimentale</span>' : ''}${r.worst_case ? '<span class="chip deduced" title="Componente che ASCESA non conosce: livello calcolato nel caso peggiore, non conta nel livello del report">componente sconosciuto</span>' : ''}${!sameCh && d?.byRisk[r.id] && RISK_CH[d.byRisk[r.id]] ? `<div class="small">${esc(RISK_CH[d.byRisk[r.id]])}</div>` : ''}</td>
+<td><span class="conf-lv ${CONF_IT[r.confidence.level][1]}" title="${esc(confWhy(r))}" tabindex="0">${CONF_IT[r.confidence.level][0]}</span></td></tr>`;
   const rischi = !an ? '' : `
 <section class="card"><p class="small">Rischi possibili, ciascuno con i rilievi che lo causano, analizzati e confrontati con la tua soglia di accettazione. La gestione del rischio resta a te: la prossima scansione mostrerà se si è ridotto.${d ? ` ${sameCh === 'new' ? 'Tutti i rischi sono nuovi rispetto alla scansione precedente.' : sameCh === 'persistent' ? 'Tutti i rischi sono presenti come nella scansione precedente, con gli stessi valori.' : 'Rispetto alla scansione precedente sono segnati solo i rischi nuovi o con valori cambiati; gli altri sono presenti come prima.'}` : ''}</p>
 <p class="small"><b>Soglia di accettazione:</b> ${THR_IT[an.threshold]}${answers?.risk_threshold ? ' (dalle tue risposte)' : ' (predefinita)'}. ${plural(rk?.above ?? 0, 'rischio è', 'rischi sono')} sopra la soglia. Come si calcola: ${goto('rischio-metodo', 'metodo', 'metodo di rischio')}.</p></section>
 <div class="dgrid rk">
 <section class="card" id="rischi"><h2>Matrice dei rischi</h2><p class="small">Probabilità × impatto. Ogni punto è un rischio del registro: passaci sopra o cliccalo.</p>${dotMx}</section>
 <section class="card"><h2>Registro</h2><p class="small">${plural(rsk.length, 'rischio', 'rischi')}, dal punteggio più alto. «Perché» apre scenario, probabilità, impatto e cause.</p>
-<div class="tablewrap flat"><table class="list reg"><thead><tr><th>#</th><th>Rischio</th><th>Su</th><th>P×I</th><th>Livello</th></tr></thead><tbody>${rskSorted.map(regRow).join('')}</tbody></table></div></section>
+<div class="tablewrap flat"><table class="list reg"><thead><tr><th>#</th><th>Rischio</th><th>Su</th><th>P×I</th><th>Livello</th><th><span title="Quanto ci si può fidare del rischio: alta se tutto è stato letto nella configurazione, media se una parte poggia su risposte, voci non verificate o elementi non letti, bassa se poggia solo su questi o su un componente sconosciuto" tabindex="0">Affidabilità</span></th></tr></thead><tbody>${rskSorted.map(regRow).join('')}</tbody></table></div></section>
 </div>`;
 
   // ---- Norme (Tappa 5): common controls evaluated once, impact on the norms, gap analysis ISO/IEC 42001.
@@ -811,6 +820,7 @@ ${[...rows.values()].map(s => `<tr><td>${esc(s.source)}</td><td><code>${esc(s.lo
 <p class="small"><b>Impatto</b> (basso, medio, alto, critico = 1-4): credenziali o dati personali di altre persone 4; dati economici o personali propri 3; dati non dichiarati 2; nessun dato sensibile 1; +1 se il componente può compiere azioni irreversibili.</p>
 <p class="small"><b>Livello</b> = probabilità × impatto: basso 1-3, medio 4-6, alto 8-9, critico 12-16. Il livello del report è quello del rischio più alto.</p>
 <p class="small"><b>Incertezza</b>: un rischio che poggia solo su elementi incerti (capacità dedotte dal catalogo, voci non verificate) è «da confermare», e accanto al livello si dice quale sarebbe con i soli rischi confermati. I rischi di regole sperimentali e quelli calcolati nel caso peggiore per componenti sconosciuti sono elencati ma non fissano il livello. Ciò che non è stato visto non entra nel calcolo: non è né sicuro né insicuro.</p>
+<p class="small"><b>Affidabilità</b> di ogni rischio, nel registro: <b>alta</b> se tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate; <b>media</b> se una parte poggia su risposte al questionario, su voci del catalogo non verificate, su elementi non letti o su un’approvazione che non si legge in un file; <b>bassa</b> se poggia solo su elementi non letti, solo su regole sperimentali o su un componente sconosciuto supposto nel caso peggiore. Non cambia il livello: dice quanto verificarlo prima di agire.</p>
 <p class="small"><b>In questo report:</b> ${levelReason}</p>
 <h3>Glossario</h3><dl class="gloss">${GLOSSARY.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
 <h3 id="legenda">Legenda</h3>

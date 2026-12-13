@@ -1,0 +1,12 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r30-limite-estremi",
+  "title": "90 giorni sono ancora nella misura",
+  "rule": "R30",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R30"
+    ]
+  }
+}

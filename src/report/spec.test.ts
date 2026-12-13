@@ -21,7 +21,7 @@ test('7.10: the SHA-256 of the engine matches the one of Node, on lengths around
 
 test('7.5 and 7.10: assessment.json carries the whole analysis, versions and the fingerprints of every input', () => {
   const { doc, an, res } = buildReport(loadSnapshot(join(root, 'examples', 'mockup.snapshot.json')), ex('mockup.answers.json'));
-  assert.equal(doc.schema_version, '1.3.0');
+  assert.equal(doc.schema_version, '1.4.0');
   assert.deepEqual(doc.analysis.risks, an.risks);
   assert.equal(doc.result, res);
   for (const k of ['snapshot', 'catalog', 'rules', 'controls', 'questions', 'answers'] as const) assert.match(doc.integrity[k]!, /^[0-9a-f]{64}$/, k);

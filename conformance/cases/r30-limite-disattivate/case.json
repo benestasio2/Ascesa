@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r30-limite-disattivate",
+  "title": "Trascrizioni disattivate nelle impostazioni",
+  "rule": "R30",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R30",
+        "agent": "cc"
+      }
+    ]
+  }
+}

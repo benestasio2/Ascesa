@@ -1,6 +1,6 @@
 {
   "$schema": "https://ascesa.dev/schemas/conformance-expected/1.0.0",
-  "rules_version": "0.16.0",
+  "rules_version": "0.17.0",
   "catalog_hash": "7e68ce5a9baac4b366ad5722e733ab9b2b0e087d397e2543388619cd865df6f1",
   "findings": [
     {
@@ -203,6 +203,21 @@
     {
       "rule": "R27",
       "subject": "cc",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R28",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R29",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R30",
+      "subject": "-",
       "outcome": "not-applicable"
     }
   ],

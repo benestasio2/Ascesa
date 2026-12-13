@@ -1,0 +1,12 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r28-limite-lettura-negata",
+  "title": "La sandbox di Codex nega la lettura di ~/.claude: la shell non raggiunge le trascrizioni",
+  "rule": "R28",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R28"
+    ]
+  }
+}

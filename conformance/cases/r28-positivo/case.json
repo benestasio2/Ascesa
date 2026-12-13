@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r28-positivo",
+  "title": "Codex esegue comandi senza sandbox e legge il web: può leggere le trascrizioni di Claude Code",
+  "rule": "R28",
+  "kind": "positive",
+  "expect": {
+    "present": [
+      {
+        "rule": "R28",
+        "agent": "codex",
+        "severity": "high"
+      }
+    ],
+    "controls": [
+      {
+        "rule": "R28",
+        "subject": "codex",
+        "outcome": "failed"
+      }
+    ]
+  }
+}

@@ -716,8 +716,11 @@ ul.contra .sev{flex:none}
 table.heat.reach td,table.heat.tcaps td{vertical-align:middle;line-height:30px}
 table.heat.tcaps{width:auto}table.heat.tcaps td{width:34px}
 table.reg .chip{white-space:normal}
-table.reg td:last-child{min-width:118px}
-.dgrid.rk{grid-template-columns:minmax(300px,.75fr) minmax(0,1.6fr)}
+table.reg td:nth-last-child(2){min-width:118px}
+table.reg td.num,table.reg th{white-space:nowrap}
+table.reg td:nth-child(3){min-width:84px;overflow-wrap:normal;word-break:normal;hyphens:auto}
+.conf-lv{font-weight:600;white-space:nowrap}.conf-lv.med{color:var(--med)}.conf-lv.low{color:var(--high)}
+.dgrid.rk{grid-template-columns:minmax(280px,.6fr) minmax(0,1.9fr)}
 details.cause .crow .chip{font-size:.7rem;background:none;color:var(--ink-2);border:1px solid var(--rule);margin-top:3px;display:inline-block}
 details.cause .crow .chip.known{border-style:dashed}
 .planbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0}

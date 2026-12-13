@@ -191,8 +191,9 @@ export function interventions(snap: Snapshot, res: Result, catalog: CatalogEntry
   for (const c of snap.clients) {
     const a = res.agents.find(x => x.id === c.id);
     if (!a) continue;
-    // Not on native Windows: there the Claude Code sandbox does not run, so the change would simulate nothing.
-    if ((c.sandbox?.present || c.kind === 'claude-code') && !(snap.host.os === 'windows' && c.kind === 'claude-code')) {
+    // Not on native Windows: there the Claude Code sandbox does not run, so the change would simulate nothing. Codex CLI
+    // without sandbox_mode has a sandbox to turn on too (on Windows, with [windows] sandbox).
+    if ((c.sandbox?.present || c.kind === 'claude-code' || c.kind === 'codex-cli') && !(snap.host.os === 'windows' && c.kind === 'claude-code')) {
       if (!(c.sandbox?.enabled && c.sandbox.network?.restricted)) out.push({ id: `sandbox:${c.id}`, label: `Sandbox attiva con rete limitata su ${a.name}`, effort: 'medium',
         loss: `I comandi di ${a.name} girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi.` });
     }

@@ -8,7 +8,7 @@
 # maps: norm, reference, why the control gives information on that reference.
 # Draft: every mapping is "not validated" until a review sheet (controls/reviews/) is filled in.
 # License: CC BY-SA 4.0.
-version: 0.4.1
+version: 0.5.0
 controls:
   - id: CC-01
     area: "Inventario"
@@ -85,7 +85,7 @@ controls:
   - id: CC-07
     area: "Fuga di dati"
     title: "Prevenzione dell’uscita non autorizzata di dati"
-    rules: [R1, R2]
+    rules: [R1, R2, R28, R29]
     proof: network-restricted
     maps:
       - { norm: gdpr, ref: "Art. 32", why: "Un percorso di uscita dei dati è una misura di sicurezza che manca." }
@@ -309,7 +309,7 @@ controls:
   - id: CC-24
     area: "Tracciabilità"
     title: "Registrazione e monitoraggio delle attività degli agenti"
-    rules: []
+    rules: [R30]
     question: "Le azioni degli agenti sono registrate in log conservati e controllati?"
     maps:
       - { norm: iso27001, ref: "A.8.15", why: "Registrazione degli eventi." }
@@ -319,3 +319,4 @@ controls:
       - { norm: pci, ref: "Req. 10.2", why: "Log di audit." }
       - { norm: dora, ref: "Art. 10", why: "Individuazione delle anomalie." }
       - { norm: nis2, ref: "Art. 21(2)(b)", why: "Rilevare gli incidenti richiede registrazioni." }
+      - { norm: gdpr, ref: "Art. 5(1)(e)", why: "Le trascrizioni delle sessioni non vanno conservate più del necessario." }

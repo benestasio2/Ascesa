@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r29-limite-repository",
+  "title": "La cartella di Claude Code è un repository git",
+  "rule": "R29",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R29",
+        "agent": "cc",
+        "severity": "medium"
+      }
+    ]
+  }
+}

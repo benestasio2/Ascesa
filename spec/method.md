@@ -12,7 +12,7 @@ A **finding** is a condition that holds on the configuration (see `rules.md`). A
 
 | Scenario (`kind`) | Causes that open it | Subject |
 |---|---|---|
-| `leak` data leak | R1, R2, R7 | the component |
+| `leak` data leak | R1, R2, R7, R28 | the component |
 | `integrity` irreversible action | R3 | the component |
 | `instructions` altered instructions | R6 | the component that reads them |
 | `cloud` folder open to the cloud | R9 | the folder |
@@ -21,7 +21,7 @@ A **finding** is a condition that holds on the configuration (see `rules.md`). A
 | `unknown` unclassified item | R5 | the component |
 | `governance` items without an owner | R15 | single: `owners` |
 
-Setting **weaknesses** (R4, R10, R11, R13, R14, R16) do not open a scenario of their own: they are added as causes to the `leak`, `integrity` and `instructions` risks of the same platform. If the platform has none, they form a `supply` risk (R11, R16) or a `weakness` risk (the others).
+Setting **weaknesses** (R4, R10, R11, R13, R14, R16, R29, R30) do not open a scenario of their own: they are added as causes to the `leak`, `integrity` and `instructions` risks of the same platform. If the platform has none, they form a `supply` risk (R11, R16) or a `weakness` risk (the others).
 
 Identifier: `RK-<kind>|<subject>`, stable between scans of the same environment.
 
@@ -33,7 +33,7 @@ Exposure points (one per risk):
 
 | Code | Points | When |
 |---|---|---|
-| `exposure-direct` | 3 | direct trifecta (R1), or R3/R7 on a component with direct input |
+| `exposure-direct` | 3 | direct trifecta (R1), or R3/R7/R28 on a component with direct input |
 | `exposure-indirect-1` | 2 | contamination with a single intermediate step |
 | `exposure-indirect-2` | 1 | two or more intermediate steps |
 | `exposure-cloud` | 2 | folder granted to the cloud (R9) |
@@ -91,6 +91,8 @@ A risk is **above the threshold** when its level exceeds the threshold chosen by
 A risk is **experimental** when all its causes come from experimental rules (rules that interpret free text or names, marked in `spec/rules.md`). Experimental risks stay in the register, marked as such, but are left out of the report level and of the count above the threshold, and are counted apart, until the pilot study measures the precision of their rules.
 
 A risk is **worst case** when all its findings rest on a component not in the catalog. An unknown MCP server or account connector gets the worst plausible capabilities: a local server runs with the user's permissions (U, P, E, A, and W where it writes a shared space); a remote server reads and sends over the network (U, E); a connector also reaches the account's data (U, P, E). These capabilities are deduced, so the findings are uncertain and name the component. Worst-case risks stay in the register with their level, marked "componente sconosciuto", but are left out of the report level and of the count above the threshold, like experimental ones. Next to the level the report names the unknown components and the level it would reach if those risks were real (`worst_case_level`, null when it would not change). Unknown built-in tools and features get no capability (R5 only).
+
+**Confidence of each risk** (`confidence`, assessment schema 1.4.0) says how much a risk can be relied on; it does not change the level. **Low** when the risk is to be confirmed (all its causes uncertain), worst case or experimental. **Medium** when only part of it is uncertain: some cause is uncertain, some finding rests on questionnaire answers (basis declared) or on catalog entries not verified, or the likelihood counts an approval that no file sets (`approval-unverified`). **High** otherwise. The reasons are kept as codes (`tentative`, `worst-case`, `experimental`, `partly-uncertain`, `declared`, `unverified-catalog`, `approval-unverified`) and explained in the register.
 
 ## 5. Knowledge index (0-100)
 

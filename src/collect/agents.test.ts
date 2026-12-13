@@ -21,7 +21,7 @@ function agentsOf(files: Record<string, string>): Agent[] {
       writeFileSync(p, content);
     }
     writeFileSync(join(home, '.claude.json'), JSON.stringify({ projects: { [project]: {} } }));
-    const env: Env = { home, os: 'windows', appData: join(home, 'AppData', 'Roaming'), localAppData: join(home, 'AppData', 'Local'), programData: join(home, 'ProgramData') };
+    const env: Env = { home, os: 'windows', appData: join(home, 'AppData', 'Roaming'), localAppData: join(home, 'AppData', 'Local'), programData: join(home, 'ProgramData'), programFiles: join(home, 'Program Files') };
     const snap = collect(env, 'salt', new Date('2026-11-13T10:00:00Z'));
     assert.deepEqual(checkSnapshot(snap), []);
     return ((snap as { agents?: Agent[] }).agents ?? []);

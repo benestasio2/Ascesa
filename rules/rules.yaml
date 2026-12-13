@@ -1,7 +1,7 @@
 # ASCESA rules. License: CC BY-SA 4.0.
 # Each rule names a check from the closed list implemented by the engine (src/engine/engine.ts).
 # A check not implemented yet is reported as not evaluated, never as passed.
-version: 0.16.0
+version: 0.17.0
 rules:
   - id: R1
     check: direct-trifecta
@@ -56,6 +56,18 @@ rules:
             }
           note: "Unisci il blocco al file: la sandbox limita i comandi, il divieto toglie la lettura di pagine web."
           patch: { sandbox: true, deny: [WebFetch, WebSearch] }
+        - clients: [codex-cli]
+          file: config.toml
+          key: sandbox_mode
+          value: "workspace-write"
+          docs: { checked: "2026-12-11", source: "OpenAI Codex documentation: configuration reference, sandboxing" }
+          block: |
+            sandbox_mode = "workspace-write"
+
+            [sandbox_workspace_write]
+            network_access = false
+          note: "Con workspace-write e la rete spenta i comandi di Codex non escono in rete. Su Windows nativo la sandbox gira solo se la sezione [windows] ne indica una."
+          patch: { sandbox: true }
         - clients: [claude-desktop]
           note: "Nelle impostazioni dell’app disattiva la ricerca web, il browser e i connettori che non servono a questo uso."
           patch: { remove_untrusted_items: true }
@@ -159,6 +171,18 @@ rules:
         - clients: [claude-desktop]
           note: "Nelle impostazioni dell’app disattiva la ricerca web, il browser e i connettori che non servono a questo uso."
           patch: { remove_untrusted_items: true }
+        - clients: [codex-cli]
+          file: config.toml
+          key: sandbox_mode
+          value: "workspace-write"
+          docs: { checked: "2026-12-11", source: "OpenAI Codex documentation: configuration reference, sandboxing" }
+          block: |
+            sandbox_mode = "workspace-write"
+
+            [sandbox_workspace_write]
+            network_access = false
+          note: "Senza rete i comandi di Codex non leggono pagine scritte da altri: il contenuto non fidato non arriva più alle azioni irreversibili. Su Windows nativo la sandbox gira solo se la sezione [windows] ne indica una."
+          patch: { sandbox: true }
   - id: R4
     check: latent-capability
     title: Capability not needed
@@ -724,3 +748,68 @@ rules:
       check: "Nessun comando automatico scarica codice o va in rete."
       fixes:
         - note: "Nel file delle impostazioni indicato (hooks, statusLine o il campo dell’aiuto per le credenziali) togli il comando o sostituiscilo con uno che non usa la rete."
+  - id: R28
+    check: reachable-transcripts
+    title: Session transcripts readable by another exposed platform
+    severity: high
+    reduced_by: per-action-approval
+    reduced_severity: medium
+    summary: Claude Code keeps every session in plain text in the user folder, with what was pasted, read and answered, credentials included when they passed through. Another platform that reads content written by others and can send data out can also read those transcripts, because it runs commands or one of its tools reaches the folder.
+    remediation: Keep the session folder out of reach of the other platforms (limit their servers to the folders they need, run their commands in a sandbox that cannot read ~/.claude), or keep fewer sessions (shorter cleanupPeriodDays).
+    refs: [OWASP ASI02, NIST PR.DS-01]
+    spec:
+      condition: "Claude Code keeps session transcripts or a prompt history, and another platform (not Claude Code nor one of its agents) receives untrusted content, can send data out and can read the session folder: it runs commands, or one of its tools reaches the folder. One finding per platform."
+      evidence: "The other platform, Claude Code, the session folder with the number of transcripts; the transcripts are counted, never opened."
+      exceptions: "A platform whose sandbox runs and denies reading the session folder is excluded. Medium with per-action approval proved."
+      rationale: "The transcripts gather in one place what every session saw; a hidden instruction read by another platform can send them out."
+    it:
+      title: "Trascrizioni delle sessioni leggibili da un’altra piattaforma esposta"
+      summary: "Claude Code conserva ogni sessione in chiaro nella cartella utente, con ciò che è stato incollato, letto e risposto, credenziali comprese se ci sono passate. Un’altra piattaforma che legge contenuti scritti da altri e può far uscire dati può leggere anche quelle trascrizioni, perché esegue comandi o un suo strumento raggiunge la cartella."
+      remediation: "Tieni la cartella delle sessioni fuori dalla portata delle altre piattaforme (limita i loro server alle cartelle necessarie, fai girare i loro comandi in una sandbox che non legge ~/.claude), oppure conserva meno sessioni (cleanupPeriodDays più basso)."
+      fix: "Togli alle altre piattaforme l’accesso alle trascrizioni"
+      effort: medium
+      check: "Nessuna altra piattaforma esposta può leggere le trascrizioni di Claude Code."
+      fixes:
+        - note: "Nelle impostazioni dell’altra piattaforma limita i percorsi dei server alle cartelle di lavoro, oppure attiva la sua sandbox con ~/.claude tra le cartelle non leggibili."
+  - id: R29
+    check: synced-transcripts
+    title: Session transcripts in a synced folder or a repository
+    severity: medium
+    summary: The folder where Claude Code keeps its session transcripts is inside a folder synced by a cloud drive app or inside a git repository. The transcripts, in plain text, leave the computer with the folder or the repository.
+    remediation: Move the Claude Code folder out of the synced folder, or exclude the session folder from sync; in a repository, ignore projects/ and history.jsonl (or do not version the Claude Code folder at all).
+    refs: [NIST PR.DS-01]
+    spec:
+      condition: "Claude Code keeps session transcripts or a prompt history, and the session folder sits in a folder synced by a cloud drive app (by the standard name of the app) or in a git repository (a .git folder in the Claude Code folder or in the session folder)."
+      evidence: "Claude Code, the session folder, the sync app or the repository, the number of transcripts."
+      exceptions: "Whether the repository ignores the session files is not read: the finding says so. Approval does not lower it: syncing does not ask."
+      rationale: "Synced or versioned transcripts are copied to other devices and services, where the computer's permissions do not protect them."
+    it:
+      title: "Trascrizioni delle sessioni in una cartella sincronizzata o in un repository"
+      summary: "La cartella dove Claude Code conserva le trascrizioni delle sessioni sta dentro una cartella sincronizzata da un servizio cloud o dentro un repository git. Le trascrizioni, in chiaro, escono dal computer insieme alla cartella o al repository."
+      remediation: "Sposta la cartella di Claude Code fuori dalla cartella sincronizzata o escludi dalla sincronizzazione la cartella delle sessioni; nel repository ignora projects/ e history.jsonl (o non versionare la cartella di Claude Code)."
+      fix: "Togli le trascrizioni dalla sincronizzazione"
+      effort: low
+      check: "Le trascrizioni di Claude Code non sono sincronizzate né versionate."
+      fixes:
+        - note: "Escludi ~/.claude/projects e ~/.claude/history.jsonl dalla sincronizzazione, o aggiungili al .gitignore del repository."
+  - id: R30
+    check: session-retention
+    title: Session retention out of measure
+    severity: low
+    summary: "Claude Code keeps session transcripts for a time set by cleanupPeriodDays (30 days by default). Over 90 days the transcripts pile up: more data in plain text to protect and to leak. Under 7 days, or with transcripts turned off, little is left to reconstruct what an agent did."
+    remediation: Set cleanupPeriodDays between 7 and 90 days in the settings, to keep enough to look back without piling up data.
+    refs: [NIST PR.PS-04]
+    spec:
+      condition: "The retention of Claude Code sessions (cleanupPeriodDays from managed, local or user settings; 30 days by default) is over 90 days, or under 7 days, or writing transcripts is turned off (CLAUDE_CODE_SKIP_PROMPT_HISTORY in the env of the settings)."
+      evidence: "Claude Code, the value and the file and key that set it."
+      exceptions: "Variables set outside the settings files (in the shell) are not seen. The prompt history is kept until deleted whatever the setting: it is not counted here."
+      rationale: "Retention is a balance: too long piles up data to protect, too short leaves no trace to investigate an incident."
+    it:
+      title: "Conservazione delle sessioni fuori misura"
+      summary: "Claude Code conserva le trascrizioni delle sessioni per il tempo indicato da cleanupPeriodDays (30 giorni se non impostato). Oltre 90 giorni le trascrizioni si accumulano: più dati in chiaro da proteggere e che possono uscire. Sotto i 7 giorni, o con le trascrizioni disattivate, resta poco per ricostruire cosa ha fatto un agente."
+      remediation: "Imposta cleanupPeriodDays tra 7 e 90 giorni nelle impostazioni, per avere abbastanza storia senza accumulare dati."
+      fix: "Porta la conservazione delle sessioni tra 7 e 90 giorni"
+      effort: low
+      check: "Le sessioni di Claude Code sono conservate tra 7 e 90 giorni."
+      fixes:
+        - note: "In ~/.claude/settings.json imposta \"cleanupPeriodDays\" a un valore tra 7 e 90."

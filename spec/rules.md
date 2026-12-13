@@ -1,4 +1,4 @@
-# Rules 0.16.0
+# Rules 0.17.0
 
 Normative text of the rules. Page generated from `rules/rules.yaml` with `npm run spec-doc`: do not edit it by hand. License CC BY-SA 4.0.
 
@@ -358,3 +358,42 @@ Check: `networked-hook` · **Experimental**: its findings are listed but do not 
 - **Rationale.** An automatic command is outside the approval of the agent: whoever controls what it downloads, or where it sends, acts at every event.
 - **Sources.** OWASP ASI02, OWASP ASI05
 - **Remedy.** Remove the command if you do not need it; otherwise make it work on local files only, or point it to a script you have read and keep in a folder the agents cannot write.
+
+## R28 · Session transcripts readable by another exposed platform
+
+Check: `reachable-transcripts`
+
+- **Condition.** Claude Code keeps session transcripts or a prompt history, and another platform (not Claude Code nor one of its agents) receives untrusted content, can send data out and can read the session folder: it runs commands, or one of its tools reaches the folder. One finding per platform.
+- **Evidence required.** The other platform, Claude Code, the session folder with the number of transcripts; the transcripts are counted, never opened.
+- **Severity.** High.
+- **Reductions.** Approval of every action, proved by file and key: becomes medium. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** A platform whose sandbox runs and denies reading the session folder is excluded. Medium with per-action approval proved.
+- **Rationale.** The transcripts gather in one place what every session saw; a hidden instruction read by another platform can send them out.
+- **Sources.** OWASP ASI02, NIST PR.DS-01
+- **Remedy.** Keep the session folder out of reach of the other platforms (limit their servers to the folders they need, run their commands in a sandbox that cannot read ~/.claude), or keep fewer sessions (shorter cleanupPeriodDays).
+
+## R29 · Session transcripts in a synced folder or a repository
+
+Check: `synced-transcripts`
+
+- **Condition.** Claude Code keeps session transcripts or a prompt history, and the session folder sits in a folder synced by a cloud drive app (by the standard name of the app) or in a git repository (a .git folder in the Claude Code folder or in the session folder).
+- **Evidence required.** Claude Code, the session folder, the sync app or the repository, the number of transcripts.
+- **Severity.** Medium.
+- **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** Whether the repository ignores the session files is not read: the finding says so. Approval does not lower it: syncing does not ask.
+- **Rationale.** Synced or versioned transcripts are copied to other devices and services, where the computer's permissions do not protect them.
+- **Sources.** NIST PR.DS-01
+- **Remedy.** Move the Claude Code folder out of the synced folder, or exclude the session folder from sync; in a repository, ignore projects/ and history.jsonl (or do not version the Claude Code folder at all).
+
+## R30 · Session retention out of measure
+
+Check: `session-retention`
+
+- **Condition.** The retention of Claude Code sessions (cleanupPeriodDays from managed, local or user settings; 30 days by default) is over 90 days, or under 7 days, or writing transcripts is turned off (CLAUDE_CODE_SKIP_PROMPT_HISTORY in the env of the settings).
+- **Evidence required.** Claude Code, the value and the file and key that set it.
+- **Severity.** Low.
+- **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** Variables set outside the settings files (in the shell) are not seen. The prompt history is kept until deleted whatever the setting: it is not counted here.
+- **Rationale.** Retention is a balance: too long piles up data to protect, too short leaves no trace to investigate an incident.
+- **Sources.** NIST PR.PS-04
+- **Remedy.** Set cleanupPeriodDays between 7 and 90 days in the settings, to keep enough to look back without piling up data.

@@ -145,6 +145,26 @@
           "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["file", "key", "value"],
             "properties": { "file": { "type": "string" }, "key": { "type": "string" }, "value": { "type": "string" } } }
         },
+        "session_data": {
+          "description": "Where the client keeps its sessions and for how long (Claude Code: transcripts in plain text under ~/.claude/projects, prompt history, file snapshots, pasted content). Only counts, sizes and setting values are kept, never the content.",
+          "type": "object", "additionalProperties": false, "required": ["folder", "retention_days", "persist", "transcripts"],
+          "properties": {
+            "folder": { "$ref": "#/$defs/path" },
+            "retention_days": { "description": "Days the client keeps transcripts before deleting them (the default when no file sets it).", "type": "integer", "minimum": 0 },
+            "retention_set_in": { "description": "File and key that set the retention; absent when the default applies.", "type": "object", "additionalProperties": false, "required": ["file", "key"],
+              "properties": { "file": { "$ref": "#/$defs/path" }, "key": { "type": "string" } } },
+            "persist": { "description": "false when a setting turns off writing transcripts and prompt history.", "type": "boolean" },
+            "persist_set_in": { "type": "object", "additionalProperties": false, "required": ["file", "key"],
+              "properties": { "file": { "$ref": "#/$defs/path" }, "key": { "type": "string" } } },
+            "transcripts": { "description": "Number of session transcripts found.", "type": "integer", "minimum": 0 },
+            "bytes": { "description": "Total size of the transcripts, in bytes.", "type": "integer", "minimum": 0 },
+            "history": { "description": "A prompt history file exists (kept until deleted).", "type": "boolean" },
+            "file_history": { "type": "integer", "minimum": 0 },
+            "paste_cache": { "type": "integer", "minimum": 0 },
+            "synced": { "description": "Name of the cloud drive app whose folder holds the session folder.", "type": "string" },
+            "git_repo": { "description": "Repository that holds the session folder.", "$ref": "#/$defs/path" }
+          }
+        },
         "pending_mcp": {
           "description": "MCP servers configured in a file but not approved, so not running (for example project .mcp.json servers never approved in Claude Code). Not assessed as active; shown with what they would add once approved.",
           "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["name", "file"],

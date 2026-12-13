@@ -113,3 +113,21 @@ test('catalog entries: verified only when reviewed on a declared source in the l
   const ok = catalog.map(x => ({ ...x, ...src, status: 'reviewed' as const, reviewed: at }));
   assert.ok(assess(s, ok, rules).findings.every(f => !f.unverified));
 });
+
+test('4: confidence of each risk: high when everything was read, medium when the approval is not set in a file, low when to be confirmed', () => {
+  const conf = (s: Snapshot) => { const res = assess(s, catalog, rules); return risks(s, res).find(r => r.kind === 'leak')!.confidence; };
+  // Approval of each action proved in a file, everything read: high.
+  assert.deepEqual(conf(base({ permissions: { mode: 'ask', evidence: [{ file: '~/.claude/settings.json', key: 'permissions.defaultMode', value: 'default' }] } })), { level: 'high', reasons: [] });
+  // No file sets the mode: the likelihood is estimated.
+  assert.deepEqual(conf(base()), { level: 'medium', reasons: ['approval-unverified'] });
+  // Egress only from a connector seen as a trace: the risk is to be confirmed.
+  const trace = conf(base({ builtin_tools: ['Read', 'WebSearch'], account_connectors: [{ name: 'claude.ai Gmail', evidence: 'trace' }] }));
+  assert.equal(trace.level, 'low');
+  assert.ok(trace.reasons.includes('tentative'));
+  // Every risk of the example has one, and the reasons agree with the level.
+  const m = mock(), all = risks(m, assess(m, catalog, rules));
+  for (const r of all) {
+    const low = ['tentative', 'worst-case', 'experimental'].some(x => r.confidence.reasons.includes(x as never));
+    assert.equal(r.confidence.level, low ? 'low' : r.confidence.reasons.length ? 'medium' : 'high', r.id);
+  }
+});

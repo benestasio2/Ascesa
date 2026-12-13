@@ -8,18 +8,19 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 import { Builder } from './builder.ts';
 import { claudeCode } from './claude-code.ts';
 import { claudeDesktop, codexCli, plainMcpClients, vscode } from './desktop-and-others.ts';
-import { isDir, isFile, list, obj, readJson, tilde, untilde } from './util.ts';
+import { isDir, isFile, list, obj, readJson, SYNC_NAME, tilde, untilde } from './util.ts';
 import { credentialStores, gitTrust, projectsAround } from './credentials.ts';
 import type { Env } from './util.ts';
 import { root } from '../engine/load.ts';
 
-export const COLLECTOR_VERSION = '0.12.0';
+export const COLLECTOR_VERSION = '0.13.0';
 
 export function currentEnv(): Env {
   const home = homedir();
   const os = platform() === 'win32' ? 'windows' : platform() === 'darwin' ? 'macos' : 'linux';
   return { home, os, appData: process.env.APPDATA ?? join(home, 'AppData', 'Roaming'),
-    localAppData: process.env.LOCALAPPDATA ?? join(home, 'AppData', 'Local'), programData: process.env.ProgramData ?? 'C:\\ProgramData' };
+    localAppData: process.env.LOCALAPPDATA ?? join(home, 'AppData', 'Local'), programData: process.env.ProgramData ?? 'C:\\ProgramData',
+    programFiles: process.env.ProgramFiles ?? 'C:\\Program Files' };
 }
 
 /* The salt is random, created once and kept in the output folder (<out>/.salt), the only place ASCESA writes:
@@ -96,7 +97,6 @@ export function collect(env: Env, salt: string, now: Date): Record<string, unkno
 /* Folders synced by a cloud drive app (iCloud Drive, OneDrive, Dropbox, Google Drive, Box) in their standard places.
    Only the ones a store already reaches (inside it, or holding it) become stores of kind cloud-drive: whoever the folder
    is shared with writes there, and the machine cannot tell who that is. Names of the apps, not of the user's folders. */
-const SYNC_NAME = /^(?:OneDrive(?: - .+)?|Dropbox(?: \(.+\))?|iCloudDrive|iCloud Drive|Google Drive|My Drive|Box)$/i;
 const SYNC_LABEL = (n: string) => /^icloud/i.test(n) || n === 'com~apple~CloudDocs' ? 'iCloud Drive' : n.replace(/^(OneDrive|Dropbox|GoogleDrive|Box)[-\s].*$/i, '$1').replace(/^GoogleDrive$/i, 'Google Drive');
 function syncedFolders(b: Builder) {
   const h = b.env.home, src = 'cloud-sync';

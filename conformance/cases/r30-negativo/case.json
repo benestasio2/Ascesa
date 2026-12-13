@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r30-negativo",
+  "title": "Conservazione predefinita di 30 giorni",
+  "rule": "R30",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R30"
+    ],
+    "controls": [
+      {
+        "rule": "R30",
+        "subject": "cc",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r29-negativo",
+  "title": "Cartella delle sessioni locale, senza repository",
+  "rule": "R29",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R29"
+    ],
+    "controls": [
+      {
+        "rule": "R29",
+        "subject": "cc",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

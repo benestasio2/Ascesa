@@ -35,7 +35,7 @@ test('hooks, enabled plugins and desktop extensions', () => {
     put('AppData/Roaming/Claude/Claude Extensions/ext.notes/manifest.json', { name: 'notes', server: { mcp_config: { command: 'node', args: ['${__dirname}/server.js'], env: { NOTES_API_KEY: 'x' } } }, tools: [{ name: 'read_note' }, { name: 'delete_note' }] });
     put('AppData/Roaming/Claude/Claude Extensions/ext.old/manifest.json', { name: 'old', server: { mcp_config: { command: 'node' } } });
     put('AppData/Roaming/Claude/Claude Extensions Settings/ext.old.json', { isEnabled: false });
-    const env: Env = { home, os: 'windows', appData: join(home, 'AppData', 'Roaming'), localAppData: join(home, 'AppData', 'Local'), programData: join(home, 'ProgramData') };
+    const env: Env = { home, os: 'windows', appData: join(home, 'AppData', 'Roaming'), localAppData: join(home, 'AppData', 'Local'), programData: join(home, 'ProgramData'), programFiles: join(home, 'Program Files') };
 
     const snap = collect(env, 'salt', new Date('2026-11-13T10:00:00Z'));
     assert.deepEqual(checkSnapshot(snap), []);

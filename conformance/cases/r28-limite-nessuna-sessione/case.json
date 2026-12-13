@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r28-limite-nessuna-sessione",
+  "title": "Nessuna trascrizione né cronologia: niente da leggere",
+  "rule": "R28",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R28"
+    ],
+    "controls": [
+      {
+        "rule": "R28",
+        "subject": "-",
+        "outcome": "not-applicable"
+      }
+    ]
+  }
+}

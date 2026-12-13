@@ -2,6 +2,29 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Unreleased
+Collector 0.13.0, engine 0.17.0, rules 0.17.0, controls 0.5.0, norms 0.4.1, report 0.25.0, assessment schema 1.4.0.
+The snapshot schema stays 0.1.0 (one optional field added).
+- **Sessions of Claude Code (collector).** The client gets `session_data`: retention (`cleanupPeriodDays` from managed,
+  local or user settings, 30 days by default, with file and key), whether transcripts are turned off
+  (`CLAUDE_CODE_SKIP_PROMPT_HISTORY` in the env of the settings), how many transcripts there are in `~/.claude/projects`
+  and their size, the prompt history, file snapshots and pasted content (counts only), and whether the folder sits in a
+  folder synced by a cloud drive app or in a git repository. Transcripts are counted, never opened.
+- **Managed settings on Windows** are read from `C:\Program Files\ClaudeCode\managed-settings.json`, the path Claude
+  Code reads; the old `C:\ProgramData\ClaudeCode` path is logged in the coverage as not read by Claude Code.
+- **R28** (high, medium with approval of each action): another platform that reads untrusted content and can send data
+  out can read the transcripts of Claude Code (it runs commands, unless its sandbox denies reading the folder, or one
+  of its tools reaches it). Joins the leak risk of that platform.
+- **R29** (medium): the transcripts sit in a synced folder or in a repository. **R30** (low): retention over 90 days,
+  under 7 days, or transcripts turned off. Both are weaknesses: they join the risks of the platform.
+- **Controls.** R28 and R29 on CC-07 (data leak), R30 on CC-24 (logging), which now also maps GDPR Art. 5(1)(e)
+  (storage limitation, added to the norms).
+- **Remedies.** Codex CLI without a sandbox gets the sandbox among the remedies of R1 and R3 (`sandbox_mode =
+  "workspace-write"` without network): before, those causes had no remedy that changed anything.
+- **Confidence of each risk** (`confidence` in `assessment.json`, schema 1.4.0): high, medium or low with its reasons.
+  The register has an "Affidabilità" column (reasons in the tooltip and under "Perché"), the method in About explains
+  it, the document for an AI assistant has it in the risk table. It does not change the level.
+
 ## Package 0.5.3 (2026-12-12)
 The first package on npm after 0.5.0: it holds the changes tagged as 0.5.1 and 0.5.2, which were not published on npm,
 and a lighter report (report 0.24.0, assessment schema 1.3.0). Engine, rules, catalog and the other schemas are those of

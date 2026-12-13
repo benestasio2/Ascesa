@@ -75,6 +75,10 @@ const IN_PAGE = String(async function () {
     (document.querySelector('[data-cmpl=dev]') as HTMLElement).click(); await wait();
     if (!hidden()) out.problems.push('"only the deviations" does not hide them again');
   }
+  // After the page is drawn again: the thanks once, and the summary to send still there when the scan gave one.
+  const thanks = document.querySelectorAll('#grazie').length;
+  if (thanks !== 1) out.problems.push(`thanks shown ${thanks} times`);
+  if (document.getElementById('contrib-data') && !document.querySelector('#tab-contribuisci [data-contrib="issue"]')) out.problems.push('the Contribuisci tab lost its buttons');
   return out;
 });
 

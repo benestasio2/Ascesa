@@ -12,7 +12,7 @@ body:
     id: contribution
     attributes:
       label: Riepilogo / Summary
-      description: Incollato dal report (About → Contribuisci a migliorare ASCESA). / Pasted from the report (About tab).
+      description: Incollato dal report (scheda Contribuisci). / Pasted from the report (Contribuisci tab).
       render: json
     validations:
       required: true

@@ -56,7 +56,9 @@
   function render() {
     const snap = A.applyAnswers(model.snap, answers);
     const res = A.assess(snap, model.catalog, model.rules);
-    return new DOMParser().parseFromString(A.render(snap, res, model.rules, { css: '', js: '', redacted: !!model.redacted, prevTreatment: (model.answers || {}).treatment }, answers, analyse(snap, res)), 'text/html');
+    // The anonymous summary was made by the scan: kept as it is, so the Contribuisci tab and About stay as they were.
+    const c = $('contrib-data'), contribution = c ? JSON.parse(c.textContent) : undefined;
+    return new DOMParser().parseFromString(A.render(snap, res, model.rules, { css: '', js: '', redacted: !!model.redacted, prevTreatment: (model.answers || {}).treatment, ...(contribution ? { contribution } : {}) }, answers, analyse(snap, res)), 'text/html');
   }
   function recompute() {
     const doc = render();

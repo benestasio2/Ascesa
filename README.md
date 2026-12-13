@@ -127,8 +127,9 @@ The catalog is the part that benefits most from contributions: a server or conne
 
 You can also help without writing anything: the report's **Contribuisci** tab shows an anonymous summary of
 your scan (versions, platform kinds, unknown public package names, coverage problems, findings per rule, questionnaire
-discrepancy counts; no names of folders, files, accounts or projects, no paths, no answers, no secrets). Read it, then
-copy it, open a prefilled GitHub issue with it, or download it as `contributo.json`. The scan never writes it and ASCESA
+discrepancy counts, risks by level and confidence, connector traces against your answers, folder grants left on
+missing folders, plan decisions per rule; no names of folders, files, accounts, connectors or projects, no paths, no
+answers, no secrets). Read it, then copy it, open a prefilled GitHub issue with it, or download it as `contributo.json`. The scan never writes it and ASCESA
 never sends it.
 
 ## License

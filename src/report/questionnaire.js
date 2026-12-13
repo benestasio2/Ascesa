@@ -56,9 +56,13 @@
   function render() {
     const snap = A.applyAnswers(model.snap, answers);
     const res = A.assess(snap, model.catalog, model.rules);
-    // The anonymous summary was made by the scan: kept as it is, so the Contribuisci tab and About stay as they were.
-    const c = $('contrib-data'), contribution = c ? JSON.parse(c.textContent) : undefined;
-    return new DOMParser().parseFromString(A.render(snap, res, model.rules, { css: '', js: '', redacted: !!model.redacted, prevTreatment: (model.answers || {}).treatment, ...(contribution ? { contribution } : {}) }, answers, analyse(snap, res)), 'text/html');
+    const an = analyse(snap, res);
+    /* The anonymous summary exists only when the scan made one (it holds the anonymous id of the computer). It is made
+       again with the answers and plan decisions given in the page, so what is sent matches what the page shows. */
+    const c = $('contrib-data'), old = c ? JSON.parse(c.textContent) : undefined;
+    const contribution = old ? A.contributionOf(snap, res, an, answers, old.env, { ascesa: old.versions.ascesa, report: old.versions.report }) : undefined;
+    if (c && contribution) c.textContent = JSON.stringify(contribution);
+    return new DOMParser().parseFromString(A.render(snap, res, model.rules, { css: '', js: '', redacted: !!model.redacted, prevTreatment: (model.answers || {}).treatment, ...(contribution ? { contribution } : {}) }, answers, an), 'text/html');
   }
   function recompute() {
     const doc = render();

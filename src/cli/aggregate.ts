@@ -16,9 +16,11 @@ const files = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--ou
 if (!files.length) { console.error('usage: npm run aggregate -- <summary.json | contributo.json | folder> [...] [--out <aggregato.html>]'); process.exit(2); }
 const paths = files.flatMap(f => (statSync(f).isDirectory() ? readdirSync(f).filter(n => n.endsWith('.json')).sort().map(n => join(f, n)) : [f]));
 const docs = paths.map(f => JSON.parse(readFileSync(f, 'utf8')) as { $schema?: string; schema_version?: number });
-const contributions = docs.filter(d => d.$schema === 'https://ascesa.dev/schemas/contribution/1') as Contribution[];
+// Contributions of version 1 and 2: the parts added by version 2 are joined only from the contributions that carry them.
+const isContribution = (d: { $schema?: string }) => /^https:\/\/ascesa\.dev\/schemas\/contribution\/[12]$/.test(d.$schema ?? '');
+const contributions = docs.filter(isContribution) as Contribution[];
 if (contributions.length) { const md = join(dirname(out), 'contributi.md'); writeFileSync(md, aggregateContributions(contributions) + '\n'); console.log(md); }
-const all = docs.filter(d => d.$schema !== 'https://ascesa.dev/schemas/contribution/1' && d.schema_version === 1) as unknown as Summary[];
+const all = docs.filter(d => !isContribution(d) && d.schema_version === 1) as unknown as Summary[];
 if (!all.length) process.exit(0);
 const envs = [...new Set(all.map(s => s.env))].sort();
 const sessions = envs.map(e => all.filter(s => s.env === e).sort((a, b) => (a.date < b.date ? -1 : 1)));

@@ -122,19 +122,25 @@ window.ascesaGraph = function () {
       if (!b || !el) return;
       const text = JSON.stringify(JSON.parse(el.textContent), null, 2), msg = document.getElementById('contrib-msg');
       const say = t => { if (msg) msg.textContent = t; };
+      const copy = (ok, ko) => {
+        const fallback = () => { const ta = Object.assign(document.createElement('textarea'), { value: text }); document.body.appendChild(ta); ta.select(); const done = document.execCommand('copy'); ta.remove(); say(done ? ok : ko); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => say(ok), fallback); else fallback();
+      };
       if (b.dataset.contrib === 'copy') {
-        const fallback = () => { const ta = Object.assign(document.createElement('textarea'), { value: text }); document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); say(ok ? 'Riepilogo copiato.' : 'Copia non riuscita: apri «Contenuto esatto» e copialo a mano.'); };
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => say('Riepilogo copiato.'), fallback); else fallback();
+        copy('Riepilogo copiato.', 'Copia non riuscita: apri «Cosa invii» e copia a mano il contenuto esatto.');
       } else if (b.dataset.contrib === 'download') {
         const url = URL.createObjectURL(new Blob([text + '\n'], { type: 'application/json;charset=utf-8' }));
         const a = Object.assign(document.createElement('a'), { href: url, download: 'contributo.json' });
         document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
         say('File contributo.json scaricato.');
       } else if (b.dataset.contrib === 'issue') {
-        // Issue form of the repository, with the summary already in its field; GitHub accepts addresses up to about 8000 characters.
-        const url = 'https://github.com/benestasio2/Ascesa/issues/new?template=contributo.yml&title=' + encodeURIComponent('Contributo anonimo') + '&contribution=' + encodeURIComponent(JSON.stringify(JSON.parse(el.textContent)));
-        if (url.length > 8000) { say('Il riepilogo è troppo lungo per una segnalazione: usa «Copia il riepilogo» o «Scarica il file».'); return; }
-        window.open(url, '_blank', 'noopener');
+        // Issue form of the repository, with the summary already in its field. GitHub accepts addresses up to about
+        // 8000 characters: a longer summary is copied and the form opens empty, to paste it into.
+        const form = 'https://github.com/benestasio2/Ascesa/issues/new?template=contributo.yml&title=' + encodeURIComponent('Contributo anonimo');
+        const url = form + '&contribution=' + encodeURIComponent(JSON.stringify(JSON.parse(el.textContent)));
+        if (url.length <= 7500) { window.open(url, '_blank', 'noopener'); return; }
+        copy('Il riepilogo è lungo: l’ho copiato. Incollalo nel campo «Riepilogo» del modulo che si è aperto.', 'Il riepilogo è lungo e la copia non è riuscita: apri «Cosa invii», copia il contenuto esatto e incollalo nel modulo.');
+        window.open(form, '_blank', 'noopener');
       }
     });
   }

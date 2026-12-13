@@ -6,7 +6,7 @@ Ground rules (non-negotiable): deterministic, offline, read-only; never a secret
 
 ## Send an anonymous summary
 
-The easiest way to help, no code needed. After a scan, open the report's **About** tab: the section "Contribuisci a migliorare ASCESA" shows an anonymous summary of the scan (versions, platform kinds, unknown public package names, coverage problems, findings per rule, questionnaire discrepancy counts). It holds no names of folders, files, accounts or projects, no paths, no answers and no secrets: read it before sending. Then copy it, open a prefilled GitHub issue with it, or download it as `contributo.json`. The scan never writes it and ASCESA never sends it.
+The easiest way to help, no code needed. After a scan, open the report's **Contribuisci** tab: it shows an anonymous summary of the scan (versions, platform kinds, unknown public package names, coverage problems, findings per rule, questionnaire discrepancy counts, risks by level and confidence, connector traces against the answers, folder grants on missing folders, plan decisions per rule). It holds no names of folders, files, accounts, connectors or projects, no paths, no answers and no secrets: read it before sending. Then copy it, open a prefilled GitHub issue with it, or download it as `contributo.json`. The scan never writes it and ASCESA never sends it.
 
 ## Propose a catalog entry
 

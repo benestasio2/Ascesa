@@ -26,6 +26,15 @@ The snapshot schema stays 0.1.0 (one optional field added).
   it, the document for an AI assistant has it in the risk table. It does not change the level.
 - **Contribuisci**, a tab of its own before About: the thanks and the anonymous summary of the scan. It appears only
   when the scan gave a summary; otherwise the thanks stay in About. About keeps everything else.
+- **Anonymous contribution, version 2** (`contribution/2`; version 1 files stay valid and are still joined). Still no
+  question and no name: the level and the level from confirmed risks, risks by level and by confidence; connector
+  traces against the answers (confirmed, denied, not known, connectors said active with no trace); folder grants by
+  kind and how many name a folder that no longer exists; plan decisions per rule (many "not applicable" on one rule
+  point to a false alarm). The page makes it again when answers or plan decisions change, so what is sent matches what
+  is shown. Layout: the buttons first, "Cosa invii" closed below. When the summary is too long for a GitHub address,
+  the button copies it and opens the empty form. `npm run aggregate` joins the new parts.
+- **Session state of Claude Desktop** is not on the computer (the files list sessions and folders, not whether a
+  session is closed): the contribution does not try to count closed sessions.
 
 ## Package 0.5.3 (2026-12-12)
 The first package on npm after 0.5.0: it holds the changes tagged as 0.5.1 and 0.5.2, which were not published on npm,

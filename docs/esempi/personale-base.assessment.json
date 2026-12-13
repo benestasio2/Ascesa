@@ -1,21 +1,21 @@
 {
-  "$schema": "https://ascesa.dev/schemas/assessment/1.3.0",
-  "schema_version": "1.3.0",
+  "$schema": "https://ascesa.dev/schemas/assessment/1.4.0",
+  "schema_version": "1.4.0",
   "versions": {
-    "engine": "0.16.0",
-    "rules": "0.16.0",
-    "controls": "0.4.1",
+    "engine": "0.17.0",
+    "rules": "0.17.0",
+    "controls": "0.5.0",
     "questions": "0.2.1",
-    "report": "0.24.0",
+    "report": "0.25.0",
     "collector": "0.5.0"
   },
   "integrity": {
     "algorithm": "sha256",
     "snapshot": "3c5bc02f5f28698e7445fea5448d865ac8568d95bf5c679e1dfe09aacfc7f43d",
     "catalog": "7e68ce5a9baac4b366ad5722e733ab9b2b0e087d397e2543388619cd865df6f1",
-    "rules": "637a6708d967ea9690940d407e2beb82a1a4fc83414cb59e25683342d864e2a0",
+    "rules": "9fe19c6abea63fe02ed178efbd0472ccb356bc99c857179f81297f68fb92a7b0",
     "advisories": "8f4b4ab4d5c9c38ce8d6819590d60d04c859fed5eb8efcf5f717324703c88326",
-    "controls": "9c45e0d3becf54bd8348179c76b1896e3024caa1ae2aeca582ec3f9d2b06c6b4",
+    "controls": "396f3e662136b7be1088a1df321331579dd7a920444cfaed8451c42cc394b203",
     "questions": "3621182317d83655f8a3580cd5bbc8e8ec1884c0bca0aeb0935e7066cec07e47",
     "answers": "1990fcc9ca9a35df5283a7b2a98b9847cf8c5c3b35cd945131242839cafeeacd",
     "files_read": 4
@@ -23,11 +23,11 @@
   "redacted": false,
   "result": {
     "meta": {
-      "engine_version": "0.16.0",
-      "rules_version": "0.16.0",
+      "engine_version": "0.17.0",
+      "rules_version": "0.17.0",
       "snapshot_hash": "3c5bc02f5f28698e7445fea5448d865ac8568d95bf5c679e1dfe09aacfc7f43d",
       "catalog_hash": "7e68ce5a9baac4b366ad5722e733ab9b2b0e087d397e2543388619cd865df6f1",
-      "rules_hash": "637a6708d967ea9690940d407e2beb82a1a4fc83414cb59e25683342d864e2a0"
+      "rules_hash": "9fe19c6abea63fe02ed178efbd0472ccb356bc99c857179f81297f68fb92a7b0"
     },
     "agents": [
       {
@@ -1020,6 +1020,24 @@
         "subject": "claude-desktop",
         "outcome": "not-applicable",
         "note": "nessun hook o comando automatico letto"
+      },
+      {
+        "rule": "R28",
+        "subject": "-",
+        "outcome": "not-applicable",
+        "note": "nessuna trascrizione di sessione trovata"
+      },
+      {
+        "rule": "R29",
+        "subject": "-",
+        "outcome": "not-applicable",
+        "note": "nessuna trascrizione di sessione trovata"
+      },
+      {
+        "rule": "R30",
+        "subject": "-",
+        "outcome": "not-applicable",
+        "note": "nessuna piattaforma che conserva le sessioni letta"
       }
     ],
     "notes": [],
@@ -3485,7 +3503,7 @@
       }
     },
     "compliance": {
-      "version": "0.4.1",
+      "version": "0.5.0",
       "controls": [
         {
           "id": "CC-01",
@@ -3809,7 +3827,7 @@
             "passed": 0,
             "failed": 4,
             "notEvaluated": 0,
-            "notApplicable": 0
+            "notApplicable": 2
           },
           "proof": "network-restricted",
           "proofHolds": false,
@@ -4764,7 +4782,7 @@
           "id": "CC-24",
           "area": "Tracciabilità",
           "title": "Registrazione e monitoraggio delle attività degli agenti",
-          "state": "not-evaluated",
+          "state": "not-applicable",
           "deviation": false,
           "basis": "none",
           "causes": [],
@@ -4772,10 +4790,10 @@
             "passed": 0,
             "failed": 0,
             "notEvaluated": 0,
-            "notApplicable": 0
+            "notApplicable": 1
           },
           "contradiction": false,
-          "declarationOnly": true,
+          "declarationOnly": false,
           "refs": [
             {
               "norm": "iso27001",
@@ -4811,6 +4829,11 @@
               "norm": "nis2",
               "ref": "Art. 21(2)(b)",
               "why": "Rilevare gli incidenti richiede registrazioni."
+            },
+            {
+              "norm": "gdpr",
+              "ref": "Art. 5(1)(e)",
+              "why": "Le trascrizioni delle sessioni non vanno conservate più del necessario."
             }
           ]
         }
@@ -5379,7 +5402,7 @@
                 "CC-10",
                 "CC-24"
               ],
-              "state": "not-evaluated",
+              "state": "not-applicable",
               "deviation": false,
               "inScope": true
             },
@@ -5596,6 +5619,16 @@
               "inScope": false
             },
             {
+              "ref": "Art. 5(1)(e)",
+              "title": "Limitazione della conservazione",
+              "controls": [
+                "CC-24"
+              ],
+              "state": "not-applicable",
+              "deviation": false,
+              "inScope": false
+            },
+            {
               "ref": "Art. 5(1)(f)",
               "title": "Integrità e riservatezza",
               "controls": [
@@ -5753,7 +5786,7 @@
                 "CC-10",
                 "CC-24"
               ],
-              "state": "not-evaluated",
+              "state": "not-applicable",
               "deviation": false,
               "inScope": false
             },
@@ -5854,7 +5887,7 @@
               "controls": [
                 "CC-24"
               ],
-              "state": "not-evaluated",
+              "state": "not-applicable",
               "deviation": false,
               "inScope": false
             },
@@ -6079,7 +6112,7 @@
               "controls": [
                 "CC-24"
               ],
-              "state": "not-evaluated",
+              "state": "not-applicable",
               "deviation": false,
               "inScope": false
             },
@@ -7102,7 +7135,7 @@
               "controls": [
                 "CC-24"
               ],
-              "state": "not-evaluated",
+              "state": "not-applicable",
               "deviation": false,
               "inScope": true
             },
@@ -7113,7 +7146,7 @@
               "controls": [
                 "CC-24"
               ],
-              "state": "not-evaluated",
+              "state": "not-applicable",
               "deviation": false,
               "inScope": true
             },
@@ -7570,7 +7603,13 @@
         "score": 12,
         "level": "critical",
         "above": true,
-        "tentative": false
+        "tentative": false,
+        "confidence": {
+          "level": "medium",
+          "reasons": [
+            "approval-unverified"
+          ]
+        }
       },
       {
         "id": "RK-leak|claude-code",
@@ -7618,7 +7657,13 @@
         "score": 12,
         "level": "critical",
         "above": true,
-        "tentative": false
+        "tentative": false,
+        "confidence": {
+          "level": "medium",
+          "reasons": [
+            "approval-unverified"
+          ]
+        }
       },
       {
         "id": "RK-instructions|claude-code",
@@ -7661,7 +7706,13 @@
         "score": 9,
         "level": "high",
         "above": true,
-        "tentative": false
+        "tentative": false,
+        "confidence": {
+          "level": "medium",
+          "reasons": [
+            "approval-unverified"
+          ]
+        }
       },
       {
         "id": "RK-integrity|claude-desktop",
@@ -7697,7 +7748,14 @@
         "score": 9,
         "level": "high",
         "above": true,
-        "tentative": true
+        "tentative": true,
+        "confidence": {
+          "level": "low",
+          "reasons": [
+            "tentative",
+            "approval-unverified"
+          ]
+        }
       },
       {
         "id": "RK-leak|claude-desktop",
@@ -7734,7 +7792,14 @@
         "score": 9,
         "level": "high",
         "above": true,
-        "tentative": true
+        "tentative": true,
+        "confidence": {
+          "level": "low",
+          "reasons": [
+            "tentative",
+            "approval-unverified"
+          ]
+        }
       },
       {
         "id": "RK-credential|.claude.json",
@@ -7771,7 +7836,11 @@
         "score": 8,
         "level": "high",
         "above": true,
-        "tentative": false
+        "tentative": false,
+        "confidence": {
+          "level": "high",
+          "reasons": []
+        }
       }
     ],
     "risk": {
@@ -7819,7 +7888,13 @@
         "score": 12,
         "level": "critical",
         "above": true,
-        "tentative": false
+        "tentative": false,
+        "confidence": {
+          "level": "medium",
+          "reasons": [
+            "approval-unverified"
+          ]
+        }
       },
       "experimental": 0,
       "worst_case": 0,

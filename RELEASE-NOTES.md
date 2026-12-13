@@ -1,3 +1,22 @@
+# ASCESA 0.6.0: release notes
+
+```
+npx ascesa
+```
+
+New rules on the conversations Claude Code keeps on the computer, a confidence for each risk and a tab to send an anonymous summary. Files written by 0.5.x (snapshot, answers, `prev.json`, history) still load.
+
+## What is new since 0.5.3
+
+- **Conversations of Claude Code.** ASCESA now counts the transcripts Claude Code keeps (never opens them) and reads how long they are kept. Three new rules: **R28** another platform that reads untrusted content and can send data out can read those transcripts; **R29** the transcripts sit in a synced folder or in a repository; **R30** they are kept too long, too briefly, or turned off.
+- **How reliable each risk is.** Every risk has a confidence (high, medium, low) with its reasons, in a new "Affidabilità" column of the register and in the document for an AI assistant. It does not change the level.
+- **Managed settings on Windows** are read where Claude Code reads them (`C:\Program Files\ClaudeCode`).
+- **Codex CLI** without a sandbox gets the sandbox among its remedies.
+- **Contribuisci**, a tab of its own: the thanks and the anonymous summary, with the buttons first and "Cosa invii" closed below. The summary (version 2) adds, as counts only: the level and the risks by level and confidence, connector traces against your answers, folder grants on folders that no longer exist, plan decisions per rule. It follows the answers and decisions you change in the page. When it is too long for a GitHub address, the button copies it and opens the empty form.
+- **Fixes.** The thanks no longer appear twice after answering in the page; the page check closes dialogs and stops after two minutes.
+
+Collector 0.13.0, engine 0.17.0, rules 0.17.0, controls 0.5.0, norms 0.4.1, report 0.25.0, assessment schema 1.4.0, contribution schema 2. Details in `CHANGELOG.md`.
+
 # ASCESA 0.5.3: release notes
 
 ```

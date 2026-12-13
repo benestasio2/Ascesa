@@ -30,7 +30,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-12 19:30 UTC, sistema macOS.
 - Profilo: uso personale; questionario: base.
 - Piattaforme: Assistente blog, Assistente note; agenti costruiti dentro: 0; spazi (cartelle, repository, database): 2.
-- Versioni: motore 0.16.0, regole 0.16.0, report 0.24.0.
+- Versioni: motore 0.17.0, regole 0.17.0, report 0.25.0.
 
 ## Rischio generale
 
@@ -44,14 +44,16 @@ Livello = probabilità × impatto, ciascuno da 1 a 4: basso 1-3, medio 4-6, alto
 
 Punteggio = probabilità × impatto, ciascuno da 1 a 4 (basso 1-3, medio 4-6, alto 8-9, critico 12-16).
 
-| Livello | Punteggio | Probabilità | Impatto | Scenario | Dove | Fattori della probabilità | Cause | Sopra soglia |
-|---|---|---|---|---|---|---|---|---|
-| critico | 4×3=12 | critica | alto | Azioni irreversibili | Assistente blog | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5; pacchetti non fissati o vulnerabili +1 | R3, R11 | sì |
-| critico | 4×3=12 | critica | alto | Uscita di dati | Assistente blog | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5; rete non limitata +1; pacchetti non fissati o vulnerabili +1 | R1, R2, R7, R11 | sì |
-| alto | 3×3=9 | alta | alto | Istruzioni alterabili | Assistente blog | esposizione indiretta, un passaggio +2; nessuna conferma obbligatoria per ogni azione +0,5; pacchetti non fissati o vulnerabili +1 | R6, R11 | sì |
-| alto (da confermare) | 3×3=9 | alta | alto | Azioni irreversibili | Assistente note | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | R3 | sì |
-| alto (da confermare) | 3×3=9 | alta | alto | Uscita di dati | Assistente note | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | R1, R2 | sì |
-| alto | 2×4=8 | media | critico | Credenziali esposte | Assistente blog · ~/.claude.json | esposizione latente +1; pacchetti non fissati o vulnerabili +1 | R12 | sì |
+Affidabilità: alta se tutto è stato letto nella configurazione con voci del catalogo verificate; media se una parte poggia su risposte, voci non verificate, elementi non letti o un’approvazione non impostata in un file; bassa se poggia solo su elementi non letti, regole sperimentali o componenti sconosciuti. Non cambia il livello: dice quanto verificarlo prima di agire.
+
+| Livello | Punteggio | Probabilità | Impatto | Scenario | Dove | Fattori della probabilità | Cause | Sopra soglia | Affidabilità |
+|---|---|---|---|---|---|---|---|---|---|
+| critico | 4×3=12 | critica | alto | Azioni irreversibili | Assistente blog | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5; pacchetti non fissati o vulnerabili +1 | R3, R11 | sì | media (approvazione non impostata in un file) |
+| critico | 4×3=12 | critica | alto | Uscita di dati | Assistente blog | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5; rete non limitata +1; pacchetti non fissati o vulnerabili +1 | R1, R2, R7, R11 | sì | media (approvazione non impostata in un file) |
+| alto | 3×3=9 | alta | alto | Istruzioni alterabili | Assistente blog | esposizione indiretta, un passaggio +2; nessuna conferma obbligatoria per ogni azione +0,5; pacchetti non fissati o vulnerabili +1 | R6, R11 | sì | media (approvazione non impostata in un file) |
+| alto (da confermare) | 3×3=9 | alta | alto | Azioni irreversibili | Assistente note | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | R3 | sì | bassa (solo elementi non letti; approvazione non impostata in un file) |
+| alto (da confermare) | 3×3=9 | alta | alto | Uscita di dati | Assistente note | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | R1, R2 | sì | bassa (solo elementi non letti; approvazione non impostata in un file) |
+| alto | 2×4=8 | media | critico | Credenziali esposte | Assistente blog · ~/.claude.json | esposizione latente +1; pacchetti non fissati o vulnerabili +1 | R12 | sì | alta |
 
 ## Cause e rimedi
 
@@ -793,6 +795,9 @@ Vulnerabilità note: archivio OSV (osv.dev), ecosystems npm and PyPI, aggiornato
 | R25 | Pacchetto malevolo noto; 2 superato | superato server MCP github e server MCP notes |
 | R26 | Testo nascosto nelle istruzioni; 1 superato · 1 non applicabile | superato Assistente blog; non applicabile Assistente note (nessun file di istruzioni, skill o agente letto) |
 | R27 | Comando automatico che va in rete; 2 non applicabile | non applicabile Assistente blog e Assistente note (nessun hook o comando automatico letto) |
+| R28 | Trascrizioni delle sessioni leggibili da un’altra piattaforma esposta; 1 non applicabile | non applicabile (nessuna trascrizione di sessione trovata) |
+| R29 | Trascrizioni delle sessioni in una cartella sincronizzata o in un repository; 1 non applicabile | non applicabile (nessuna trascrizione di sessione trovata) |
+| R30 | Conservazione delle sessioni fuori misura; 1 non applicabile | non applicabile (nessuna piattaforma che conserva le sessioni letta) |
 
 ## Scheda «Rischi»
 
@@ -812,14 +817,14 @@ Critica 1 2 Alta 3 4 5 Media 6 Bassa Basso Medio Alto Critico
 
 6 rischi, dal punteggio più alto. «Perché» apre scenario, probabilità, impatto e cause.
 
-| # | Rischio | Su | P×I | Livello |
-| --- | --- | --- | --- | --- |
-| 1 | Azioni irreversibili guidate da contenuti non fidati su Assistente blog Beni: repository-fb12aa e cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità critica: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5; pacchetti senza versione fissata o con vulnerabilità note +1 Impatto alto: dati non dichiarati, azioni irreversibili possibili Cause: R3, R11 | Assistente blog | 4×3 = 12 | Critico sopra la soglia |
-| 2 | Uscita di dati da Assistente blog Vedi nel grafo (3 percorsi) Beni: repository-fb12aa e cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità critica: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5; invio all’esterno senza sandbox di rete +1; pacchetti senza versione fissata o con vulnerabilità note +1 Impatto alto: dati non dichiarati, azioni irreversibili possibili Cause: R1, R2, R7, R11 | Assistente blog | 4×3 = 12 | Critico sopra la soglia |
-| 3 | Istruzioni alterate per Assistente blog Vedi nel grafo Beni: repository-fb12aa e cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Un componente esposto scrive nelle istruzioni dell’agente; a ogni avvio l’agente le segue. Probabilità alta: contenuti non fidati attraverso un passaggio +2; nessuna conferma obbligatoria per ogni azione +0,5; pacchetti senza versione fissata o con vulnerabilità note +1 (al massimo 3: esposizione indiretta) Impatto alto: dati non dichiarati, azioni irreversibili possibili Cause: R6, R11 | Assistente blog | 3×3 = 9 | Alto sopra la soglia |
-| 4 | Azioni irreversibili guidate da contenuti non fidati su Assistente note Beni: cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Cause: R3 | Assistente note | 3×3 = 9 | Alto sopra la soglia da confermare |
-| 5 | Uscita di dati da Assistente note Vedi nel grafo (2 percorsi) Beni: cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Cause: R1, R2 | Assistente note | 3×3 = 9 | Alto sopra la soglia da confermare |
-| 6 | Credenziale leggibile in ~/.claude.json Beni: repository-fb12aa e cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Chi legge il file, una sua copia o un backup ottiene la credenziale. Probabilità media: esposizione latente +1; pacchetti senza versione fissata o con vulnerabilità note +1 Impatto critico: credenziale Cause: R12 | Assistente blog | 2×4 = 8 | Alto sopra la soglia |
+| # | Rischio | Su | P×I | Livello | Affidabilità |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Azioni irreversibili guidate da contenuti non fidati su Assistente blog Beni: repository-fb12aa e cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità critica: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5; pacchetti senza versione fissata o con vulnerabilità note +1 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità media: La modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R3, R11 | Assistente blog | 4×3 = 12 | Critico sopra la soglia | Media |
+| 2 | Uscita di dati da Assistente blog Vedi nel grafo (3 percorsi) Beni: repository-fb12aa e cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità critica: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5; invio all’esterno senza sandbox di rete +1; pacchetti senza versione fissata o con vulnerabilità note +1 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità media: La modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R1, R2, R7, R11 | Assistente blog | 4×3 = 12 | Critico sopra la soglia | Media |
+| 3 | Istruzioni alterate per Assistente blog Vedi nel grafo Beni: repository-fb12aa e cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Un componente esposto scrive nelle istruzioni dell’agente; a ogni avvio l’agente le segue. Probabilità alta: contenuti non fidati attraverso un passaggio +2; nessuna conferma obbligatoria per ogni azione +0,5; pacchetti senza versione fissata o con vulnerabilità note +1 (al massimo 3: esposizione indiretta) Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità media: La modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R6, R11 | Assistente blog | 3×3 = 9 | Alto sopra la soglia | Media |
+| 4 | Azioni irreversibili guidate da contenuti non fidati su Assistente note Beni: cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità bassa: Poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte); la modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R3 | Assistente note | 3×3 = 9 | Alto sopra la soglia da confermare | Bassa |
+| 5 | Uscita di dati da Assistente note Vedi nel grafo (2 percorsi) Beni: cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità bassa: Poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte); la modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R1, R2 | Assistente note | 3×3 = 9 | Alto sopra la soglia da confermare | Bassa |
+| 6 | Credenziale leggibile in ~/.claude.json Beni: repository-fb12aa e cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Chi legge il file, una sua copia o un backup ottiene la credenziale. Probabilità media: esposizione latente +1; pacchetti senza versione fissata o con vulnerabilità note +1 Impatto critico: credenziale Affidabilità alta: Tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate. Cause: R12 | Assistente blog | 2×4 = 8 | Alto sopra la soglia | Alta |
 
 ## Scheda «Compliance»
 
@@ -831,7 +836,7 @@ Mostra:
 
 **7** norme analizzate 2 si applicano, 5 non applicabili e mostrate comunque
 
-**5 su 23** controlli comuni valutati gli altri si valutano solo per dichiarazione o non hanno inneschi
+**5 su 22** controlli comuni valutati gli altri si valutano solo per dichiarazione o non hanno inneschi
 
 **5** controlli con scostamento CC-05, CC-06, CC-07, CC-08, CC-09
 
@@ -847,7 +852,7 @@ Gap riscontrati: riferimenti della norma su cui è stato rilevato uno scostament
 
 3 gap riscontrati su 65 requisiti
 
-3 parziale · 62 non valutato
+3 parziale · 61 non valutato · 1 non applicabile
 
 A.6.2.6 A.9.2 A.10.3
 
@@ -855,9 +860,9 @@ A.6.2.6 A.9.2 A.10.3
 
 Dichiarato uso solo personale: esenzione domestica. Si applica appena gli agenti trattano dati di altre persone per lavoro.
 
-3 gap riscontrati su 10 requisiti, se si applicasse
+3 gap riscontrati su 11 requisiti, se si applicasse
 
-2 assente · 1 parziale · 7 non valutato
+2 assente · 1 parziale · 7 non valutato · 1 non applicabile
 
 Art. 5(1)(f) Art. 28 Art. 32
 
@@ -867,7 +872,7 @@ Dichiarato uso personale e non professionale: gli obblighi dell’utilizzatore n
 
 1 gap riscontrato su 7 requisiti, se si applicasse
 
-1 parziale · 6 non valutato
+1 parziale · 5 non valutato · 1 non applicabile
 
 Art. 26(2)
 
@@ -877,7 +882,7 @@ Riguarda solo le entità finanziarie.
 
 2 gap riscontrati su 7 requisiti, se si applicasse
 
-1 assente · 1 parziale · 5 non valutato
+1 assente · 1 parziale · 4 non valutato · 1 non applicabile
 
 Art. 9 Art. 28
 
@@ -897,7 +902,7 @@ Dichiarato: nessun dato di carte di pagamento raggiungibile.
 
 3 gap riscontrati su 8 requisiti, se si applicasse
 
-1 assente · 2 parziale · 4 non valutato · 1 non applicabile
+1 assente · 2 parziale · 3 non valutato · 2 non applicabile
 
 Req. 1.3.2 Req. 6.3.3 Req. 8.6
 
@@ -905,7 +910,7 @@ Req. 1.3.2 Req. 6.3.3 Req. 8.6
 
 10 gap riscontrati su 50 requisiti
 
-1 assente · 9 parziale · 39 non valutato · 1 non applicabile · 68 fuori dal perimetro di ASCESA
+1 assente · 9 parziale · 37 non valutato · 3 non applicabile · 68 fuori dal perimetro di ASCESA
 
 A.5.17 A.5.19 A.5.20 A.5.21 A.5.22 A.8.5 A.8.8 A.8.9 A.8.12 A.8.32
 
@@ -930,7 +935,7 @@ controllata dalla configurazione regole R1, R2, R6, R17 (sperimentale), R20 (spe
 
 Tool Misuse and Exploitation
 Strumenti legittimi usati in modo dannoso o oltre lo scopo.
-controllata dalla configurazione regole R1, R3, R13, R18 (sperimentale), R22 (sperimentale), R27 (sperimentale)
+controllata dalla configurazione regole R1, R3, R13, R28, R18 (sperimentale), R22 (sperimentale), R27 (sperimentale)
 4
 
 - Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (Assistente blog)
@@ -999,7 +1004,7 @@ non controllata 0
 
 ### Controlli comuni
 
-Valutati 5 controlli su 23 applicabili; 5 con scostamento rilevato.
+Valutati 5 controlli su 22 applicabili; 5 con scostamento rilevato.
 
 | Controllo | Stato | Su cosa si basa | Norme toccate |
 | --- | --- | --- | --- |
@@ -1026,7 +1031,7 @@ Valutati 5 controlli su 23 applicabili; 5 con scostamento rilevato.
 | CC-21 Uso previsto e obiettivi di uso responsabile; Uso | non valutato | Valutabile solo per dichiarazione: la configurazione non può mostrarlo | ISO/IEC 42001 A.9.3, A.9.4 |
 | CC-22 Responsabilità con terze parti e clienti; Terze parti | non valutato | Valutabile solo per dichiarazione: la configurazione non può mostrarlo | ISO/IEC 42001 A.10.2, A.10.4 |
 | CC-23 Sistema di gestione: contesto, perimetro, obiettivi, audit, riesame, miglioramento; Sistema di gestione | non valutato | Valutabile solo per dichiarazione: la configurazione non può mostrarlo | ISO/IEC 42001 4.1, 4.2, 4.3, 4.4, 5.1, 6.1.3, 6.2, 6.3, 7.3, 7.4, 7.5, 8.1, 8.3, 9.1, 9.2, 9.3, 10.1, 10.2; ISO/IEC 27001 4.1, 4.2, 4.3, 4.4, 5.1, 5.2, 5.3, 6.1.1, 6.1.3, 6.2, 6.3, 7.1, 7.2, 7.3, 7.4, 7.5, 8.1, 8.3, 9.1, 9.2, 9.3, 10.1, 10.2 |
-| CC-24 Registrazione e monitoraggio delle attività degli agenti; Tracciabilità | non valutato | Valutabile solo per dichiarazione: la configurazione non può mostrarlo | ISO/IEC 42001 A.6.2.8; ISO/IEC 27001 A.8.15, A.8.16 |
+| CC-24 Registrazione e monitoraggio delle attività degli agenti; Tracciabilità | non applicabile | — | ISO/IEC 42001 A.6.2.8; ISO/IEC 27001 A.8.15, A.8.16 |
 
 ### ISO/IEC 42001
 
@@ -1136,7 +1141,7 @@ Valutati solo i controlli con un innesco nella scansione o una risposta. Per la 
 | A.6.2.5 Messa in esercizio | non valutato | CC-17 |
 | A.6.2.6 Funzionamento e monitoraggio | parziale scostamento rilevato | CC-05, CC-08 |
 | A.6.2.7 Documentazione tecnica | non valutato | CC-17 |
-| A.6.2.8 Registrazione degli eventi | non valutato | CC-10, CC-24 |
+| A.6.2.8 Registrazione degli eventi | non applicabile | CC-10, CC-24 |
 
 **A.7 Dati per i sistemi AI · 0 su 5 valutati**
 
@@ -1326,8 +1331,8 @@ Valutati solo i controlli con un innesco nella scansione o una risposta. Per la 
 | A.8.12 Prevenzione della fuga di dati | assente scostamento rilevato | CC-07 |
 | A.8.13 Backup delle informazioni | non coperto | — |
 | A.8.14 Ridondanza delle strutture di elaborazione | non coperto | — |
-| A.8.15 Registrazione degli eventi | non valutato | CC-24 |
-| A.8.16 Monitoraggio delle attività | non valutato | CC-24 |
+| A.8.15 Registrazione degli eventi | non applicabile | CC-24 |
+| A.8.16 Monitoraggio delle attività | non applicabile | CC-24 |
 | A.8.17 Sincronizzazione degli orologi | non coperto | — |
 | A.8.18 Uso di programmi di utilità privilegiati | non coperto | — |
 | A.8.19 Installazione di software sui sistemi in esercizio | non coperto | — |
@@ -1474,6 +1479,8 @@ Valutazione del rischio secondo la ISO 31000: contesto (questionario), identific
 
 **Incertezza**: un rischio che poggia solo su elementi incerti (capacità dedotte dal catalogo, voci non verificate) è «da confermare», e accanto al livello si dice quale sarebbe con i soli rischi confermati. I rischi di regole sperimentali e quelli calcolati nel caso peggiore per componenti sconosciuti sono elencati ma non fissano il livello. Ciò che non è stato visto non entra nel calcolo: non è né sicuro né insicuro.
 
+**Affidabilità** di ogni rischio, nel registro: **alta** se tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate; **media** se una parte poggia su risposte al questionario, su voci del catalogo non verificate, su elementi non letti o su un’approvazione che non si legge in un file; **bassa** se poggia solo su elementi non letti, solo su regole sperimentali o su un componente sconosciuto supposto nel caso peggiore. Non cambia il livello: dice quanto verificarlo prima di agire.
+
 **In questo report:** Critico perché il rischio più alto è “Azioni irreversibili guidate da contenuti non fidati su Assistente blog”: probabilità critica, impatto alto. 6 rischi sono sopra la soglia di accettazione (medio).
 
 #### Glossario
@@ -1545,6 +1552,9 @@ I codici e i simboli che compaiono nelle schede.
 | R25 | Pacchetto malevolo noto |
 | R26 | Testo nascosto nelle istruzioni sperimentale: non conta nel livello |
 | R27 | Comando automatico che va in rete sperimentale: non conta nel livello |
+| R28 | Trascrizioni delle sessioni leggibili da un’altra piattaforma esposta |
+| R29 | Trascrizioni delle sessioni in una cartella sincronizzata o in un repository |
+| R30 | Conservazione delle sessioni fuori misura |
 
 **Capacità degli strumenti**
 
@@ -1611,9 +1621,9 @@ Per ogni file letto: impronta SHA-256, data di modifica e le sole chiavi usate c
 | Dati di carte di pagamento | no |
 | Decisioni su persone in ambiti sensibili | no |
 
-- **Versioni**: motore 0.16.0 · regole 0.16.0 · controlli 0.4.1 · report 0.24.0 · collettore 0.5.0
+- **Versioni**: motore 0.17.0 · regole 0.17.0 · controlli 0.5.0 · report 0.25.0 · collettore 0.5.0
 
-- **Impronte SHA-256**: snapshot raccolto 3c5bc02f5f28698e… · catalogo 7e68ce5a9baac4b3… · regole 637a6708d967ea96… · archivio vulnerabilità 8f4b4ab4d5c9c38c… · controlli 9c45e0d3becf54bd… · domande 3621182317d83655… · risposte 1990fcc9ca9a35df… · file letti con impronta: 4, elencati nell’appendice delle evidenze. Impronte complete in assessment.json.
+- **Impronte SHA-256**: snapshot raccolto 3c5bc02f5f28698e… · catalogo 7e68ce5a9baac4b3… · regole 9fe19c6abea63fe0… · archivio vulnerabilità 8f4b4ab4d5c9c38c… · controlli 396f3e662136b7be… · domande 3621182317d83655… · risposte 1990fcc9ca9a35df… · file letti con impronta: 4, elencati nell’appendice delle evidenze. Impronte complete in assessment.json.
 
 - **Nota**: ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali. Stesso snapshot, stesso catalogo e stesse regole danno sempre questo risultato. Il report è un file locale: non contiene segreti e non invia dati. Identificatori personali oscurati (nomi di cartelle e repository, sessioni, percorsi) con segnaposto stabili.
 

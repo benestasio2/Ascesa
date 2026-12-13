@@ -2,7 +2,10 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
-## Unreleased
+## Package 0.6.0 (2026-12-13)
+Sessions of Claude Code (R28-R30), the confidence of each risk, the Contribuisci tab and the anonymous contribution
+version 2. Summary: `RELEASE-NOTES.md`.
+
 Collector 0.13.0, engine 0.17.0, rules 0.17.0, controls 0.5.0, norms 0.4.1, report 0.25.0, assessment schema 1.4.0.
 The snapshot schema stays 0.1.0 (one optional field added).
 - **Sessions of Claude Code (collector).** The client gets `session_data`: retention (`cleanupPeriodDays` from managed,

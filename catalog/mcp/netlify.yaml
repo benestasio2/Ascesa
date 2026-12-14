@@ -4,6 +4,7 @@ title: "Netlify MCP server"
 match:
   packages: ["@netlify/mcp"]
 capabilities: ["P", "E", "A"]
+channels: [share]
 notes: "Deploying publishes content on the internet: egress."
 reviewed: 2026-12-11
 status: reviewed

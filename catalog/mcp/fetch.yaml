@@ -4,6 +4,7 @@ title: Fetch MCP server
 match:
   packages: [mcp-server-fetch]
 capabilities: [U, E]
+channels: [web]
 notes: Fetches any URL; data can leave in the URL itself.
 refs: [OWASP ASI01]
 reviewed: 2026-12-11

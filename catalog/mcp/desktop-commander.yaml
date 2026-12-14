@@ -4,6 +4,7 @@ title: "Desktop Commander (terminal and files)"
 match:
   packages: ["@wonderwhy-er/desktop-commander"]
 capabilities: ["U", "P", "E", "A"]
+channels: [web]
 conditions:
   - when: writes-shared-store
     add: ["W"]

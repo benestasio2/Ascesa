@@ -11,8 +11,10 @@ tools:
     capabilities: [W]
   - names: [upload-asset-from-url, import-design-from-url]
     capabilities: [U, E, W]
+    channels: [web]
   - names: [comment-on-design, reply-to-comment, publish-brand-template]
     capabilities: [E, W]
+    channels: [message, share]
 notes: "Assumed to be the official Canva MCP server. The documentation lists tool names only: capabilities are read from the names. No tool deletes a design."
 criteria:
   U: "Comments and designs of the team are written by other people; imports read any web address."

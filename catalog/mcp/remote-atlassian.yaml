@@ -4,6 +4,7 @@ title: "Atlassian remote MCP (Jira, Confluence, Bitbucket, Loom)"
 match:
   url_hosts: ["mcp.atlassian.com"]
 capabilities: ["U", "P", "E", "W", "A"]
+channels: [message, share]
 notes: "Tickets and pages are written by colleagues and, for service desks, by customers. Delete and manage tools are off until an administrator enables them; the configuration does not show it."
 reviewed: 2026-12-11
 status: reviewed

@@ -43,6 +43,10 @@ for (const file of walk(join(root, 'catalog')).filter(f => /\.ya?ml$/.test(f))) 
   let data: unknown;
   try { data = parse(readFileSync(file, 'utf8')); } catch (e) { fail(where, 'not valid YAML: ' + (e as Error).message.split('\n')[0]); continue; }
   if (!entryOk(data)) { fail(where, errs(entryOk.errors)); continue; }
+  // Every way an entry gives E says how data leaves (2026-12-14): a tool group with E, or the entry level and the conditions.
+  const ce = data as { capabilities: string[]; channels?: string[]; tools?: { names: string[]; capabilities: string[]; channels?: string[] }[]; conditions?: { add?: string[] }[] };
+  (ce.tools ?? []).filter(t => t.capabilities.includes('E') && !t.channels).forEach(t => fail(where, `tools ${t.names[0]}…: E without channels`));
+  if ((ce.capabilities.includes('E') || (ce.conditions ?? []).some(k => k.add?.includes('E'))) && !ce.channels) fail(where, 'E at the entry level or in a condition without channels');
   entries.push(data as Entry);
 }
 const seen = new Map<string, string>();

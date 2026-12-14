@@ -9,8 +9,8 @@
    ASCESA assesses risk (identification, analysis, evaluation); it does not manage it: no treatment, owner, review
    date or residual. Whoever uses it manages the risk, and the next scan shows the effect.
    Pure and deterministic. */
-import type { Finding, Result } from './engine.ts';
-import { networkRestricted } from './engine.ts';
+import type { ExitChannel, Finding, Result } from './engine.ts';
+import { CHANNELS, networkRestricted } from './engine.ts';
 import type { CatalogEntry, Severity, Snapshot } from './types.ts';
 
 export type RiskKind = 'leak' | 'integrity' | 'instructions' | 'cloud' | 'credential' | 'supply' | 'accountability' | 'unknown' | 'governance' | 'weakness';
@@ -33,6 +33,9 @@ export interface Risk {
      components or on experimental rules; medium when part of it rests on answers, on catalog entries not verified, on
      uncertain elements or on an approval that could not be read; high otherwise. Reasons as codes, explained in the report. */
   confidence: { level: 'high' | 'medium' | 'low'; reasons: ConfidenceReason[] };
+  /* Leak risks: how the data can leave the component (2026-12-14), from the tools that send out. Information only:
+     likelihood, consequence and level do not depend on it. */
+  channels?: ExitChannel[];
 }
 export type ConfidenceReason = 'tentative' | 'worst-case' | 'experimental' | 'partly-uncertain' | 'declared' | 'unverified-catalog' | 'approval-unverified';
 export const LEVELS: RiskLevel[] = ['low', 'medium', 'high', 'critical'];
@@ -161,11 +164,13 @@ export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel
     const mid: ConfidenceReason[] = [...(!tentative && cs.some(c => c.confidence === 'uncertain') ? ['partly-uncertain' as const] : []), ...(cs.some(c => c.basis === 'declared') ? ['declared' as const] : []),
       ...(fs.some(f => f.unverified?.length) ? ['unverified-catalog' as const] : []), ...(factors.some(x => x.code === 'approval-unverified') ? ['approval-unverified' as const] : [])];
     const above = LEVELS.indexOf(level) > LEVELS.indexOf(threshold);
+    const ch = g.kind === 'leak' && a ? new Set(a.items.filter(it => it.caps.includes('E')).flatMap(it => it.channels ?? ['unknown' as const])) : new Set<ExitChannel>();
     out.push({ id: `RK-${key.replace(/[^\w|.-]/g, '').slice(0, 60)}`, kind: g.kind, agent: g.agent, client: g.client, subject: g.subject, causes: g.causes, assets,
       likelihood: { points, value, factors, ...(cap ? { cap } : {}) }, consequence: { value: consequence, data, irreversible },
       score, level, above,
       tentative, ...(experimental ? { experimental: true as const } : {}), ...(worst ? { worst_case: true as const } : {}),
-      confidence: { level: low.length ? 'low' : mid.length ? 'medium' : 'high', reasons: [...low, ...mid] } });
+      confidence: { level: low.length ? 'low' : mid.length ? 'medium' : 'high', reasons: [...low, ...mid] },
+      ...(ch.size ? { channels: CHANNELS.filter(x => ch.has(x)) } : {}) });
   }
   return out.sort((x, y) => y.score - x.score || (x.id < y.id ? -1 : 1));
 }

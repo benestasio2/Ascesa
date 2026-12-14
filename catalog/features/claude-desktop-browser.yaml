@@ -5,6 +5,7 @@ match:
   client_kinds: [claude-desktop]
   names: [browser]
 capabilities: [U, P, E, A]
+channels: [web]
 notes: A browser reads pages written by anyone, uses the logged-in sessions of the browser, can submit forms, upload local files and navigate anywhere.
 refs: [OWASP ASI01, OWASP ASI02]
 reviewed: 2026-12-11

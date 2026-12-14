@@ -42,7 +42,6 @@ Phases, in order:
 
 - **Cloud configuration by guided import** (next technical goal, decided 2026-12-12): what the local files do not show (scheduled routines and their instructions, skills and connectors active in the account, tool approvals given inside the apps, sharing of Drive folders, visibility and collaborators of GitHub repositories), from files the user exports and ASCESA reads offline. No network, no access to the accounts: the scan stays local and read-only, the import is optional and declared in the coverage.
 - Graph in the report, phase 7: pilot validation. Phases 1-6 done in 0.5.0 (paths and choke points as data; graph panel with paths and simulated choke points (the preview in Sintesi was removed in 0.5.3); plan, risks and causes linked to the graph; accessibility, print, routing of long lines; credentials, shared accounts and unattended agents in the graph).
-- Separate exits in the graph (Internet, email, file sharing): needs a catalog field with the channel of each tool that sends data out, filled while the entries are reviewed; not guessed from names.
 - VS Code: the names of the other permission levels in `chat.defaultConfiguration` (only `assisted` is documented by name) and the agent sandbox settings (`chat.agent.sandbox.enabled`, network allowed by default): read them once documented. Codex approval and VS Code `assisted` are aligned (collector 0.10.5).
 - Deprecated tools and packages in the remediation plan.
 - Guided sessions with beta testers; unknown configuration keys in the anonymous contribution.
@@ -61,6 +60,9 @@ Phases, in order:
 - `audit.jsonl` of Claude Desktop agent sessions as a compensating control: set aside on 2026-12-14. Its format is not
   documented by Anthropic, its integrity (an HMAC chain) is not confirmed by any source, and the session folders were
   moved and changed in 2026. ASCESA reads only official formats: resume when the format is documented.
+
+Done after 0.6.0 (unreleased): separate exits in the graph (web, messages to people, sharing and publishing), from a
+`channels` field of the catalog.
 
 Done in 0.6.0 (removed from Next): a confidence level for each risk in the register; Claude Code transcripts reachable
 by other agents or in synced folders, and their retention (R28-R30).

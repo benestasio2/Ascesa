@@ -11,8 +11,10 @@ tools:
     capabilities: [W]
   - names: [add_comment, add_record_comment, create_project_status_update]
     capabilities: [E, W]
+    channels: [message]
   - names: [update_project]
     capabilities: [E, W]
+    channels: [message, share]
   - names: [delete_task, delete_record]
     capabilities: [A]
 notes: "Assumed to be the official Asana MCP server (V2). Tasks and comments are written by colleagues and guests. Authorized connections get every tool, without scopes."

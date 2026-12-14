@@ -4,6 +4,7 @@ title: "GitHub remote MCP"
 match:
   url_hosts: ["api.githubcopilot.com"]
 capabilities: ["U", "P", "E", "W", "A"]
+channels: [message, share]
 conditions:
   - when: read-only-flag
     remove: [E, W, A]

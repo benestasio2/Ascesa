@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ascesa.dev/schemas/assessment/1.4.0",
+  "$id": "https://ascesa.dev/schemas/assessment/1.5.0",
   "title": "ASCESA assessment",
   "description": "Complete export of one assessment (assessment.json): everything the report shows. The result of the engine, the analysis (risks, common controls and norms, knowledge, plan, comparison with the previous scan, history, questionnaire), the versions and the SHA-256 fingerprints of every input. Deterministic: same inputs, same file. License: CC BY-SA 4.0.",
   "type": "object",
   "additionalProperties": false,
   "required": ["$schema", "schema_version", "versions", "integrity", "redacted", "result", "analysis"],
   "properties": {
-    "$schema": { "enum": ["https://ascesa.dev/schemas/assessment/1.0.0", "https://ascesa.dev/schemas/assessment/1.1.0", "https://ascesa.dev/schemas/assessment/1.2.0", "https://ascesa.dev/schemas/assessment/1.3.0", "https://ascesa.dev/schemas/assessment/1.4.0"] },
-    "schema_version": { "description": "1.1.0 adds optional fields (experimental rules), 1.2.0 the attack paths and choke points, 1.3.0 the choke points together, 1.4.0 the confidence of each risk; files written with an earlier version stay valid.", "enum": ["1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0"] },
+    "$schema": { "enum": ["https://ascesa.dev/schemas/assessment/1.0.0", "https://ascesa.dev/schemas/assessment/1.1.0", "https://ascesa.dev/schemas/assessment/1.2.0", "https://ascesa.dev/schemas/assessment/1.3.0", "https://ascesa.dev/schemas/assessment/1.4.0", "https://ascesa.dev/schemas/assessment/1.5.0"] },
+    "schema_version": { "description": "1.1.0 adds optional fields (experimental rules), 1.2.0 the attack paths and choke points, 1.3.0 the choke points together, 1.4.0 the confidence of each risk, 1.5.0 the exit channels of leak risks; files written with an earlier version stay valid.", "enum": ["1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0"] },
     "versions": {
       "type": "object", "additionalProperties": false, "required": ["engine", "rules", "controls", "questions", "report", "collector"],
       "properties": {
@@ -148,7 +148,9 @@
         "worst_case": { "description": "Rests only on findings that assume the worst case for components not in the catalog: listed with its level, not counted in the level of the report.", "const": true },
         "confidence": { "description": "How much the risk can be relied on: low when it rests only on uncertain elements, experimental rules or the worst case of unknown components; medium when part of it rests on answers, unverified catalog entries, uncertain elements or an approval not set in a file; high otherwise. Optional: absent in files written before 1.4.0.",
           "type": "object", "additionalProperties": false, "required": ["level", "reasons"],
-          "properties": { "level": { "enum": ["high", "medium", "low"] }, "reasons": { "type": "array", "items": { "enum": ["tentative", "worst-case", "experimental", "partly-uncertain", "declared", "unverified-catalog", "approval-unverified"] } } } }
+          "properties": { "level": { "enum": ["high", "medium", "low"] }, "reasons": { "type": "array", "items": { "enum": ["tentative", "worst-case", "experimental", "partly-uncertain", "declared", "unverified-catalog", "approval-unverified"] } } } },
+        "channels": { "description": "Leak risks: how the data can leave (web, message to people, share or publish, unknown), from the catalog. Information only: the level does not depend on it. Optional: absent in files written before 1.5.0.",
+          "type": "array", "items": { "enum": ["web", "message", "share", "unknown"] } }
       }
     },
     "knowledge": {

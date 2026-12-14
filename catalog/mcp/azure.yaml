@@ -4,6 +4,7 @@ title: "Azure MCP server"
 match:
   packages: ["@azure/mcp"]
 capabilities: ["P", "E", "A"]
+channels: [message]
 notes: "A 'Read only' start option removes write operations; ASCESA does not read it yet."
 reviewed: 2026-12-11
 status: reviewed

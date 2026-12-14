@@ -11,6 +11,7 @@ tools:
     capabilities: [W]
   - names: [share_file, request_access]
     capabilities: [E]
+    channels: [message, share]
   - names: [trash_file]
     capabilities: [A]
 notes: "Search and reading include the files shared with the user, so reading is untrusted input. Sharing a file is egress. Not visible in local configuration. The tool list shows names only: capabilities are read from the names."

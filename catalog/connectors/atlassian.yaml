@@ -4,6 +4,7 @@ title: "Atlassian connector of a web account"
 match:
   names: ["Atlassian", "claude.ai Atlassian", "Jira", "Confluence"]
 capabilities: [U, P, E, W, A]
+channels: [message, share]
 notes: "Aligned to the Atlassian remote MCP server (Rovo): public links and sharing (E), deletions, merges and permission changes (A). Delete and manage tools are off until an administrator enables them. Not checked from inside an account."
 refs: [OWASP ASI01, OWASP ASI02]
 reviewed: 2026-12-11

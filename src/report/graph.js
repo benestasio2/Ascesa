@@ -181,6 +181,27 @@ window.ascesaGraph = function () {
   const addE = (from, to, type) => { const k = from + '>' + to + '>' + type; if (!seen.has(k)) { seen.add(k); edges.push({ from, to, type }); } };
   direct.forEach(a => addE('ext', a.id, 'untrusted'));
   D.graph.edges.forEach(e => addE(gmap[e.from] || e.from, gmap[e.to] || e.to, e.type));
+  /* Exits by channel (2026-12-14): the engine has one exit; here each agent goes to the channels of its tools that send
+     data out: web, messages to people, sharing and publishing. A channel not known keeps the node "Internet". Findings
+     and paths still end in "internet": xk and xn translate them to the exits of the agent before it. */
+  const CHN = ['web', 'message', 'share', 'unknown'];
+  const exitId = c => (c === 'unknown' ? 'internet' : 'exit:' + c);
+  const exitsOf = id => {
+    const a = A[id], cs = a ? [...new Set(a.items.filter(i => i.caps.includes('E')).flatMap(i => i.channels || ['unknown']))] : [];
+    return (cs.length ? CHN.filter(c => cs.includes(c)) : ['unknown']).map(exitId);
+  };
+  if (nodes.internet) {
+    const EXN = { web: 'Web', message: 'Messaggi a persone', share: 'Condivisione e pubblicazione' };
+    edges.filter(e => e.to === 'internet' && e.type === 'egress').forEach(e => {
+      const xs = exitsOf(e.from);
+      // The edge stays when a channel is not known; the others are added.
+      if (!xs.includes('internet')) edges.splice(edges.indexOf(e), 1);
+      xs.filter(x => x !== 'internet').forEach(x => { if (!nodes[x]) nodes[x] = { id: x, kind: 'egress', label: EXN[x.slice(5)] || 'Internet', tainted: false }; addE(e.from, x, 'egress'); });
+    });
+    if (!edges.some(e => e.to === 'internet')) delete nodes.internet;
+  }
+  const xk = (f, t) => (t === 'internet' ? exitsOf(f).map(x => f + '>' + x) : [f + '>' + t]);
+  const xn = (ids, map) => ids.flatMap((n, i) => (n === 'internet' ? exitsOf(ids[i - 1]) : [map ? map(n) : n]));
   const name = id => (nodes[id] ? nodes[id].label : id);
   const capItems = (a, c) => a.items.filter(i => i.caps.includes(c)).map(i => i.name);
   // Nobody in front of the screen (phase 6): agents that run as cloud routines, and routines granted cloud access.
@@ -191,7 +212,7 @@ window.ascesaGraph = function () {
       : n.kind === 'store' ? (n.tainted ? 'raggiungibile da contenuti non fidati' : 'spazio')
       : n.kind === 'grantee' ? 'accesso dal cloud' : n.kind === 'source' ? 'pagine web, email, file'
       : n.kind === 'secret' ? (n.tainted ? 'leggibile da un componente esposto' : 'credenziale leggibile')
-      : n.kind === 'identity' ? 'account usato da più agenti' : 'invio all’esterno') + (alone(n) ? ' · lavora da solo, senza nessuno davanti allo schermo' : '');
+      : n.kind === 'identity' ? 'account usato da più agenti' : ({ 'exit:web': 'richieste a qualsiasi indirizzo', 'exit:message': 'email, chat, commenti, inviti', 'exit:share': 'permessi, link pubblici, pubblicazione' }[n.id] || 'invio all’esterno, canale non noto')) + (alone(n) ? ' · lavora da solo, senza nessuno davanti allo schermo' : '');
   };
 
   // Views
@@ -214,7 +235,7 @@ window.ascesaGraph = function () {
     const a = A[view], v = new Set([a.id]);
     edges.forEach(e => { if (e.from === a.id) v.add(e.to); if (e.to === a.id) v.add(e.from); });
     [...a.taint_path, ...a.indirect_path].forEach(n => v.add(gmap[n] || n));
-    D.findings.filter(f => f.agent === a.id).forEach(f => f.path.forEach(n => v.add(gmap[n] || n)));
+    D.findings.filter(f => f.agent === a.id).forEach(f => xn(f.path, n => gmap[n] || n).forEach(n => v.add(n)));
     a.instruction_stores.forEach(s => edges.filter(e => e.to === s && e.type === 'writes').forEach(e => v.add(e.from)));
     return v;
   };
@@ -322,8 +343,8 @@ window.ascesaGraph = function () {
 
   // What a lens lights up: the edges (by key) and the nodes of a path, of the paths a change closes, or around a node.
   const gm = x => gmap[x] || x;
-  const pathKeys = p => { const ks = p.edges.map(e => gm(e.from) + '>' + gm(e.to)); if (p.entry.length && nodes.ext) ks.push('ext>' + gm(p.nodes[0])); return ks; };
-  const pathNodes = p => [...p.nodes.map(gm), ...(p.entry.length && nodes.ext ? ['ext'] : [])];
+  const pathKeys = p => { const ks = p.edges.flatMap(e => xk(gm(e.from), gm(e.to))); if (p.entry.length && nodes.ext) ks.push('ext>' + gm(p.nodes[0])); return ks; };
+  const pathNodes = p => [...xn(p.nodes, gm), ...(p.entry.length && nodes.ext ? ['ext'] : [])];
   const reachOf = (start, dir) => {
     const seen = new Set([start]), q = [start];
     while (q.length) { const cur = q.shift(); for (const e of edges) { const nx = dir > 0 ? (e.from === cur ? e.to : null) : (e.to === cur ? e.from : null); if (nx && !seen.has(nx)) { seen.add(nx); q.push(nx); } } }
@@ -344,7 +365,7 @@ window.ascesaGraph = function () {
     if (lens.kind === 'path' || lens.kind === 'paths') { const ps = D.paths.filter(x => lens.kind === 'path' ? x.id === lens.id : lens.ids.includes(x.id)); return { k: new Set(ps.flatMap(pathKeys)), n: new Set(ps.flatMap(pathNodes)), cut: new Set(), unc: ps.every(p => !p.counted) }; }
     if (lens.kind === 'choke') {
       const c = D.chokes.find(x => x.id === lens.id), ps = D.paths.filter(p => c.closes.includes(p.id) || c.lowers.includes(p.id));
-      return { k: new Set(ps.flatMap(pathKeys)), n: new Set(ps.flatMap(pathNodes)), cut: new Set(c.cuts.map(e => gm(e.from) + '>' + gm(e.to))) };
+      return { k: new Set(ps.flatMap(pathKeys)), n: new Set(ps.flatMap(pathNodes)), cut: new Set(c.cuts.flatMap(e => xk(gm(e.from), gm(e.to)))) };
     }
     const f = reachOf(lens.id, 1), b = reachOf(lens.id, -1), n = new Set([lens.id, ...f, ...b]);
     return { k: new Set(edges.filter(e => n.has(e.from) && n.has(e.to) && (e.from === lens.id || e.to === lens.id || f.has(e.from) || b.has(e.to))).map(e => e.from + '>' + e.to)), n, cut: new Set(), f, b };
@@ -501,7 +522,10 @@ window.ascesaGraph = function () {
     if (cr.length) S.push({ k: cr.map(e => key(e.from, e.to)), n: [a.id, ...cr.map(e => e.to)], t: `Può leggere ${list(cr.map(e => name(e.to)))}: chi lo manipola può usarle.` });
     const ac = edges.filter(e => e.from === a.id && e.type === 'acts-as');
     if (ac.length) S.push({ k: ac.map(e => key(e.from, e.to)), n: [a.id, ...ac.map(e => e.to)], t: `Agisce come ${list(ac.map(e => name(e.to)))}, lo stesso account di altri agenti: non si potrebbe dire chi ha fatto cosa.` });
-    if (a.caps.includes('E')) S.push({ k: [key(a.id, 'internet')], n: [a.id, 'internet'], t: `Può inviare dati all’esterno con ${list(capItems(a, 'E'))}.` });
+    if (a.caps.includes('E')) {
+      const ex = exitsOf(a.id), how = { 'exit:web': 'verso qualsiasi indirizzo web', 'exit:message': 'con messaggi a persone', 'exit:share': 'condividendo o pubblicando', internet: 'da un canale non noto' };
+      S.push({ k: ex.map(x => key(a.id, x)), n: [a.id, ...ex], t: `Può inviare dati all’esterno ${list(ex.map(x => how[x]))}, con ${list(capItems(a, 'E'))}.` });
+    }
     const sev = sevOf(a.id);
     S.push({ k: S.flatMap(s => s.k), n: S.flatMap(s => s.n), t: `Fine. ${sev ? 'Esposizione ' + D.sevIt[sev].toLowerCase() + ': ' : ''}${a.ingress === 'none' ? 'nessun contenuto non fidato lo raggiunge' : a.ingress === 'direct' ? 'i contenuti non fidati lo raggiungono direttamente' : 'i contenuti non fidati lo raggiungono attraverso altri componenti'}${a.caps.includes('E') ? ' e può inviare dati all’esterno.' : ', ma non può inviare dati all’esterno.'}` });
     return S;
@@ -509,7 +533,7 @@ window.ascesaGraph = function () {
   // Steps of a scenario: one per sentence; a sentence tied to an edge lights it, with the nodes at its ends.
   function scenarioSteps(sc) {
     const id = x => (x ? gmap[x] || x : null);
-    const S = sc.steps.map(st => { const f = id(st.from), t = id(st.to); return { k: f && t ? [f + '>' + t] : [], n: [sc.agent, ...(f ? [f] : []), ...(t ? [t] : [])], t: st.t }; });
+    const S = sc.steps.map(st => { const f = id(st.from), t = id(st.to); return { k: f && t ? xk(f, t) : [], n: [sc.agent, ...xn([f, t].filter(Boolean))], t: st.t }; });
     S.push({ k: S.flatMap(s => s.k), n: S.flatMap(s => s.n), t: 'Fine dello scenario.' });
     return S;
   }

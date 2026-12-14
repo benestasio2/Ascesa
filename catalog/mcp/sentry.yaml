@@ -11,6 +11,7 @@ tools:
     capabilities: [U, P, A, W]
   - names: [submit_feedback_to_sentry_team]
     capabilities: [E]
+    channels: [message]
 notes: "Error reports, user feedback and session replays contain data sent by users of the monitored application. mcp-server-sentry (PyPI, last release 2025-01-14) has only get_sentry_issue."
 reviewed: 2026-12-11
 status: reviewed

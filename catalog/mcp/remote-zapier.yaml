@@ -4,6 +4,7 @@ title: "Zapier remote MCP"
 match:
   url_hosts: ["mcp.zapier.com"]
 capabilities: ["U", "P", "E", "W", "A"]
+channels: [message]
 notes: "Gives access to every action of the connected apps: capabilities depend on what is enabled in Zapier."
 reviewed: 2026-12-11
 status: reviewed

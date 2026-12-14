@@ -11,8 +11,10 @@ tools:
     capabilities: [W]
   - names: [notion-create-attachment]
     capabilities: [U, E, W]
+    channels: [web]
   - names: [notion-create-comment, notion-create-suggested-edit, notion-spawn-session, notion-send-message-to-session, notion-calendar-create-events, notion-calendar-update-events, notion-calendar-cancel-events]
     capabilities: [E, W]
+    channels: [message]
   - names: [notion-delete-pages, notion-delete-databases, notion-delete-comment]
     capabilities: [A]
 notes: "Assumed to be the official hosted Notion MCP server. Pages, comments and connected apps (Slack, Google Drive) carry text written by others. notion-spawn-session hands a task to a Notion agent. Workspace administrators can limit the tools; the configuration does not show it."

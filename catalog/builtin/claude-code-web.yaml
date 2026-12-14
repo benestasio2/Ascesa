@@ -10,6 +10,7 @@ tools:
     capabilities: [U]
   - names: [WebFetch]
     capabilities: [U, E]
+    channels: [web]
 notes: WebFetch can carry data out in the URL it requests.
 refs: [OWASP ASI01]
 reviewed: 2026-12-11

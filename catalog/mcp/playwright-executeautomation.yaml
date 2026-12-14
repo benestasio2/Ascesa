@@ -4,6 +4,7 @@ title: "Playwright browser MCP server (ExecuteAutomation)"
 match:
   packages: ["@executeautomation/playwright-mcp-server"]
 capabilities: ["U", "P", "E", "A"]
+channels: [web]
 refs: ["OWASP ASI01", "OWASP ASI02"]
 notes: "Community browser automation server (last release 2025-12-12): navigates, fills forms, uploads files, runs JavaScript in the page, and sends HTTP requests to any address."
 reviewed: 2026-12-11

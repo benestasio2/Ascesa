@@ -2,6 +2,10 @@
    Hand-written for v0 (only the fields the engine uses); to be generated from schemas/ later. */
 
 export type Cap = 'U' | 'P' | 'E' | 'W' | 'A';
+/* How data can leave (2026-12-14), for tools with E: web = requests to any address (browsers, fetch, shell);
+   message = content delivered to people (email, SMS, chat, comments, invitations); share = content made readable by
+   others (permissions, public links, publishing a site, a repository or a gist). Set in the catalog, never guessed. */
+export type Channel = 'web' | 'message' | 'share';
 export type Predicate = 'sandbox-network-unrestricted' | 'sandbox-network-restricted' | 'writes-shared-store' | 'reads-shared-store' | 'no-allowed-paths' | 'read-only-flag';
 
 export interface Client {
@@ -57,7 +61,9 @@ export interface CatalogEntry {
   title: string;
   match: { client_kinds?: string[]; names?: string[]; packages?: string[]; url_hosts?: string[] };
   capabilities: Cap[];
-  tools?: { names: string[]; capabilities: Cap[] }[];
+  tools?: { names: string[]; capabilities: Cap[]; channels?: Channel[] }[];
+  /* Channels of the E of the entry level and of the conditions that add E. */
+  channels?: Channel[];
   conditions?: { when: Predicate; add?: Cap[]; remove?: Cap[]; tools?: string[]; note?: string }[];
   refs?: string[];
   reviewed: string;

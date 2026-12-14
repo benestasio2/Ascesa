@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ascesa.dev/schemas/catalog-entry/0.2.0",
+  "$id": "https://ascesa.dev/schemas/catalog-entry/0.3.0",
   "title": "ASCESA catalog entry",
   "description": "Maps something an agent can use (an MCP server, a built-in tool, a client feature, an account connector) to capabilities. One YAML file per entry. Anything that matches no entry is reported as unclassified (fail-closed), never guessed. License of the catalog: CC BY-SA 4.0.",
   "type": "object",
@@ -91,9 +91,16 @@
           },
           "capabilities": {
             "$ref": "#/$defs/caps"
+          },
+          "channels": {
+            "$ref": "#/$defs/channels"
           }
         }
       }
+    },
+    "channels": {
+      "description": "How data leaves through the E of the entry level and of the conditions that add E. Required when the entry level or a condition gives E; a tool group with E has its own. Set from the source of the entry, never guessed from names.",
+      "$ref": "#/$defs/channels"
     },
     "conditions": {
       "description": "Capabilities that depend on configuration. Predicates are a closed list evaluated by the engine on the snapshot.",
@@ -208,6 +215,13 @@
     }
   },
   "$defs": {
+    "channels": {
+      "description": "web: requests to any address (browsers, fetch, shell); message: content delivered to people (email, SMS, chat, comments, invitations, notifications); share: content made readable by others (permissions, public links, publishing a site, a repository or a gist).",
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 1,
+      "items": { "enum": ["web", "message", "share"] }
+    },
     "caps": {
       "type": "array",
       "uniqueItems": true,

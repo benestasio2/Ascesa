@@ -9,6 +9,7 @@ tools:
     capabilities: ["U", "P"]
   - names: ["slack_post_message", "slack_reply_to_thread", "slack_add_reaction"]
     capabilities: ["E", "W"]
+    channels: [message]
 refs: ["OWASP ASI01"]
 notes: "Anyone in the workspace, and guests, write the messages it reads. @modelcontextprotocol/server-slack is deprecated upstream; @zencoderai/slack-mcp-server (0.0.1) has the same tools."
 reviewed: 2026-12-11

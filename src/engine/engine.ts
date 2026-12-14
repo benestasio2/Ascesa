@@ -3,10 +3,13 @@
    Conservative: inside an agent the context is shared (any input can drive any tool); between agents
    contamination travels only along explicit edges (shared stores, instruction files, delegation, grants).
    Everything configured counts as usable: the snapshot cannot tell what a task actually uses. */
-import type { Cap, CatalogEntry, Check, Client, Malicious, MaliciousEntry, Predicate, Rule, RuleSet, Severity, Snapshot, Store } from './types.ts';
+import type { Cap, CatalogEntry, Channel, Check, Client, Malicious, MaliciousEntry, Predicate, Rule, RuleSet, Severity, Snapshot, Store } from './types.ts';
 import { sha256 } from './sha256.ts';
 
-export const ENGINE_VERSION = '0.17.0';
+export const ENGINE_VERSION = '0.18.0';
+/* Egress channels in a fixed order; unknown: a component not in the catalog, or an entry without channels. */
+export type ExitChannel = Channel | 'unknown';
+export const CHANNELS: ExitChannel[] = ['web', 'message', 'share', 'unknown'];
 const CAPS: Cap[] = ['U', 'P', 'E', 'W', 'A'];
 const SEVERITY: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
 const IMPLEMENTED: Check[] = ['direct-trifecta', 'indirect-trifecta', 'integrity', 'latent-capability', 'unclassified', 'contaminable-instructions', 'reachable-secret', 'shared-identity', 'folder-grant', 'disabled-sandbox',
@@ -81,6 +84,8 @@ export interface Item {
      draft leaves out, at the worst case. What a draft assigns rests on quotes and counts; what it leaves out is not
      believed until a person reviews the entry. */
   draft?: true;
+  /* How data can leave through this item: only when it has E. */
+  channels?: ExitChannel[];
   /* Known flags of an MCP server (read-only), from the configuration. */
   flags?: string[];
 }
@@ -91,7 +96,7 @@ export interface AgentResult {
   reads: string[]; writes: string[]; instruction_stores: string[]; per_action_approval: boolean; approval: Approval;
   /* A sub-agent with all its client's tools: same exposure as the client, so the agent-level rules are reported once, on the client. */
   inherits: boolean; runs_on: string[];
-  items: { id: string; name: string; entry: string | null; caps: Cap[]; source: Source; worst_case?: true }[];
+  items: { id: string; name: string; entry: string | null; caps: Cap[]; source: Source; worst_case?: true; channels?: ExitChannel[] }[];
 }
 /* reaches (agent to a credential it can read) and acts-as (agent to an account shared with other agents) are drawn in the
    graph only (2026-12-12): they are added after the rules ran, so taint and findings do not depend on them. */
@@ -299,6 +304,23 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     return capsSorted(caps);
   };
   items.forEach(it => { it.caps = capsOf(it); });
+  /* Egress channels (2026-12-14): the channels of the tools that give E, the entry's own for the E of the entry level
+     and of the conditions. A component not in the catalog, the worst-case part of a draft, or a tool without
+     channels: unknown. Drawn in the graph and named in risks and plan; findings, levels and ids do not depend on them. */
+  const channelsOf = (it: Item): ExitChannel[] | undefined => {
+    if (!it.caps.includes('E')) return undefined;
+    const e = entryOf(it);
+    if (!e || it.worst || it.draft) return ['unknown'];
+    const ch = new Set<ExitChannel>();
+    const listed = e.tools ?? [];
+    listed.filter(t => t.capabilities.includes('E') && (!it.tools || t.names.some(n => it.tools!.includes(n)))).forEach(t => (t.channels ?? ['unknown' as const]).forEach(x => ch.add(x)));
+    const entryLevel = (!listed.length || !it.tools || it.tools.some(n => !listed.some(t => t.names.includes(n)))) && e.capabilities.includes('E');
+    const byCondition = (e.conditions ?? []).some(k => !!k.add?.includes('E') && condApplies(it, k.tools) && pred[k.when](it));
+    if (entryLevel || byCondition) (e.channels ?? ['unknown' as const]).forEach(x => ch.add(x));
+    if (!ch.size) ch.add('unknown');
+    return CHANNELS.filter(x => ch.has(x));
+  };
+  items.forEach(it => { const c = channelsOf(it); if (c) it.channels = c; });
 
   // 4. Agents: each client, plus the agents built inside it, which keep only the tools their definition lists.
   interface Node { id: string; client: Client; parent: string | null; name: string; origin: string | null; items: Item[]; instr: string[]; inherits?: boolean; runs_on?: string[]; dwrites?: string[] }
@@ -415,7 +437,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       taint_path: origin.has(n.id) ? pathTo(n.id) : [], indirect_path: indirect(n.id),
       reads: readsOf(n), writes: writesOf(n), instruction_stores: n.instr, per_action_approval: approval(n.client, n), approval: approvalOf(n.client, n),
       inherits: !!n.inherits, runs_on: n.runs_on ?? ['local'],
-      items: n.items.map(it => ({ id: it.id, name: it.name, entry: it.entry, caps: it.caps, source: it.source, ...(it.worst && it.caps.length ? { worst_case: true as const } : {}) })),
+      items: n.items.map(it => ({ id: it.id, name: it.name, entry: it.entry, caps: it.caps, source: it.source, ...(it.worst && it.caps.length ? { worst_case: true as const } : {}), ...(it.channels ? { channels: it.channels } : {}) })),
     };
   });
 

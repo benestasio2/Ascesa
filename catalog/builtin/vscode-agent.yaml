@@ -6,6 +6,7 @@ match:
   names: [runInTerminal, fetch, readFile, editFiles]
 # Agent mode runs commands in the terminal (any file, deletion, network) and fetches pages.
 capabilities: [P, A, U, E]
+channels: [web]
 tools:
   - names: [readFile]
     capabilities: [P]
@@ -13,8 +14,10 @@ tools:
     capabilities: [P]
   - names: [fetch]
     capabilities: [U, E]
+    channels: [web]
   - names: [runInTerminal]
     capabilities: [P, A, U, E]
+    channels: [web]
 conditions:
   - when: writes-shared-store
     add: [W]

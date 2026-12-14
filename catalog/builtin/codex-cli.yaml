@@ -5,6 +5,7 @@ match:
   client_kinds: [codex-cli]
   names: [shell, apply_patch, web_search]
 capabilities: [P, A]
+channels: [web]
 tools:
   - names: [shell]
     capabilities: [P, A]

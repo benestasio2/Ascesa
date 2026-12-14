@@ -2,6 +2,19 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Unreleased
+Engine 0.18.0, report 0.26.0, assessment schema 1.5.0, catalog entry schema 0.3.0. Rules, findings, risks and levels
+unchanged: the conformance cases differ only in the hash of the catalog.
+- **Exit channels.** Every tool that can send data out says how, in the catalog: web (requests to any address),
+  messages to people (email, chat, comments, invitations), sharing and publishing (permissions, public links, sites and
+  repositories). 34 entries, every E covered; `npm run validate` fails on an E without channels. Unknown components
+  stay "Internet", never guessed.
+- **Graph.** "Dove esce" shows one exit per channel instead of one Internet node; paths, scenarios and Play light the
+  exits of the component they pass through. The legend in About explains them.
+- **Risks and plan.** A leak risk says "Da dove escono i dati"; a step of the plan that removes a tool says which exit
+  it closes ("Chiude l'uscita"), the network sandbox closes the web. The list of dangerous paths names the exits.
+- `channels` on the items of `result.json` and on the leak risks of `assessment.json` (1.5.0, optional).
+
 ## Package 0.6.0 (2026-12-13)
 Sessions of Claude Code (R28-R30), the confidence of each risk, the Contribuisci tab and the anonymous contribution
 version 2. Summary: `RELEASE-NOTES.md`.

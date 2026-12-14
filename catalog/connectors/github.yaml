@@ -4,6 +4,7 @@ title: GitHub connector of a web account
 match:
   names: [GitHub, claude.ai GitHub]
 capabilities: [U, P, E, W, A]
+channels: [message, share]
 notes: "Aligned to the GitHub remote MCP server (worst case): private code (P), text written by others in issues and pull requests (U), and the write, publish and delete tools of that server. Not checked from inside an account."
 refs: [OWASP ASI01, OWASP ASI02]
 reviewed: 2026-12-11

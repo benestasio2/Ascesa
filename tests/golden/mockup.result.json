@@ -1,9 +1,9 @@
 {
   "meta": {
-    "engine_version": "0.17.0",
+    "engine_version": "0.18.0",
     "rules_version": "0.17.0",
     "snapshot_hash": "0d5ba37c5690cb8e663dfbcb4126d1c6c3a8b142d96c066d4503019ca349ff08",
-    "catalog_hash": "7e68ce5a9baac4b366ad5722e733ab9b2b0e087d397e2543388619cd865df6f1",
+    "catalog_hash": "83b9b4ce394e5250620fa2aa938b40f7a9d570e1d202b499ed1c0b34fcba94ef",
     "rules_hash": "9fe19c6abea63fe02ed178efbd0472ccb356bc99c857179f81297f68fb92a7b0"
   },
   "agents": [
@@ -63,7 +63,10 @@
             "E",
             "A"
           ],
-          "source": "config"
+          "source": "config",
+          "channels": [
+            "web"
+          ]
         },
         {
           "id": "claude-code:claude-code-web",
@@ -73,7 +76,10 @@
             "U",
             "E"
           ],
-          "source": "config"
+          "source": "config",
+          "channels": [
+            "web"
+          ]
         },
         {
           "id": "claude-code:mcp-github",
@@ -86,7 +92,11 @@
             "W",
             "A"
           ],
-          "source": "config"
+          "source": "config",
+          "channels": [
+            "message",
+            "share"
+          ]
         }
       ]
     },
@@ -140,7 +150,10 @@
             "W",
             "A"
           ],
-          "source": "declared"
+          "source": "declared",
+          "channels": [
+            "message"
+          ]
         },
         {
           "id": "claude-desktop:mcp-sqlite",
@@ -224,7 +237,10 @@
             "U",
             "E"
           ],
-          "source": "config"
+          "source": "config",
+          "channels": [
+            "web"
+          ]
         }
       ]
     },
@@ -269,7 +285,10 @@
             "A"
           ],
           "source": "config",
-          "worst_case": true
+          "worst_case": true,
+          "channels": [
+            "unknown"
+          ]
         }
       ]
     },

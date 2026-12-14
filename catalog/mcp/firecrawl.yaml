@@ -4,6 +4,7 @@ title: "Firecrawl scraping MCP server"
 match:
   packages: ["firecrawl-mcp"]
 capabilities: ["U", "E"]
+channels: [web]
 refs: ["OWASP ASI01"]
 notes: "Fetches any URL: data can leave in the URL itself."
 reviewed: 2026-12-11

@@ -6,6 +6,7 @@ match:
   names: [Bash, PowerShell, Monitor]
 # Reads any file the user can and can delete or overwrite: P and A always.
 capabilities: [P, A]
+channels: [web]
 conditions:
   - when: sandbox-network-unrestricted
     add: [U, E]

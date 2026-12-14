@@ -15,7 +15,10 @@ import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 import { riskSplit, SCOPE_NORMS, SCOPE_NOT } from './scope.ts';
 
-export const REPORT_VERSION = '0.25.0';
+export const REPORT_VERSION = '0.26.0';
+/* Exit channels (2026-12-14), as the graph names them. */
+const EXIT_ORDER = ['web', 'message', 'share', 'unknown'];
+const EXIT_IT: Record<string, string> = { web: 'Web', message: 'Messaggi a persone', share: 'Condivisione e pubblicazione', unknown: 'canale non noto' };
 /* The one disclaimer of the report: in the method and in the footer, never repeated in the tabs. */
 const DISCLAIMER = 'ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.';
 
@@ -60,7 +63,13 @@ export function render(snap: Snap, res: Result, rules: RuleSet,
   // Product and version of a platform, next to its name (1.8): "Assistente codice · Claude Code 2.0.14".
   const productOf = (clientId: string) => { const c = clients.get(clientId); return c ? `${CLIENT_IT[c.kind] ?? c.kind}${c.version ? ' ' + c.version : ''}` : ''; };
   const productLine = (a: { client: string; parent: string | null }) => (a.parent ? '' : productOf(a.client) || '');
-  const pathText = (p: string[]) => p.map(x => `<b>${esc(name(x))}</b>`).join(' → ');
+  /* The exit of a path is named by the channels of the component before it (2026-12-14), as the graph draws them. */
+  const exitName = (from: string | undefined) => {
+    const ex = EXIT_ORDER.filter(x => (byId.get(from ?? '')?.items ?? []).some(it => it.caps.includes('E') && (it.channels ?? ['unknown']).includes(x as never)));
+    return ex.length && !(ex.length === 1 && ex[0] === 'unknown') ? list(ex.map(x => (x === 'unknown' ? 'Internet' : EXIT_IT[x]))) : 'Internet';
+  };
+  const pathNames = (p: string[]) => p.map((x, i) => (x === 'internet' ? exitName(p[i - 1]) : name(x)));
+  const pathText = (p: string[]) => pathNames(p).map(x => `<b>${esc(x)}</b>`).join(' → ');
   const at = snap.collected_at ? new Date(snap.collected_at) : null;
   const time = at ? `${at.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })} UTC` : '';
   const when = at ? `${at.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, ${time}` : 'non registrata';
@@ -183,7 +192,10 @@ export function render(snap: Snap, res: Result, rules: RuleSet,
     else if (st0 && (st0.kind === 'mailbox' || st0.kind === 'web')) out.push(`${name(first)} contiene testi scritti da altri.`);
     for (let i = 0; i < p.length - 1; i++) {
       const a = p[i], b = p[i + 1], e = edgeOf(a, b);
-      if (b === 'internet') out.push(`${name(a)} può inviare dati all’esterno${withCap(byId.get(a), 'E').length ? ` con ${list(withCap(byId.get(a), 'E'))}` : ''}.`);
+      if (b === 'internet') {
+        const ex = EXIT_ORDER.filter(x => (byId.get(a)?.items ?? []).some(it => it.caps.includes('E') && (it.channels ?? ['unknown']).includes(x as never)));
+        out.push(`${name(a)} può inviare dati all’esterno${ex.length ? ` (${list(ex.map(x => EXIT_IT[x].toLowerCase()))})` : ''}${withCap(byId.get(a), 'E').length ? ` con ${list(withCap(byId.get(a), 'E'))}` : ''}.`);
+      }
       else if (!e) continue;
       else if (e.type === 'writes') out.push(`${name(b)} è raggiungibile perché ${name(a)} ci può scrivere.`);
       else if (e.type === 'syncs') out.push(`${name(b)} riceve quello che entra in ${name(a)}: sono sincronizzate con lo stesso repository remoto.`);
@@ -395,7 +407,7 @@ ${HSEV.filter(s => nOf(s) || s !== 'low').map(s => `<div class="sevrow"><span cl
   const planOf = (choke: string) => { const i = (an?.remediation ?? []).findIndex(r => r.kind === 'change' && r.ids.includes(choke)); return i < 0 ? '' : `<a href="#raccomandazioni" data-goto="piano" data-scroll="raccomandazioni">Azione ${i + 1} del piano</a>`; };
   const PATH_SEV: Record<string, string> = { critical: 'Critico', high: 'Alto', medium: 'Medio', low: 'Basso', review: 'Da rivedere' };
   const notCounted = (p: (typeof paths)[0]) => p.counted ? '' : `<span class="chip">non conta: ${p.experimental ? 'regola sperimentale' : 'componente sconosciuto, caso peggiore'}</span>`;
-  const pathItem = (p: (typeof paths)[0]) => `<li><button type="button" class="gitem${p.counted ? '' : ' unc'}" data-path="${esc(p.id)}" aria-pressed="false"><span class="sev ${SEV_CLASS[p.severity]}">${esc(PATH_SEV[p.severity])}</span><span class="gtxt"><b>${esc(t(p.rule).title)}</b><span class="small">${esc(p.nodes.map(x => name(x)).join(' → '))}</span>${notCounted(p)}</span></button>${causeOfPath(p.id) ? `<a class="gback small" href="#causa-${esc(causeOfPath(p.id)!.id)}" data-goto="rilievi" data-scroll="causa-${esc(causeOfPath(p.id)!.id)}">Vedi la causa</a>` : ''}</li>`;
+  const pathItem = (p: (typeof paths)[0]) => `<li><button type="button" class="gitem${p.counted ? '' : ' unc'}" data-path="${esc(p.id)}" aria-pressed="false"><span class="sev ${SEV_CLASS[p.severity]}">${esc(PATH_SEV[p.severity])}</span><span class="gtxt"><b>${esc(t(p.rule).title)}</b><span class="small">${esc(pathNames(p.nodes).join(' → '))}</span>${notCounted(p)}</span></button>${causeOfPath(p.id) ? `<a class="gback small" href="#causa-${esc(causeOfPath(p.id)!.id)}" data-goto="rilievi" data-scroll="causa-${esc(causeOfPath(p.id)!.id)}">Vedi la causa</a>` : ''}</li>`;
   const afterLv = (c: (typeof chokesL)[0]) => !c.level ? 'dopo: nessun rischio' : c.level === an?.risk.level ? `il livello resta ${RL_IT[c.level].toLowerCase()}` : `il livello scende a ${RL_IT[c.level].toLowerCase()}`;
   const chokeItem = (c: (typeof chokesL)[0], i: number) => { const unc = c.closes.length - c.counted;
     return `<li class="gchoke"><span class="gnum">${i + 1}</span><div class="gtxt"><b>${esc(c.label)}</b>${c.loss ? `<span class="small">${esc(c.loss)}</span>` : ''}${c.avoid ? '<span class="small">Evita il rischio: toglie uno strumento.</span>' : ''}${c.tentative ? '<span class="small">Da confermare prima: riguarda un elemento non letto nella configurazione.</span>' : ''}</div>
@@ -412,7 +424,7 @@ ${HSEV.filter(s => nOf(s) || s !== 'low').map(s => `<div class="sevrow"><span cl
 <p class="gcap" id="gcap" aria-live="polite"></p>
 <div class="pick gtypes" id="gtypes" role="group" aria-label="Relazioni da mostrare"></div>
 <div class="playbar" id="playbar" hidden><button class="btn primary" type="button" id="play">▶ Play</button><button class="btn" type="button" id="pprev" aria-label="Passo precedente">‹</button><button class="btn" type="button" id="pnext" aria-label="Passo successivo">›</button><span id="pstep" aria-live="polite"></span></div>
-<figure class="graph"><svg id="graph" role="img" aria-label="Grafo dei flussi tra agenti, spazi di lavoro e Internet" aria-describedby="gtext"></svg></figure>
+<figure class="graph"><svg id="graph" role="img" aria-label="Grafo dei flussi tra agenti, spazi di lavoro e uscite verso l’esterno" aria-describedby="gtext"></svg></figure>
 <div class="sr-only" id="gtext"></div>
 <div class="gsel" id="gsel" hidden></div>
 <p class="small" id="gisol"></p>
@@ -455,11 +467,24 @@ ${subagents.length ? `<h3 class="grp">Agenti <span class="small">hanno istruzion
   const closesText = (r: Analysis['remediation'][0]) => r.kind === 'cause' ? shortLinks(r.closes)
     : r.closes.length ? [r.closesAlone.length ? `da sola:${shortLinks(r.closesAlone)}` : '', r.closesWith.length ? `insieme ${nums(r.after)}:${shortLinks(r.closesWith)}` : ''].filter(Boolean).join('')
     : r.findings > 0 ? `riduce l’esposizione (${plural(r.findings, 'rilievo', 'rilievi')} in meno), non chiude cause` : 'abbassa la gravità dei rilievi, non chiude cause';
+  /* Exits a change closes (2026-12-14): removing a tool closes the channels it sends through; the network sandbox
+     closes the web. Information only, from the same channels the graph draws. */
+  const exitsClosed = (r: Analysis['remediation'][0]) => {
+    if (r.kind !== 'change') return [];
+    const ch = new Set<string>();
+    for (const id of r.ids) {
+      if (id.startsWith('sandbox:')) ch.add('web');
+      const m = id.match(/^item:([^|]+)\|(.+)$/);
+      if (m) res.agents.filter(a => a.client === m[1]).flatMap(a => a.items).filter(it => it.entry === m[2] && it.caps.includes('E')).forEach(it => (it.channels ?? ['unknown']).forEach(x => ch.add(x)));
+    }
+    return EXIT_ORDER.filter(x => ch.has(x));
+  };
   const planRow = (r: Analysis['remediation'][0], i: number) => {
     const k = r.key, cur = tr?.decisions[k] ?? '';
     const again = assets.prevTreatment?.[k] === 'remediated' ? '<div class="again">Dichiarato rimediato nello scan precedente ma ancora presente.</div>' : '';
     const loss = r.kind === 'cause' ? `Dipende dal rimedio che scegli tra quelli indicati nella ${goto('causa-' + r.cause, 'dettagli', 'causa')}.` : esc(r.loss.join(' ')) || '—';
-    const notes = [r.tentative ? '<b title="Riguarda un elemento non letto nella configurazione (catalogo, traccia o risposta)" tabindex="0">Da confermare prima</b> (elemento non letto)' : '', r.combined ? 'Modifiche da fare insieme' : '', r.avoid ? 'Evita il rischio: toglie uno strumento' : ''].filter(Boolean);
+    const notes = [r.tentative ? '<b title="Riguarda un elemento non letto nella configurazione (catalogo, traccia o risposta)" tabindex="0">Da confermare prima</b> (elemento non letto)' : '', r.combined ? 'Modifiche da fare insieme' : '', r.avoid ? 'Evita il rischio: toglie uno strumento' : '',
+      exitsClosed(r).length ? `Chiude l’uscita: ${esc(list(exitsClosed(r).map(x => EXIT_IT[x])))}` : ''].filter(Boolean);
     const ck = r.kind === 'change' && r.ids.length === 1 ? chokesL.find(x => x.id === r.ids[0]) : undefined;
     const see = ck ? seeGraph([], ck.id) : seeGraph(pathsOfCauses(r.kind === 'cause' ? [r.cause!] : r.closes));
     return `<tr data-dec="${cur ? 'yes' : 'no'}"><td class="num">${i + 1}</td><td><b>${esc(rowLabel(r))}</b></td>
@@ -511,7 +536,7 @@ ${deducedOn.length ? `<p class="small basis deduced-note">Le capacità di ${esc(
   const rnum = new Map(rskSorted.map((r, i) => [r.id, i + 1]));
   const dotMx = `<div class="dotmx" role="img" aria-label="Matrice dei rischi: ${esc(rskSorted.map(r => `${rnum.get(r.id)} ${riskTitle(r)}, probabilità ${PL_IT[r.likelihood.value]}, impatto ${IL_IT[r.consequence.value]}`).join('; '))}">${[4, 3, 2, 1].map(pv => `<span class="ax">${cap1(PL_IT[pv])}</span>${[1, 2, 3, 4].map(cv => { const lv = levelOfScore(pv * cv), here = rskSorted.filter(r => r.likelihood.value === pv && r.consequence.value === cv);
     return `<span class="cell ${RL_CLASS[lv]}" title="Probabilità ${PL_IT[pv]}, impatto ${IL_IT[cv]}: livello ${RL_IT[lv].toLowerCase()}">${here.map(r => `<a class="dotr ${RL_CLASS[r.level]}" href="#rischio-${esc(r.id)}" data-scroll="rischio-${esc(r.id)}" title="${rnum.get(r.id)}. ${esc(riskTitle(r))}">${rnum.get(r.id)}</a>`).join('')}</span>`; }).join('')}`).join('')}<span></span>${[1, 2, 3, 4].map(cv => `<span class="ax">${cap1(IL_IT[cv])}</span>`).join('')}</div><div class="axl"><span>↑ probabilità</span><span>impatto →</span></div>`;
-  const regRow = (r: Risk) => `<tr id="rischio-${esc(r.id)}"><td class="num">${rnum.get(r.id)}</td><td><b>${esc(riskTitle(r))}</b>${pathsOfCauses(r.causes).length ? `<div class="small">${seeGraph(pathsOfCauses(r.causes))}</div>` : ''}${r.assets.length ? `<div class="small">Beni: ${esc(list(r.assets.map(name)))}</div>` : ''}${an!.blindRisks.includes(r.id) ? '<div><span class="chip deduced">angolo cieco o convinzione errata su questo componente</span></div>' : ''}
+  const regRow = (r: Risk) => `<tr id="rischio-${esc(r.id)}"><td class="num">${rnum.get(r.id)}</td><td><b>${esc(riskTitle(r))}</b>${pathsOfCauses(r.causes).length ? `<div class="small">${seeGraph(pathsOfCauses(r.causes))}</div>` : ''}${r.assets.length ? `<div class="small">Beni: ${esc(list(r.assets.map(name)))}</div>` : ''}${r.channels?.length ? `<div class="small">Da dove escono i dati: ${esc(list(r.channels.map(x => EXIT_IT[x])))}</div>` : ''}${an!.blindRisks.includes(r.id) ? '<div><span class="chip deduced">angolo cieco o convinzione errata su questo componente</span></div>' : ''}
 <details class="plain why"><summary>Perché</summary><div class="small"><p>${esc(riskStory(r))}</p>
 <p><b>Probabilità ${PL_IT[r.likelihood.value]}</b>: ${r.likelihood.factors.map(x => `${esc(FACT_IT[x.code] ?? x.code)} ${pts(x.points)}`).join('; ')}${r.likelihood.cap && r.likelihood.points > r.likelihood.cap ? ` (al massimo ${r.likelihood.cap}: esposizione indiretta)` : ''}</p>
 <p><b>Impatto ${IL_IT[r.consequence.value]}</b>: ${r.consequence.data.length ? esc(list(r.consequence.data.map(d => DATA_IT[d] ?? d))) : r.kind === 'credential' ? 'credenziale' : 'dati non dichiarati'}${r.consequence.irreversible ? ', azioni irreversibili possibili' : ''}</p>
@@ -828,7 +853,7 @@ ${[...rows.values()].map(s => `<tr><td>${esc(s.source)}</td><td><code>${esc(s.lo
 <h4>Regole</h4>
 <div class="tablewrap"><table class="scale legend-rules"><thead><tr><th>Codice</th><th>Cosa segnala</th></tr></thead><tbody>${rules.rules.map(r => `<tr><td><b>${esc(r.id)}</b></td><td class="small">${esc(t(r.id).title)}${r.status === 'experimental' ? ' <span class="chip">sperimentale: non conta nel livello</span>' : ''}</td></tr>`).join('')}</tbody></table></div>
 <h4>Capacità degli strumenti</h4><dl class="gloss legend-dl">${(Object.keys(CAP_IT) as Cap[]).map(k => `<dt>${k}</dt><dd>${esc(CAP_IT[k])}</dd>`).join('')}</dl>
-<h4>Simboli del grafo</h4><dl class="gloss legend-dl"><dt>Linea tratteggiata</dt><dd>Un percorso che non conta nel livello: viene da una regola sperimentale o dal caso peggiore di un componente sconosciuto.</dd><dt>× rossa</dt><dd>Un collegamento che la modifica simulata toglie.</dd><dt>da solo</dt><dd>Un agente che lavora nel cloud senza nessuno davanti allo schermo.</dd><dt>Lettere sul nodo</dt><dd>Le capacità della piattaforma o dell’agente, con le lettere qui sopra.</dd></dl>
+<h4>Simboli del grafo</h4><dl class="gloss legend-dl"><dt>Linea tratteggiata</dt><dd>Un percorso che non conta nel livello: viene da una regola sperimentale o dal caso peggiore di un componente sconosciuto.</dd><dt>× rossa</dt><dd>Un collegamento che la modifica simulata toglie.</dd><dt>da solo</dt><dd>Un agente che lavora nel cloud senza nessuno davanti allo schermo.</dd><dt>Lettere sul nodo</dt><dd>Le capacità della piattaforma o dell’agente, con le lettere qui sopra.</dd><dt>Dove esce</dt><dd>Le uscite dei dati, secondo il catalogo: Web (richieste a qualsiasi indirizzo: browser, fetch, comandi), Messaggi a persone (email, chat, commenti, inviti), Condivisione e pubblicazione (permessi, link pubblici, siti e repository pubblicati). Internet quando il canale non è noto: componente sconosciuto o voce senza canale.</dd></dl>
 </section>`;
   type Cov = { location: string; status: string; sha256?: string; modified?: string; keys?: { key: string; value: string }[] };
   const withProof = (snap.coverage.searched as Cov[]).filter(s => s.sha256);

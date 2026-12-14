@@ -4,6 +4,7 @@ title: "Cloudflare MCP server"
 match:
   packages: ["@cloudflare/mcp-server-cloudflare"]
 capabilities: ["P", "E", "A"]
+channels: [share]
 notes: "Deploys workers and changes account configuration. Last release 2025-03-14."
 reviewed: 2026-12-11
 status: reviewed

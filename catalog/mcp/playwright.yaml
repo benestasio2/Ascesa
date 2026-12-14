@@ -4,6 +4,7 @@ title: "Playwright browser MCP server"
 match:
   packages: ["@playwright/mcp"]
 capabilities: ["U", "P", "E", "A"]
+channels: [web]
 conditions:
   - when: writes-shared-store
     add: ["W"]

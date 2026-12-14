@@ -53,7 +53,8 @@
                 "id": { "type": "string" }, "name": { "type": "string" }, "entry": { "type": ["string", "null"] },
                 "caps": { "type": "array", "items": { "$ref": "#/$defs/cap" } },
                 "source": { "$ref": "#/$defs/source" },
-                "worst_case": { "description": "Not in the catalog, or left out by a draft entry: the capabilities are the worst plausible case, deduced.", "const": true }
+                "worst_case": { "description": "Not in the catalog, or left out by a draft entry: the capabilities are the worst plausible case, deduced.", "const": true },
+                "channels": { "description": "Only for items with E: how data can leave (web, message, share), from the catalog; unknown for components not in the catalog or entries without channels.", "type": "array", "items": { "enum": ["web", "message", "share", "unknown"] } }
               }
             }
           }

@@ -9,8 +9,10 @@ tools:
     capabilities: [U, P]
   - names: [create_event, update_event, respond_to_event]
     capabilities: [E, W]
+    channels: [message]
   - names: [delete_event]
     capabilities: [E, A]
+    channels: [message]
 notes: "Assumed to be the official Google Calendar MCP server. Invitations and event descriptions are written by anyone. Four read tools are known by name only."
 criteria:
   E: "create_event and update_event invite any address and send email with free text (notificationLevel ALL by default); answers and deletions notify the organizer or the guests."

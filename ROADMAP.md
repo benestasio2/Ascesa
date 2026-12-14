@@ -45,8 +45,6 @@ Phases, in order:
 - Separate exits in the graph (Internet, email, file sharing): needs a catalog field with the channel of each tool that sends data out, filled while the entries are reviewed; not guessed from names.
 - VS Code: the names of the other permission levels in `chat.defaultConfiguration` (only `assisted` is documented by name) and the agent sandbox settings (`chat.agent.sandbox.enabled`, network allowed by default): read them once documented. Codex approval and VS Code `assisted` are aligned (collector 0.10.5).
 - Deprecated tools and packages in the remediation plan.
-- A confidence level for each risk in the risk register.
-- New automatic checks: plain-text session transcripts under `~/.claude` reachable by other agents or synced folders, log retention (`cleanupPeriodDays`), the tamper-evident `audit.jsonl` of Claude Desktop agent sessions.
 - Guided sessions with beta testers; unknown configuration keys in the anonymous contribution.
 - Report in English.
 
@@ -60,3 +58,9 @@ Phases, in order:
 - Linux, and macOS verified on real machines.
 - Fixes from simulated pilot scenario 08: MCP files of projects without the app installed, broad command lists, credentials two levels deep.
 - A plan aware of dependencies between changes.
+- `audit.jsonl` of Claude Desktop agent sessions as a compensating control: set aside on 2026-12-14. Its format is not
+  documented by Anthropic, its integrity (an HMAC chain) is not confirmed by any source, and the session folders were
+  moved and changed in 2026. ASCESA reads only official formats: resume when the format is documented.
+
+Done in 0.6.0 (removed from Next): a confidence level for each risk in the register; Claude Code transcripts reachable
+by other agents or in synced folders, and their retention (R28-R30).

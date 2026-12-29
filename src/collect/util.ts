@@ -25,8 +25,9 @@ export class Coverage {
   clean(text: string): string {
     const h = this.env.home.replace(/[\\/]+$/, '');
     const fwd = h.replace(/\\/g, '/');
-    // Also the forms Claude Code uses: //c/Users/<name> in permission rules, C--Users-<name> in project folder names.
-    const forms = [fwd, h.replace(/\//g, '\\'), h.replace(/[\\/]/g, '\\\\'), fwd.replace(/^([A-Za-z]):/, (_m, d: string) => '//' + d.toLowerCase()), fwd.replace(/[:/]/g, '-')];
+    // Also the forms Claude Code uses: //c/Users/<name> or //home/<name> in permission rules, C--Users-<name> in project folder names.
+    const inRule = /^[A-Za-z]:/.test(fwd) ? `//${fwd[0].toLowerCase()}${fwd.slice(2)}` : `/${fwd}`;
+    const forms = [inRule, fwd, h.replace(/\//g, '\\'), h.replace(/[\\/]/g, '\\\\'), fwd.replace(/[:/]/g, '-')];
     const flags = this.env.os === 'linux' ? 'g' : 'gi';
     return forms.reduce((t, f) => t.replace(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags), '~'), text);
   }

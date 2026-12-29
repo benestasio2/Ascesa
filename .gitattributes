@@ -1,0 +1,2 @@
+# The same bytes on every system: tests, fingerprints and the page do not depend on where the repository was cloned.
+* text=auto eol=lf

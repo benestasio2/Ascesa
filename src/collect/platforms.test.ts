@@ -123,7 +123,8 @@ test('projects outside the home folder: the same names and dates are read there'
     const s = scan(put => { put('.claude.json', { projects: { [out]: {}, '\\\\server\\share\\old': {} } }); put('.claude/settings.json', {}); });
     const st = s.stores!.find(x => x.label === 'app')!;
     assert.deepEqual(st.credential_files, ['.env']);
-    assert.ok(notes(s).includes('network folder, not looked into'));
+    // Two backslashes are the name of another computer only on Windows.
+    if (process.platform === 'win32') assert.ok(notes(s).includes('network folder, not looked into'));
     assert.ok(assess(s, catalog, rules).findings.some(f => f.rule === 'R23' && f.path.includes(st.id)));
   } finally { rmSync(out, { recursive: true, force: true }); }
 });

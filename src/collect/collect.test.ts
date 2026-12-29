@@ -95,14 +95,16 @@ test('1.8 regression: platform versions read where installed; the user name neve
     mkdirSync(join(home, '.local', 'share', 'claude', 'versions', '2.0.9'), { recursive: true });
     mkdirSync(join(home, '.local', 'share', 'claude', 'versions', '2.0.14'), { recursive: true });
     mkdirSync(join(home, 'AppData', 'Local', 'AnthropicClaude', 'app-1.0.734'), { recursive: true });
-    // Permission rules and project folders in the forms Claude Code writes them, with the home folder inside.
-    const fwd = home.replace(/\\/g, '/');
-    put('.claude/settings.local.json', { permissions: { deny: [`Read(//${fwd[0].toLowerCase()}${fwd.slice(2)}/secrets/**)`, `Read(${fwd.replace(/[:/]/g, '-')}/x)`] } });
+    // Permission rules and project folders in the forms Claude Code writes them, with the home folder inside: an absolute
+    // path starts with two slashes, //c/Users/name on Windows and //home/name elsewhere.
+    const fwd = home.replace(/\\/g, '/'), full = /^[A-Za-z]:/.test(fwd) ? `//${fwd[0].toLowerCase()}${fwd.slice(2)}` : `/${fwd}`;
+    put('.claude/settings.local.json', { permissions: { deny: [`Read(${full}/secrets/**)`, `Read(${fwd.replace(/[:/]/g, '-')}/x)`] } });
     const snap = collect(env, 'test-salt', new Date('2026-11-12T10:00:00Z')) as unknown as Snapshot & { clients: { id: string; version?: string }[] };
     assert.equal(snap.clients.find(c => c.id === 'claude-code')!.version, '2.0.14', 'highest version, numerically');
     assert.equal(snap.clients.find(c => c.id === 'claude-desktop')!.version, '1.0.734');
     const text = JSON.stringify(snap), user = home.split(/[\\/]/).pop()!;
     assert.ok(!text.includes(user), 'no trace of the home folder name');
+    assert.ok(snap.clients.find(c => c.id === 'claude-code')!.permissions!.deny!.includes('Read(~/secrets/**)'), 'the home folder as ~');
   } finally { rmSync(home, { recursive: true, force: true }); }
 });
 

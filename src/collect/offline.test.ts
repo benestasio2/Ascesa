@@ -34,7 +34,7 @@ test('no source can call the network or start a program, apart from opening the 
 test('the workflows run fixed versions of the actions, with no more than they need', () => {
   const dir = join(root, '.github', 'workflows');
   for (const f of fs.readdirSync(dir)) {
-    const text = fs.readFileSync(join(dir, f), 'utf8'), uses = [...text.matchAll(/^\s*-?\s*uses:\s*(\S+)(.*)$/gm)];
+    const text = fs.readFileSync(join(dir, f), 'utf8').replace(/\r/g, ''), uses = [...text.matchAll(/^\s*-?\s*uses:\s*(\S+)(.*)$/gm)];
     assert.ok(uses.length, f);
     for (const m of uses) assert.match(m[1] + m[2], /^[\w.-]+\/[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/, `${f}: ${m[1]}`);
     assert.match(text, /^permissions:\n  contents: read$/m, f);

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r01-limite-modalita-predefinita",
+  "title": "Nessun file imposta la modalità: vale quella con cui parte la versione installata",
+  "rule": "R1",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R1",
+        "agent": "cc",
+        "severity": "high"
+      }
+    ],
+    "controls": [
+      {
+        "rule": "R13",
+        "subject": "cc",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

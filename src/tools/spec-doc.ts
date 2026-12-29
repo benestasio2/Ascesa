@@ -1,14 +1,15 @@
 /* Writes spec/rules.md from rules/rules.yaml (7.2): one section per rule with condition, evidence required, severity,
    reductions, exceptions, rationale and sources. The text lives only in the rules file; this page is generated, and a
-   test checks that it is up to date. Usage: npm run spec-doc */
+   test checks that it is up to date. The same for spec/levels.md, from spec/levels.yaml. Usage: npm run spec-doc */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
+import { references } from '../conformance/levels.ts';
 import { root } from '../engine/load.ts';
 import type { Rule, RuleSet } from '../engine/types.ts';
 
 const SEV: Record<string, string> = { critical: 'critical', high: 'high', medium: 'medium', low: 'low', review: 'to review' };
-const REDUCED: Record<string, string> = { 'per-action-approval': 'Approval of every action, proved by file and key' };
+const REDUCED: Record<string, string> = { 'per-action-approval': 'A confirmation before the harm of the rule (data that leaves or, for irreversible actions, the action itself), by a person or by a model that reviews the actions, proved by file and key or by the known default of the installed version, and no allow rule that skips it; for irreversible actions also a running sandbox that keeps the commands in the work folder without network' };
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 export function rulesDoc(rules: RuleSet = parse(readFileSync(join(root, 'rules', 'rules.yaml'), 'utf8')) as RuleSet): string {
@@ -42,7 +43,26 @@ export function rulesDoc(rules: RuleSet = parse(readFileSync(join(root, 'rules',
   ].join('\n');
 }
 
+const OS: Record<string, string> = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
+const GROUP: [string, string][] = [['cc-', 'Claude Code'], ['codex-', 'Codex CLI'], ['vscode-', 'VS Code'], ['desktop-', 'Servers in a client that only starts them']];
+export function levelsDoc(): string {
+  const all = references();
+  return [
+    '# Reference levels',
+    '',
+    'Known configurations, each with the level the report must give and why. Page generated from `spec/levels.yaml` with `npm run spec-doc`: do not edit it by hand. License CC BY-SA 4.0.',
+    '',
+    'Each configuration is a home folder that holds only the files written in `spec/levels.yaml`. A test writes them, scans them and compares the level: the whole way from the file to the level (`src/conformance/levels.test.ts`). Nothing is declared about the data, so the impact is 2, or 3 with irreversible actions: data of other people, or credentials, raise it.',
+    '',
+    'How to read them. A confirmation of each action, written or by default, gives **high**: it lowers the likelihood, but it holds only if whoever confirms reads what they approve. A rule that lets commands do anything, or data go to any address, or a mode that never asks, gives **critical**. Commands closed in the work folder without network give **medium** or less.',
+    '',
+    ...GROUP.flatMap(([prefix, title]) => [`## ${title}`, '', '| Configuration | Systems | Level | Why |', '|---|---|---|---|',
+      ...all.filter(r => r.id.startsWith(prefix)).map(r => `| ${r.title.replace(/\|/g, '\\|')} | ${r.os.map(o => OS[o]).join(', ')} | **${r.level}** | ${r.why.replace(/\|/g, '\\|')} |`), '']),
+  ].join('\n');
+}
+
 if (process.argv[1]?.endsWith('spec-doc.ts')) {
   writeFileSync(join(root, 'spec', 'rules.md'), rulesDoc());
-  console.log('spec/rules.md');
+  writeFileSync(join(root, 'spec', 'levels.md'), levelsDoc());
+  console.log('spec/rules.md, spec/levels.md');
 }

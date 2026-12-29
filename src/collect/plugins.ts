@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import type { Builder } from './builder.ts';
 import { safeMatcher, safeProgram, safeRule } from './safe.ts';
-import { commandSignals, frontmatter, isDir, isFile, join, list, obj, readJson, strs } from './util.ts';
+import { claudeDir, commandSignals, frontmatter, isDir, isFile, join, list, obj, readJson, strs } from './util.ts';
 
 const SRC = 'claude-code';
 const SCRIPT = /\.(js|mjs|cjs|ts|py|sh|bash|ps1|bat|cmd|rb|pl)$/i;
@@ -86,7 +86,7 @@ function pluginRoot(dir: string, name: string, market: string): string | undefin
 
 export function plugins(b: Builder, client: string, enabled: string[]) {
   const { env, cov } = b;
-  const dir = join(env.home, '.claude', 'plugins');
+  const dir = join(claudeDir(env), 'plugins');
   const servers: string[] = [], skills: string[] = [], hooks: Record<string, unknown>[] = [];
   if (!enabled.length) {
     if (list(join(dir, 'marketplaces')).length) cov.log(SRC, join(dir, 'marketplaces'), 'skipped', 'marketplace catalogues only: no plugin enabled');
@@ -101,10 +101,10 @@ export function plugins(b: Builder, client: string, enabled: string[]) {
     for (const f of list(join(root, 'agents')).filter(f => f.endsWith('.md'))) {
       let fm: Record<string, string> = {};
       try { fm = frontmatter(readFileSync(join(root, 'agents', f), 'utf8')); } catch { continue; }
-      const tools = fm.tools ? toolList(fm.tools) : undefined;
+      const tools = fm.tools ? toolList(fm.tools) : undefined, without = fm.disallowedTools ? toolList(fm.disallowedTools) : undefined;
       const n = fm.name || f.replace(/\.md$/, '');
       b.agents.push({ id: b.ids.make('ag', `${name}-${n}`), client, name: n, defined_by: 'subagent-file', origin: 'plugin', provenance: key,
-        path: b.tildePath(join(root, 'agents', f)), ...(tools ? { tools } : {}) });
+        path: b.tildePath(join(root, 'agents', f)), ...(tools ? { tools } : {}), ...(without ? { denied_tools: without } : {}) });
     }
     for (const s of list(join(root, 'skills')).filter(s => isFile(join(root, 'skills', s, 'SKILL.md')))) {
       const sid = b.ids.make('sk', `${name}-${s}`);

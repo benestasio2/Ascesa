@@ -10,18 +10,20 @@ import { claudeCode } from './claude-code.ts';
 import { claudeDesktop, codexCli, plainMcpClients, vscode } from './desktop-and-others.ts';
 import { isDir, isFile, list, obj, readJson, SYNC_NAME, tilde, untilde } from './util.ts';
 import { credentialStores, gitTrust, projectsAround } from './credentials.ts';
+import { instructionFiles } from './instructions.ts';
 import { sweeper } from './safe.ts';
 import type { Env } from './util.ts';
 import { root } from '../engine/load.ts';
 
-export const COLLECTOR_VERSION = '0.13.1';
+export const COLLECTOR_VERSION = '0.14.0';
 
 export function currentEnv(): Env {
   const home = homedir();
   const os = platform() === 'win32' ? 'windows' : platform() === 'darwin' ? 'macos' : 'linux';
   return { home, os, appData: process.env.APPDATA ?? join(home, 'AppData', 'Roaming'),
     localAppData: process.env.LOCALAPPDATA ?? join(home, 'AppData', 'Local'), programData: process.env.ProgramData ?? 'C:\\ProgramData',
-    programFiles: process.env.ProgramFiles ?? 'C:\\Program Files' };
+    programFiles: process.env.ProgramFiles ?? 'C:\\Program Files',
+    ...(process.env.CLAUDE_CONFIG_DIR ? { claudeDir: process.env.CLAUDE_CONFIG_DIR } : {}), ...(process.env.CODEX_HOME ? { codexDir: process.env.CODEX_HOME } : {}) };
 }
 
 /* The salt is random, created once and kept in the output folder (<out>/.salt), the only place ASCESA writes:
@@ -44,6 +46,7 @@ export function collect(env: Env, salt: string, now: Date): Record<string, unkno
   codexCli(b);
   vscode(b);
   plainMcpClients(b);
+  instructionFiles(b);
   syncedFolders(b);
   // Projects around the reached folders: credential files by name, and MCP configurations no platform lists, kept as
   // configured but not running (their credentials written in the file still count).
@@ -70,6 +73,7 @@ export function collect(env: Env, salt: string, now: Date): Record<string, unkno
   for (const s of dup) s.label = `${s.label} (${String(s.location).split('/').filter(Boolean).slice(-2, -1)[0] ?? '~'})`;
   b.cov.not_covered.push(
     { area: 'Cloud routines and SaaS agents', reason: 'Seen only through the folder grants of local clients; the cloud plugin is not part of this version.' },
+    { area: 'Instruction files in subfolders', reason: 'Instruction files (CLAUDE.md, AGENTS.md, GEMINI.md) inside the subfolders of a project are read by the platforms only when they work there: they were not looked for.' },
     { area: 'Runtime behaviour', reason: 'What agents actually do needs red teaming; this tool reads configuration only.' },
     // "Always allow" given in an app window is kept by the app or the account: only the allow rules in files are read.
     ...(b.clients.some(c => c.kind === 'claude-desktop' || (c.account_connectors as unknown[] | undefined)?.length) ? [{ area: 'Tool approvals given in the apps', reason: '"Always allow" and "always ask" choices made in the windows of Claude Desktop or claude.ai for the tools of servers and connectors are kept by the app or the account, not in local files: only the allow rules written in the settings files were read. Whether a connector asks before each send is not seen, so for those connectors the plan can only propose to disconnect them.' }] : []),
@@ -83,7 +87,7 @@ export function collect(env: Env, salt: string, now: Date): Record<string, unkno
   const scrub = (v: unknown): unknown => typeof v === 'string' ? (b.ids.has(v) ? v : clean(v))
     : Array.isArray(v) ? v.map(scrub) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [clean(k), scrub(x)])) : v;
   return scrub({
-    schema_version: '0.1.0',
+    schema_version: '0.2.0',
     collector: { name: 'ascesa', version: COLLECTOR_VERSION },
     collected_at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'),
     host: { os: env.os, os_version: release() },

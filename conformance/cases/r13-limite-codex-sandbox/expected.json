@@ -1,0 +1,181 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-expected/1.0.0",
+  "rules_version": "0.18.0",
+  "catalog_hash": "83b9b4ce394e5250620fa2aa938b40f7a9d570e1d202b499ed1c0b34fcba94ef",
+  "findings": [
+    {
+      "rule": "R3",
+      "agent": "codex",
+      "severity": "medium",
+      "basis": "detected",
+      "confidence": "confirmed"
+    }
+  ],
+  "causes": {
+    "R3": 1
+  },
+  "controls": [
+    {
+      "rule": "R1",
+      "subject": "codex",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R2",
+      "subject": "codex",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R3",
+      "subject": "codex",
+      "outcome": "failed"
+    },
+    {
+      "rule": "R4",
+      "subject": "codex",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R5",
+      "subject": "codex",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R6",
+      "subject": "codex",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R7",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R8",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R9",
+      "subject": "codex",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R10",
+      "subject": "codex",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R11",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R12",
+      "subject": "codex",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R13",
+      "subject": "codex",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R14",
+      "subject": "codex",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R15",
+      "subject": "codex",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R16",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R17",
+      "subject": "codex",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R18",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R19",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R20",
+      "subject": "codex",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R21",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R22",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R23",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R24",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R25",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R26",
+      "subject": "codex",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R27",
+      "subject": "codex",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R28",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R29",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R30",
+      "subject": "-",
+      "outcome": "not-applicable"
+    }
+  ],
+  "risks": [
+    {
+      "id": "RK-integrity|codex",
+      "kind": "integrity",
+      "likelihood": 3,
+      "consequence": 2,
+      "score": 6,
+      "level": "medium",
+      "above": false
+    }
+  ],
+  "level": "medium"
+}

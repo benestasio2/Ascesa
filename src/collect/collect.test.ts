@@ -59,7 +59,8 @@ test('collector: schema-valid snapshot, no secret values, no home path', () => {
     const s = snap as unknown as Snapshot & { clients: Record<string, unknown>[] };
     const cc = s.clients.find(c => c.id === 'claude-code')!;
     assert.deepEqual(cc.sandbox, { present: true, enabled: false, filesystem: { allow_read: ['~/work'] }, network: { restricted: false } });
-    assert.equal((cc.permissions as { mode: string }).mode, 'unknown');
+    // No file sets the mode: the one the platform starts with, and the report can say so.
+    assert.deepEqual([(cc.permissions as { mode: string }).mode, (cc.permissions as { mode_source: string }).mode_source], ['filtered', 'default']);
     assert.deepEqual(s.mcp_servers!.map(m => [m.name, m.package]), [['github', 'ghcr.io/github/github-mcp-server']]);
     assert.deepEqual(s.secrets!.map(x => x.name).sort(), ['GITHUB_PERSONAL_ACCESS_TOKEN', 'MY_API_TOKEN']);
     assert.deepEqual(s.agents!.map(a => [a.name, a.client, a.runs_on ?? null]),

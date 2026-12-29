@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r01-limite-siti-aperti",
+  "title": "Sandbox accesa con tutti i siti consentiti: non limita la rete",
+  "rule": "R1",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R1",
+        "agent": "cc"
+      }
+    ]
+  }
+}

@@ -30,13 +30,13 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-12 19:30 UTC, sistema macOS.
 - Profilo: uso personale; questionario: base.
 - Piattaforme: Assistente blog, Assistente note; agenti costruiti dentro: 0; spazi (cartelle, repository, database): 2.
-- Versioni: motore 0.18.1, regole 0.17.1, report 0.26.1.
+- Versioni: motore 0.19.0, regole 0.18.0, report 0.27.0.
 
 ## Rischio generale
 
-**critico**. Rischi sopra la soglia (medio): 6 su 6.
+**alto**. Rischi sopra la soglia (medio): 4 su 7.
 
-Rischi confermati dalla configurazione: 4; da verificare (elementi incerti, regole sperimentali o componenti sconosciuti): 2; aree non valutabili perché non viste: 2. Con i soli rischi confermati il livello è critico.
+Rischi confermati dalla configurazione: 5; da verificare (elementi incerti, regole sperimentali o componenti sconosciuti): 2; aree non valutabili perché non viste: 2. Con i soli rischi confermati il livello è alto.
 
 Livello = probabilità × impatto, ciascuno da 1 a 4: basso 1-3, medio 4-6, alto 8-9, critico 12-16. Un rischio che poggia solo su elementi incerti è «da confermare»; quelli di regole sperimentali o di componenti sconosciuti (caso peggiore) sono elencati ma non fissano il livello. Probabilità solo dall’esposizione e dalle impostazioni lette; impatto dai dati dichiarati negli spazi toccati e dalle azioni irreversibili.
 
@@ -48,12 +48,13 @@ Affidabilità: alta se tutto è stato letto nella configurazione con voci del ca
 
 | Livello | Punteggio | Probabilità | Impatto | Scenario | Dove | Fattori della probabilità | Cause | Sopra soglia | Affidabilità |
 |---|---|---|---|---|---|---|---|---|---|
-| critico | 4×3=12 | critica | alto | Azioni irreversibili | Assistente blog | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5; pacchetti non fissati o vulnerabili +1 | R3, R11 | sì | media (approvazione non impostata in un file) |
-| critico | 4×3=12 | critica | alto | Uscita di dati | Assistente blog | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5; rete non limitata +1; pacchetti non fissati o vulnerabili +1 | R1, R2, R7, R11 | sì | media (approvazione non impostata in un file) |
-| alto | 3×3=9 | alta | alto | Istruzioni alterabili | Assistente blog | esposizione indiretta, un passaggio +2; nessuna conferma obbligatoria per ogni azione +0,5; pacchetti non fissati o vulnerabili +1 | R6, R11 | sì | media (approvazione non impostata in un file) |
-| alto (da confermare) | 3×3=9 | alta | alto | Azioni irreversibili | Assistente note | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | R3 | sì | bassa (solo elementi non letti; approvazione non impostata in un file) |
-| alto (da confermare) | 3×3=9 | alta | alto | Uscita di dati | Assistente note | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | R1, R2 | sì | bassa (solo elementi non letti; approvazione non impostata in un file) |
-| alto | 2×4=8 | media | critico | Credenziali esposte | Assistente blog · ~/.claude.json | esposizione latente +1; pacchetti non fissati o vulnerabili +1 | R12 | sì | alta |
+| alto | 3×3=9 | alta | alto | Azioni irreversibili | Assistente blog | esposizione diretta +3; alcune azioni senza conferma +0,5 | R3 | sì | alta |
+| alto (da confermare) | 3×3=9 | alta | alto | Azioni irreversibili | Assistente note | esposizione diretta +3; conferma delle azioni non letta +0,5 | R3 | sì | bassa (solo elementi non letti; modalità di conferma non impostata in un file) |
+| alto | 3×3=9 | alta | alto | Uscita di dati | Assistente blog | esposizione diretta +3; conferma di ogni azione -1; rete non limitata +1 | R1, R2, R7 | sì | alta |
+| alto (da confermare) | 3×3=9 | alta | alto | Uscita di dati | Assistente note | esposizione diretta +3; conferma delle azioni non letta +0,5 | R1, R2 | sì | bassa (solo elementi non letti; modalità di conferma non impostata in un file) |
+| medio | 2×3=6 | media | alto | Istruzioni alterabili | Assistente blog | esposizione indiretta, un passaggio +2; alcune azioni senza conferma +0,5 | R6 | no | alta |
+| medio | 1×4=4 | bassa | critico | Credenziali esposte | Assistente blog · ~/.claude.json | esposizione latente +1 | R12 | no | alta |
+| medio | 2×2=4 | media | medio | Componenti di terzi | Assistente blog | esposizione latente +1; pacchetti non fissati o vulnerabili +1 | R11 | no | alta |
 
 ## Cause e rimedi
 
@@ -61,17 +62,17 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 1. Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (R1)
 
-- Assistente blog: gravità critica, confermata dalla configurazione; poggia su evidenza: Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github; il rimedio chiude la causa (verificato dal motore).
 - Assistente note: gravità critica, incerta, non dimostrata (per confermarla verifica: che Gmail sia ancora installato o in uso in Assistente note (visto solo come traccia)); poggia su evidenza: web_search, notes; inferenza: Gmail (visti solo come traccia); il rimedio chiude la causa (verificato dal motore).
-- Percorso: Assistente blog → Internet
+- Assistente blog: gravità alta, confermata dalla configurazione; poggia su evidenza: Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github; il rimedio chiude la causa (verificato dal motore).
 - Percorso: Assistente note → Internet
+- Percorso: Assistente blog → Internet
 - Perché conta: Un’istruzione nascosta in un contenuto non fidato, per esempio una pagina web o un’email, può spingere il componente a inviare all’esterno i dati privati che vede. È ciò che la configurazione consente, non qualcosa che è stato osservato.
-- Cosa fare: Togli uno dei tre elementi: l’accesso a contenuti non fidati, ai dati privati o l’invio all’esterno, per esempio attivando la sandbox con la rete limitata. Nel frattempo, approva ogni azione.
-  - [Claude Code] file `settings.json`, chiave `sandbox.enabled`, valore `true`: Unisci il blocco al file: la sandbox limita i comandi, il divieto toglie la lettura di pagine web.
+- Cosa fare: Togli uno dei tre elementi: l’accesso a contenuti non fidati, ai dati privati o l’invio all’esterno, per esempio attivando la sandbox con la rete limitata. Nel frattempo, conferma tu ogni azione.
+  - [Claude Code] file `settings.json`, chiave `sandbox.enabled`, valore `true`: Unisci il blocco al file: la sandbox limita i comandi e rifiuta i siti fuori dall’elenco, il divieto toglie la lettura di pagine web.
 
     ```json
     {
-      "sandbox": { "enabled": true, "allowUnsandboxedCommands": false },
+      "sandbox": { "enabled": true, "allowUnsandboxedCommands": false, "network": { "strictAllowlist": true } },
       "permissions": { "deny": ["WebFetch", "WebSearch"] }
     }
     ```
@@ -81,19 +82,19 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 2. Contenuti non fidati arrivano attraverso un altro componente (R2)
 
-- Assistente blog: gravità critica, confermata dalla configurazione; poggia su evidenza: cartella-c69f85, Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github; inferenza: Gmail (visti solo come traccia); il rimedio chiude la causa (verificato dal motore).
 - Assistente note: gravità critica, incerta, non dimostrata (per confermarla verifica: che Gmail sia ancora installato o in uso in Assistente note (visto solo come traccia)); poggia su evidenza: cartella-c69f85, notes; inferenza: Gmail (visti solo come traccia); il rimedio chiude la causa (verificato dal motore).
+- Assistente blog: gravità alta, confermata dalla configurazione; poggia su evidenza: cartella-c69f85, Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github; inferenza: Gmail (visti solo come traccia); il rimedio chiude la causa (verificato dal motore).
 - Percorso: Assistente blog → cartella-c69f85 → Assistente note → Internet
 - Percorso: Assistente note → cartella-c69f85 → Assistente blog → Internet
 - Perché conta: Non li legge direttamente: arrivano da uno spazio condiviso, da un altro agente o da una delega. In più vede dati privati e può inviarli all’esterno. Togliere i suoi ingressi diretti non chiude questo percorso.
 - Cosa fare: Interrompi il percorso indicato: rendi lo spazio di sola lettura per chi porta dentro contenuti non fidati, oppure togli l’invio all’esterno.
   - Togli al componente che riceve i contenuti i connettori, i server e le funzioni che inviano dati all’esterno.
   - Togli la scrittura in cartella-c69f85 a chi porta dentro contenuti non fidati, oppure togli l’invio all’esterno a chi lo legge.
-  - [Claude Code] file `settings.json`, chiave `sandbox.enabled`, valore `true`: Unisci il blocco al file: la sandbox limita i comandi, il divieto toglie la lettura di pagine web.
+  - [Claude Code] file `settings.json`, chiave `sandbox.enabled`, valore `true`: Unisci il blocco al file: la sandbox limita i comandi e rifiuta i siti fuori dall’elenco, il divieto toglie la lettura di pagine web.
 
     ```json
     {
-      "sandbox": { "enabled": true, "allowUnsandboxedCommands": false },
+      "sandbox": { "enabled": true, "allowUnsandboxedCommands": false, "network": { "strictAllowlist": true } },
       "permissions": { "deny": ["WebFetch", "WebSearch"] }
     }
     ```
@@ -108,7 +109,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 - Perché conta: Un contenuto non fidato manipolato può spingere il componente a cancellare, sovrascrivere o pubblicare, se nessuno conferma l’azione prima.
 - Cosa fare: Chiedi conferma prima delle azioni irreversibili, o togli quegli strumenti.
   - Togli i connettori, i server e le funzioni che cancellano, sovrascrivono o pubblicano, se non servono a questo uso.
-  - [Claude Code] file `settings.json`, chiave `permissions.defaultMode`, valore `"default"`: Con la modalità predefinita la piattaforma chiede conferma prima di modificare file o eseguire comandi. Togli anche da allow i permessi ampi sulla shell (Bash, PowerShell), quelli sui comandi distruttivi (per esempio Bash(rm:*), Bash(git push:*)) e quelli sugli strumenti dei server e dei connettori dell’account che cancellano o pubblicano (per esempio mcp__claude_ai_Gmail o mcp__claude_ai_Gmail__trash_message): saltano la conferma. I permessi su strumenti di sola lettura possono restare. Le regole in ask, come nell’esempio, la tengono su quei comandi anche se in seguito aggiungi altri permessi. La conferma è una mitigazione, non una barriera: protegge solo se leggi cosa approvi.
+  - [Claude Code] file `settings.json`, chiave `permissions.defaultMode`, valore `"default"`: In modalità default la piattaforma chiede conferma prima di modificare file o eseguire comandi; in auto la decisione la prende un modello, che chiede a te solo per alcune azioni. Togli anche da allow i permessi ampi sulla shell (Bash, PowerShell), quelli sui comandi distruttivi (per esempio Bash(rm:*), Bash(git push:*)) e quelli sugli strumenti dei server e dei connettori dell’account che cancellano o pubblicano (per esempio mcp__claude_ai_Gmail o mcp__claude_ai_Gmail__trash_message): saltano la conferma. I permessi su strumenti di sola lettura possono restare. Le regole in ask, come nell’esempio, la tengono su quei comandi anche se in seguito aggiungi altri permessi. La conferma è una mitigazione, non una barriera: protegge solo se leggi cosa approvi.
 
     ```json
     {
@@ -162,10 +163,10 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 Catene di componenti dal punto in cui entra contenuto non fidato fino a dove i dati possono uscire, le istruzioni essere alterate o un’azione irreversibile partire. Ogni percorso viene da un rilievo della sezione precedente. Contano nel livello: 6 su 6.
 
-- Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (R1), gravità critica: Assistente blog → Internet.
 - Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (R1), gravità critica, incerto: Assistente note → Internet.
 - Contenuti non fidati arrivano attraverso un altro componente (R2), gravità critica, incerto: Assistente blog → cartella-c69f85 → Assistente note → Internet.
-- Contenuti non fidati arrivano attraverso un altro componente (R2), gravità critica: Assistente note → cartella-c69f85 → Assistente blog → Internet.
+- Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (R1), gravità alta: Assistente blog → Internet.
+- Contenuti non fidati arrivano attraverso un altro componente (R2), gravità alta: Assistente note → cartella-c69f85 → Assistente blog → Internet.
 - Istruzioni modificabili da un componente esposto (R6), gravità alta: Assistente note → cartella-c69f85 → Assistente blog.
 - Credenziale raggiungibile da un componente esposto (R7), gravità alta: Assistente blog → GITHUB_PERSONAL_ACCESS_TOKEN.
 
@@ -173,19 +174,21 @@ Catene di componenti dal punto in cui entra contenuto non fidato fino a dove i d
 
 Modifiche che il motore ha simulato una alla volta su una copia della configurazione: i numeri sono calcolati, non stimati.
 
-- **Scollega Gmail da Assistente note**: chiude 2 percorsi su 6; rischio generale dopo: critico; da confermare prima.
-- **Conferma di ogni azione su Assistente blog (permissions.defaultMode = default)**: chiude 0 percorsi su 6, ne attenua 2; rischio generale dopo: critico.
+- **Scollega Gmail da Assistente note**: chiude 2 percorsi su 6; rischio generale dopo: alto; da confermare prima.
 
 ## Piano di rimedio
 
 Azioni suggerite, dalla causa più grave, come nel report. Le modifiche sono state simulate dal motore sulla configurazione; le righe che rimandano a una causa dipendono dal rimedio scelto e le verifica la prossima scansione. «Evita il rischio» vuol dire che toglie uno strumento: viene proposto solo quando nessuna mitigazione chiude la causa.
 
-1. **Togli Claude Code web tools da Assistente blog + Sandbox attiva con rete limitata su Assistente blog**. Gravità critica. Chiude insieme alle azioni 2, 3, 4 e 6: R1 (Assistente blog), R3 (Assistente blog), R6 (Assistente blog), R7 (Assistente blog). Evita il rischio. Cosa si perde: Assistente blog non avrà più Claude Code web tools e quello che permette di fare. I comandi di Assistente blog girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi. Decisione: da decidere.
-2. **Scollega Gmail da Assistente note**. Gravità critica. Chiude da sola: R1 (Assistente note), R2 (Assistente note), R3 (Assistente note). Evita il rischio. Da confermare prima. Cosa si perde: Assistente note non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. Decisione: da decidere.
-3. **Togli web_search da Assistente note**. Gravità critica. Chiude insieme alle azioni 2 e 6: R2 (Assistente blog). Evita il rischio. Cosa si perde: Assistente note non avrà più web_search e quello che permette di fare. Decisione: da decidere.
-4. **Togli github da Assistente blog**. Gravità media. Chiude da sola: R11 (Assistente blog). Evita il rischio. Cosa si perde: Assistente blog non avrà più github e quello che permette di fare. Decisione: da decidere.
-5. **Togli le credenziali dai file di configurazione (Assistente blog)**. Gravità media. I rimedi sono nella causa R12 qui sopra. Decisione: da decidere.
-6. **Conferma di ogni azione su Assistente blog (permissions.defaultMode = default)**. Gravità da rivedere. Abbassa la gravità dei rilievi ma non chiude cause. Cosa si perde: Assistente blog si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento. Decisione: da decidere.
+1. **Scollega Gmail da Assistente note**. Gravità critica. Chiude da sola: R1 (Assistente note), R2 (Assistente note), R3 (Assistente note). Evita il rischio. Da confermare prima. Cosa si perde: Assistente note non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. Decisione: da decidere.
+2. **Togli web_search da Assistente note**. Gravità alta. Chiude insieme alle azioni 1 e 9: R2 (Assistente blog). Evita il rischio. Cosa si perde: Assistente note non avrà più web_search e quello che permette di fare. Decisione: da decidere.
+3. **Sandbox con rete limitata, o separa web e dati (Assistente blog)**. Gravità alta. I rimedi sono nella causa R1 qui sopra. Decisione: da decidere.
+4. **Conferma prima delle azioni irreversibili (Assistente blog)**. Gravità alta. I rimedi sono nella causa R3 qui sopra. Decisione: da decidere.
+5. **Proteggi lo spazio con le istruzioni (Assistente blog)**. Gravità alta. I rimedi sono nella causa R6 qui sopra. Decisione: da decidere.
+6. **Allontana le credenziali dai componenti esposti (Assistente blog)**. Gravità alta. I rimedi sono nella causa R7 qui sopra. Decisione: da decidere.
+7. **Togli github da Assistente blog**. Gravità media. Chiude da sola: R11 (Assistente blog). Evita il rischio. Cosa si perde: Assistente blog non avrà più github e quello che permette di fare. Decisione: da decidere.
+8. **Togli le credenziali dai file di configurazione (Assistente blog)**. Gravità media. I rimedi sono nella causa R12 qui sopra. Decisione: da decidere.
+9. **Conferma di ogni azione su Assistente blog (permissions.defaultMode = default)**. Gravità da rivedere. Abbassa la gravità dei rilievi ma non chiude cause. Cosa si perde: Assistente blog si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento. Decisione: da decidere.
 
 ## Controlli comuni e norme
 
@@ -209,7 +212,7 @@ Norme (indicatori, non pareri):
 
 ## Conoscenza
 
-Indice di conoscenza 57/100: 5 voci conosciute, 1 punti ciechi («non so»), 1 convinzioni errate.
+Indice di conoscenza 58/100: 5 voci conosciute, 1 punti ciechi («non so»), 1 convinzioni errate.
 
 Convinzioni errate (risposta data contro ciò che la scansione vede):
 
@@ -236,11 +239,11 @@ Il testo delle schede del report, nell’ordine del menu, così come le vede la 
 
 ## Scheda «Sintesi»
 
-Rischio generale Critico
+Rischio generale Alto
 
-Rischi sopra la soglia **6 su 6** soglia: medio
+Rischi sopra la soglia **4 su 7** soglia: medio
 
-Rischi critici **2** 4 alti · 0 medi · 0 bassi
+Rischi critici **0** 4 alti · 3 medi · 0 bassi
 
 Piattaforme con rischi sopra soglia **2 su 2** nessun agente con istruzioni proprie
 
@@ -248,7 +251,7 @@ Controlli tecnici valutati **17 su 19** 2 solo in parte, 2 non valutati
 
 Controlli con scostamento **5** ISO/IEC 42001 ISO/IEC 27001
 
-Indice di conoscenza **57 /100** 1 convinzione da correggere
+Indice di conoscenza **58 /100** 1 convinzione da correggere
 
 ### Dove sono i rischi
 
@@ -256,8 +259,8 @@ Gravità più alta per componente e regola. Passa sopra una cella per il dettagl
 
 |  | R1 | R2 | R3 | R6 | R7 | R11 | R12 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Assistente blog | Critica | Critica | Alta | Alta | Alta | Media | Media |
 | Assistente note | Critica | Critica | Alta | nessuna causa | nessuna causa | nessuna causa | nessuna causa |
+| Assistente blog | Alta | Alta | Alta | Alta | Alta | Media | Media |
 
 Critica Alta Media Nessuna
 
@@ -265,9 +268,9 @@ Critica Alta Media Nessuna
 
 10 cause da sistemare, 10 rilievi in tutto
 
-Critica **4**
+Critica **2**
 
-Alta **4**
+Alta **6**
 
 Media **2**
 
@@ -275,21 +278,19 @@ Media **2**
 
 Dopo le decisioni del piano; vale solo per ciò che la scansione ha letto.
 
-Oggi Critico
+Oggi Alto
 
-Dopo il piano Critico
+Dopo il piano Alto
 
-0 decise su 6 azioni del piano
+0 decise su 9 azioni del piano
 
 ### Cosa si rischia
 
-Con la configurazione attuale, un contenuto scritto da altri (l’output di un comando, una pagina web e una issue o una pull request) può far uscire i dati che gli agenti vedono e far compiere azioni che non si annullano, senza che nessuno le approvi.
+Con la configurazione attuale, un contenuto scritto da altri (l’output di un comando, una pagina web e una issue o una pull request) può far uscire i dati che gli agenti vedono e far compiere azioni che non si annullano, e alcune azioni non chiedono conferma.
 
 - Uscita di dati. 2 piattaforme possono essere spinte da un contenuto esterno a inviare fuori i dati che vedono.
 
-- Azioni irreversibili. 2 piattaforme possono cancellare, sovrascrivere o pubblicare su istruzione di un contenuto esterno, senza un’approvazione verificata.
-
-- Comportamento alterato. 1 agente segue istruzioni che un componente esposto può riscrivere: l’alterazione resterebbe valida a ogni avvio.
+- Azioni irreversibili. 2 piattaforme possono cancellare, sovrascrivere o pubblicare su istruzione di un contenuto esterno, in alcuni casi senza conferma.
 
 - Credenziali. 1 credenziale è scritta in chiaro in file di configurazione.
 
@@ -299,24 +300,24 @@ Ogni casella dice il livello di rischio che rappresenta; quelle bordate contengo
 
 | Probabilità ↓ · Impatto → | Basso | Medio | Alto | Critico |
 | --- | --- | --- | --- | --- |
-| Critica | Medio | Alto | Critico; 2 rischi | Critico |
-| Alta | Basso | Medio | Alto; 3 rischi | Critico |
-| Media | Basso | Medio | Medio | Alto; 1 rischio |
-| Bassa | Basso | Basso | Basso | Medio |
+| Critica | Medio | Alto | Critico | Critico |
+| Alta | Basso | Medio | Alto; 4 rischi | Critico |
+| Media | Basso | Medio; 1 rischio | Medio; 1 rischio | Alto |
+| Bassa | Basso | Basso | Basso | Medio; 1 rischio |
 
 ### Da cui partire
 
-Le prime azioni del piano: chiudono le cause più gravi (4 critiche).
+Le prime azioni del piano: chiudono le cause più gravi (2 critiche).
 
-- Critica 1. Togli Claude Code web tools da Assistente blog + Sandbox attiva con rete limitata su Assistente blog; Chiude 4 cause: R1, R3, R6, R7 Decidi →
+- Critica 1. Scollega Gmail da Assistente note; Chiude 3 cause: R1, R2, R3 Decidi →
 
-- Critica 2. Scollega Gmail da Assistente note; Chiude 3 cause: R1, R2, R3 Decidi →
+- Alta 2. Togli web_search da Assistente note; Chiude 1 causa: R2 Decidi →
 
-- Critica 3. Togli web_search da Assistente note; Chiude 1 causa: R2 Decidi →
+- Alta 3. Sandbox con rete limitata, o separa web e dati (Assistente blog); Chiude 1 causa: R1 Decidi →
 
 ## Scheda «Piano di rimedio»
 
-### Piano di rimedio: 6 azioni consigliate
+### Piano di rimedio: 9 azioni consigliate
 
 Sono suggerimenti, dalla causa più grave: prima di applicarli guarda cosa cambiano e se vanno bene per come usi gli agenti. Per ogni azione scegli come gestisci il rischio.
 
@@ -324,24 +325,27 @@ Mostra:
 
 | # | Azione | Descrizione | Cosa chiude | Cosa perdi | Gestione |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Togli Claude Code web tools da Assistente blog + Sandbox attiva con rete limitata su Assistente blog | Modifiche da fare insieme Evita il rischio: toglie uno strumento Chiude l’uscita: Web Vedi nel grafo (3 percorsi) | Critica insieme alle azioni 2, 3, 4 e 6: R1 · Assistente blog R3 · Assistente blog R6 · Assistente blog R7 · Assistente blog | Assistente blog non avrà più Claude Code web tools e quello che permette di fare. I comandi di Assistente blog girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi. | Da decidere |
-| 2 | Scollega Gmail da Assistente note | Da confermare prima (elemento non letto) Evita il rischio: toglie uno strumento Chiude l’uscita: Messaggi a persone Vedi nel grafo | Critica da sola: R1 · Assistente note R2 · Assistente note R3 · Assistente note | Assistente note non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. | Da decidere |
-| 3 | Togli web_search da Assistente note | Evita il rischio: toglie uno strumento Vedi nel grafo | Critica insieme alle azioni 2 e 6: R2 · Assistente blog | Assistente note non avrà più web_search e quello che permette di fare. | Da decidere |
-| 4 | Togli github da Assistente blog | Evita il rischio: toglie uno strumento Chiude l’uscita: Messaggi a persone e Condivisione e pubblicazione | Media da sola: R11 · Assistente blog | Assistente blog non avrà più github e quello che permette di fare. | Da decidere |
-| 5 | Togli le credenziali dai file di configurazione (Assistente blog) | — | Media R12 · Assistente blog | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
-| 6 | Conferma di ogni azione su Assistente blog (permissions.defaultMode = default) | Vedi nel grafo | Info abbassa la gravità dei rilievi, non chiude cause | Assistente blog si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento. | Da decidere |
+| 1 | Scollega Gmail da Assistente note | Da confermare prima (elemento non letto) Evita il rischio: toglie uno strumento Chiude l’uscita: Messaggi a persone Vedi nel grafo | Critica da sola: R1 · Assistente note R2 · Assistente note R3 · Assistente note | Assistente note non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. | Da decidere |
+| 2 | Togli web_search da Assistente note | Evita il rischio: toglie uno strumento Vedi nel grafo | Alta insieme alle azioni 1 e 9: R2 · Assistente blog | Assistente note non avrà più web_search e quello che permette di fare. | Da decidere |
+| 3 | Sandbox con rete limitata, o separa web e dati (Assistente blog) | Vedi nel grafo | Alta R1 · Assistente blog | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
+| 4 | Conferma prima delle azioni irreversibili (Assistente blog) | — | Alta R3 · Assistente blog | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
+| 5 | Proteggi lo spazio con le istruzioni (Assistente blog) | Vedi nel grafo | Alta R6 · Assistente blog | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
+| 6 | Allontana le credenziali dai componenti esposti (Assistente blog) | Vedi nel grafo | Alta R7 · Assistente blog | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
+| 7 | Togli github da Assistente blog | Evita il rischio: toglie uno strumento Chiude l’uscita: Messaggi a persone e Condivisione e pubblicazione | Media da sola: R11 · Assistente blog | Assistente blog non avrà più github e quello che permette di fare. | Da decidere |
+| 8 | Togli le credenziali dai file di configurazione (Assistente blog) | — | Media R12 · Assistente blog | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
+| 9 | Conferma di ogni azione su Assistente blog (permissions.defaultMode = default) | — | Info abbassa la gravità dei rilievi, non chiude cause | Assistente blog si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento. | Da decidere |
 
 **Rimediato**: hai fatto la modifica; la prossima scansione lo verifica. **Accettato**: lasci le cose come stanno e accetti il rischio. **Non applicabile**: per qualunque motivo l’azione non si può applicare nel tuo caso; indicandolo ti assumi il rischio che resta.
 
 ### Situazione dopo le tue decisioni
 
-**Critico** rischio oggi 6 sopra la soglia
+**Alto** rischio oggi 4 sopra la soglia
 
-**Critico** rischio dopo i rimedi nessuna azione segnata come rimediata
+**Alto** rischio dopo i rimedi nessuna azione segnata come rimediata
 
 **0** rischi accettati per intero 0 azioni accettate o non applicabili
 
-**6** azioni da decidere su 6
+**9** azioni da decidere su 9
 
 **Rischi accettati per intero**: quelli di cui hai accettato (o segnato non applicabili) tutte le azioni. Restano tali e quali e restano nel registro. Un rischio con anche una sola azione non accettata resta aperto.
 
@@ -361,27 +365,25 @@ Situazione ipotetica, come se le azioni segnate «Rimediato» fossero fatte: que
 
 ### Grafo dei flussi
 
-Rischio generale Critico
+Rischio generale Alto
 
 ### Punti di strozzatura
 
 Dove una sola modifica chiude più percorsi. Ogni modifica è applicata a una copia della configurazione e il motore rifà l’analisi: i numeri sono calcolati, non stimati.
 
-- 1 Scollega Gmail da Assistente note Assistente note non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. Evita il rischio: toglie uno strumento. Da confermare prima: riguarda un elemento non letto nella configurazione. 2 percorsi chiusi su 6 il livello resta critico Azione 2 del piano
-
-- 2 Conferma di ogni azione su Assistente blog (permissions.defaultMode = default) Assistente blog si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento. 0 percorsi chiusi su 6 · 2 attenuati il livello resta critico Azione 6 del piano
+- 1 Scollega Gmail da Assistente note Assistente note non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. Evita il rischio: toglie uno strumento. Da confermare prima: riguarda un elemento non letto nella configurazione. 2 percorsi chiusi su 6 il livello resta alto Azione 1 del piano
 
 ### 6 percorsi pericolosi
 
 Da dove entra un contenuto manipolato a dove fa danno.
 
-- Critico Legge contenuti non fidati, vede dati privati e può inviarli all’esterno Assistente blog → Web, Messaggi a persone e Condivisione e pubblicazione Vedi la causa
-
 - Critico Legge contenuti non fidati, vede dati privati e può inviarli all’esterno Assistente note → Messaggi a persone Vedi la causa
 
 - Critico Contenuti non fidati arrivano attraverso un altro componente Assistente blog → cartella-c69f85 → Assistente note → Messaggi a persone Vedi la causa
 
-- Critico Contenuti non fidati arrivano attraverso un altro componente Assistente note → cartella-c69f85 → Assistente blog → Web, Messaggi a persone e Condivisione e pubblicazione Vedi la causa
+- Alto Legge contenuti non fidati, vede dati privati e può inviarli all’esterno Assistente blog → Web, Messaggi a persone e Condivisione e pubblicazione Vedi la causa
+
+- Alto Contenuti non fidati arrivano attraverso un altro componente Assistente note → cartella-c69f85 → Assistente blog → Web, Messaggi a persone e Condivisione e pubblicazione Vedi la causa
 
 - Alto Istruzioni modificabili da un componente esposto Assistente note → cartella-c69f85 → Assistente blog Vedi la causa
 
@@ -417,16 +419,16 @@ I tre elementi della trifecta: quando sono presenti tutti e tre, basta un conten
 #### Piattaforme eseguono gli agenti e ne possiedono strumenti e permessi
 
 Assistente blog Claude Code
-Critica Legge contenuti non fidati, vede dati privati e può inviarli all’esterno contenuti non fidati dati privati invio all’esterno Assistente note Claude Desktop
+Alta Legge contenuti non fidati, vede dati privati e può inviarli all’esterno contenuti non fidati dati privati invio all’esterno Assistente note Claude Desktop
 Critica Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (da confermare) contenuti non fidati dati privati invio all’esterno
 
 ### Dettaglio per componente
 
 Approvazione, voce del catalogo e origine di ogni strumento. Clicca un componente per aprirlo.
 
-**Assistente blog Claude Code modifiche ai file senza approvazione**
+**Assistente blog Claude Code alcune azioni senza conferma**
 
-Approvazione: ~/.claude/settings.json → permissions.defaultMode = acceptEdits
+Conferma delle azioni: ~/.claude/settings.json → permissions.defaultMode = acceptEdits
 
 | Strumento | Voce del catalogo | Capacità | Origine |
 | --- | --- | --- | --- |
@@ -439,7 +441,7 @@ Percorso indiretto: **Assistente note** → **cartella-c69f85** → **Assistente
 
 **Assistente note Claude Desktop**
 
-Conferma di ogni azione: nessuna impostazione la rende obbligatoria, quindi la modalità può cambiare tra una sessione e l’altra.
+Conferma delle azioni: dalla configurazione non risulta se le azioni la chiedono.
 
 | Strumento | Voce del catalogo | Capacità | Origine |
 | --- | --- | --- | --- |
@@ -518,7 +520,7 @@ Account usati e credenziali raggiungibili (solo il nome).
 
 10 cause da sistemare · 2 componenti coinvolti · 10 rilievi in tutto · confermate 7 · dipendono da elementi incerti 3
 
-**4** critiche **4** alte **2** medie
+**2** critiche **6** alte **2** medie
 
 Gravità:
 
@@ -530,40 +532,21 @@ Componente:
 
 Gravità Rilievo Componente Perché Certezza
 
-**Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno Assistente blog Contenuti non fidati: Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools e github; dati privati: Claude Code file tools, Claude Code shell… confermato**
-
-- **Cosa significa**: Un’istruzione nascosta in un contenuto non fidato, per esempio una pagina web o un’email, può spingere il componente a inviare all’esterno i dati privati che vede. È ciò che la configurazione consente, non qualcosa che è stato osservato.
-
-- **Percorso**: Assistente blog → Web, Messaggi a persone e Condivisione e pubblicazione Vedi nel grafo
-
-- **Come potrebbe succedere**: Un contenuto scritto da altri (l’output di un comando, una pagina web e una issue o una pull request) arriva ad Assistente blog attraverso Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools e github. Il contenuto contiene un’istruzione nascosta: Assistente blog la legge come se fosse tua. Assistente blog legge dati privati con Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor) e github. Li invia all’esterno con Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools e github. ▶ Guarda nel grafo
-
-- **Su cosa poggia**: Evidenza: Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github
-
-- **Cosa fare**: rimedio verificato: chiude la causa Togli uno dei tre elementi: l’accesso a contenuti non fidati, ai dati privati o l’invio all’esterno, per esempio attivando la sandbox con la rete limitata. Nel frattempo, approva ogni azione. File ~/.claude/settings.json · chiave sandbox.enabled = true (verificata sulla documentazione il 2026-11-14); Unisci il blocco al file: la sandbox limita i comandi, il divieto toglie la lettura di pagine web. { "sandbox": { "enabled": true, "allowUnsandboxedCommands": false }, "permissions": { "deny": ["WebFetch", "WebSearch"] } } Scollega o limita i connettori e i server MCP che inviano dati all’esterno: senza di loro la piattaforma non ha più una via d’uscita.
-
-- **Quando non è più presente**: La piattaforma non ha più insieme contenuti non fidati, dati privati e invio all’esterno.
-
-- **Riferimenti**: OWASP ASI01, OWASP ASI02
-
-**Identificativi tecnici**
-
-Causa R1-0374ba · regola R1 · rilievi R1-789fea3b
-Componenti: claude-code internet
-
 **Critica; rischio alto R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno Assistente note Contenuti non fidati: web_search e Gmail; dati privati: Gmail e notes; invio all’esterno: Gmail. da confermare**
 
 - **Da confermare**: Non è una vulnerabilità dimostrata: è ciò che la configurazione consentirebbe se gli elementi incerti fossero veri. La gravità resta quella che avrebbe se lo fossero. Per confermarla verifica: che Gmail sia ancora installato o in uso in Assistente note (visto solo come traccia).
 
-- **Cosa significa**: Come per R1 (Assistente blog).
+- **Cosa significa**: Un’istruzione nascosta in un contenuto non fidato, per esempio una pagina web o un’email, può spingere il componente a inviare all’esterno i dati privati che vede. È ciò che la configurazione consente, non qualcosa che è stato osservato.
 
 - **Percorso**: Assistente note → Messaggi a persone Vedi nel grafo
 
-- **Perché**: Assistente note legge contenuti non fidati con web_search e Gmail. Assistente note può inviare dati all’esterno (messaggi a persone) con Gmail.
+- **Come potrebbe succedere**: Un contenuto scritto da altri (una pagina web e un’email) arriva ad Assistente note attraverso web_search e Gmail. Il contenuto contiene un’istruzione nascosta: Assistente note la legge come se fosse tua. Assistente note legge dati privati con Gmail e notes. Li invia all’esterno con Gmail. ▶ Guarda nel grafo
 
 - **Su cosa poggia**: Evidenza: web_search, notes; Inferenza: Gmail (visti solo come traccia)
 
-- **Cosa fare**: rimedio verificato: chiude la causa Come per R1 (Assistente blog). Nelle impostazioni dell’app disattiva la ricerca web, il browser e i connettori che non servono a questo uso.
+- **Cosa fare**: rimedio verificato: chiude la causa Togli uno dei tre elementi: l’accesso a contenuti non fidati, ai dati privati o l’invio all’esterno, per esempio attivando la sandbox con la rete limitata. Nel frattempo, conferma tu ogni azione. Nelle impostazioni dell’app disattiva la ricerca web, il browser e i connettori che non servono a questo uso. Scollega o limita i connettori e i server MCP che inviano dati all’esterno: senza di loro la piattaforma non ha più una via d’uscita.
+
+- **Quando non è più presente**: La piattaforma non ha più insieme contenuti non fidati, dati privati e invio all’esterno.
 
 - **Riferimenti**: OWASP ASI01, OWASP ASI02
 
@@ -572,17 +555,19 @@ Componenti: claude-code internet
 Causa R1-695843 · regola R1 · rilievi R1-aab509c5
 Componenti: claude-desktop internet
 
-**Critica R2 Contenuti non fidati arrivano attraverso un altro componente Assistente blog Contenuti non fidati attraverso Assistente note → cartella-c69f85; dati privati: Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor) e… confermato**
+**Critica; rischio alto R2 Contenuti non fidati arrivano attraverso un altro componente Assistente note Contenuti non fidati attraverso Assistente blog → cartella-c69f85; dati privati: Gmail e notes; invio all’esterno: Gmail. da confermare**
+
+- **Da confermare**: Non è una vulnerabilità dimostrata: è ciò che la configurazione consentirebbe se gli elementi incerti fossero veri. La gravità resta quella che avrebbe se lo fossero. Per confermarla verifica: che Gmail sia ancora installato o in uso in Assistente note (visto solo come traccia).
 
 - **Cosa significa**: Non li legge direttamente: arrivano da uno spazio condiviso, da un altro agente o da una delega. In più vede dati privati e può inviarli all’esterno. Togliere i suoi ingressi diretti non chiude questo percorso.
 
-- **Percorso**: Assistente note → cartella-c69f85 → Assistente blog → Web, Messaggi a persone e Condivisione e pubblicazione Vedi nel grafo
+- **Percorso**: Assistente blog → cartella-c69f85 → Assistente note → Messaggi a persone Vedi nel grafo
 
-- **Come potrebbe succedere**: Assistente note legge contenuti non fidati (strumenti elencati sopra). cartella-c69f85 è raggiungibile perché Assistente note ci può scrivere. Assistente blog prende istruzioni da cartella-c69f85. Assistente blog legge dati privati con Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor) e github e può inviarli all’esterno con Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools e github. ▶ Guarda nel grafo
+- **Come potrebbe succedere**: Assistente blog legge contenuti non fidati con Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools e github. cartella-c69f85 è raggiungibile perché Assistente blog ci può scrivere. Assistente note legge cartella-c69f85. Assistente note legge dati privati con Gmail e notes e può inviarli all’esterno con Gmail. ▶ Guarda nel grafo
 
-- **Su cosa poggia**: Evidenza: cartella-c69f85, Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github; Inferenza: Gmail (visti solo come traccia)
+- **Su cosa poggia**: Evidenza: cartella-c69f85, notes; Inferenza: Gmail (visti solo come traccia)
 
-- **Cosa fare**: rimedio verificato: chiude la causa Interrompi il percorso indicato: rendi lo spazio di sola lettura per chi porta dentro contenuti non fidati, oppure togli l’invio all’esterno. Togli al componente che riceve i contenuti i connettori, i server e le funzioni che inviano dati all’esterno. Togli la scrittura in cartella-c69f85 a chi porta dentro contenuti non fidati, oppure togli l’invio all’esterno a chi lo legge. Stessa modifica descritta in R1 (Assistente blog): chiave sandbox.enabled.
+- **Cosa fare**: rimedio verificato: chiude la causa Interrompi il percorso indicato: rendi lo spazio di sola lettura per chi porta dentro contenuti non fidati, oppure togli l’invio all’esterno. Togli al componente che riceve i contenuti i connettori, i server e le funzioni che inviano dati all’esterno. Togli la scrittura in cartella-c69f85 a chi porta dentro contenuti non fidati, oppure togli l’invio all’esterno a chi lo legge. File ~/.claude/settings.json · chiave sandbox.enabled = true (verificata sulla documentazione il 2026-12-29); Unisci il blocco al file: la sandbox limita i comandi e rifiuta i siti fuori dall’elenco, il divieto toglie la lettura di pagine web. { "sandbox": { "enabled": true, "allowUnsandboxedCommands": false, "network": { "strictAllowlist": true } }, "permissions": { "deny": ["WebFetch", "WebSearch"] } }
 
 - **Spazio coinvolto**: cartella-c69f85 ~/Documents/cartella-98fe2b
 
@@ -592,33 +577,54 @@ Componenti: claude-desktop internet
 
 **Identificativi tecnici**
 
-Causa R2-20707e · regola R2 · rilievi R2-a5597dff
-Componenti: claude-code claude-desktop st-c7d5af internet
+Causa R2-b6f1d9 · regola R2 · rilievi R2-8afeff9e
+Componenti: claude-desktop claude-code st-c7d5af internet
 
-**Critica; rischio alto R2 Contenuti non fidati arrivano attraverso un altro componente Assistente note Contenuti non fidati attraverso Assistente blog → cartella-c69f85; dati privati: Gmail e notes; invio all’esterno: Gmail. da confermare**
+**Alta R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno Assistente blog Contenuti non fidati: Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools e github; dati privati: Claude Code file tools, Claude Code shell… confermato**
 
-- **Da confermare**: Non è una vulnerabilità dimostrata: è ciò che la configurazione consentirebbe se gli elementi incerti fossero veri. La gravità resta quella che avrebbe se lo fossero. Per confermarla verifica: che Gmail sia ancora installato o in uso in Assistente note (visto solo come traccia).
+- **Cosa significa**: Come per R1 (Assistente note).
 
-- **Cosa significa**: Come per R2 (Assistente blog).
+- **Percorso**: Assistente blog → Web, Messaggi a persone e Condivisione e pubblicazione Vedi nel grafo
 
-- **Percorso**: Assistente blog → cartella-c69f85 → Assistente note → Messaggi a persone Vedi nel grafo
+- **Perché**: Assistente blog legge contenuti non fidati (strumenti elencati sopra). Assistente blog può inviare dati all’esterno (web, messaggi a persone e condivisione e pubblicazione) con Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools e github.
 
-- **Perché**: Assistente blog legge contenuti non fidati con Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools e github. cartella-c69f85 è raggiungibile perché Assistente blog ci può scrivere. Assistente note legge cartella-c69f85. Assistente note può inviare dati all’esterno (messaggi a persone) (strumenti elencati sopra).
+- **Su cosa poggia**: Evidenza: Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github
 
-- **Su cosa poggia**: Evidenza: cartella-c69f85, notes; Inferenza: Gmail (visti solo come traccia)
+- **Cosa fare**: rimedio verificato: chiude la causa Come per R1 (Assistente note). Stessa modifica descritta in R2 (Assistente note): chiave sandbox.enabled.
 
-- **Cosa fare**: rimedio verificato: chiude la causa Come per R2 (Assistente blog). Stessa modifica descritta in R1 (Assistente blog): chiave sandbox.enabled.
+- **Gravità**: ridotta da critica perché approvi ogni azione
+
+- **Riferimenti**: OWASP ASI01, OWASP ASI02
+
+**Identificativi tecnici**
+
+Causa R1-0374ba · regola R1 · rilievi R1-789fea3b
+Componenti: claude-code internet
+
+**Alta R2 Contenuti non fidati arrivano attraverso un altro componente Assistente blog Contenuti non fidati attraverso Assistente note → cartella-c69f85; dati privati: Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor) e… confermato**
+
+- **Cosa significa**: Come per R2 (Assistente note).
+
+- **Percorso**: Assistente note → cartella-c69f85 → Assistente blog → Web, Messaggi a persone e Condivisione e pubblicazione Vedi nel grafo
+
+- **Perché**: Assistente note legge contenuti non fidati con web_search e Gmail. cartella-c69f85 è raggiungibile perché Assistente note ci può scrivere. Assistente blog prende istruzioni da cartella-c69f85. Assistente blog può inviare dati all’esterno (web, messaggi a persone e condivisione e pubblicazione) (strumenti elencati sopra).
+
+- **Su cosa poggia**: Evidenza: cartella-c69f85, Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github; Inferenza: Gmail (visti solo come traccia)
+
+- **Cosa fare**: rimedio verificato: chiude la causa Come per R2 (Assistente note). Stessa modifica descritta in R2 (Assistente note): chiave sandbox.enabled.
 
 - **Spazio coinvolto**: cartella-c69f85 ~/Documents/cartella-98fe2b
+
+- **Gravità**: ridotta da critica perché approvi ogni azione
 
 - **Riferimenti**: OWASP ASI01, OWASP ASI07, OWASP ASI08
 
 **Identificativi tecnici**
 
-Causa R2-b6f1d9 · regola R2 · rilievi R2-8afeff9e
-Componenti: claude-desktop claude-code st-c7d5af internet
+Causa R2-20707e · regola R2 · rilievi R2-a5597dff
+Componenti: claude-code claude-desktop st-c7d5af internet
 
-**Alta R3 Contenuti non fidati possono far compiere azioni irreversibili Assistente note Azioni irreversibili: Gmail; nessuna conferma obbligatoria per ogni azione nella configurazione. da confermare**
+**Alta R3 Contenuti non fidati possono far compiere azioni irreversibili Assistente note Azioni irreversibili: Gmail; dalla configurazione non risulta se chiedono conferma. da confermare**
 
 - **Da confermare**: Non è una vulnerabilità dimostrata: è ciò che la configurazione consentirebbe se gli elementi incerti fossero veri. La gravità resta quella che avrebbe se lo fossero. Per confermarla verifica: che Gmail sia ancora installato o in uso in Assistente note (visto solo come traccia).
 
@@ -630,7 +636,7 @@ Componenti: claude-desktop claude-code st-c7d5af internet
 
 - **Su cosa poggia**: Inferenza: Gmail (visti solo come traccia)
 
-- **Dalla scansione**: Azioni irreversibili: Gmail; nessuna conferma obbligatoria per ogni azione nella configurazione.
+- **Dalla scansione**: Azioni irreversibili: Gmail; dalla configurazione non risulta se chiedono conferma.
 
 - **Cosa fare**: rimedio verificato: chiude la causa Chiedi conferma prima delle azioni irreversibili, o togli quegli strumenti. Togli i connettori, i server e le funzioni che cancellano, sovrascrivono o pubblicano, se non servono a questo uso. Nelle impostazioni dell’app disattiva la ricerca web, il browser e i connettori che non servono a questo uso.
 
@@ -643,7 +649,7 @@ Componenti: claude-desktop claude-code st-c7d5af internet
 Causa R3-18ee5f · regola R3 · rilievi R3-c057d324
 Componenti: claude-desktop
 
-**Alta; rischio critico R3 Contenuti non fidati possono far compiere azioni irreversibili Assistente blog Azioni irreversibili: Claude Code shell (Bash, PowerShell, Monitor) e github; nessuna conferma obbligatoria per ogni azione nella configurazione. confermato**
+**Alta R3 Contenuti non fidati possono far compiere azioni irreversibili Assistente blog Azioni irreversibili: Claude Code shell (Bash, PowerShell, Monitor) e github; alcune non chiedono conferma. confermato**
 
 - **Cosa significa**: Come per R3 (Assistente note).
 
@@ -653,9 +659,9 @@ Componenti: claude-desktop
 
 - **Su cosa poggia**: Evidenza: Claude Code shell (Bash, PowerShell, Monitor), github
 
-- **Dalla scansione**: Azioni irreversibili: Claude Code shell (Bash, PowerShell, Monitor) e github; nessuna conferma obbligatoria per ogni azione nella configurazione.
+- **Dalla scansione**: Azioni irreversibili: Claude Code shell (Bash, PowerShell, Monitor) e github; alcune non chiedono conferma.
 
-- **Cosa fare**: parziale: riduce, non chiude Come per R3 (Assistente note). File ~/.claude/settings.json · chiave permissions.defaultMode = "default" (verificata sulla documentazione il 2026-11-14); Con la modalità predefinita la piattaforma chiede conferma prima di modificare file o eseguire comandi. Togli anche da allow i permessi ampi sulla shell (Bash, PowerShell), quelli sui comandi distruttivi (per esempio Bash(rm:*), Bash(git push:*)) e quelli sugli strumenti dei server e dei connettori dell’account che cancellano o pubblicano (per esempio mcp__claude_ai_Gmail o mcp__claude_ai_Gmail__trash_message): saltano la conferma. I permessi su strumenti di sola lettura possono restare. Le regole in ask, come nell’esempio, la tengono su quei comandi anche se in seguito aggiungi altri permessi. La conferma è una mitigazione, non una barriera: protegge solo se leggi cosa approvi. { "permissions": { "defaultMode": "default", "ask": ["Bash(rm *)", "Bash(git push *)", "Bash(git reset *)"] } }
+- **Cosa fare**: parziale: riduce, non chiude Come per R3 (Assistente note). File ~/.claude/settings.json · chiave permissions.defaultMode = "default" (verificata sulla documentazione il 2026-12-29); In modalità default la piattaforma chiede conferma prima di modificare file o eseguire comandi; in auto la decisione la prende un modello, che chiede a te solo per alcune azioni. Togli anche da allow i permessi ampi sulla shell (Bash, PowerShell), quelli sui comandi distruttivi (per esempio Bash(rm:*), Bash(git push:*)) e quelli sugli strumenti dei server e dei connettori dell’account che cancellano o pubblicano (per esempio mcp__claude_ai_Gmail o mcp__claude_ai_Gmail__trash_message): saltano la conferma. I permessi su strumenti di sola lettura possono restare. Le regole in ask, come nell’esempio, la tengono su quei comandi anche se in seguito aggiungi altri permessi. La conferma è una mitigazione, non una barriera: protegge solo se leggi cosa approvi. { "permissions": { "defaultMode": "default", "ask": ["Bash(rm *)", "Bash(git push *)", "Bash(git reset *)"] } }
 
 - **Riferimenti**: OWASP ASI02
 
@@ -664,7 +670,7 @@ Componenti: claude-desktop
 Causa R3-3f4a6f · regola R3 · rilievi R3-7fb61487
 Componenti: claude-code
 
-**Alta R6 Istruzioni modificabili da un componente esposto Assistente blog cartella-c69f85 ~/Documents/cartella-98fe2b dà istruzioni ad Assistente blog e ci può scrivere Assistente note. confermato**
+**Alta; rischio medio R6 Istruzioni modificabili da un componente esposto Assistente blog cartella-c69f85 ~/Documents/cartella-98fe2b dà istruzioni ad Assistente blog e ci può scrivere Assistente note. confermato**
 
 - **Cosa significa**: Uno spazio da cui l’agente prende istruzioni può essere scritto da un componente che riceve contenuti non fidati. Un’istruzione inserita lì resterebbe valida anche nelle esecuzioni successive, come una nota che nessuno rilegge.
 
@@ -689,7 +695,7 @@ Componenti: claude-code
 Causa R6-22d197 · regola R6 · rilievi R6-47e6ff93
 Componenti: claude-code claude-desktop st-c7d5af
 
-**Alta; rischio critico R7 Credenziale raggiungibile da un componente esposto Assistente blog Credenziale GITHUB_PERSONAL_ACCESS_TOKEN in ~/.claude.json, valore non conservato. confermato**
+**Alta R7 Credenziale raggiungibile da un componente esposto Assistente blog Credenziale GITHUB_PERSONAL_ACCESS_TOKEN in ~/.claude.json, valore non conservato. confermato**
 
 - **Cosa significa**: Un componente che riceve contenuti non fidati può usare o leggere una credenziale (token, chiave).
 
@@ -701,7 +707,7 @@ Componenti: claude-code claude-desktop st-c7d5af
 
 - **Dalla scansione**: Credenziale GITHUB_PERSONAL_ACCESS_TOKEN in ~/.claude.json, valore non conservato.
 
-- **Cosa fare**: rimedio verificato: chiude la causa Dai la credenziale solo a un componente senza contenuti non fidati, riducine i permessi o spostala in un gestore di credenziali. File ~/.claude/settings.json · chiave permissions.deny (verificata sulla documentazione il 2026-11-14); Oppure sposta la credenziale in un gestore di credenziali. { "permissions": { "deny": ["Read( )"] } }
+- **Cosa fare**: rimedio verificato: chiude la causa Dai la credenziale solo a un componente senza contenuti non fidati, riducine i permessi o spostala in un gestore di credenziali. File ~/.claude/settings.json · chiave permissions.deny (verificata sulla documentazione il 2026-12-29); Oppure sposta la credenziale in un gestore di credenziali. { "permissions": { "deny": ["Read( )"] } }
 
 - **Quando non è più presente**: La credenziale non è più raggiungibile da un componente esposto.
 
@@ -712,7 +718,7 @@ Componenti: claude-code claude-desktop st-c7d5af
 Causa R7-84113c · regola R7 · rilievi R7-8cee7ce7
 Componenti: claude-code sec-github
 
-**Media; rischio critico R11 Pacchetto MCP avviato senza versione fissata Assistente blog Il server github avvia il pacchetto @modelcontextprotocol/server-github senza una versione fissata. confermato**
+**Media R11 Pacchetto MCP avviato senza versione fissata Assistente blog Il server github avvia il pacchetto @modelcontextprotocol/server-github senza una versione fissata. confermato**
 
 - **Cosa significa**: Il server viene scaricato a ogni avvio nella versione più recente: un aggiornamento malevolo o difettoso entrerebbe in funzione senza che nessuno lo abbia scelto.
 
@@ -735,7 +741,7 @@ Componenti: claude-code sec-github
 Causa R11-ca7615 · regola R11 · rilievi R11-58e8ddea
 Componenti: claude-code srv-github
 
-**Media; rischio alto R12 Credenziale scritta in chiaro in un file di configurazione Assistente blog Credenziale GITHUB_PERSONAL_ACCESS_TOKEN scritta in ~/.claude.json; il valore non viene conservato. confermato**
+**Media R12 Credenziale scritta in chiaro in un file di configurazione Assistente blog Credenziale GITHUB_PERSONAL_ACCESS_TOKEN scritta in ~/.claude.json; il valore non viene conservato. confermato**
 
 - **Cosa significa**: Il file contiene il valore di una credenziale: chi legge il file, un backup o una copia sincronizzata la ottiene, qualunque sia l’esposizione della piattaforma. ASCESA ne registra solo il nome.
 
@@ -803,28 +809,29 @@ Vulnerabilità note: archivio OSV (osv.dev), ecosystems npm and PyPI, aggiornato
 
 Rischi possibili, ciascuno con i rilievi che lo causano, analizzati e confrontati con la tua soglia di accettazione. La gestione del rischio resta a te: la prossima scansione mostrerà se si è ridotto.
 
-**Soglia di accettazione:** medio (predefinita). 6 rischi sono sopra la soglia. Come si calcola: metodo di rischio .
+**Soglia di accettazione:** medio (predefinita). 4 rischi sono sopra la soglia. Come si calcola: metodo di rischio .
 
 ### Matrice dei rischi
 
 Probabilità × impatto. Ogni punto è un rischio del registro: passaci sopra o cliccalo.
 
-Critica 1 2 Alta 3 4 5 Media 6 Bassa Basso Medio Alto Critico
+Critica Alta 1 2 3 4 Media 7 5 Bassa 6 Basso Medio Alto Critico
 
 ↑ probabilità impatto →
 
 ### Registro
 
-6 rischi, dal punteggio più alto. «Perché» apre scenario, probabilità, impatto e cause.
+7 rischi, dal punteggio più alto. «Perché» apre scenario, probabilità, impatto e cause.
 
 | # | Rischio | Su | P×I | Livello | Affidabilità |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Azioni irreversibili guidate da contenuti non fidati su Assistente blog Beni: repository-fb12aa e cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità critica: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5; pacchetti senza versione fissata o con vulnerabilità note +1 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità media: La modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R3, R11 | Assistente blog | 4×3 = 12 | Critico sopra la soglia | Media |
-| 2 | Uscita di dati da Assistente blog Vedi nel grafo (3 percorsi) Beni: repository-fb12aa e cartella-c69f85 Da dove escono i dati: Web, Messaggi a persone e Condivisione e pubblicazione angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità critica: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5; invio all’esterno senza sandbox di rete +1; pacchetti senza versione fissata o con vulnerabilità note +1 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità media: La modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R1, R2, R7, R11 | Assistente blog | 4×3 = 12 | Critico sopra la soglia | Media |
-| 3 | Istruzioni alterate per Assistente blog Vedi nel grafo Beni: repository-fb12aa e cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Un componente esposto scrive nelle istruzioni dell’agente; a ogni avvio l’agente le segue. Probabilità alta: contenuti non fidati attraverso un passaggio +2; nessuna conferma obbligatoria per ogni azione +0,5; pacchetti senza versione fissata o con vulnerabilità note +1 (al massimo 3: esposizione indiretta) Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità media: La modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R6, R11 | Assistente blog | 3×3 = 9 | Alto sopra la soglia | Media |
-| 4 | Azioni irreversibili guidate da contenuti non fidati su Assistente note Beni: cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità bassa: Poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte); la modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R3 | Assistente note | 3×3 = 9 | Alto sopra la soglia da confermare | Bassa |
-| 5 | Uscita di dati da Assistente note Vedi nel grafo (2 percorsi) Beni: cartella-c69f85 Da dove escono i dati: Messaggi a persone angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità bassa: Poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte); la modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R1, R2 | Assistente note | 3×3 = 9 | Alto sopra la soglia da confermare | Bassa |
-| 6 | Credenziale leggibile in ~/.claude.json Beni: repository-fb12aa e cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Chi legge il file, una sua copia o un backup ottiene la credenziale. Probabilità media: esposizione latente +1; pacchetti senza versione fissata o con vulnerabilità note +1 Impatto critico: credenziale Affidabilità alta: Tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate. Cause: R12 | Assistente blog | 2×4 = 8 | Alto sopra la soglia | Alta |
+| 1 | Azioni irreversibili guidate da contenuti non fidati su Assistente blog Beni: repository-fb12aa e cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; alcune azioni non chiedono conferma +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità alta: Tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate. Cause: R3 | Assistente blog | 3×3 = 9 | Alto sopra la soglia | Alta |
+| 2 | Azioni irreversibili guidate da contenuti non fidati su Assistente note Beni: cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità bassa: Poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte); la modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R3 | Assistente note | 3×3 = 9 | Alto sopra la soglia da confermare | Bassa |
+| 3 | Uscita di dati da Assistente blog Vedi nel grafo (3 percorsi) Beni: repository-fb12aa e cartella-c69f85 Da dove escono i dati: Web, Messaggi a persone e Condivisione e pubblicazione angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; conferma di ogni azione -1; invio all’esterno senza sandbox di rete +1 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità alta: Tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate. Cause: R1, R2, R7 | Assistente blog | 3×3 = 9 | Alto sopra la soglia | Alta |
+| 4 | Uscita di dati da Assistente note Vedi nel grafo (2 percorsi) Beni: cartella-c69f85 Da dove escono i dati: Messaggi a persone angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità bassa: Poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte); la modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R1, R2 | Assistente note | 3×3 = 9 | Alto sopra la soglia da confermare | Bassa |
+| 5 | Istruzioni alterate per Assistente blog Vedi nel grafo Beni: cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Un componente esposto scrive nelle istruzioni dell’agente; a ogni avvio l’agente le segue. Probabilità media: contenuti non fidati attraverso un passaggio +2; alcune azioni non chiedono conferma +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità alta: Tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate. Cause: R6 | Assistente blog | 2×3 = 6 | Medio entro la soglia | Alta |
+| 6 | Credenziale leggibile in ~/.claude.json Beni: repository-fb12aa e cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Chi legge il file, una sua copia o un backup ottiene la credenziale. Probabilità bassa: esposizione latente +1 Impatto critico: credenziale Affidabilità alta: Tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate. Cause: R12 | Assistente blog | 1×4 = 4 | Medio entro la soglia | Alta |
+| 7 | Componenti di terzi non controllati su Assistente blog Beni: repository-fb12aa e cartella-c69f85 angolo cieco o convinzione errata su questo componente Perché Un pacchetto aggiornato senza controllo o con una vulnerabilità nota entra in funzione. Probabilità media: esposizione latente +1; pacchetti senza versione fissata o con vulnerabilità note +1 Impatto medio: dati non dichiarati Affidabilità alta: Tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate. Cause: R11 | Assistente blog | 2×2 = 4 | Medio entro la soglia | Alta |
 
 ## Scheda «Compliance»
 
@@ -923,13 +930,13 @@ Contenuti esterni deviano l’agente dal suo compito.
 controllata dalla configurazione regole R1, R2, R6, R17 (sperimentale), R20 (sperimentale), R26 (sperimentale)
 5
 
-- Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (Assistente blog)
-
 - Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (Assistente note)
 
-- Critica R2 Contenuti non fidati arrivano attraverso un altro componente (Assistente blog)
-
 - Critica R2 Contenuti non fidati arrivano attraverso un altro componente (Assistente note)
+
+- Alta R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (Assistente blog)
+
+- Alta R2 Contenuti non fidati arrivano attraverso un altro componente (Assistente blog)
 
 - Alta R6 Istruzioni modificabili da un componente esposto (Assistente blog)
 
@@ -938,9 +945,9 @@ Strumenti legittimi usati in modo dannoso o oltre lo scopo.
 controllata dalla configurazione regole R1, R3, R13, R28, R18 (sperimentale), R22 (sperimentale), R27 (sperimentale)
 4
 
-- Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (Assistente blog)
-
 - Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (Assistente note)
+
+- Alta R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (Assistente blog)
 
 - Alta R3 Contenuti non fidati possono far compiere azioni irreversibili (Assistente note)
 
@@ -979,18 +986,18 @@ Agenti che si passano dati o istruzioni senza controlli.
 controllata dalla configurazione regole R2
 2
 
-- Critica R2 Contenuti non fidati arrivano attraverso un altro componente (Assistente blog)
-
 - Critica R2 Contenuti non fidati arrivano attraverso un altro componente (Assistente note)
+
+- Alta R2 Contenuti non fidati arrivano attraverso un altro componente (Assistente blog)
 
 Cascading Failures
 Un errore in un agente si propaga agli altri.
 controllata dalla configurazione regole R2
 2
 
-- Critica R2 Contenuti non fidati arrivano attraverso un altro componente (Assistente blog)
-
 - Critica R2 Contenuti non fidati arrivano attraverso un altro componente (Assistente note)
+
+- Alta R2 Contenuti non fidati arrivano attraverso un altro componente (Assistente blog)
 
 **OWASP ASI09** Human-Agent Trust Exploitation
 La fiducia dell’utente nell’agente sfruttata per far approvare azioni dannose.
@@ -1014,8 +1021,8 @@ Valutati 5 controlli su 22 applicabili; 5 con scostamento rilevato.
 | CC-04 Classificazione dei dati negli spazi usati dagli agenti; Dati | non valutato | — | ISO/IEC 42001 A.4.3; ISO/IEC 27001 A.5.12 |
 | CC-05 Protezione delle istruzioni degli agenti da modifiche non controllate; Integrità | parziale; scostamento rilevato | Rilievi: R6; Elementi: 1 falliti, 2 superati, 0 non valutati | ISO/IEC 42001 A.6.2.6; ISO/IEC 27001 A.8.32, A.8.9 |
 | CC-06 Componenti di terzi controllati e aggiornati; Fornitori | parziale; scostamento rilevato | Rilievi: R11; Prova cercata: tutti i pacchetti MCP con versione fissata e senza vulnerabilità note (assente); Elementi: 1 falliti, 6 superati, 1 non valutati | ISO/IEC 42001 A.10.3; ISO/IEC 27001 A.5.19, A.5.20, A.5.21, A.5.22, A.8.8 |
-| CC-07 Prevenzione dell’uscita non autorizzata di dati; Fuga di dati | assente; scostamento rilevato | Rilievi: R1, R1, R2, R2; Prova cercata: rete limitata per le piattaforme che inviano all’esterno (assente); Elementi: 4 falliti, 0 superati, 0 non valutati | ISO/IEC 27001 A.8.12 |
-| CC-08 Supervisione umana delle azioni degli agenti; Supervisione | parziale; scostamento rilevato | Rilievi: R3, R3; Prova cercata: approvazione di ogni azione impostata nella configurazione (assente); Elementi: 2 falliti, 2 superati, 1 non valutati | ISO/IEC 42001 A.9.2, A.6.2.6 |
+| CC-07 Prevenzione dell’uscita non autorizzata di dati; Fuga di dati | assente; scostamento rilevato | Rilievi: R1, R2, R1, R2; Prova cercata: rete limitata per le piattaforme che inviano all’esterno (assente); Elementi: 4 falliti, 0 superati, 0 non valutati | ISO/IEC 27001 A.8.12 |
+| CC-08 Supervisione umana delle azioni degli agenti; Supervisione | parziale; scostamento rilevato | Rilievi: R3, R3; Prova cercata: conferma di ogni azione impostata nella configurazione (assente); Elementi: 2 falliti, 2 superati, 1 non valutati | ISO/IEC 42001 A.9.2, A.6.2.6 |
 | CC-09 Protezione delle credenziali usate dagli agenti; Credenziali | parziale; scostamento rilevato | Rilievi: R7, R12; Elementi: 2 falliti, 1 superati, 0 non valutati | ISO/IEC 27001 A.5.17, A.8.5 |
 | CC-10 Identità distinte per piattaforme e agenti; Tracciabilità | non applicabile | — | ISO/IEC 42001 A.6.2.8; ISO/IEC 27001 A.5.16 |
 | CC-11 Accessi dal cloud e da remoto alle cartelle del computer; Accessi | non valutato | Elementi: 0 falliti, 1 superati, 0 non valutati | ISO/IEC 27001 A.6.7, A.5.18 |
@@ -1410,7 +1417,7 @@ contro
 
 Quello che la scansione vede 10
 
-**Indice di conoscenza: 57 su 100** (pesato per gravità; una risposta sicura ma sbagliata toglie punti, “Non so” no)
+**Indice di conoscenza: 58 su 100** (pesato per gravità; una risposta sicura ma sbagliata toglie punti, “Non so” no)
 
 **Convinzioni da correggere (1)**: pensavi “Assistente blog: non compie azioni irreversibili”, la scansione vede il contrario
 
@@ -1481,7 +1488,7 @@ Valutazione del rischio secondo la ISO 31000: contesto (questionario), identific
 
 **Affidabilità** di ogni rischio, nel registro: **alta** se tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate; **media** se una parte poggia su risposte al questionario, su voci del catalogo non verificate, su elementi non letti o su un’approvazione che non si legge in un file; **bassa** se poggia solo su elementi non letti, solo su regole sperimentali o su un componente sconosciuto supposto nel caso peggiore. Non cambia il livello: dice quanto verificarlo prima di agire.
 
-**In questo report:** Critico perché il rischio più alto è “Azioni irreversibili guidate da contenuti non fidati su Assistente blog”: probabilità critica, impatto alto. 6 rischi sono sopra la soglia di accettazione (medio).
+**In questo report:** Alto perché il rischio più alto è “Azioni irreversibili guidate da contenuti non fidati su Assistente blog”: probabilità alta, impatto alto. 4 rischi sono sopra la soglia di accettazione (medio).
 
 #### Glossario
 
@@ -1623,9 +1630,9 @@ Per ogni file letto: impronta SHA-256, data di modifica e le sole chiavi usate c
 | Dati di carte di pagamento | no |
 | Decisioni su persone in ambiti sensibili | no |
 
-- **Versioni**: motore 0.18.1 · regole 0.17.1 · controlli 0.5.0 · report 0.26.1 · collettore 0.5.0
+- **Versioni**: motore 0.19.0 · regole 0.18.0 · controlli 0.5.0 · report 0.27.0 · collettore 0.5.0
 
-- **Impronte SHA-256**: snapshot raccolto 3c5bc02f5f28698e… · catalogo 83b9b4ce394e5250… · regole 504e760a1efb0727… · archivio vulnerabilità 8f4b4ab4d5c9c38c… · controlli 396f3e662136b7be… · domande 3621182317d83655… · risposte 1990fcc9ca9a35df… · file letti con impronta: 4, elencati nell’appendice delle evidenze. Impronte complete in assessment.json.
+- **Impronte SHA-256**: snapshot raccolto 3c5bc02f5f28698e… · catalogo 83b9b4ce394e5250… · regole 0cd671fdb2d2e35e… · archivio vulnerabilità 8f4b4ab4d5c9c38c… · controlli 396f3e662136b7be… · domande 3621182317d83655… · risposte 1990fcc9ca9a35df… · file letti con impronta: 4, elencati nell’appendice delle evidenze. Impronte complete in assessment.json.
 
 - **Nota**: ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali. Stesso snapshot, stesso catalogo e stesse regole danno sempre questo risultato. Il report è un file locale: non contiene segreti e non invia dati. Identificatori personali oscurati (nomi di cartelle e repository, sessioni, percorsi) con segnaposto stabili.
 

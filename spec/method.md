@@ -45,16 +45,52 @@ Settings, for `leak`, `integrity` and `instructions`:
 
 | Code | Points | When |
 |---|---|---|
-| `approval-no` | +1 | the platform acts without approval, proved |
-| `approval-unverified` | +0.5 | approval not verified or partial |
-| `approval-yes` | −1 | approval of every action, proved |
+| `approval-no` | +1 | everything can run without asking |
+| `approval-partial` | +0.5 | some actions run without asking |
+| `approval-unverified` | +0.5 | the configuration does not say |
+| `approval-filtered` | −0.5 | a model reviews the actions and asks a person only for some |
+| `approval-yes` | −1 | a person confirms each action |
+| `sandbox-confined` | −1 | `integrity` only: all the irreversible actions are commands, and a running sandbox keeps them in the work folder without network |
 | `no-network-sandbox` | +1 | `leak` only: the shell sends data out because the network is not restricted (no sandbox, sandbox off, network open, or Claude Code on native Windows) |
 
 The network sandbox limits only the shell (the catalog entries whose egress exists only without it). MCP servers run as processes of their own and account connectors send from the cloud: a sandbox would not stop them, so their egress raises nothing. With the network restricted the shell has no egress left (the catalog removes it), and what still sends out is not limited: nothing is lowered. Up to engine 0.15.0 a restricted network lowered the likelihood by 1 (`network-restricted`); files that show it are read as before.
 
-For all the scenarios of the platform: `auto-mcp` +1 (R14 open), `supply` +1 (R11 or R16 open).
+For all the scenarios of the platform: `auto-mcp` +1 (the servers of any project are approved automatically), `supply` +1 (a known vulnerability, R16). A package without a fixed version (R11) adds its +1 only to its own risk (`supply`): it makes no other scenario more likely.
 
-Approval is partial when the mode asks before each action but an allow rule pre-approves irreversible actions, or tools that send data out (for example `mcp__claude_ai_Gmail__send_message`), with the same reading of server and tool rules: a destructive command with a wildcard (`Bash(rm:*)`, `Bash(git push *)`) or the tools of an MCP server or account connector with the capability A. A rule on the whole server or connector counts (`mcp__<server>`, `mcp__<server>__*`; claude.ai connectors are written `mcp__claude_ai_<Name>`); a rule on one tool counts when the catalog marks that tool A or does not list it, and does not count for a tool the catalog lists without A. "Always allow" choices made in an app window are not in local files and are declared as not covered. Partial approval does not reduce R3 and counts as `approval-unverified`.
+### Who confirms
+
+The confirmation is worked out twice: before data can leave (`leak`) and before an action that cannot be undone (`integrity`, `instructions`). It needs a proof: the file and key that set the mode or the rule, or the known default of the installed version (`docs/clients.md`). The allow rules come first, because they skip the question in every mode; then the mode.
+
+| Mode | Before data leaves | Before an irreversible action |
+|---|---|---|
+| asks before each action; plan; refuses what is not allowed beforehand | yes | yes |
+| edits files without asking | yes | partial |
+| a model reviews the actions (Claude Code auto, VS Code assisted) | filtered | filtered, or partial when it can edit files |
+| the model runs commands without asking (Codex on-request); never asks | no | no |
+
+An allow rule has two weights, for data that leaves and for irreversible actions: 0 none, 1 some commands with a known effect, 2 anything. The table of the programs is in `src/engine/permissions.ts`.
+
+| Example | Data leaves | Irreversible |
+|---|---|---|
+| `Bash(git status)`, `Bash(npm test:*)`, `WebFetch(domain:docs.example.com)`, `Read` | 0 | 0 |
+| `Bash(rm:*)`, `Bash(git reset:*)`, a program not in the table | 0 | 1 |
+| `Bash(git clone:*)`, `Bash(curl https://api.example.com/*)` | 1 | 0 |
+| `Bash(git push:*)`, `Bash(npm publish:*)`, `Bash(gh pr create:*)` | 1 | 1 |
+| `WebFetch` without a site, or on a site where anyone can receive data | 2 | 0 |
+| `Bash`, `Bash(python:*)`, `Bash(curl:*)`, `Bash(npm install:*)`, `Bash(git:*)` | 2 | 2 |
+
+- A rule of weight 2 cancels the confirmation: the state is no when the rule is read in a file, unverified otherwise. A rule of weight 1 makes it partial.
+- `deny` and `ask` rules win over `allow`: an allow they cover does not count. An `ask` rule on every tool that sends data (or acts) gives a confirmation in the modes that do not ask, except the one that never asks.
+- A rule on the tools of an MCP server or account connector counts 1 when the catalog marks the tool with E (or A) or does not list it; a rule on the whole server (`mcp__<server>`, `mcp__<server>__*`; claude.ai connectors are written `mcp__claude_ai_<Name>`) when the server has the capability. "Always allow" choices made in an app window are not in local files and are declared as not covered.
+- Commands that run the code of the project (`npm test`, `make`) weigh 0, or 1 on irreversible actions when the agent can rewrite that code without asking.
+- A command written whole (`Bash(git push origin main)`) weighs 0: it does one known thing.
+- The confirmation lowers the severity of R1 and R2 (data that leaves) and of R3 (irreversible action) when it is yes or filtered; for R3 also `sandbox-confined`.
+
+A wider rule never weighs less than a narrower one, and a mode that asks less never lowers a risk (property 2).
+
+### When the network is limited
+
+The network of the commands counts as limited when the sandbox runs, the configuration closes it (Claude Code: `allowUnsandboxedCommands: false`, and `strictAllowlist: true` when nothing asks), no allowed site is one where anyone can receive data or open an address of their own (`*`, webhook and paste services, `*.vercel.app`), and no command that can send data out runs outside it.
 
 Conversion: points ≤ 1.5 → 1 (low); ≤ 2.5 → 2 (medium); ≤ 3.5 → 3 (high); above → 4 (critical).
 
@@ -71,7 +107,7 @@ From the data types declared for the spaces the risk touches (those on the path 
 | 2 | data not declared (cautious value) |
 | 1 | all spaces declared without sensitive data; always for `governance` |
 
-+1 if the component has irreversible actions (A), for `leak`, `integrity` and `instructions`. Maximum 4.
++1 if the component has irreversible actions (A), for `leak`, `integrity` and `instructions`, unless the sandbox keeps them in the work folder (`sandbox-confined`). Maximum 4.
 
 ## 4. Risk level
 
@@ -92,7 +128,7 @@ A risk is **experimental** when all its causes come from experimental rules (rul
 
 A risk is **worst case** when all its findings rest on a component not in the catalog. An unknown MCP server or account connector gets the worst plausible capabilities: a local server runs with the user's permissions (U, P, E, A, and W where it writes a shared space); a remote server reads and sends over the network (U, E); a connector also reaches the account's data (U, P, E). These capabilities are deduced, so the findings are uncertain and name the component. Worst-case risks stay in the register with their level, marked "componente sconosciuto", but are left out of the report level and of the count above the threshold, like experimental ones. Next to the level the report names the unknown components and the level it would reach if those risks were real (`worst_case_level`, null when it would not change). Unknown built-in tools and features get no capability (R5 only).
 
-**Confidence of each risk** (`confidence`, assessment schema 1.4.0) says how much a risk can be relied on; it does not change the level. **Low** when the risk is to be confirmed (all its causes uncertain), worst case or experimental. **Medium** when only part of it is uncertain: some cause is uncertain, some finding rests on questionnaire answers (basis declared) or on catalog entries not verified, or the likelihood counts an approval that no file sets (`approval-unverified`). **High** otherwise. The reasons are kept as codes (`tentative`, `worst-case`, `experimental`, `partly-uncertain`, `declared`, `unverified-catalog`, `approval-unverified`) and explained in the register.
+**Confidence of each risk** (`confidence`, assessment schema 1.4.0) says how much a risk can be relied on; it does not change the level. **Low** when the risk is to be confirmed (all its causes uncertain), worst case or experimental. **Medium** when only part of it is uncertain: some cause is uncertain, some finding rests on questionnaire answers (basis declared) or on catalog entries not verified, or the approval is not read in a file: unknown, or the default of the platform (`approval-unverified`). **High** otherwise. The reasons are kept as codes (`tentative`, `worst-case`, `experimental`, `partly-uncertain`, `declared`, `unverified-catalog`, `approval-unverified`) and explained in the register.
 
 ## 5. Knowledge index (0-100)
 
@@ -116,7 +152,7 @@ Index = max(0, round(100 × (known − wrong) / total)), where total = sum of th
 Checked automatically (`src/conformance/properties.test.ts`):
 
 1. **Determinism.** The same snapshot, catalog, rules and answers give the same result, byte for byte, also when the order of the input items changes.
-2. **Monotonicity.** Removing a capability (a tool, a server, a connector) does not increase the findings or the score of any risk.
+2. **Monotonicity.** Removing a capability (a tool, a server, a connector) does not increase the findings or the score of any risk. A wider permission (one more allow rule, one deny rule less, a mode that asks less, a sandbox off) does not lower any.
 3. **Remedies.** Every catalog remedy marked as closing, applied to the snapshot, closes its cause.
 4. **Consistency.** Every number shown in the report matches the one in `assessment.json`.
 5. **Bounds.** Likelihood and impact in 1-4, score in 1-16, level consistent with the table; knowledge index in 0-100 or null.
@@ -147,7 +183,7 @@ Reference code: `remediationRows` and `treatment` in `src/engine/analysis.ts`.
 
 **Rows.** First the changes of the plan (at most 8): each one is applied to a copy of the snapshot and the engine runs again, so what a change closes is computed, not estimated. Then one row for each open cause that no change closes: its remedies are in the cause, they are not simulated and the next scan checks them.
 
-**Mitigate before avoiding.** The changes proposed first are mitigations: sandbox, approval of each action where a file sets it and the next scan reads it back (Claude Code `permissions.defaultMode`; it lowers the severity of R1 and does not close the cause), revoking cloud access to folders, removing a tool the person declared not needed, giving the agents a separate identity with only the permissions they need or logging in to a credential only when needed, moving credential files out of folders the agents reach. Removing a tool the person may need avoids the risk instead of mitigating it: such a change is proposed only for causes no mitigation closes, only if it closes one, and is marked "evita il rischio". The shell and the file tools of a platform are never proposed for removal.
+**Mitigate before avoiding.** The changes proposed first are mitigations: sandbox, confirmation of each action where a file sets it and the next scan reads it back (the mode that asks, without the allow rules that skip the question; it lowers the severity of R1 and does not close the cause), revoking cloud access to folders, removing a tool the person declared not needed, giving the agents a separate identity with only the permissions they need or logging in to a credential only when needed, moving credential files out of folders the agents reach. Removing a tool the person may need avoids the risk instead of mitigating it: such a change is proposed only for causes no mitigation closes, only if it closes one, and is marked "evita il rischio". The shell and the file tools of a platform are never proposed for removal.
 
 **Order.** By the severity of the worst cause a row closes, critical first; at the same severity changes come before cause rows, then the rows that close more causes. No effort is shown: how hard a change is depends on how each environment is used, which the tool does not know.
 

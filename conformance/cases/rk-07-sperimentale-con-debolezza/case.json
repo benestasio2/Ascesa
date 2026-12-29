@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "rk-07-sperimentale-con-debolezza",
+  "title": "Una regola sperimentale più una debolezza confermata: il rischio resta sperimentale, il livello viene dalla debolezza",
+  "rule": "risk",
+  "kind": "risk",
+  "expect": {
+    "present": [
+      {
+        "rule": "R17",
+        "agent": "cc"
+      },
+      {
+        "rule": "R11",
+        "agent": "cc"
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r01-limite-deny-vince",
+  "title": "La stessa regola in allow e in deny: vince deny",
+  "rule": "R1",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R1",
+        "agent": "cc",
+        "severity": "high"
+      }
+    ],
+    "absent": [
+      "R13"
+    ]
+  }
+}

@@ -37,6 +37,56 @@ Nothing here is read from the network; nothing is executed; values of env, heade
 | Goose | no | `%APPDATA%\Block\goose\config\config.yaml` | `~/.config/goose/config.yaml` | same | absent here | |
 | LM Studio | MCP servers only | `~\.lmstudio\mcp.json` | same | same | absent here | |
 
+## Facts checked on the official documentation (29/12/2026)
+The rules of the engine and of the collector rest on these. When a page does not say something, the line says so and the collector takes the more open reading.
+
+### Claude Code
+Pages of `code.claude.com/docs/en`: permissions, permission-modes, auto-mode-config, sandboxing, sandbox-setup, settings, memory, sub-agents, skills, mcp, managed-mcp, tools-reference, env-vars.
+
+| Topic | What the documentation says | What ASCESA does |
+|---|---|---|
+| Mode when `permissions.defaultMode` is missing | `auto` from version 2.1.283, in the terminal and in the VS Code extension. Before, `auto` on some plans and `default` otherwise; `default` below 2.1.228 (2.1.233 on Windows). `default` when any settings file has `disableAutoMode: "disable"`. Desktop app: not stated | takes the mode of the installed version; when the version is not known, `auto` |
+| `auto` | a separate model reviews the actions and blocks those it judges risky; no person is asked, except after repeated blocks or for an `ask` rule. Broad allow rules such as `Bash(*)` are dropped, narrow ones skip the review. It is not a guarantee | `filtered`: weaker than a person who confirms, stronger than nothing |
+| `dontAsk` | refuses every action that would ask: only what is allowed beforehand runs | `listed` |
+| `acceptEdits` | edits and mkdir, touch, rm, rmdir, mv, cp, sed inside the working folder run without asking | `accept-edits` |
+| `auto` and `bypassPermissions` in a project file | they have no effect | ignored there, logged in the coverage |
+| Which file wins | managed, command line, project local, project shared, user. Lists of rules are merged; `deny` before `ask` before `allow` | same order; the most open mode among the projects is the one of the platform |
+| Shell rules | `Bash(ls:*)` = `Bash(ls *)`. The wrappers timeout, time, nice, nohup, stdbuf, command, builtin are removed before the comparison; npx, docker exec, devbox run are not. Exec wrappers (watch, setsid, ionice, flock) and `find` with `-exec` or `-delete` ask even when allowed. Rules that try to fix the arguments are called fragile | `src/engine/permissions.ts` |
+| Monitor | same permission rules as Bash | a `deny` on Bash removes it too |
+| WebFetch | asks for each site, except a built-in set of documentation sites; a bare `WebFetch` in `allow` fetches any address without asking | an `allow` for one site is not an `allow` for all |
+| Sandbox | macOS, Linux, WSL2 only. It covers Bash, PowerShell and Monitor, not WebFetch, hooks or local MCP servers. Off by default. A command can leave it unless `allowUnsandboxedCommands` is false. A site that is not allowed asks a person, unless `network.strictAllowlist` is true or the mode is `bypassPermissions`, which connects. Commands in `excludedCommands` run outside | the network counts as limited only with `allowUnsandboxedCommands: false`, no excluded command that can send data, no site open to anyone, and `strictAllowlist` when nothing asks. `allowedDomains: ["*"]`: not stated, counted as open |
+| Instructions | managed `CLAUDE.md`; `~/.claude/CLAUDE.md`, `~/.claude/rules/**/*.md`; in a project `CLAUDE.md`, `.claude/CLAUDE.md`, `CLAUDE.local.md`, `.claude/rules/**/*.md`; `AGENTS.md` when none of the project files exists, or imported with `@AGENTS.md` | read since collector 0.14.0 |
+| Automatic memory | on by default: `~/.claude/projects/<project>/memory/MEMORY.md`, written by Claude and read at every session. Off with `autoMemoryEnabled: false` or `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` | an instruction store the agent writes itself |
+| Sub-agents | no `tools` = all the tools; a name in `disallowedTools` removes the tool, with its brackets too; `permissionMode` counts unless the session is in bypass, acceptEdits or auto. `tools: ["*"]` and `Bash(git *)` in `tools`: not stated | the first as "all", the second as Bash |
+| MCP and connectors | `mcp__server` and `mcp__server__*` name the whole server. Connectors of the account are available unless `disableClaudeAiConnectors` is true, `ENABLE_CLAUDEAI_MCP_SERVERS` is false, or `disabledMcpServers` or `deniedMcpServers` names them | denied and disabled ones do not count |
+| Folder | `CLAUDE_CONFIG_DIR` replaces `~/.claude`. Whether `~/.claude.json` moves: not stated | followed when the variable is set |
+
+### Codex CLI
+Pages of `learn.chatgpt.com/docs` (the old `developers.openai.com/codex` redirects there): agent-approvals-security, config-reference, rules, agents-md.
+
+| Topic | What the documentation says | What ASCESA does |
+|---|---|---|
+| No `approval_policy`, no `sandbox_mode` | in a folder under version control the `Auto` preset (workspace-write, on-request); elsewhere, or until the folder is trusted, read-only. No network by default | counts the more open of the two: workspace-write without network |
+| `on-request` | in the sandbox it reads, edits and runs commands without asking; it asks to write elsewhere or to use the network | no approval of each action |
+| Asking before every command | no setting does it; an untrusted project does | - |
+| Native Windows | a sandbox exists (`mxc`, `elevated`, `unelevated`); what happens without `[windows] sandbox`: not stated | counted as running only when the key is there |
+| Rules | `~/.codex/rules/*.rules`: a `prefix_rule` with decision `allow` runs the command outside the sandbox without asking; approvals given for good are written to `default.rules` | read since collector 0.14.0 |
+| Instructions | `~/.codex/AGENTS.override.md`, otherwise `AGENTS.md`, then the same names in the folders of the project | read since collector 0.14.0 |
+| Folder | `CODEX_HOME`, `~/.codex` by default | followed when the variable is set |
+
+### Visual Studio Code
+Page `code.visualstudio.com/docs/agents/approvals`.
+
+| Topic | What the documentation says | What ASCESA does |
+|---|---|---|
+| Level when nothing is written | Manual: it asks for what no rule or saved approval covers; reading commands can run | `ask` |
+| Assisted | a model decides which actions need a person: "The reviewer can make mistakes" | `filtered`, as `auto` of Claude Code |
+| Allow all, `chat.tools.global.autoApprove` | skips the confirmations | `bypass` |
+| `chat.tools.terminal.autoApprove`, `chat.tools.urls.autoApprove` | commands and addresses that run without asking | read as `allow` rules since collector 0.14.0 |
+
+### Clients that changed name
+Gemini CLI: its page says it is replaced by Antigravity CLI since 18/06/2026. The documentation of Windsurf now covers Devin Desktop (`~/.config/devin/`, `.devin/`), that of Cursor redirects to Grok Build. ASCESA still reads the old places; the census has to be redone.
+
 ## Findings that change the model
 1. **Configured is not enabled.** A sandbox block with filesystem rules can sit in the settings with `enabled: false`: the rules then protect nothing and the network stays open. The collector must read the switch, and the report must say "configured but disabled" (an overclaim candidate).
 2. **Deny rules on Bash by pattern are weak.** Rules such as `Bash(*Documents*)` stop the obvious command but not an equivalent one (wildcards, variables, another shell). They count as partial, never as a boundary; file deny rules on Read/Edit are stronger.

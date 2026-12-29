@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "rk-06-versione-non-fissata",
+  "title": "Un pacchetto senza versione fissata è un rischio a sé: non rende più probabile l’uscita di dati",
+  "rule": "risk",
+  "kind": "risk",
+  "expect": {
+    "risks": [
+      {
+        "id": "RK-leak|cc",
+        "likelihood": 3,
+        "consequence": 3,
+        "level": "high"
+      },
+      {
+        "id": "RK-supply|cc",
+        "likelihood": 2,
+        "consequence": 2,
+        "level": "medium"
+      }
+    ]
+  }
+}

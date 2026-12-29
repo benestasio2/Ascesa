@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r13-limite-codex-sandbox",
+  "title": "Codex esegue comandi senza chiedere, dentro una sandbox senza rete: quello che ne esce chiede",
+  "rule": "R13",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R1",
+      "R13"
+    ],
+    "present": [
+      {
+        "rule": "R3",
+        "agent": "codex",
+        "severity": "medium"
+      }
+    ],
+    "controls": [
+      {
+        "rule": "R13",
+        "subject": "codex",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

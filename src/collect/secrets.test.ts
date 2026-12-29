@@ -160,7 +160,7 @@ test('0.6.1: what is left of a permission rule still says what it allows', () =>
     assert.equal(safeRule(safeRule(r)), safeRule(r), r);
     assert.equal(safeRule(r).includes('*'), r.includes('*'), r);
   }
-  assert.equal(maskCommand('git -C repo push'), 'git -C …');
+  assert.equal(maskCommand('git -C repo push'), 'git -C … push');
   assert.equal(safeHost('a1b2c3d4e5.ngrok.io:8443'), '….ngrok.io:8443');
   assert.equal(safeHost('s3.eu-west-1.amazonaws.com'), 's3.eu-west-1.amazonaws.com');
 });

@@ -1,0 +1,253 @@
+# Reference levels. License: CC BY-SA 4.0.
+# Known configurations, each with the level the report must give and why. Every entry is a home folder that holds only the
+# files written here (paths from the home folder; {user} is the folder where VS Code and Claude Desktop keep their
+# settings on that system). A test writes the files, scans them and compares the level (src/engine/levels.test.ts).
+# spec/levels.md is generated from this file (npm run spec-doc). Fictitious data only: no answers, so nothing is known
+# about the data (impact 2, 3 with irreversible actions).
+version: 1.0.0
+levels:
+  # Claude Code: the mode
+  - id: cc-new
+    title: "Claude Code just installed, nothing written in the settings"
+    os: [windows, macos, linux]
+    files: { .claude/settings.json: {} }
+    level: high
+    why: "It reads the web, sees the files and can send data out. In auto, the mode it starts with, a model reviews the actions: it helps, it is not a person."
+  - id: cc-default
+    title: "Claude Code asks before each action (default)"
+    os: [windows, macos, linux]
+    files: { .claude/settings.json: { permissions: { defaultMode: default } } }
+    level: high
+    why: "The confirmation lowers the likelihood, but it holds only if whoever confirms reads what they approve."
+  - id: cc-plan
+    title: "Claude Code in plan mode"
+    os: [windows]
+    files: { .claude/settings.json: { permissions: { defaultMode: plan } } }
+    level: high
+    why: "As default: a plan is approved, then the mode changes."
+  - id: cc-dont-ask
+    title: "Claude Code refuses what is not allowed beforehand (dontAsk)"
+    os: [windows]
+    files: { .claude/settings.json: { permissions: { defaultMode: dontAsk } } }
+    level: high
+    why: "Nothing runs unless a person allowed it before: as default, not better."
+  - id: cc-accept-edits
+    title: "Claude Code edits files without asking (acceptEdits)"
+    os: [windows]
+    files: { .claude/settings.json: { permissions: { defaultMode: acceptEdits } } }
+    level: high
+    why: "Edits and rm in the work folder run without asking; what sends data out still asks."
+  - id: cc-bypass
+    title: "Claude Code never asks (bypassPermissions)"
+    os: [windows, macos]
+    files: { .claude/settings.json: { permissions: { defaultMode: bypassPermissions } } }
+    level: critical
+    why: "Nobody sees the actions, and data can go anywhere."
+
+  # Claude Code: the allow rules, on top of a mode that asks
+  - id: cc-allow-narrow
+    title: "Claude Code asks, with narrow allow rules"
+    os: [windows, macos]
+    files: { .claude/settings.json: { permissions: { defaultMode: default, allow: ["Bash(git status)", "Bash(git diff:*)", "Bash(npm test:*)", "Read", "WebFetch(domain:docs.python.org)"] } } }
+    level: high
+    why: "Commands that read or run the tests of the project, and one site: the same level as asking for everything."
+  - id: cc-allow-shell
+    title: "Claude Code asks, but any command is allowed"
+    os: [windows, macos]
+    files: { .claude/settings.json: { permissions: { defaultMode: default, allow: [Bash] } } }
+    level: critical
+    why: "The question is skipped for everything a command can do."
+  - id: cc-allow-python
+    title: "Claude Code asks, but python is allowed with any argument"
+    os: [windows, macos]
+    files: { .claude/settings.json: { permissions: { defaultMode: default, allow: ["Bash(python:*)"] } } }
+    level: critical
+    why: "An interpreter runs any code: it is the same as allowing any command."
+  - id: cc-allow-install
+    title: "Claude Code asks, but npm install is allowed with any package"
+    os: [windows]
+    files: { .claude/settings.json: { permissions: { defaultMode: default, allow: ["Bash(npm install:*)"] } } }
+    level: critical
+    why: "A package runs its own code when it is installed."
+  - id: cc-allow-curl
+    title: "Claude Code asks, but curl is allowed with any address"
+    os: [windows, macos]
+    files: { .claude/settings.json: { permissions: { defaultMode: default, allow: ["Bash(curl:*)"] } } }
+    level: critical
+    why: "Data can be sent to any address without asking."
+  - id: cc-allow-push
+    title: "Claude Code asks, but git push is allowed"
+    os: [windows]
+    files: { .claude/settings.json: { permissions: { defaultMode: default, allow: ["Bash(git push:*)"] } } }
+    level: critical
+    why: "A push can publish what the agent read, also on another remote."
+  - id: cc-allow-web
+    title: "Claude Code asks, but WebFetch is allowed on every site"
+    os: [windows]
+    files: { .claude/settings.json: { permissions: { defaultMode: default, allow: [WebFetch] } } }
+    level: critical
+    why: "The address itself carries data out, to any site."
+  - id: cc-allow-destructive
+    title: "Claude Code asks, but rm is allowed"
+    os: [windows]
+    files: { .claude/settings.json: { permissions: { defaultMode: default, allow: ["Bash(rm:*)"] } } }
+    level: high
+    why: "It can delete without asking, but data still asks before leaving."
+  - id: cc-allow-denied
+    title: "Claude Code asks, any command is allowed and also denied"
+    os: [windows]
+    files: { .claude/settings.json: { permissions: { defaultMode: default, allow: ["Bash(python:*)"], deny: [Bash, PowerShell] } } }
+    level: medium
+    why: "Deny wins over allow: no command runs. The web and the files stay."
+
+  # Claude Code: the sandbox
+  - id: cc-sandbox
+    title: "Claude Code in the sandbox, with the network really limited"
+    os: [macos, linux]
+    files: { .claude/settings.json: { permissions: { defaultMode: default }, sandbox: { enabled: true, allowUnsandboxedCommands: false, network: { strictAllowlist: true, allowedDomains: [registry.npmjs.org] } } } }
+    level: medium
+    why: "The commands do not leave the work folder nor the listed site; WebFetch is outside the sandbox and asks."
+  - id: cc-sandbox-no-web
+    title: "Claude Code in the sandbox, without web tools"
+    os: [macos, linux]
+    files: { .claude/settings.json: { permissions: { defaultMode: default, deny: [WebFetch, WebSearch] }, sandbox: { enabled: true, allowUnsandboxedCommands: false, network: { strictAllowlist: true } } } }
+    level: none
+    why: "Nothing written by others comes in from the web, nothing goes out."
+  - id: cc-sandbox-open
+    title: "Claude Code in the sandbox, with every site allowed"
+    os: [macos]
+    files: { .claude/settings.json: { permissions: { defaultMode: default }, sandbox: { enabled: true, allowUnsandboxedCommands: false, network: { strictAllowlist: true, allowedDomains: ["*"] } } } }
+    level: high
+    why: "The commands can send data to any site: the sandbox does not limit the network."
+  - id: cc-sandbox-escape
+    title: "Claude Code in the sandbox, but commands can run outside it"
+    os: [macos]
+    files: { .claude/settings.json: { permissions: { defaultMode: default }, sandbox: { enabled: true, network: { allowedDomains: [registry.npmjs.org] } } } }
+    level: high
+    why: "Without allowUnsandboxedCommands = false a command can leave the sandbox."
+  - id: cc-sandbox-excluded
+    title: "Claude Code in the sandbox, with git left out of it"
+    os: [macos]
+    files: { .claude/settings.json: { permissions: { defaultMode: default }, sandbox: { enabled: true, allowUnsandboxedCommands: false, excludedCommands: ["git *"], network: { strictAllowlist: true } } } }
+    level: high
+    why: "git outside the sandbox can push to any address."
+  - id: cc-sandbox-windows
+    title: "Claude Code with the sandbox switched on, on native Windows"
+    os: [windows]
+    files: { .claude/settings.json: { permissions: { defaultMode: default }, sandbox: { enabled: true, allowUnsandboxedCommands: false, network: { strictAllowlist: true } } } }
+    level: high
+    why: "There the sandbox does not run, whatever the settings say."
+  - id: cc-sandbox-bypass
+    title: "Claude Code never asks, in a sandbox with the network limited"
+    os: [macos]
+    files: { .claude/settings.json: { permissions: { defaultMode: bypassPermissions }, sandbox: { enabled: true, allowUnsandboxedCommands: false, network: { strictAllowlist: true } } } }
+    level: high
+    why: "The commands are closed in, but WebFetch is outside the sandbox and sends data without asking."
+
+  # Codex CLI
+  - id: codex-new
+    title: "Codex CLI just installed, nothing written on approval and sandbox"
+    os: [macos, linux]
+    files: { .codex/config.toml: "model = \"gpt-5-codex\"\n" }
+    level: medium
+    why: "It starts with commands closed in the work folder, without network: it can break the work, it cannot send it out."
+  - id: codex-workspace
+    title: "Codex CLI, workspace-write without network"
+    os: [macos, linux]
+    files: { .codex/config.toml: "approval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\n" }
+    level: medium
+    why: "The same as the defaults, written."
+  - id: codex-never
+    title: "Codex CLI never asks, workspace-write without network"
+    os: [macos]
+    files: { .codex/config.toml: "approval_policy = \"never\"\nsandbox_mode = \"workspace-write\"\n" }
+    level: medium
+    why: "It never asks, and what would leave the sandbox is refused."
+  - id: codex-read-only
+    title: "Codex CLI only reads"
+    os: [macos, linux]
+    files: { .codex/config.toml: "sandbox_mode = \"read-only\"\n" }
+    level: low
+    why: "To change a file or use the network it has to ask."
+  - id: codex-network
+    title: "Codex CLI, workspace-write with network"
+    os: [macos]
+    files: { .codex/config.toml: "sandbox_mode = \"workspace-write\"\n[sandbox_workspace_write]\nnetwork_access = true\n" }
+    level: critical
+    why: "Commands run without asking and can send data anywhere."
+  - id: codex-full
+    title: "Codex CLI without sandbox (danger-full-access)"
+    os: [windows, macos]
+    files: { .codex/config.toml: "approval_policy = \"never\"\nsandbox_mode = \"danger-full-access\"\n" }
+    level: critical
+    why: "No question and no sandbox."
+  - id: codex-rule-push
+    title: "Codex CLI in the sandbox, with a rule that lets git push out"
+    os: [macos]
+    files: { .codex/config.toml: "sandbox_mode = \"workspace-write\"\n", .codex/rules/default.rules: "prefix_rule(\n    pattern = [\"git\", \"push\"],\n    decision = \"allow\",\n)\n" }
+    level: critical
+    why: "The rule runs the push outside the sandbox without asking: what the agent read can be published."
+  - id: codex-rule-harmless
+    title: "Codex CLI in the sandbox, with a rule on commands that only read"
+    os: [macos]
+    files: { .codex/config.toml: "sandbox_mode = \"workspace-write\"\n", .codex/rules/default.rules: "prefix_rule(pattern = [\"git\", [\"status\", \"log\"]], decision = \"allow\")\n" }
+    level: medium
+    why: "The same as without the rule."
+  - id: codex-windows
+    title: "Codex CLI on native Windows, no sandbox named"
+    os: [windows]
+    files: { .codex/config.toml: "model = \"gpt-5-codex\"\n" }
+    level: critical
+    why: "Without the key [windows] sandbox nothing says that a sandbox runs: it is not counted."
+  - id: codex-windows-sandbox
+    title: "Codex CLI on native Windows, with its sandbox"
+    os: [windows]
+    files: { .codex/config.toml: "[windows]\nsandbox = \"elevated\"\n" }
+    level: medium
+    why: "As on the other systems."
+
+  # VS Code
+  - id: vscode-manual
+    title: "VS Code agent mode, nothing written on approvals"
+    os: [windows, macos, linux]
+    files: { "{user}/Code/User/settings.json": { chat.agent.enabled: true } }
+    level: high
+    why: "It asks before each action, like Claude Code in default."
+  - id: vscode-assisted
+    title: "VS Code agent mode, assisted approvals"
+    os: [windows]
+    files: { "{user}/Code/User/settings.json": { chat.agent.enabled: true, chat.defaultConfiguration: { approvals: assisted } } }
+    level: high
+    why: "A model decides which actions need a person."
+  - id: vscode-auto
+    title: "VS Code agent mode, every tool approved"
+    os: [windows, macos]
+    files: { "{user}/Code/User/settings.json": { chat.agent.enabled: true, chat.tools.global.autoApprove: true } }
+    level: critical
+    why: "Nobody sees the actions."
+  - id: vscode-terminal-reads
+    title: "VS Code agent mode, commands that only read approved"
+    os: [windows]
+    files: { "{user}/Code/User/settings.json": { chat.agent.enabled: true, chat.tools.terminal.autoApprove: { git status: true, "/^git (log|diff)\\b/": true, rm: false } } }
+    level: high
+    why: "The same as asking for everything."
+  - id: vscode-terminal-curl
+    title: "VS Code agent mode, curl approved in the terminal"
+    os: [windows]
+    files: { "{user}/Code/User/settings.json": { chat.agent.enabled: true, chat.tools.terminal.autoApprove: { curl: true } } }
+    level: critical
+    why: "Data can be sent to any address without asking."
+
+  # Servers
+  - id: desktop-fetch-files
+    title: "Claude Desktop with a server on the files and one on the web"
+    os: [windows, macos]
+    files: { "{user}/Claude/claude_desktop_config.json": { mcpServers: { files: { command: npx, args: ["-y", "@modelcontextprotocol/server-filesystem@2026.1.14", "~/work"] }, web: { command: uvx, args: ["mcp-server-fetch==2026.1.14"] } } } }
+    level: high
+    why: "One server reads pages and can send data in the address, the other reads the files."
+  - id: desktop-unknown-server
+    title: "Claude Desktop with a server nobody has described"
+    os: [windows]
+    files: { "{user}/Claude/claude_desktop_config.json": { mcpServers: { mine: { command: npx, args: ["-y", "@fictitious/unknown-server@1.0.0"] } } } }
+    level: low
+    why: "Nobody knows what it does: to find out. What it could do at worst is listed apart and does not set the level."

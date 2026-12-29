@@ -1,10 +1,10 @@
 {
   "meta": {
-    "engine_version": "0.18.1",
-    "rules_version": "0.17.1",
+    "engine_version": "0.19.0",
+    "rules_version": "0.18.0",
     "snapshot_hash": "0d5ba37c5690cb8e663dfbcb4126d1c6c3a8b142d96c066d4503019ca349ff08",
     "catalog_hash": "83b9b4ce394e5250620fa2aa938b40f7a9d570e1d202b499ed1c0b34fcba94ef",
-    "rules_hash": "504e760a1efb0727d534ff8f7017d00979bba4a4ee66b722dc46b17efa0f7713"
+    "rules_hash": "0cd671fdb2d2e35e63d9a9dade45fe26df1eca8b3f89df5426876c778ae9e437"
   },
   "agents": [
     {
@@ -37,6 +37,8 @@
       "per_action_approval": false,
       "approval": {
         "status": "unverified",
+        "out": "unverified",
+        "act": "unverified",
         "evidence": []
       },
       "inherits": false,
@@ -132,6 +134,8 @@
       "per_action_approval": false,
       "approval": {
         "status": "unverified",
+        "out": "unverified",
+        "act": "unverified",
         "evidence": []
       },
       "inherits": false,
@@ -202,6 +206,8 @@
       "per_action_approval": false,
       "approval": {
         "status": "unverified",
+        "out": "unverified",
+        "act": "unverified",
         "evidence": []
       },
       "inherits": false,
@@ -267,6 +273,8 @@
       "per_action_approval": false,
       "approval": {
         "status": "unverified",
+        "out": "unverified",
+        "act": "unverified",
         "evidence": []
       },
       "inherits": false,
@@ -320,6 +328,8 @@
       "per_action_approval": false,
       "approval": {
         "status": "unverified",
+        "out": "unverified",
+        "act": "unverified",
         "evidence": []
       },
       "inherits": false,
@@ -508,7 +518,7 @@
         "vscode:mcp-internal-reporting"
       ],
       "detail": "untrusted input: mcp-internal-reporting; private data: mcp-internal-reporting; egress: mcp-internal-reporting",
-      "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, approve each action.",
+      "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, confirm each action yourself.",
       "refs": [
         "OWASP ASI01",
         "OWASP ASI02"
@@ -542,7 +552,7 @@
         "claude-code:mcp-github"
       ],
       "detail": "untrusted input: Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github; private data: Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor), github; egress: Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github",
-      "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, approve each action.",
+      "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, confirm each action yourself.",
       "refs": [
         "OWASP ASI01",
         "OWASP ASI02"
@@ -569,7 +579,7 @@
         "claude-desktop:mcp-sqlite"
       ],
       "detail": "untrusted input: Gmail; private data: Gmail, tickets; egress: Gmail",
-      "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, approve each action.",
+      "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, confirm each action yourself.",
       "refs": [
         "OWASP ASI01",
         "OWASP ASI02"
@@ -603,7 +613,7 @@
         "cursor:mcp-sqlite"
       ],
       "detail": "untrusted input: webhook; private data: tickets, crm; egress: webhook",
-      "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, approve each action.",
+      "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, confirm each action yourself.",
       "refs": [
         "OWASP ASI01",
         "OWASP ASI02"

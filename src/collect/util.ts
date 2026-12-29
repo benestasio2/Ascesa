@@ -6,7 +6,10 @@ import { hideShapes, holdsCredential, NOT_RECORDED, opaque, optionHolds, referen
 import { parseToml } from './toml.ts';
 
 export type Status = 'found' | 'absent' | 'unreadable' | 'unparsable' | 'skipped' | 'unsupported';
-export interface Env { home: string; appData: string; localAppData: string; programData: string; programFiles: string; os: 'windows' | 'macos' | 'linux' }
+export interface Env { home: string; appData: string; localAppData: string; programData: string; programFiles: string; os: 'windows' | 'macos' | 'linux';
+  /* Folders moved with CLAUDE_CONFIG_DIR and CODEX_HOME. */
+  claudeDir?: string; codexDir?: string }
+export const claudeDir = (env: Env) => env.claudeDir ?? join(env.home, '.claude');
 
 /* Everything the collector touched, in order. Paths are stored with ~ for the home folder. */
 /* For each file read (M7): its fingerprint, when it was last modified and the keys the collector used, so that a third

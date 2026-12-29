@@ -42,6 +42,7 @@ export const SCALE: [string, string, string][] = [
 /* Areas the collector could not cover, in plain Italian; unknown areas are shown as written. */
 export const NOT_COVERED_IT: Record<string, string> = {
   'Cloud routines and SaaS agents': 'Routine cloud e agenti online (visti solo dagli accessi alle cartelle)',
+  'Instruction files in subfolders': 'File di istruzioni nelle sottocartelle dei progetti: le piattaforme li leggono solo quando lavorano lì',
   'Runtime behaviour': 'Cosa fanno davvero gli agenti mentre lavorano',
   'Effective permissions of credentials': 'Permessi effettivi di token e account (cosa raggiungono, cosa possono fare): non sono scritti nei file',
   'VS Code project folders': 'Cartelle di progetto aperte in VS Code e i loro server MCP',
@@ -65,7 +66,21 @@ const DETAIL_IT: [RegExp, string][] = [
   [/^agents in instructions: (\d+) recognised, (\d+) possible \(generic signals; folders searched: (\d+) and their subfolders\)$/, 'agenti nelle istruzioni: $1 riconosciuti, $2 possibili (segnali generici; cartelle esaminate: $3 e sottocartelle)'],
   [/^marketplace catalogues only: no plugin enabled$/, 'solo cataloghi di marketplace: nessun plugin attivo'],
   [/^plugin (.+) enabled but not found on disk$/, 'plugin $1 attivo ma non trovato sul disco'],
-  [/^plugin (.+)$/, 'plugin $1'],
+  [/^plugin (.+)$/, 'plugin $1: letto'],
+  [/^server "(.+)" turned off in the settings: not counted$/, 'server "$1" spento nelle impostazioni: non conta'],
+  [/^(\d+) account connectors turned off in the settings: not counted$/, '$1 connettori dell’account spenti nelle impostazioni: non contano'],
+  [/^(\d+) deny or ask rules hold in this project only: not counted for the whole platform$/, '$1 regole deny o ask valgono solo in questo progetto: non contano per tutta la piattaforma'],
+  [/^(\d+) session transcripts: counted, never opened$/, '$1 trascrizioni di sessioni: contate, mai aperte'],
+  [/^permissions\.defaultMode = "(.+)" has no effect in a project file: not counted$/, 'permissions.defaultMode = "$1" in un file di progetto non ha effetto: non conta'],
+  [/^old path of the managed settings: Claude Code no longer reads it$/, 'vecchio percorso delle impostazioni gestite: Claude Code non lo legge più'],
+  [/^folder synced by a cloud drive app$/, 'cartella sincronizzata da un’app di cloud'],
+  [/^(\d+) private key\(s\)$/, 'chiavi private: $1'],
+  [/^not read by the app: it uses (.+)$/, 'non letto dall’app: usa $1'],
+  [/^list of the folders opened in VS Code not found: .*$/, 'elenco delle cartelle aperte in VS Code non trovato: i server in .vscode/mcp.json si vedono solo nelle cartelle di progetto delle altre piattaforme'],
+  [/^chat\.defaultConfiguration approvals = "(.+)" is not assessed in this version$/, 'chat.defaultConfiguration con approvals = "$1": non valutato in questa versione'],
+  [/^approval_policy = "untrusted" is no longer accepted by Codex .*$/, 'approval_policy = "untrusted" non è più accettato da Codex (ritirato con la 0.149): Codex non parte, la conferma non è valutata'],
+  [/^(\d+) profiles can change approval and sandbox when chosen: the top level is assessed$/, '$1 profili possono cambiare conferma e sandbox quando li scegli: valutate le impostazioni generali'],
+  [/^version$/, 'versione'],
   [/^Claude account used by (.+)$/, 'Account Claude usato da $1'],
 ];
 export const detailIt = (s: string) => { for (const [re, to] of DETAIL_IT) if (re.test(s)) return s.replace(re, to); return s; };

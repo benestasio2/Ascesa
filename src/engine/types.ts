@@ -11,8 +11,10 @@ export type Predicate = 'sandbox-network-unrestricted' | 'sandbox-network-restri
 export interface Client {
   id: string; kind: string; label?: string; identity?: string; version?: string;
   working_folders?: string[]; builtin_tools?: string[];
-  permissions?: { mode: string; allow?: string[]; deny?: string[]; ask?: string[]; evidence?: { file: string; key: string; value: string }[] };
-  sandbox?: { present: boolean; enabled: boolean | null; filesystem?: Record<string, string[]>; network?: { restricted: boolean | null } };
+  /* mode: ask, accept-edits, plan, listed (only what is allowed beforehand runs), filtered (a model reviews the actions),
+     auto (it acts without asking), bypass, unknown. mode_source default: no file sets it, the installed version does. */
+  permissions?: { mode: string; mode_source?: 'file' | 'default'; allow?: string[]; deny?: string[]; ask?: string[]; evidence?: { file: string; key: string; value: string }[] };
+  sandbox?: { present: boolean; enabled: boolean | null; filesystem?: Record<string, string[]>; network?: { restricted: boolean | null; allowed_domains?: string[] }; excluded_commands?: string[] };
   features?: Record<string, boolean | null>;
   account_connectors?: { name: string; evidence: string }[];
   mcp_servers?: string[]; instructions?: string[]; skills?: string[];
@@ -34,7 +36,7 @@ export interface CredentialStore { id: string; kind: string; path: string; plain
 export interface McpServer { id: string; name: string; client: string; scope?: string; command?: string; package?: string; version?: string; pinned?: boolean; url_host?: string; allowed_paths?: string[]; flags?: string[]; tools?: string[]; provenance?: string; credential_selectors?: Selector[] }
 export interface Instruction { id: string; client: string; path: string; store?: string; mentions?: string[]; signals?: string[] }
 export interface Skill { id: string; client: string; name: string; path?: string; store?: string; signals?: string[] }
-export interface SubAgent { id: string; client: string; name: string; defined_by: string; origin: string; path?: string; store?: string; instructions?: string[]; skills?: string[]; tools?: string[]; claims_read_only?: boolean; signals?: string[]; nickname?: string; runs_on?: ('local' | 'cloud-routine' | 'web-chat')[]; evidence?: string[]; confidence?: 'recognised' | 'possible'; owner?: string;
+export interface SubAgent { id: string; client: string; name: string; defined_by: string; origin: string; path?: string; store?: string; instructions?: string[]; skills?: string[]; tools?: string[]; denied_tools?: string[]; permission_mode?: string; claims_read_only?: boolean; signals?: string[]; nickname?: string; runs_on?: ('local' | 'cloud-routine' | 'web-chat')[]; evidence?: string[]; confidence?: 'recognised' | 'possible'; owner?: string;
   /* From the questionnaire, for agents whose tools are not visible from the machine. */
   declared?: { untrusted_input?: boolean; sources?: string[]; partial?: boolean; writes?: string[] } }
 export interface Store { id: string; kind: string; label?: string; location: string; remotes?: string[]; missing?: boolean; credential_files?: string[]; stale_days?: number;

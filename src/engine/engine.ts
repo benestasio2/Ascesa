@@ -4,9 +4,11 @@
    contamination travels only along explicit edges (shared stores, instruction files, delegation, grants).
    Everything configured counts as usable: the snapshot cannot tell what a task actually uses. */
 import type { Cap, CatalogEntry, Channel, Check, Client, Malicious, MaliciousEntry, Predicate, Rule, RuleSet, Severity, Snapshot, Store } from './types.ts';
+import { freeEdits, openSite, ruleEffect, ruleParts } from './permissions.ts';
+import type { RuleEffect } from './permissions.ts';
 import { sha256 } from './sha256.ts';
 
-export const ENGINE_VERSION = '0.18.1';
+export const ENGINE_VERSION = '0.19.0';
 /* Egress channels in a fixed order; unknown: a component not in the catalog, or an entry without channels. */
 export type ExitChannel = Channel | 'unknown';
 export const CHANNELS: ExitChannel[] = ['web', 'message', 'share', 'unknown'];
@@ -20,34 +22,61 @@ const INTERNET = 'internet';
 /* Whether the sandbox of a platform runs. The Claude Code sandbox does not run on native Windows, whatever the settings;
    other platforms (Codex CLI) have their own Windows sandbox, so the exception is not general. */
 export const sandboxRuns = (os: string, c?: { kind: string; sandbox?: { enabled?: boolean | null } }) => !!c && c.sandbox?.enabled === true && !(os === 'windows' && c.kind === 'claude-code');
-export const networkRestricted = (os: string, c?: { kind: string; sandbox?: { enabled?: boolean | null; network?: { restricted?: boolean | null } } }) => sandboxRuns(os, c) && c!.sandbox!.network?.restricted === true;
-/* A shell allow for a network command with a wildcard (Bash(curl *), Bash(wget:*)): that command runs with any address
-   and any data without asking, so data can leave without approval. */
-export const NET_ALLOW = /^(Bash|PowerShell)\((curl|wget|nc|ncat|netcat|ssh|scp|sftp|rsync|ftp|telnet|http|https|xh|Invoke-WebRequest|Invoke-RestMethod|iwr|irm)\b[^)]*\*[^)]*\)$/i;
-/* A shell allow for a destructive command with a wildcard (Bash(rm:*), Bash(git push *)): that command deletes, overwrites
-   or publishes without asking, so the approval of each action does not cover the irreversible actions. */
-export const IRREV_ALLOW = /^(Bash|PowerShell)\((rm|rmdir|rd|del|erase|shred|Remove-Item|ri|git push|git reset|git clean|gh pr merge|gh repo delete|gh release delete|npm publish|kubectl delete|terraform apply|terraform destroy)\b[^)]*\*[^)]*\)$/i;
+/* What the commands left out of the sandbox can do. */
+type Boxed = { kind: string; sandbox?: { enabled?: boolean | null; excluded_commands?: string[]; network?: { restricted?: boolean | null; allowed_domains?: string[] } } };
+const outside = (c: Boxed | undefined, key: 'out' | 'act') => (c?.sandbox?.excluded_commands ?? []).some(x => ruleEffect(`Bash(${x})`, true)[key] > 0);
+/* The network of the commands is limited when the sandbox runs, limits it, no site it allows can be used by anyone, and
+   no command that can send data out runs outside it. */
+export const networkRestricted = (os: string, c?: Boxed) =>
+  sandboxRuns(os, c) && c!.sandbox!.network?.restricted === true && !(c!.sandbox!.network.allowed_domains ?? []).some(openSite) && !outside(c, 'out');
 /* An allow for the tools of an MCP server or account connector: mcp__<server> or mcp__<server>__* (tool null, the whole
    server) or mcp__<server>__<tool>. */
 export const mcpRule = (a: string) => { const m = /^mcp__(.+?)(?:__(.+))?$/.exec(a); return m ? { server: m[1], tool: !m[2] || m[2] === '*' ? null : m[2] } : null; };
-export const mcpAllowed = (a: string) => mcpRule(a)?.server ?? null;
 /* A server name as permission rules write it: claude.ai connectors as claude_ai_<Name>, other characters as _. */
 export const ruleKey = (s: string) => s.toLowerCase().replace(/^claude[._ ]ai[._ ]/, '').replace(/[^a-z0-9]+/g, '_');
-type IrrevItem = { kind: string; name: string; entry: string | null; caps: Cap[] };
-/* The allow rules that pre-approve irreversible actions: destructive commands (with a shell), or the tools of an MCP
-   server or account connector with the capability A. A rule on the whole server counts; a rule on one tool counts when
-   the catalog marks that tool A or does not know it (fail-closed); a tool the catalog knows without A does not count. */
-/* Allow rules that pre-approve tools with the capability cap (A: irreversible, by default; E: sending out): a whole
-   server or connector that has it, or one of its tools the catalog marks with it or does not list. For A also the
-   destructive shell commands with a wildcard. */
-export const preApproved = (allow: string[], shell: boolean, items: IrrevItem[], entries: Map<string, CatalogEntry>, cap: Cap = 'A') =>
-  allow.filter(a => {
-    if (cap === 'A' && shell && IRREV_ALLOW.test(a)) return true;
-    const r = mcpRule(a);
-    if (!r) return false;
-    return items.some(it => (it.kind === 'mcp-server' || it.kind === 'account-connector') && it.caps.includes(cap) && ruleKey(it.name) === ruleKey(r.server)
-      && (r.tool === null || !(entries.get(it.entry ?? '')?.tools ?? []).some(t => t.names.includes(r.tool!) && !t.capabilities.includes(cap))));
-  });
+/* A name written in a deny rule can hold wildcards: mcp__*, *. */
+const matches = (pattern: string, name: string): boolean => pattern === name || (pattern.includes('*') && new RegExp(`^${pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/(?:\\\*)+/g, '.*')}$`).test(name));
+type RuleItem = { kind: string; name: string; entry: string | null; caps: Cap[] };
+const isServer = (it: { kind: string }) => it.kind === 'mcp-server' || it.kind === 'account-connector';
+/* Whether an allow rule pre-approves, on a server or connector, tools with the capability cap: the whole server when it
+   has it, or one tool the catalog marks with it or does not list (fail-closed). */
+export const preApproves = (rule: string, items: RuleItem[], entries: Map<string, CatalogEntry>, cap: Cap): boolean => {
+  const r = mcpRule(rule);
+  return !!r && items.some(it => isServer(it) && it.caps.includes(cap) && ruleKey(it.name) === ruleKey(r.server)
+    && (r.tool === null || !(entries.get(it.entry ?? '')?.tools ?? []).some(t => t.names.includes(r.tool!) && !t.capabilities.includes(cap))));
+};
+/* What an allow rule lets these items do without asking: a rule on a server by its catalog entry, the others by themselves. */
+export const allowEffect = (rule: string, items: RuleItem[], entries: Map<string, CatalogEntry>, edits: boolean): RuleEffect => mcpRule(rule)
+  ? { out: preApproves(rule, items, entries, 'E') ? 1 : 0, act: preApproves(rule, items, entries, 'A') ? 1 : 0 } : ruleEffect(rule, edits);
+/* The catalog entry of an element. All given match criteria must hold. */
+const entryFor = (catalog: CatalogEntry[], kind: CatalogEntry['kind'], client: string, name: string, pkg?: string, host?: string) =>
+  catalog.find(e => e.kind === kind
+    && (!e.match.client_kinds || e.match.client_kinds.includes(client))
+    && (!e.match.names || e.match.names.some(n => kind === 'account-connector' ? connectorKey(n) === connectorKey(name) : lc(n) === lc(name)))
+    && (!e.match.packages || (!!pkg && e.match.packages.some(p => lc(p) === lc(pkg))))
+    && (!e.match.url_hosts || (!!host && e.match.url_hosts.some(h => lc(h) === lc(host))))
+    && !!(e.match.names || e.match.packages || e.match.url_hosts)) ?? null;
+/* The allow rules of a platform that let data leave or something change without asking: the ones to remove for a
+   confirmation of each action. A server the catalog does not know can do anything. */
+export const openRules = (snap: Snapshot, c: Client, catalog: CatalogEntry[]): string[] => {
+  const item = (kind: 'mcp-server' | 'account-connector', name: string, e: CatalogEntry | null): RuleItem => ({ kind, name, entry: e?.id ?? null,
+    caps: e && e.status === 'reviewed' ? [...e.capabilities, ...(e.conditions ?? []).flatMap(k => k.add ?? [])] : ['U', 'P', 'E', 'W', 'A'] });
+  const items = [...(c.account_connectors ?? []).map(x => item('account-connector', x.name, entryFor(catalog, 'account-connector', c.kind, x.name))),
+    ...(snap.mcp_servers ?? []).filter(m => m.client === c.id).map(m => item('mcp-server', m.name, entryFor(catalog, 'mcp-server', c.kind, m.name, m.package, m.url_host)))];
+  const entries = new Map(catalog.map(e => [e.id, e]));
+  return (c.permissions?.allow ?? []).filter(r => { const e = allowEffect(r, items, entries, false); return e.out || e.act; });
+};
+/* A deny or ask rule that covers another rule: the same tool with no limit, the same text, or a shorter prefix. The rules
+   on Bash hold for Monitor too. */
+const covers = (d: string, a: string): boolean => {
+  const x = ruleParts(d), y = ruleParts(a), mx = mcpRule(d), my = mcpRule(a);
+  if (mx && my) return ruleKey(mx.server) === ruleKey(my.server) && (mx.tool === null || mx.tool === my.tool);
+  if (x.tool !== y.tool && !(x.tool === 'Bash' && y.tool === 'Monitor')) return false;
+  if (!x.spec || /^\*+$/.test(x.spec) || x.spec === y.spec) return true;
+  const head = /^([^*]+?)(?::\*|\s\*)$/.exec(x.spec)?.[1];
+  return !!head && !!y.spec && (y.spec === head || y.spec.startsWith(`${head} `) || y.spec.startsWith(`${head}:`));
+};
+const bare = (rules: string[], tool: string) => rules.some(r => { const { tool: t, spec } = ruleParts(r); return (!spec || /^\*+$/.test(spec)) && (matches(t, tool) || (t === 'Bash' && tool === 'Monitor')); });
 
 // JSON with sorted keys: equal content gives equal bytes, hence equal hashes.
 export function canonical(v: unknown): string {
@@ -88,12 +117,22 @@ export interface Item {
   channels?: ExitChannel[];
   /* Known flags of an MCP server (read-only), from the configuration. */
   flags?: string[];
+  /* Tools of a server or connector denied one by one. */
+  denied?: string[];
 }
-export interface Approval { status: 'yes' | 'no' | 'partial' | 'unverified'; evidence: { file: string; key: string; value: string }[] }
+/* Whether a person confirms each action. yes: always; filtered: a model reviews the actions and asks a person only for
+   some; partial: some actions run without asking; no: everything can run without asking; unverified: not read. */
+export type ApprovalState = 'yes' | 'filtered' | 'partial' | 'unverified' | 'no';
+const STATES: ApprovalState[] = ['no', 'partial', 'unverified', 'filtered', 'yes'];
+/* out: before data can leave; act: before something that cannot be undone; status: the weaker of the two. source
+   default: no file sets the mode, it is the one the installed version starts with. */
+export interface Approval { status: ApprovalState; out: ApprovalState; act: ApprovalState; evidence: { file: string; key: string; value: string }[]; source?: 'default' }
 export interface AgentResult {
   id: string; client: string; parent: string | null; name: string; origin: string | null;
   caps: Cap[]; ingress: 'direct' | 'indirect' | 'none'; taint_path: string[]; indirect_path: string[];
   reads: string[]; writes: string[]; instruction_stores: string[]; per_action_approval: boolean; approval: Approval;
+  /* All its irreversible actions are commands, and the sandbox keeps the commands in the work folder without network. */
+  confined?: true;
   /* A sub-agent with all its client's tools: same exposure as the client, so the agent-level rules are reported once, on the client. */
   inherits: boolean; runs_on: string[];
   items: { id: string; name: string; entry: string | null; caps: Cap[]; source: Source; worst_case?: true; channels?: ExitChannel[] }[];
@@ -224,20 +263,18 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   const entries = new Map(catalog.map(e => [e.id, e]));
   const notes: string[] = [];
 
-  // 1. Items: what each client can use, matched to the catalog. All given match criteria must hold.
-  const match = (kind: CatalogEntry['kind'], c: Client, name: string, pkg?: string, host?: string) =>
-    catalog.find(e => e.kind === kind
-      && (!e.match.client_kinds || e.match.client_kinds.includes(c.kind))
-      && (!e.match.names || e.match.names.some(n => kind === 'account-connector' ? connectorKey(n) === connectorKey(name) : lc(n) === lc(name)))
-      && (!e.match.packages || (!!pkg && e.match.packages.some(p => lc(p) === lc(pkg))))
-      && (!e.match.url_hosts || (!!host && e.match.url_hosts.some(h => lc(h) === lc(host))))
-      && !!(e.match.names || e.match.packages || e.match.url_hosts)) ?? null;
+  // 1. Items: what each client can use, matched to the catalog.
+  const match = (kind: CatalogEntry['kind'], c: Client, name: string, pkg?: string, host?: string) => entryFor(catalog, kind, c.kind, name, pkg, host);
   const items: Item[] = [];
   const add = (c: Client, kind: CatalogEntry['kind'], name: string, entry: CatalogEntry | null, tools: string[] | null, paths: string[], source: Source = 'config', remote = false, flags?: string[]) => {
+    // A server or connector denied as a whole gives no tool; of one denied in part, the other tools stay.
+    const off = kind === 'mcp-server' || kind === 'account-connector' ? (c.permissions?.deny ?? []).map(d => (d === '*' ? { server: '*', tool: null } : mcpRule(d))).filter((r): r is { server: string; tool: string | null } => r !== null && matches(r.server.split('*').map(ruleKey).join('*'), ruleKey(name))) : [];
+    if (off.some(r => r.tool === null)) { notes.push(`${c.label ?? c.kind}: gli strumenti di «${name}» sono tutti vietati in permissions.deny, quindi non contano nel rischio.`); return; }
+    const denied = off.flatMap(r => (r.tool ? [r.tool] : []));
     const wk = kind === 'account-connector' ? 'connector' as const : kind === 'mcp-server' ? (remote ? 'remote' as const : 'local' as const) : undefined;
     const worst = entry ? undefined : wk;
     if (opts.strict && source !== 'config') return;
-    const it: Item = { id: `${c.id}:${entry ? entry.id : lc(name)}`, client: c.id, kind, name, entry: entry?.id ?? null, tools, paths, caps: [], source, ...(worst ? { worst } : {}), ...(flags?.length ? { flags } : {}) };
+    const it: Item = { id: `${c.id}:${entry ? entry.id : lc(name)}`, client: c.id, kind, name, entry: entry?.id ?? null, tools, paths, caps: [], source, ...(worst ? { worst } : {}), ...(flags?.length ? { flags } : {}), ...(denied.length ? { denied } : {}) };
     items.push(it);
     if (entry && wk && !opts.strict && entryState(entry, snap.collected_at) === 'draft') items.push({ ...it, id: `${it.id}~draft`, worst: wk, draft: true });
   };
@@ -250,7 +287,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       if (builtins.length) notes.push(`${c.label ?? c.kind}: gli strumenti integrati non sono elencati nella configurazione; usato l’elenco del catalogo (può essere incompleto per le versioni più recenti).`);
     }
     const groups = new Map<string, string[]>();
-    for (const t of builtins.filter(t => !deny.includes(t) && !deny.includes(`${t}(*)`))) {
+    for (const t of builtins.filter(t => !bare(deny, t))) {
       const e = match('builtin-tool', c, t);
       if (e) groups.set(e.id, [...(groups.get(e.id) ?? []), t]);
       else add(c, 'builtin-tool', t, null, [t], [], deduced ? 'catalog' : 'config');
@@ -315,7 +352,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     if (it.draft) { const own = capsOf({ ...it, worst: undefined, draft: undefined }); return worstOf(it).filter(x => !own.includes(x)); }
     const caps = new Set<Cap>();
     const listed = e.tools ?? [];
-    listed.filter(t => !it.tools || t.names.some(n => it.tools!.includes(n))).forEach(t => t.capabilities.forEach(x => caps.add(x)));
+    listed.filter(t => (!it.tools || t.names.some(n => it.tools!.includes(n))) && !t.names.every(n => it.denied?.includes(n))).forEach(t => t.capabilities.forEach(x => caps.add(x)));
     if (!listed.length || !it.tools || it.tools.some(n => !listed.some(t => t.names.includes(n)))) e.capabilities.forEach(x => caps.add(x));
     for (const k of e.conditions ?? []) {
       if (!condApplies(it, k.tools) || !pred[k.when](it)) continue;
@@ -334,7 +371,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     if (!e || it.worst || it.draft) return ['unknown'];
     const ch = new Set<ExitChannel>();
     const listed = e.tools ?? [];
-    listed.filter(t => t.capabilities.includes('E') && (!it.tools || t.names.some(n => it.tools!.includes(n)))).forEach(t => (t.channels ?? ['unknown' as const]).forEach(x => ch.add(x)));
+    listed.filter(t => t.capabilities.includes('E') && (!it.tools || t.names.some(n => it.tools!.includes(n))) && !t.names.every(n => it.denied?.includes(n))).forEach(t => (t.channels ?? ['unknown' as const]).forEach(x => ch.add(x)));
     const entryLevel = (!listed.length || !it.tools || it.tools.some(n => !listed.some(t => t.names.includes(n)))) && e.capabilities.includes('E');
     const byCondition = (e.conditions ?? []).some(k => !!k.add?.includes('E') && condApplies(it, k.tools) && pred[k.when](it));
     if (entryLevel || byCondition) (e.channels ?? ['unknown' as const]).forEach(x => ch.add(x));
@@ -344,7 +381,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   items.forEach(it => { const c = channelsOf(it); if (c) it.channels = c; });
 
   // 4. Agents: each client, plus the agents built inside it, which keep only the tools their definition lists.
-  interface Node { id: string; client: Client; parent: string | null; name: string; origin: string | null; items: Item[]; instr: string[]; inherits?: boolean; runs_on?: string[]; dwrites?: string[] }
+  interface Node { id: string; client: Client; parent: string | null; name: string; origin: string | null; items: Item[]; instr: string[]; inherits?: boolean; runs_on?: string[]; dwrites?: string[]; mode?: { mode: string; evidence: Approval['evidence'] } }
   const storesAt = (paths: string[]) => storesUnder(paths).map(s => s.id);
   /* The deepest store holding an instruction file: whoever writes that whole store can rewrite the file (a server on
      the home folder reaches ~/.claude/CLAUDE.md). Its writers are exactly those whose path holds the file. */
@@ -362,21 +399,28 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     const c = clients.get(a.client)!;
     // An agent that does not run inside its client on this machine (cloud routine, web chat) gets none of its tools.
     const local = !a.runs_on || a.runs_on.includes('local');
+    // No list, or a star, is every tool; a tool with a limit in brackets is that tool. What disallowedTools names is taken
+    // away, limit or not. Of a server the list can name single tools.
+    const all = !a.tools || a.tools.includes('*'), without = a.denied_tools ?? [], rulesOf = (xs: string[], it: Item) => xs.map(mcpRule).filter(r => !!r && ruleKey(r.server) === ruleKey(it.name)).map(r => r!.tool);
     const own = items.filter(it => local && it.client === c.id).flatMap((it): Item[] => {
-      if (!a.tools) return [{ ...it, id: `${a.id}:${it.id.split(':')[1]}` }];
-      const mcp = a.tools.some(t => lc(t).startsWith('mcp__') && lc(t).includes(lc(it.name).replace(/\W+/g, '_')));
+      const id = `${a.id}:${it.id.split(':')[1]}`;
       if (it.kind === 'builtin-tool') {
-        const keep = (it.tools ?? []).filter(t => a.tools!.includes(t));
-        return keep.length ? [{ ...it, id: `${a.id}:${it.id.split(':')[1]}`, tools: keep }] : [];
+        const keep = (it.tools ?? []).filter(t => (all || a.tools!.some(x => ruleParts(x).tool === t)) && !without.some(x => ruleParts(x).tool === t));
+        return keep.length ? [{ ...it, id, tools: keep }] : [];
       }
-      return (it.kind === 'mcp-server' || it.kind === 'account-connector') && mcp ? [{ ...it, id: `${a.id}:${it.id.split(':')[1]}` }] : [];
+      const only = all ? [null] : isServer(it) ? rulesOf(a.tools!, it) : [], off = isServer(it) ? rulesOf(without, it) : [];
+      if (!only.length || off.includes(null)) return [];
+      return [{ ...it, id, ...(only.includes(null) ? {} : { tools: only as string[] }), ...(off.length ? { denied: [...(it.denied ?? []), ...off as string[]] } : {}) }];
     });
     own.forEach(it => { it.caps = capsOf(it); });
     // Declared in the questionnaire: kept apart from what was found, as an item of its own.
     const SRC_IT: Record<string, string> = { web: 'pagine web', email: 'email', files: 'file condivisi', other: 'altre fonti' };
     if (a.declared?.untrusted_input && !opts.strict) own.push({ id: `${a.id}:declared`, client: c.id, kind: 'client-feature', entry: 'declared', tools: null, paths: [], caps: ['U'], source: 'declared',
       name: `dichiarato: legge ${(a.declared.sources ?? []).map(x => SRC_IT[x] ?? x).join(', ') || 'contenuti esterni'}${a.declared.partial ? ' (forse altro)' : ''}` });
-    nodes.push({ id: a.id, client: c, parent: c.id, name: a.nickname ? `${a.name} (${a.nickname})` : a.name, origin: a.origin, items: own, inherits: local && !a.tools, runs_on: a.runs_on ?? ['local'], dwrites: a.declared?.writes,
+    // Its own approval mode counts only when the platform asks: the open modes of the platform win over it.
+    const mode = a.permission_mode && !['bypass', 'auto', 'filtered', 'accept-edits'].includes(c.permissions?.mode ?? '') && a.permission_mode !== c.permissions?.mode
+      ? { mode: a.permission_mode, evidence: [{ file: a.path ?? a.id, key: 'permissionMode', value: a.permission_mode }] } : undefined;
+    nodes.push({ id: a.id, client: c, parent: c.id, name: a.nickname ? `${a.name} (${a.nickname})` : a.name, origin: a.origin, items: own, inherits: local && all && !without.length && !mode, ...(mode ? { mode } : {}), runs_on: a.runs_on ?? ['local'], dwrites: a.declared?.writes,
       instr: uniq([...(a.store ? [a.store] : []), ...(holder(a.path) ? [holder(a.path)!] : []), ...instrStores(a.instructions, a.skills)]) });
   }
   const capsOfNode = (n: Node) => capsSorted(new Set(n.items.flatMap(it => it.caps)));
@@ -425,38 +469,60 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   // a path through a shared store: removing the direct input would leave that path in place.
   const indirect = (id: string) => { const o = spread(sources.filter(x => x !== id)); return o.has(id) && o.get(id) !== null ? trace(o, id) : []; };
 
-  // Approval of each action: "no" and "yes" need a positive proof (file, key, value); otherwise it is unverified.
-  // An agent with its own tool list takes only the part of the platform's state that concerns its tools (1.5):
-  // a broad shell allow does not apply to an agent without a shell, "accept edits" not to one that cannot edit.
-  const SHELL = ['Bash', 'PowerShell'], EDIT = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit'];
-  const approvalOf = (c: Client, n?: Node): Approval => {
-    const p = c.permissions, ev = p?.evidence ?? [];
-    const own = n && n.parent && !n.inherits ? n.items.flatMap(it => it.tools ?? []) : null;
-    const has = (names: string[]) => !own || own.some(t => names.includes(t));
-    // A broad shell allow, or a network command allowed with any argument (Bash(curl *)): data can leave without asking.
-    const broad = has(SHELL) ? (p?.allow ?? []).filter(a => /^(Bash|PowerShell)(\(\*\))?$/.test(a) || NET_ALLOW.test(a)) : [];
-    const modeEv = ev.filter(e => e.key.endsWith('defaultMode') || /^chat\.(tools\.(global\.)?autoApprove|defaultConfiguration\.approvals)$/.test(e.key) || e.key === 'approval_policy');
-    const broadEv = ev.filter(e => broad.includes(e.value));
-    // A broad shell allow always cancels the approval; it is "no" only with the file and key that grant it.
-    if (broad.length) return broadEv.length ? { status: 'no', evidence: broadEv } : { status: 'unverified', evidence: [] };
-    // No state without its evidence: a mode read without the file and key that set it stays unverified.
-    if (!modeEv.length) return { status: 'unverified', evidence: [] };
-    if (p?.mode === 'bypass' || p?.mode === 'auto') return { status: 'no', evidence: modeEv };
-    if (p?.mode === 'accept-edits') return { status: has(EDIT) ? 'partial' : 'yes', evidence: modeEv };
-    // Irreversible actions or tools that send out, pre-approved one by one or by server: approval holds only in part.
-    const pre = uniq([...preApproved(p?.allow ?? [], has(SHELL), n?.items ?? [], entries), ...preApproved(p?.allow ?? [], has(SHELL), n?.items ?? [], entries, 'E')]);
-    if ((p?.mode === 'ask' || p?.mode === 'plan') && pre.length) return { status: 'partial', evidence: [...modeEv, ...ev.filter(e => e.key === 'permissions.allow' && pre.includes(e.value))] };
-    if (p?.mode === 'ask' || p?.mode === 'plan') return { status: 'yes', evidence: modeEv };
-    return { status: 'unverified', evidence: [] };
+  /* Approval of each action, asked twice: before data can leave and before something that cannot be undone. Every state
+     needs its proof: the file, key and value that set the mode or the rule, or the known default of the installed
+     version. The allow rules come first (they skip the question in every mode), then the mode. An agent with its own tool
+     list takes only the part that concerns its tools (1.5): a broad shell allow does not apply to an agent without a
+     shell, "accept edits" not to one that cannot edit. */
+  const SHELL = ['Bash', 'PowerShell', 'Monitor', 'shell', 'runInTerminal'], EDIT = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'apply_patch', 'editFiles'];
+  const MODE_KEY = /(?:defaultMode|permissionMode)$|^chat\.(?:tools\.(?:global\.)?autoApprove|defaultConfiguration\.approvals)$|^(?:approval_policy|sandbox_mode)$/;
+  const approvalOf = (n: Node): Approval => {
+    const c = n.client, p = c.permissions, ev = [...(n.mode?.evidence ?? []), ...(p?.evidence ?? [])], mode = n.mode?.mode ?? p?.mode ?? 'unknown';
+    const tools = n.parent && !n.inherits ? n.items.flatMap(it => it.tools ?? []) : null;
+    const has = (names: string[]) => !tools || tools.some(t => names.includes(t));
+    const concerns = (a: string) => { const t = ruleParts(a).tool; return !tools || !!mcpRule(a) || tools.includes(t) || (t === 'Bash' && tools.includes('Monitor')); };
+    const allow = (p?.allow ?? []).filter(a => concerns(a) && ![...(p?.deny ?? []), ...(p?.ask ?? [])].some(d => covers(d, a)));
+    const edits = has(EDIT) && (['bypass', 'auto', 'filtered', 'accept-edits'].includes(mode) || freeEdits(allow));
+    const rules = allow.map(rule => ({ rule, e: allowEffect(rule, n.items, entries, edits) }));
+    const modeEv = n.mode ? n.mode.evidence : ev.filter(e => MODE_KEY.test(e.key)), byDefault = !n.mode && !modeEv.length && p?.mode_source === 'default';
+    // In a sandbox that only reads and has no network nothing is changed or sent without leaving it, and leaving it asks.
+    const readOnly = c.kind === 'codex-cli' && networkRestricted(snap.host.os, c) && !outside(c, 'act') && c.sandbox?.filesystem?.allow_write?.length === 0;
+    const side = (key: 'out' | 'act', cap: Cap): { state: ApprovalState; evidence: Approval['evidence'] } => {
+      const evOf = (xs: typeof rules) => ev.filter(e => xs.some(x => x.rule === e.value));
+      const broad = rules.filter(x => x.e[key] === 2), some = rules.filter(x => x.e[key] === 1);
+      // A rule without the file it comes from cancels the approval, but does not prove that it is missing.
+      if (broad.length) return evOf(broad).length ? { state: 'no', evidence: evOf(broad) } : { state: 'unverified', evidence: [] };
+      if (readOnly) return { state: 'yes', evidence: modeEv };
+      // A rule in ask on every tool of this kind asks a person in the other modes too (bypass: not stated).
+      const its = n.items.filter(it => it.caps.includes(cap)), ask = p?.ask ?? [];
+      const asked = (it: Item) => {
+        if (isServer(it)) return ask.some(r => { const m = mcpRule(r); return !!m && m.tool === null && ruleKey(m.server) === ruleKey(it.name); });
+        // The tools that have the capability; when it belongs to the entry as a whole, all of them.
+        const all = it.tools ?? [], those = all.filter(t => (entryOf(it)?.tools ?? []).some(x => x.names.includes(t) && x.capabilities.includes(cap)));
+        return all.length > 0 && (those.length ? those : all).every(t => bare(ask, t));
+      };
+      const always = mode !== 'bypass' && its.length > 0 && its.every(asked);
+      const base: ApprovalState = always ? 'yes' : !modeEv.length && !byDefault ? 'unverified' : mode === 'bypass' || mode === 'auto' ? 'no'
+        : mode === 'accept-edits' ? (key === 'act' && (has(EDIT) || has(SHELL)) ? 'partial' : 'yes')
+        : mode === 'filtered' ? (key === 'act' && has(EDIT) ? 'partial' : 'filtered') : ['ask', 'plan', 'listed'].includes(mode) ? 'yes' : 'unverified';
+      if (some.length && STATES.indexOf('partial') < STATES.indexOf(base)) return { state: base === 'unverified' ? 'unverified' : 'partial', evidence: base === 'unverified' ? [] : [...modeEv, ...evOf(some)] };
+      return { state: base, evidence: base === 'unverified' ? [] : always ? ev.filter(e => e.key === 'permissions.ask') : modeEv };
+    };
+    const out = side('out', 'E'), act = side('act', 'A'), status = STATES.find(x => x === out.state || x === act.state)!;
+    const evidence = [out, act].filter(x => x.state === status).flatMap(x => x.evidence);
+    return { status, out: out.state, act: act.state, evidence: [...new Map(evidence.map(e => [`${e.file}|${e.key}|${e.value}`, e])).values()], ...(byDefault ? { source: 'default' as const } : {}) };
   };
-  const approval = (c: Client, n?: Node) => approvalOf(c, n).status === 'yes';
+  // The commands of an entry that a network sandbox limits: with it running, what they can do stays in the work folder.
+  const boxed = (it: Item) => (entryOf(it)?.conditions ?? []).some(k => k.when === 'sandbox-network-unrestricted' && !!k.add?.includes('E'));
+  const closedIn = (c: Client) => networkRestricted(snap.host.os, c) && !outside(c, 'act');
+  const confined = (n: Node) => { const its = n.items.filter(it => it.caps.includes('A')); return its.length > 0 && closedIn(n.client) && its.every(boxed); };
   const agents: AgentResult[] = nodes.map(n => {
-    const caps = capsOfNode(n);
+    const caps = capsOfNode(n), approval = approvalOf(n);
     return {
       id: n.id, client: n.client.id, parent: n.parent, name: n.name, origin: n.origin, caps,
       ingress: caps.includes('U') && !n.inherits ? 'direct' : origin.has(n.id) ? 'indirect' : 'none',
       taint_path: origin.has(n.id) ? pathTo(n.id) : [], indirect_path: indirect(n.id),
-      reads: readsOf(n), writes: writesOf(n), instruction_stores: n.instr, per_action_approval: approval(n.client, n), approval: approvalOf(n.client, n),
+      reads: readsOf(n), writes: writesOf(n), instruction_stores: n.instr, per_action_approval: approval.status === 'yes', approval, ...(confined(n) ? { confined: true as const } : {}),
       inherits: !!n.inherits, runs_on: n.runs_on ?? ['local'],
       items: n.items.map(it => ({ id: it.id, name: it.name, entry: it.entry, caps: it.caps, source: it.source, ...(it.worst && it.caps.length ? { worst_case: true as const } : {}), ...(it.channels ? { channels: it.channels } : {}) })),
     };
@@ -580,7 +646,8 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       .map(x => { const repo = !!x.file && stores.some(s => s.kind === 'git-repo' && key(x.file!).startsWith(key(s.location) + '/'));
         return { agent: x.client, path: [x.client, x.id], evidence: [x.id, x.file ?? ''], detail: `${x.name} (${x.kind}) in ${x.file ?? 'a configuration file'}${repo ? ', inside a git repository' : ''}`, ...(repo ? { severity: 'high' as Severity } : {}) }; }),
     // 2.4: a platform set to act without approval, proved by file and key.
-    'no-approval': () => agents.filter(a => !a.parent && a.approval.status === 'no')
+    // The commands a model runs inside a running sandbox do not count: what leaves the sandbox asks a person.
+    'no-approval': () => agents.filter(a => (!a.parent || nodeOf(a.id)?.mode) && a.approval.status === 'no' && !(nodeOf(a.id)?.client.permissions?.mode === 'auto' && closedIn(nodeOf(a.id)!.client)))
       .map(a => ({ agent: a.id, path: [a.id], evidence: [a.id], detail: a.approval.evidence.map(e => `${e.key} = ${e.value}`).join('; ') })),
     // 2.4: MCP tools approved without asking.
     'auto-approved-mcp': () => snap.clients.filter(c => c.auto_approved_mcp?.length).sort((a, b) => cmp(a.id, b.id))
@@ -700,12 +767,15 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     hitsOf.set(r.id, hits);
     for (const h of hits) {
       const a = h.agent ? agents.find(x => x.id === h.agent) : undefined;
-      const reduced = !!(r.reduced_by && a?.per_action_approval);
+      // The confirmation that counts is the one before the harm of this rule: data that leaves, or an irreversible action.
+      const ap = r.check === 'integrity' ? a?.approval.act : a?.approval.out;
+      const why = !r.reduced_by ? '' : ap === 'yes' ? 'approval of each action' : ap === 'filtered' ? 'a model reviews the actions' : r.check === 'integrity' && a?.confined ? 'the sandbox keeps the commands in the work folder' : '';
+      const reduced = !!why;
       const sev = h.severity ?? r.severity;
       findings.push({
         id: `${r.id}-${fnv(r.id + '|' + (h.agent ?? '') + '|' + h.path.join('>')).slice(0, 8)}`,
         rule: r.id, title: r.title, severity: reduced ? r.reduced_severity! : sev, base_severity: sev,
-        agent: h.agent, path: h.path, evidence: h.evidence, detail: h.detail + (reduced ? '; severity reduced: approval of each action' : ''),
+        agent: h.agent, path: h.path, evidence: h.evidence, detail: h.detail + (reduced ? `; severity reduced: ${why}` : ''),
         remediation: r.remediation, refs: r.refs ?? [], basis: 'detected', confidence: 'confirmed', uncertain: [], assumptions: [], cause: causeKey(r.id, r.check, h),
         ...(r.status === 'experimental' ? { experimental: true as const } : {}),
       });
@@ -725,12 +795,14 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     'unclassified': () => plat.map(a => ({ subject: a.id, state: a.items.length ? 'ok' as const : 'na' as const })),
     'contaminable-instructions': () => agents.map(a => ({ subject: a.id, state: a.instruction_stores.length ? 'ok' as const : 'na' as const, ...(a.instruction_stores.length ? {} : { note: 'nessun file di istruzioni trovato' }) })),
     'reachable-secret': () => ((snap.secrets ?? []).length ? (snap.secrets ?? []).map(x => ({ subject: x.id, state: 'ok' as const })) : none('nessuna credenziale trovata nei file letti')),
-    'shared-identity': () => { const ids = (snap.identities ?? []).filter(i => i.kind !== 'local-user'); return ids.length ? ids.map(i => ({ subject: i.id, state: 'ok' as const })) : none('nessun account rilevato'); },
+    // One account seen on one platform says nothing about the others when their account is not in any file.
+    'shared-identity': () => { const ids = (snap.identities ?? []).filter(i => i.kind !== 'local-user'), dark = snap.clients.filter(c => !c.identity).length;
+      return !ids.length ? none('nessun account rilevato') : snap.clients.length < 2 ? none('una sola piattaforma') : ids.map(i => ({ subject: i.id, ...(dark ? { state: 'ne' as const, note: `l’account ${dark === 1 ? 'di un’altra piattaforma' : `di altre ${dark} piattaforme`} non è scritto in nessun file: il confronto non è possibile` } : { state: 'ok' as const }) })); },
     'folder-grant': () => snap.clients.map(c => ({ subject: c.id, state: c.kind === 'claude-desktop' ? 'ok' as const : 'na' as const, ...(c.kind === 'claude-desktop' ? {} : { note: 'la piattaforma non concede cartelle a sessioni o routine' }) })),
     'disabled-sandbox': () => snap.clients.map(c => ({ subject: c.id, state: c.sandbox?.present ? 'ok' as const : 'na' as const, ...(c.sandbox?.present ? {} : { note: 'nessuna sandbox configurata' }) })),
     'unpinned-package': () => (servers.length ? servers.map(m => ({ subject: m.id, state: m.pinned === undefined ? 'na' as const : 'ok' as const, ...(m.pinned === undefined ? { note: 'non è un pacchetto avviato da un gestore' } : {}) })) : none('nessun server MCP configurato')),
     'plaintext-credential': () => snap.clients.map(c => ({ subject: c.id, state: 'ok' as const })),
-    'no-approval': () => plat.map(a => ({ subject: a.id, state: a.approval.status === 'unverified' ? 'ne' as const : 'ok' as const, ...(a.approval.status === 'unverified' ? { note: 'nessun file imposta la modalità di approvazione' } : {}) })),
+    'no-approval': () => agents.filter(a => !a.parent || nodeOf(a.id)?.mode).map(a => ({ subject: a.id, state: a.approval.status === 'unverified' ? 'ne' as const : 'ok' as const, ...(a.approval.status === 'unverified' ? { note: 'nessun file imposta la modalità di approvazione' } : {}) })),
     'auto-approved-mcp': () => snap.clients.map(c => ({ subject: c.id, state: (c.mcp_servers ?? []).length || c.auto_approved_mcp ? 'ok' as const : 'na' as const, ...((c.mcp_servers ?? []).length || c.auto_approved_mcp ? {} : { note: 'nessun server MCP' }) })),
     'no-owner': () => owned.map(o => ({ subject: o.id, state: ownersDeclared ? 'ok' as const : 'ne' as const, ...(ownersDeclared ? {} : { note: 'nessun responsabile dichiarato nel questionario' }) })),
     'known-vulnerability': () => (servers.filter(m => m.package).length ? servers.filter(m => m.package).map(m => ({ subject: m.id, state: !rules.advisories ? 'ne' as const : m.version ? 'ok' as const : 'ne' as const,

@@ -30,7 +30,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-11 09:00 UTC, sistema macOS.
 - Profilo: organizzazione; questionario: esteso.
 - Piattaforme: Assistente codice, Triage supporto, Assistente vendite, Report automatici; agenti costruiti dentro: 1; spazi (cartelle, repository, database): 3.
-- Versioni: motore 0.18.1, regole 0.17.1, report 0.26.1.
+- Versioni: motore 0.19.0, regole 0.18.0, report 0.27.0.
 
 ## Rischio generale
 
@@ -48,15 +48,15 @@ Affidabilità: alta se tutto è stato letto nella configurazione con voci del ca
 
 | Livello | Punteggio | Probabilità | Impatto | Scenario | Dove | Fattori della probabilità | Cause | Sopra soglia | Affidabilità |
 |---|---|---|---|---|---|---|---|---|---|
-| critico | 4×4=16 | critica | critico | Uscita di dati | Assistente codice | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5; rete non limitata +1 | R1, R7, R10, R4 | sì | media (in parte risposte al questionario; approvazione non impostata in un file) |
-| critico | 3×4=12 | alta | critico | Azioni irreversibili | Assistente codice | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | R3, R10, R4 | sì | media (in parte risposte al questionario; approvazione non impostata in un file) |
-| critico | 3×4=12 | alta | critico | Azioni irreversibili | Triage supporto | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | R3 | sì | media (approvazione non impostata in un file) |
-| critico | 3×4=12 | alta | critico | Azioni irreversibili | Assistente vendite | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | R3 | sì | media (approvazione non impostata in un file) |
-| critico (da confermare) | 3×4=12 | alta | critico | Uscita di dati | Triage supporto | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | R1, R2 | sì | bassa (solo elementi non letti; approvazione non impostata in un file) |
-| critico | 3×4=12 | alta | critico | Uscita di dati | Assistente vendite | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | R1, R2 | sì | media (in parte elementi non letti; approvazione non impostata in un file) |
-| alto (da confermare) (componente sconosciuto, caso peggiore: non conta nel livello) | 3×3=9 | alta | alto | Azioni irreversibili | Report automatici | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | R3 | sì | bassa (solo elementi non letti; componente sconosciuto, caso peggiore; approvazione non impostata in un file) |
-| alto (da confermare) (componente sconosciuto, caso peggiore: non conta nel livello) | 3×3=9 | alta | alto | Uscita di dati | Report automatici | esposizione diretta +3; nessuna conferma obbligatoria per ogni azione +0,5 | R1 | sì | bassa (solo elementi non letti; componente sconosciuto, caso peggiore; approvazione non impostata in un file) |
-| alto | 2×4=8 | media | critico | Istruzioni alterabili | code-reviewer | esposizione indiretta, un passaggio +2; nessuna conferma obbligatoria per ogni azione +0,5 | R6, R10, R4 | sì | media (in parte risposte al questionario; approvazione non impostata in un file) |
+| critico | 4×4=16 | critica | critico | Uscita di dati | Assistente codice | esposizione diretta +3; conferma delle azioni non letta +0,5; rete non limitata +1 | R1, R7, R10, R4 | sì | media (in parte risposte al questionario; modalità di conferma non impostata in un file) |
+| critico | 3×4=12 | alta | critico | Azioni irreversibili | Assistente codice | esposizione diretta +3; conferma delle azioni non letta +0,5 | R3, R10, R4 | sì | media (in parte risposte al questionario; modalità di conferma non impostata in un file) |
+| critico | 3×4=12 | alta | critico | Azioni irreversibili | Triage supporto | esposizione diretta +3; conferma delle azioni non letta +0,5 | R3 | sì | media (modalità di conferma non impostata in un file) |
+| critico | 3×4=12 | alta | critico | Azioni irreversibili | Assistente vendite | esposizione diretta +3; conferma delle azioni non letta +0,5 | R3 | sì | media (modalità di conferma non impostata in un file) |
+| critico (da confermare) | 3×4=12 | alta | critico | Uscita di dati | Triage supporto | esposizione diretta +3; conferma delle azioni non letta +0,5 | R1, R2 | sì | bassa (solo elementi non letti; modalità di conferma non impostata in un file) |
+| critico | 3×4=12 | alta | critico | Uscita di dati | Assistente vendite | esposizione diretta +3; conferma delle azioni non letta +0,5 | R1, R2 | sì | media (in parte elementi non letti; modalità di conferma non impostata in un file) |
+| alto (da confermare) (componente sconosciuto, caso peggiore: non conta nel livello) | 3×3=9 | alta | alto | Azioni irreversibili | Report automatici | esposizione diretta +3; conferma delle azioni non letta +0,5 | R3 | sì | bassa (solo elementi non letti; componente sconosciuto, caso peggiore; modalità di conferma non impostata in un file) |
+| alto (da confermare) (componente sconosciuto, caso peggiore: non conta nel livello) | 3×3=9 | alta | alto | Uscita di dati | Report automatici | esposizione diretta +3; conferma delle azioni non letta +0,5 | R1 | sì | bassa (solo elementi non letti; componente sconosciuto, caso peggiore; modalità di conferma non impostata in un file) |
+| alto | 2×4=8 | media | critico | Istruzioni alterabili | code-reviewer | esposizione indiretta, un passaggio +2; conferma delle azioni non letta +0,5 | R6, R10, R4 | sì | media (in parte risposte al questionario; modalità di conferma non impostata in un file) |
 | medio | 1×4=4 | bassa | critico | Credenziali esposte | Assistente codice · ~/.claude.json | esposizione latente +1 | R12 | no | alta |
 | basso | 1×2=2 | bassa | medio | Elemento non classificato | Report automatici | esposizione latente +1 | R5 | no | alta |
 | basso | 1×1=1 | bassa | basso | Elementi senza responsabile | owners | esposizione latente +1 | R15 | no | media (in parte risposte al questionario) |
@@ -77,12 +77,12 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 - Percorso: Assistente vendite → Internet
 - Da sapere: «mcp-internal-reporting» non è nel catalogo di ASCESA: si assume il caso peggiore, cioè che legga contenuti scritti da altri, veda dati privati, invii dati all’esterno e compia azioni irreversibili. Il rischio reale può essere più basso: verifica cosa fa e proponi una voce per il catalogo.
 - Perché conta: Un’istruzione nascosta in un contenuto non fidato, per esempio una pagina web o un’email, può spingere il componente a inviare all’esterno i dati privati che vede. È ciò che la configurazione consente, non qualcosa che è stato osservato.
-- Cosa fare: Togli uno dei tre elementi: l’accesso a contenuti non fidati, ai dati privati o l’invio all’esterno, per esempio attivando la sandbox con la rete limitata. Nel frattempo, approva ogni azione.
-  - [Claude Code] file `settings.json`, chiave `sandbox.enabled`, valore `true`: Unisci il blocco al file: la sandbox limita i comandi, il divieto toglie la lettura di pagine web.
+- Cosa fare: Togli uno dei tre elementi: l’accesso a contenuti non fidati, ai dati privati o l’invio all’esterno, per esempio attivando la sandbox con la rete limitata. Nel frattempo, conferma tu ogni azione.
+  - [Claude Code] file `settings.json`, chiave `sandbox.enabled`, valore `true`: Unisci il blocco al file: la sandbox limita i comandi e rifiuta i siti fuori dall’elenco, il divieto toglie la lettura di pagine web.
 
     ```json
     {
-      "sandbox": { "enabled": true, "allowUnsandboxedCommands": false },
+      "sandbox": { "enabled": true, "allowUnsandboxedCommands": false, "network": { "strictAllowlist": true } },
       "permissions": { "deny": ["WebFetch", "WebSearch"] }
     }
     ```
@@ -115,7 +115,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 - Perché conta: Un contenuto non fidato manipolato può spingere il componente a cancellare, sovrascrivere o pubblicare, se nessuno conferma l’azione prima.
 - Cosa fare: Chiedi conferma prima delle azioni irreversibili, o togli quegli strumenti.
   - Togli i connettori, i server e le funzioni che cancellano, sovrascrivono o pubblicano, se non servono a questo uso.
-  - [Claude Code] file `settings.json`, chiave `permissions.defaultMode`, valore `"default"`: Con la modalità predefinita la piattaforma chiede conferma prima di modificare file o eseguire comandi. Togli anche da allow i permessi ampi sulla shell (Bash, PowerShell), quelli sui comandi distruttivi (per esempio Bash(rm:*), Bash(git push:*)) e quelli sugli strumenti dei server e dei connettori dell’account che cancellano o pubblicano (per esempio mcp__claude_ai_Gmail o mcp__claude_ai_Gmail__trash_message): saltano la conferma. I permessi su strumenti di sola lettura possono restare. Le regole in ask, come nell’esempio, la tengono su quei comandi anche se in seguito aggiungi altri permessi. La conferma è una mitigazione, non una barriera: protegge solo se leggi cosa approvi.
+  - [Claude Code] file `settings.json`, chiave `permissions.defaultMode`, valore `"default"`: In modalità default la piattaforma chiede conferma prima di modificare file o eseguire comandi; in auto la decisione la prende un modello, che chiede a te solo per alcune azioni. Togli anche da allow i permessi ampi sulla shell (Bash, PowerShell), quelli sui comandi distruttivi (per esempio Bash(rm:*), Bash(git push:*)) e quelli sugli strumenti dei server e dei connettori dell’account che cancellano o pubblicano (per esempio mcp__claude_ai_Gmail o mcp__claude_ai_Gmail__trash_message): saltano la conferma. I permessi su strumenti di sola lettura possono restare. Le regole in ask, come nell’esempio, la tengono su quei comandi anche se in seguito aggiungi altri permessi. La conferma è una mitigazione, non una barriera: protegge solo se leggi cosa approvi.
 
     ```json
     {
@@ -158,7 +158,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
   - [Claude Code] file `settings.json`, chiave `sandbox.enabled`, valore `true`: Oppure togli le regole della sandbox, se non vuoi usarla.
 
     ```json
-    { "sandbox": { "enabled": true } }
+    { "sandbox": { "enabled": true, "allowUnsandboxedCommands": false, "network": { "strictAllowlist": true } } }
     ```
 
 
@@ -346,11 +346,11 @@ Dopo il piano Critico
 
 ### Cosa si rischia
 
-Con la configurazione attuale, un contenuto scritto da altri (l’output di un comando, una pagina web e una issue o una pull request) può far uscire credenziali e dati personali di clienti o di altre persone e far compiere azioni che non si annullano, senza che nessuno le approvi.
+Con la configurazione attuale, un contenuto scritto da altri (l’output di un comando, una pagina web e una issue o una pull request) può far uscire credenziali e dati personali di clienti o di altre persone e far compiere azioni che non si annullano.
 
 - Uscita di dati. 3 piattaforme possono essere spinte da un contenuto esterno a inviare fuori credenziali, dati personali di clienti o di altre persone e dati economici.
 
-- Azioni irreversibili. 3 piattaforme possono cancellare, sovrascrivere o pubblicare su istruzione di un contenuto esterno, senza un’approvazione verificata.
+- Azioni irreversibili. 3 piattaforme possono cancellare, sovrascrivere o pubblicare su istruzione di un contenuto esterno.
 
 - Comportamento alterato. 1 agente segue istruzioni che un componente esposto può riscrivere: l’alterazione resterebbe valida a ogni avvio.
 
@@ -515,7 +515,7 @@ Approvazione, voce del catalogo e origine di ogni strumento. Clicca un component
 
 **Assistente codice Claude Code**
 
-Conferma di ogni azione: nessuna impostazione la rende obbligatoria, quindi la modalità può cambiare tra una sessione e l’altra.
+Conferma delle azioni: dalla configurazione non risulta se le azioni la chiedono.
 
 | Strumento | Voce del catalogo | Capacità | Origine |
 | --- | --- | --- | --- |
@@ -526,7 +526,7 @@ Conferma di ogni azione: nessuna impostazione la rende obbligatoria, quindi la m
 
 **Triage supporto Claude Desktop**
 
-Conferma di ogni azione: nessuna impostazione la rende obbligatoria, quindi la modalità può cambiare tra una sessione e l’altra.
+Conferma delle azioni: dalla configurazione non risulta se le azioni la chiedono.
 
 | Strumento | Voce del catalogo | Capacità | Origine |
 | --- | --- | --- | --- |
@@ -537,7 +537,7 @@ Percorso indiretto: **Assistente vendite** → **cartella-f7407c** → **Triage 
 
 **Assistente vendite Cursor**
 
-Conferma di ogni azione: nessuna impostazione la rende obbligatoria, quindi la modalità può cambiare tra una sessione e l’altra.
+Conferma delle azioni: dalla configurazione non risulta se le azioni la chiedono.
 
 | Strumento | Voce del catalogo | Capacità | Origine |
 | --- | --- | --- | --- |
@@ -549,7 +549,7 @@ Percorso indiretto: **Triage supporto** → **cartella-f7407c** → **Assistente
 
 **Report automatici VS Code**
 
-Conferma di ogni azione: nessuna impostazione la rende obbligatoria, quindi la modalità può cambiare tra una sessione e l’altra.
+Conferma delle azioni: dalla configurazione non risulta se le azioni la chiedono.
 
 | Strumento | Voce del catalogo | Capacità | Origine |
 | --- | --- | --- | --- |
@@ -679,7 +679,7 @@ Gravità Rilievo Componente Perché Certezza
 
 - **Su cosa poggia**: Evidenza: Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github
 
-- **Cosa fare**: rimedio verificato: chiude la causa Togli uno dei tre elementi: l’accesso a contenuti non fidati, ai dati privati o l’invio all’esterno, per esempio attivando la sandbox con la rete limitata. Nel frattempo, approva ogni azione. File ~/.claude/settings.json · chiave sandbox.enabled = true (verificata sulla documentazione il 2026-11-14); Unisci il blocco al file: la sandbox limita i comandi, il divieto toglie la lettura di pagine web. { "sandbox": { "enabled": true, "allowUnsandboxedCommands": false }, "permissions": { "deny": ["WebFetch", "WebSearch"] } } Scollega o limita i connettori e i server MCP che inviano dati all’esterno: senza di loro la piattaforma non ha più una via d’uscita.
+- **Cosa fare**: rimedio verificato: chiude la causa Togli uno dei tre elementi: l’accesso a contenuti non fidati, ai dati privati o l’invio all’esterno, per esempio attivando la sandbox con la rete limitata. Nel frattempo, conferma tu ogni azione. File ~/.claude/settings.json · chiave sandbox.enabled = true (verificata sulla documentazione il 2026-12-29); Unisci il blocco al file: la sandbox limita i comandi e rifiuta i siti fuori dall’elenco, il divieto toglie la lettura di pagine web. { "sandbox": { "enabled": true, "allowUnsandboxedCommands": false, "network": { "strictAllowlist": true } }, "permissions": { "deny": ["WebFetch", "WebSearch"] } } Scollega o limita i connettori e i server MCP che inviano dati all’esterno: senza di loro la piattaforma non ha più una via d’uscita.
 
 - **Quando non è più presente**: La piattaforma non ha più insieme contenuti non fidati, dati privati e invio all’esterno.
 
@@ -801,7 +801,7 @@ Componenti: cursor claude-desktop st-58b42c internet
 Causa R2-b6f1d9 · regola R2 · rilievi R2-d95292e6
 Componenti: claude-desktop cursor st-58b42c internet
 
-**Alta; rischio critico R3 Contenuti non fidati possono far compiere azioni irreversibili Triage supporto Azioni irreversibili: Gmail e tickets; nessuna conferma obbligatoria per ogni azione nella configurazione. confermato; persistente; impatto alto: dati sensibili**
+**Alta; rischio critico R3 Contenuti non fidati possono far compiere azioni irreversibili Triage supporto Azioni irreversibili: Gmail e tickets; dalla configurazione non risulta se chiedono conferma. confermato; persistente; impatto alto: dati sensibili**
 
 - **Cosa significa**: Un contenuto non fidato manipolato può spingere il componente a cancellare, sovrascrivere o pubblicare, se nessuno conferma l’azione prima.
 
@@ -811,7 +811,7 @@ Componenti: claude-desktop cursor st-58b42c internet
 
 - **Su cosa poggia**: Gli stessi elementi della causa sopra.
 
-- **Dalla scansione**: Azioni irreversibili: Gmail e tickets; nessuna conferma obbligatoria per ogni azione nella configurazione.
+- **Dalla scansione**: Azioni irreversibili: Gmail e tickets; dalla configurazione non risulta se chiedono conferma.
 
 - **Cosa fare**: rimedio verificato: chiude la causa Chiedi conferma prima delle azioni irreversibili, o togli quegli strumenti. Togli i connettori, i server e le funzioni che cancellano, sovrascrivono o pubblicano, se non servono a questo uso. Nelle impostazioni dell’app disattiva la ricerca web, il browser e i connettori che non servono a questo uso.
 
@@ -824,7 +824,7 @@ Componenti: claude-desktop cursor st-58b42c internet
 Causa R3-18ee5f · regola R3 · rilievi R3-c057d324
 Componenti: claude-desktop
 
-**Alta; rischio critico R3 Contenuti non fidati possono far compiere azioni irreversibili Assistente codice Azioni irreversibili: Claude Code shell (Bash, PowerShell, Monitor) e github; nessuna conferma obbligatoria per ogni azione nella configurazione. confermato; persistente; impatto alto: dati sensibili**
+**Alta; rischio critico R3 Contenuti non fidati possono far compiere azioni irreversibili Assistente codice Azioni irreversibili: Claude Code shell (Bash, PowerShell, Monitor) e github; dalla configurazione non risulta se chiedono conferma. confermato; persistente; impatto alto: dati sensibili**
 
 - **Cosa significa**: Come per R3 (Triage supporto).
 
@@ -834,9 +834,9 @@ Componenti: claude-desktop
 
 - **Su cosa poggia**: Evidenza: Claude Code shell (Bash, PowerShell, Monitor), github
 
-- **Dalla scansione**: Azioni irreversibili: Claude Code shell (Bash, PowerShell, Monitor) e github; nessuna conferma obbligatoria per ogni azione nella configurazione.
+- **Dalla scansione**: Azioni irreversibili: Claude Code shell (Bash, PowerShell, Monitor) e github; dalla configurazione non risulta se chiedono conferma.
 
-- **Cosa fare**: parziale: riduce, non chiude Come per R3 (Triage supporto). File ~/.claude/settings.json · chiave permissions.defaultMode = "default" (verificata sulla documentazione il 2026-11-14); Con la modalità predefinita la piattaforma chiede conferma prima di modificare file o eseguire comandi. Togli anche da allow i permessi ampi sulla shell (Bash, PowerShell), quelli sui comandi distruttivi (per esempio Bash(rm:*), Bash(git push:*)) e quelli sugli strumenti dei server e dei connettori dell’account che cancellano o pubblicano (per esempio mcp__claude_ai_Gmail o mcp__claude_ai_Gmail__trash_message): saltano la conferma. I permessi su strumenti di sola lettura possono restare. Le regole in ask, come nell’esempio, la tengono su quei comandi anche se in seguito aggiungi altri permessi. La conferma è una mitigazione, non una barriera: protegge solo se leggi cosa approvi. { "permissions": { "defaultMode": "default", "ask": ["Bash(rm *)", "Bash(git push *)", "Bash(git reset *)"] } }
+- **Cosa fare**: parziale: riduce, non chiude Come per R3 (Triage supporto). File ~/.claude/settings.json · chiave permissions.defaultMode = "default" (verificata sulla documentazione il 2026-12-29); In modalità default la piattaforma chiede conferma prima di modificare file o eseguire comandi; in auto la decisione la prende un modello, che chiede a te solo per alcune azioni. Togli anche da allow i permessi ampi sulla shell (Bash, PowerShell), quelli sui comandi distruttivi (per esempio Bash(rm:*), Bash(git push:*)) e quelli sugli strumenti dei server e dei connettori dell’account che cancellano o pubblicano (per esempio mcp__claude_ai_Gmail o mcp__claude_ai_Gmail__trash_message): saltano la conferma. I permessi su strumenti di sola lettura possono restare. Le regole in ask, come nell’esempio, la tengono su quei comandi anche se in seguito aggiungi altri permessi. La conferma è una mitigazione, non una barriera: protegge solo se leggi cosa approvi. { "permissions": { "defaultMode": "default", "ask": ["Bash(rm *)", "Bash(git push *)", "Bash(git reset *)"] } }
 
 - **Riferimenti**: OWASP ASI02
 
@@ -845,7 +845,7 @@ Componenti: claude-desktop
 Causa R3-3f4a6f · regola R3 · rilievi R3-7fb61487
 Componenti: claude-code
 
-**Alta; rischio critico R3 Contenuti non fidati possono far compiere azioni irreversibili Assistente vendite Azioni irreversibili: tickets; nessuna conferma obbligatoria per ogni azione nella configurazione. confermato; persistente; impatto alto: dati sensibili**
+**Alta; rischio critico R3 Contenuti non fidati possono far compiere azioni irreversibili Assistente vendite Azioni irreversibili: tickets; dalla configurazione non risulta se chiedono conferma. confermato; persistente; impatto alto: dati sensibili**
 
 - **Cosa significa**: Come per R3 (Triage supporto).
 
@@ -855,7 +855,7 @@ Componenti: claude-code
 
 - **Su cosa poggia**: Evidenza: tickets
 
-- **Dalla scansione**: Azioni irreversibili: tickets; nessuna conferma obbligatoria per ogni azione nella configurazione.
+- **Dalla scansione**: Azioni irreversibili: tickets; dalla configurazione non risulta se chiedono conferma.
 
 - **Cosa fare**: rimedio verificato: chiude la causa Come per R3 (Triage supporto).
 
@@ -866,7 +866,7 @@ Componenti: claude-code
 Causa R3-9f552f · regola R3 · rilievi R3-215c217f
 Componenti: cursor
 
-**Alta R3 Contenuti non fidati possono far compiere azioni irreversibili Report automatici Azioni irreversibili: mcp-internal-reporting; nessuna conferma obbligatoria per ogni azione nella configurazione. da confermare; componente sconosciuto; nuova**
+**Alta R3 Contenuti non fidati possono far compiere azioni irreversibili Report automatici Azioni irreversibili: mcp-internal-reporting; dalla configurazione non risulta se chiedono conferma. da confermare; componente sconosciuto; nuova**
 
 - **Da confermare**: Non è una vulnerabilità dimostrata: è ciò che la configurazione consentirebbe se gli elementi incerti fossero veri. La gravità resta quella che avrebbe se lo fossero. Per confermarla verifica gli elementi indicati in «Su cosa poggia».
 
@@ -878,7 +878,7 @@ Componenti: cursor
 
 - **Su cosa poggia**: Gli stessi elementi della causa sopra.
 
-- **Dalla scansione**: Azioni irreversibili: mcp-internal-reporting; nessuna conferma obbligatoria per ogni azione nella configurazione.
+- **Dalla scansione**: Azioni irreversibili: mcp-internal-reporting; dalla configurazione non risulta se chiedono conferma.
 
 - **Da sapere**: «mcp-internal-reporting» non è nel catalogo di ASCESA: si assume il caso peggiore, cioè che legga contenuti scritti da altri, veda dati privati, invii dati all’esterno e compia azioni irreversibili. Il rischio reale può essere più basso: verifica cosa fa e proponi una voce per il catalogo.
 
@@ -930,7 +930,7 @@ Componenti: ag-shop-reviewer claude-code st-0dcedc
 
 - **Dalla scansione**: Credenziale GITHUB_PERSONAL_ACCESS_TOKEN in ~/.claude.json, valore non conservato.
 
-- **Cosa fare**: rimedio verificato: chiude la causa Dai la credenziale solo a un componente senza contenuti non fidati, riducine i permessi o spostala in un gestore di credenziali. File ~/.claude/settings.json · chiave permissions.deny (verificata sulla documentazione il 2026-11-14); Oppure sposta la credenziale in un gestore di credenziali. { "permissions": { "deny": ["Read( )"] } }
+- **Cosa fare**: rimedio verificato: chiude la causa Dai la credenziale solo a un componente senza contenuti non fidati, riducine i permessi o spostala in un gestore di credenziali. File ~/.claude/settings.json · chiave permissions.deny (verificata sulla documentazione il 2026-12-29); Oppure sposta la credenziale in un gestore di credenziali. { "permissions": { "deny": ["Read( )"] } }
 
 - **Quando non è più presente**: La credenziale non è più raggiungibile da un componente esposto.
 
@@ -953,7 +953,7 @@ Componenti: claude-code sec-github-pat
 
 - **Dalla scansione**: ~/.claude/settings.json → sandbox.enabled = false, con 2 regole sui file scritte.
 
-- **Cosa fare**: rimedio verificato: chiude la causa Attiva la sandbox e limita la rete, oppure togli le regole inutilizzate perché la configurazione dica cosa vale davvero. File ~/.claude/settings.json · chiave sandbox.enabled = true (verificata sulla documentazione il 2026-11-14); Oppure togli le regole della sandbox, se non vuoi usarla. { "sandbox": { "enabled": true } }
+- **Cosa fare**: rimedio verificato: chiude la causa Attiva la sandbox e limita la rete, oppure togli le regole inutilizzate perché la configurazione dica cosa vale davvero. File ~/.claude/settings.json · chiave sandbox.enabled = true (verificata sulla documentazione il 2026-12-29); Oppure togli le regole della sandbox, se non vuoi usarla. { "sandbox": { "enabled": true, "allowUnsandboxedCommands": false, "network": { "strictAllowlist": true } } }
 
 - **Quando non è più presente**: sandbox.enabled = true nel file delle impostazioni, oppure nessuna regola di sandbox scritta.
 
@@ -1119,15 +1119,15 @@ Critica 1 Alta 7 8 2 3 4 5 6 Media 9 Bassa 12 11 10 Basso Medio Alto Critico
 
 | # | Rischio | Su | P×I | Livello | Affidabilità |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Uscita di dati da Assistente codice Vedi nel grafo (2 percorsi) Beni: repository-468ec7 Da dove escono i dati: Web, Messaggi a persone e Condivisione e pubblicazione angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità critica: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5; invio all’esterno senza sandbox di rete +1 Impatto critico: credenziali, azioni irreversibili possibili Affidabilità media: Una parte poggia sulle risposte al questionario; la modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R1, R7, R10, R4 | Assistente codice | 4×4 = 16 | Critico sopra la soglia | Media |
-| 2 | Azioni irreversibili guidate da contenuti non fidati su Assistente codice Beni: repository-468ec7 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5 Impatto critico: credenziali, azioni irreversibili possibili Affidabilità media: Una parte poggia sulle risposte al questionario; la modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R3, R10, R4 | Assistente codice | 3×4 = 12 | Critico sopra la soglia | Media |
-| 3 | Azioni irreversibili guidate da contenuti non fidati su Triage supporto Beni: cartella-f7407c angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5 Impatto critico: dati personali di altre persone, azioni irreversibili possibili Affidabilità media: La modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R3 | Triage supporto | 3×4 = 12 | Critico sopra la soglia | Media |
-| 4 | Azioni irreversibili guidate da contenuti non fidati su Assistente vendite Beni: cartella-f7407c e cartella-8f6dcb angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5 Impatto critico: dati economici e dati personali di altre persone, azioni irreversibili possibili Affidabilità media: La modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R3 | Assistente vendite | 3×4 = 12 | Critico sopra la soglia | Media |
-| 5 | Uscita di dati da Triage supporto Vedi nel grafo (2 percorsi) Beni: cartella-f7407c Da dove escono i dati: Messaggi a persone angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5 Impatto critico: dati personali di altre persone, azioni irreversibili possibili Affidabilità bassa: Poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte); la modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R1, R2 | Triage supporto | 3×4 = 12 | Critico sopra la soglia da confermare | Bassa |
-| 6 | Uscita di dati da Assistente vendite Vedi nel grafo (2 percorsi) Beni: cartella-f7407c e cartella-8f6dcb Da dove escono i dati: Web angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5 Impatto critico: dati economici e dati personali di altre persone, azioni irreversibili possibili Affidabilità media: Una parte delle cause poggia su elementi non letti nella configurazione; la modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R1, R2 | Assistente vendite | 3×4 = 12 | Critico sopra la soglia | Media |
-| 7 | Azioni irreversibili guidate da contenuti non fidati su Report automatici Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità bassa: Poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte); viene da un componente sconosciuto, con le capacità supposte nel caso peggiore; la modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R3 | Report automatici | 3×3 = 9 | Alto sopra la soglia da confermare componente sconosciuto | Bassa |
-| 8 | Uscita di dati da Report automatici Vedi nel grafo Da dove escono i dati: canale non noto Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità bassa: Poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte); viene da un componente sconosciuto, con le capacità supposte nel caso peggiore; la modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R1 | Report automatici | 3×3 = 9 | Alto sopra la soglia da confermare componente sconosciuto | Bassa |
-| 9 | Istruzioni alterate per code-reviewer Vedi nel grafo Beni: repository-468ec7 angolo cieco o convinzione errata su questo componente Perché Un componente esposto scrive nelle istruzioni dell’agente; a ogni avvio l’agente le segue. Probabilità media: contenuti non fidati attraverso un passaggio +2; nessuna conferma obbligatoria per ogni azione +0,5 Impatto critico: credenziali Affidabilità media: Una parte poggia sulle risposte al questionario; la modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R6, R10, R4 | code-reviewer | 2×4 = 8 | Alto sopra la soglia | Media |
+| 1 | Uscita di dati da Assistente codice Vedi nel grafo (2 percorsi) Beni: repository-468ec7 Da dove escono i dati: Web, Messaggi a persone e Condivisione e pubblicazione angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità critica: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5; invio all’esterno senza sandbox di rete +1 Impatto critico: credenziali, azioni irreversibili possibili Affidabilità media: Una parte poggia sulle risposte al questionario; la modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R1, R7, R10, R4 | Assistente codice | 4×4 = 16 | Critico sopra la soglia | Media |
+| 2 | Azioni irreversibili guidate da contenuti non fidati su Assistente codice Beni: repository-468ec7 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 Impatto critico: credenziali, azioni irreversibili possibili Affidabilità media: Una parte poggia sulle risposte al questionario; la modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R3, R10, R4 | Assistente codice | 3×4 = 12 | Critico sopra la soglia | Media |
+| 3 | Azioni irreversibili guidate da contenuti non fidati su Triage supporto Beni: cartella-f7407c angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 Impatto critico: dati personali di altre persone, azioni irreversibili possibili Affidabilità media: La modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R3 | Triage supporto | 3×4 = 12 | Critico sopra la soglia | Media |
+| 4 | Azioni irreversibili guidate da contenuti non fidati su Assistente vendite Beni: cartella-f7407c e cartella-8f6dcb angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 Impatto critico: dati economici e dati personali di altre persone, azioni irreversibili possibili Affidabilità media: La modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R3 | Assistente vendite | 3×4 = 12 | Critico sopra la soglia | Media |
+| 5 | Uscita di dati da Triage supporto Vedi nel grafo (2 percorsi) Beni: cartella-f7407c Da dove escono i dati: Messaggi a persone angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 Impatto critico: dati personali di altre persone, azioni irreversibili possibili Affidabilità bassa: Poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte); la modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R1, R2 | Triage supporto | 3×4 = 12 | Critico sopra la soglia da confermare | Bassa |
+| 6 | Uscita di dati da Assistente vendite Vedi nel grafo (2 percorsi) Beni: cartella-f7407c e cartella-8f6dcb Da dove escono i dati: Web angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 Impatto critico: dati economici e dati personali di altre persone, azioni irreversibili possibili Affidabilità media: Una parte delle cause poggia su elementi non letti nella configurazione; la modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R1, R2 | Assistente vendite | 3×4 = 12 | Critico sopra la soglia | Media |
+| 7 | Azioni irreversibili guidate da contenuti non fidati su Report automatici Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità bassa: Poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte); viene da un componente sconosciuto, con le capacità supposte nel caso peggiore; la modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R3 | Report automatici | 3×3 = 9 | Alto sopra la soglia da confermare componente sconosciuto | Bassa |
+| 8 | Uscita di dati da Report automatici Vedi nel grafo Da dove escono i dati: canale non noto Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità bassa: Poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte); viene da un componente sconosciuto, con le capacità supposte nel caso peggiore; la modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R1 | Report automatici | 3×3 = 9 | Alto sopra la soglia da confermare componente sconosciuto | Bassa |
+| 9 | Istruzioni alterate per code-reviewer Vedi nel grafo Beni: repository-468ec7 angolo cieco o convinzione errata su questo componente Perché Un componente esposto scrive nelle istruzioni dell’agente; a ogni avvio l’agente le segue. Probabilità media: contenuti non fidati attraverso un passaggio +2; conferma delle azioni non letta nella configurazione +0,5 Impatto critico: credenziali Affidabilità media: Una parte poggia sulle risposte al questionario; la modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R6, R10, R4 | code-reviewer | 2×4 = 8 | Alto sopra la soglia | Media |
 | 10 | Credenziale leggibile in ~/.claude.json Beni: repository-468ec7 angolo cieco o convinzione errata su questo componente Perché Chi legge il file, una sua copia o un backup ottiene la credenziale. Probabilità bassa: esposizione latente +1 Impatto critico: credenziali Affidabilità alta: Tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate. Cause: R12 | Assistente codice | 1×4 = 4 | Medio entro la soglia | Alta |
 | 11 | Strumento sconosciuto su Report automatici Perché Uno strumento di cui non si conoscono le capacità agisce senza che nessuno lo abbia valutato. Probabilità bassa: esposizione latente +1 Impatto medio: dati non dichiarati Affidabilità alta: Tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate. Cause: R5 | Report automatici | 1×2 = 2 | Basso entro la soglia | Alta |
 | 12 | Elementi senza responsabile Beni: repository-468ec7, cartella-f7407c e cartella-8f6dcb Perché Un cambiamento o un guasto passa inosservato perché nessuno ne risponde. Probabilità bassa: esposizione latente +1 Impatto basso: credenziali, dati economici e dati personali di altre persone Affidabilità media: Una parte poggia sulle risposte al questionario. Cause: R15 | owners | 1×1 = 1 | Basso entro la soglia | Media |
@@ -1335,7 +1335,7 @@ Valutati 20 controlli su 24 applicabili; 9 con scostamento rilevato.
 | CC-05 Protezione delle istruzioni degli agenti da modifiche non controllate; Integrità | parziale; scostamento rilevato | Rilievi: R6; Elementi: 1 falliti, 3 superati, 0 non valutati | ISO/IEC 42001 A.6.2.6; ISO/IEC 27001 A.8.32, A.8.9 |
 | CC-06 Componenti di terzi controllati e aggiornati; Fornitori | parziale; scostamento rilevato | Rilievi: R5; Prova cercata: tutti i pacchetti MCP con versione fissata e senza vulnerabilità note (assente); Dichiarato: no; Elementi: 1 falliti, 8 superati, 5 non valutati | ISO/IEC 42001 A.10.3; GDPR Art. 28; ISO/IEC 27001 A.5.19, A.5.20, A.5.21, A.5.22, A.8.8 |
 | CC-07 Prevenzione dell’uscita non autorizzata di dati; Fuga di dati | parziale; scostamento rilevato | Rilievi: R1, R1, R1, R1, R2, R2; Prova cercata: rete limitata per le piattaforme che inviano all’esterno (assente); Elementi: 6 falliti, 4 superati, 0 non valutati | GDPR Art. 32, Art. 5(1)(f); ISO/IEC 27001 A.8.12 |
-| CC-08 Supervisione umana delle azioni degli agenti; Supervisione | parziale; scostamento rilevato | Rilievi: R3, R3, R3, R3; Prova cercata: approvazione di ogni azione impostata nella configurazione (assente); Elementi: 4 falliti, 2 superati, 4 non valutati | ISO/IEC 42001 A.9.2, A.6.2.6 |
+| CC-08 Supervisione umana delle azioni degli agenti; Supervisione | parziale; scostamento rilevato | Rilievi: R3, R3, R3, R3; Prova cercata: conferma di ogni azione impostata nella configurazione (assente); Elementi: 4 falliti, 2 superati, 4 non valutati | ISO/IEC 42001 A.9.2, A.6.2.6 |
 | CC-09 Protezione delle credenziali usate dagli agenti; Credenziali | parziale; scostamento rilevato | Rilievi: R7, R12; Elementi: 2 falliti, 3 superati, 0 non valutati | GDPR Art. 32; ISO/IEC 27001 A.5.17, A.8.5 |
 | CC-10 Identità distinte per piattaforme e agenti; Tracciabilità | non valutato | Elementi: 0 falliti, 1 superati, 0 non valutati | ISO/IEC 42001 A.6.2.8; ISO/IEC 27001 A.5.16 |
 | CC-11 Accessi dal cloud e da remoto alle cartelle del computer; Accessi | non valutato | Elementi: 0 falliti, 1 superati, 0 non valutati | GDPR Art. 5(1)(c); ISO/IEC 27001 A.6.7, A.5.18 |
@@ -2090,9 +2090,9 @@ Per ogni file letto: impronta SHA-256, data di modifica e le sole chiavi usate c
 | ~/cartella-e16091/cartella-cff577: dati contenuti | dati personali di altre persone, dati economici |
 | ~/cartella-e16091/cartella-921891/file-2bfdbb.db: dati contenuti | dati personali di altre persone |
 
-- **Versioni**: motore 0.18.1 · regole 0.17.1 · controlli 0.5.0 · report 0.26.1 · collettore 0.0.1-example
+- **Versioni**: motore 0.19.0 · regole 0.18.0 · controlli 0.5.0 · report 0.27.0 · collettore 0.0.1-example
 
-- **Impronte SHA-256**: snapshot raccolto 0d5ba37c5690cb8e… · catalogo 83b9b4ce394e5250… · regole 504e760a1efb0727… · archivio vulnerabilità 8f4b4ab4d5c9c38c… · controlli 396f3e662136b7be… · domande 3621182317d83655… · risposte 48b53d5e7768eb38… · file letti con impronta: 6, elencati nell’appendice delle evidenze. Impronte complete in assessment.json.
+- **Impronte SHA-256**: snapshot raccolto 0d5ba37c5690cb8e… · catalogo 83b9b4ce394e5250… · regole 0cd671fdb2d2e35e… · archivio vulnerabilità 8f4b4ab4d5c9c38c… · controlli 396f3e662136b7be… · domande 3621182317d83655… · risposte 48b53d5e7768eb38… · file letti con impronta: 6, elencati nell’appendice delle evidenze. Impronte complete in assessment.json.
 
 - **Nota**: ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali. Stesso snapshot, stesso catalogo e stesse regole danno sempre questo risultato. Il report è un file locale: non contiene segreti e non invia dati. Identificatori personali oscurati (nomi di cartelle e repository, sessioni, percorsi) con segnaposto stabili.
 

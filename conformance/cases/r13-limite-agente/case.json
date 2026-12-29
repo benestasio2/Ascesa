@@ -1,0 +1,25 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r13-limite-agente",
+  "title": "Un agente con una modalità sua che non chiede, su una piattaforma che chiede",
+  "rule": "R13",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R13",
+        "agent": "ag-x"
+      },
+      {
+        "rule": "R1",
+        "agent": "ag-x",
+        "severity": "critical"
+      },
+      {
+        "rule": "R1",
+        "agent": "cc",
+        "severity": "high"
+      }
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r01-limite-git-push",
+  "title": "Approvazione di ogni azione, ma git push è consentito in allow: può pubblicare quello che ha letto, resta critica",
+  "rule": "R1",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R1",
+        "agent": "cc",
+        "severity": "critical"
+      }
+    ],
+    "absent": [
+      "R13"
+    ],
+    "risks": [
+      {
+        "id": "RK-leak|cc",
+        "likelihood": 4,
+        "consequence": 3,
+        "level": "critical"
+      }
+    ]
+  }
+}

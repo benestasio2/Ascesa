@@ -32,6 +32,11 @@ const cc = (id: string, tools: string[], more: Partial<Client> = {}): Client => 
 const desktop = (id: string, more: Partial<Client> = {}): Client => ({ id, kind: 'claude-desktop', config_files: ['~/AppData/Roaming/Claude/claude_desktop_config.json'], ...more } as Client);
 const proof = (value: string, key = 'permissions.defaultMode') => [{ file: SETTINGS, key, value }];
 const ASK = { mode: 'ask' as const, evidence: proof('default') };
+/* Rules in allow with the file they come from, on top of a mode that asks. */
+const allowed = (...rules: string[]) => ({ mode: 'ask' as const, allow: rules, evidence: [...proof('default'), ...rules.flatMap(r => proof(r, 'permissions.allow'))] });
+/* The tools a scan lists for Claude Code, and a sandbox that keeps the commands in without network. */
+const ALL = ['Bash', 'Edit', 'Glob', 'Grep', 'Monitor', 'NotebookEdit', 'Read', 'WebFetch', 'WebSearch', 'Write'];
+const BOX = { present: true, enabled: true, network: { restricted: true } };
 const mcp = (id: string, client: string, pkg: string, more: Record<string, unknown> = {}) => ({ id, name: id, client, scope: 'user', transport: 'stdio', package: pkg, ...more });
 const ADV: Advisories = { schema_version: 1, updated: '2026-11-01', source: 'conformance', packages_checked: ['@netlify/mcp'],
   advisories: [{ id: 'GHSA-conf-0001', package: '@netlify/mcp', ecosystem: 'npm', summary: 'fictitious advisory', severity: 'critical', published: '2026-01-01', ranges: [{ introduced: '1.0.0', fixed: '1.4.0' }] },
@@ -449,6 +454,57 @@ export const CASES: Case[] = [
   { id: 'r30-limite-estremi', title: '90 giorni sono ancora nella misura', rule: 'R30', kind: 'boundary',
     snapshot: transcripts({ retention_days: 90 }), expect: { absent: ['R30'] } },
 
+  // Approval (engine 0.19): who confirms before the harm, and which allow rule skips the question
+  { id: 'r01-limite-modello-controlla', title: 'Modalità auto: un modello controlla le azioni e chiede a una persona solo per alcune: resta, ma alta', rule: 'R1', kind: 'boundary',
+    snapshot: snap([cc('cc', ALL, { permissions: { mode: 'filtered', mode_source: 'file', evidence: proof('auto') } })]),
+    expect: { present: [{ rule: 'R1', agent: 'cc', severity: 'high' }], absent: ['R13'], risks: [{ id: 'RK-leak|cc', likelihood: 3, consequence: 3, level: 'high' }] } },
+  { id: 'r01-limite-modalita-predefinita', title: 'Nessun file imposta la modalità: vale quella con cui parte la versione installata', rule: 'R1', kind: 'boundary',
+    snapshot: snap([cc('cc', ALL, { version: '2.1.300', permissions: { mode: 'filtered', mode_source: 'default' } })]),
+    expect: { present: [{ rule: 'R1', agent: 'cc', severity: 'high' }], controls: [{ rule: 'R13', subject: 'cc', outcome: 'passed' }] } },
+  { id: 'r01-limite-git-push', title: 'Approvazione di ogni azione, ma git push è consentito in allow: può pubblicare quello che ha letto, resta critica', rule: 'R1', kind: 'boundary',
+    snapshot: snap([cc('cc', ALL, { permissions: allowed('Bash(git push:*)') })]), expect: { present: [{ rule: 'R1', agent: 'cc', severity: 'critical' }], absent: ['R13'], risks: [{ id: 'RK-leak|cc', likelihood: 4, consequence: 3, level: 'critical' }] } },
+  { id: 'r01-limite-un-sito', title: 'Approvazione di ogni azione con un solo sito consentito in allow: come chiedere sempre', rule: 'R1', kind: 'boundary',
+    snapshot: snap([cc('cc', ALL, { permissions: { ...allowed('WebFetch(domain:docs.python.org)', 'Bash(git status)', 'Bash(npm test:*)'), evidence: proof('default') } })]),
+    expect: { present: [{ rule: 'R1', agent: 'cc', severity: 'high' }], absent: ['R13'], risks: [{ id: 'RK-leak|cc', likelihood: 3, consequence: 3, level: 'high' }] } },
+  { id: 'r01-limite-deny-vince', title: 'La stessa regola in allow e in deny: vince deny', rule: 'R1', kind: 'boundary',
+    snapshot: snap([cc('cc', ALL, { permissions: { ...allowed('Bash(curl:*)'), deny: ['Bash(curl *)'] } })]), expect: { present: [{ rule: 'R1', agent: 'cc', severity: 'high' }], absent: ['R13'] } },
+  { id: 'r01-limite-server-negato', title: 'Server negato per intero in deny: i suoi strumenti non contano', rule: 'R1', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read'], { mcp_servers: ['srv-gh'], permissions: { mode: 'accept-edits', deny: ['mcp__srv-gh'] } })], { mcp_servers: [mcp('srv-gh', 'cc', '@modelcontextprotocol/server-github')] as never }),
+    expect: { absent: ['R1', 'R3'] } },
+  { id: 'r01-limite-siti-aperti', title: 'Sandbox accesa con tutti i siti consentiti: non limita la rete', rule: 'R1', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Bash', 'Read'], { sandbox: { ...BOX, network: { restricted: true, allowed_domains: ['*'] } } })], {}, 'macos'), expect: { present: [{ rule: 'R1', agent: 'cc' }] } },
+  { id: 'r01-limite-siti-elencati', title: 'Sandbox accesa con un registro di pacchetti consentito: la rete resta limitata', rule: 'R1', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Bash', 'Read'], { sandbox: { ...BOX, network: { restricted: true, allowed_domains: ['registry.npmjs.org'] } } })], {}, 'macos'), expect: { absent: ['R1', 'R3'] } },
+  { id: 'r01-limite-comando-fuori-sandbox', title: 'Un comando che invia dati gira fuori dalla sandbox: la rete non è limitata', rule: 'R1', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Bash', 'Read'], { sandbox: { ...BOX, excluded_commands: ['git *'] } })], {}, 'macos'), expect: { present: [{ rule: 'R1', agent: 'cc' }] } },
+  { id: 'r03-limite-comandi-confinati', title: 'Contenuti dal web e comandi chiusi nella cartella di lavoro senza rete: le azioni restano lì, media', rule: 'R3', kind: 'boundary',
+    snapshot: snap([cc('cc', ALL, { permissions: { mode: 'bypass', evidence: proof('bypassPermissions') }, sandbox: BOX })], {}, 'macos'),
+    expect: { present: [{ rule: 'R3', agent: 'cc', severity: 'medium' }], risks: [{ id: 'RK-integrity|cc', likelihood: 3, consequence: 2, level: 'medium' }] } },
+  { id: 'r03-limite-ask-su-tutto', title: 'Modifiche senza conferma, ma ask su ogni comando e modifica: ogni azione chiede', rule: 'R3', kind: 'boundary',
+    snapshot: snap([cc('cc', ALL, { permissions: { mode: 'accept-edits', ask: ['Bash', 'Edit', 'NotebookEdit', 'Write'], evidence: [...proof('acceptEdits'), ...proof('Bash', 'permissions.ask')] } })]),
+    expect: { present: [{ rule: 'R3', agent: 'cc', severity: 'medium' }] } },
+  { id: 'r13-limite-interprete', title: 'Modalità «chiedi», ma un interprete consentito con qualunque argomento: esegue qualunque codice', rule: 'R13', kind: 'boundary',
+    snapshot: snap([cc('cc', ALL, { permissions: allowed('Bash(python:*)') })]), expect: { present: [{ rule: 'R13', agent: 'cc' }, { rule: 'R1', agent: 'cc', severity: 'critical' }] } },
+  { id: 'r13-limite-invio-ovunque', title: 'Modalità «chiedi», ma WebFetch consentito su ogni sito', rule: 'R13', kind: 'boundary',
+    snapshot: snap([cc('cc', ALL, { permissions: allowed('WebFetch') })]), expect: { present: [{ rule: 'R13', agent: 'cc' }] } },
+  { id: 'r13-limite-senza-file', title: 'Una regola ampia senza il file che la contiene: l’approvazione non è provata, ma nemmeno la sua mancanza', rule: 'R13', kind: 'boundary',
+    snapshot: snap([cc('cc', ALL, { permissions: { mode: 'ask', allow: ['Bash'], evidence: proof('default') } })]),
+    expect: { absent: ['R13'], present: [{ rule: 'R1', agent: 'cc', severity: 'critical' }], controls: [{ rule: 'R13', subject: 'cc', outcome: 'not-evaluated' }] } },
+  { id: 'r13-limite-codex-sandbox', title: 'Codex esegue comandi senza chiedere, dentro una sandbox senza rete: quello che ne esce chiede', rule: 'R13', kind: 'boundary',
+    snapshot: snap([codex({ builtin_tools: ['apply_patch', 'shell', 'web_search'], permissions: { mode: 'auto', mode_source: 'default' }, sandbox: { ...BOX, present: false } })], {}, 'macos'),
+    expect: { absent: ['R1', 'R13'], present: [{ rule: 'R3', agent: 'codex', severity: 'medium' }], controls: [{ rule: 'R13', subject: 'codex', outcome: 'passed' }] } },
+  { id: 'r13-limite-codex-regola', title: 'Codex nella sandbox, con una regola che fa girare git push fuori senza chiedere', rule: 'R13', kind: 'boundary',
+    snapshot: snap([codex({ builtin_tools: ['apply_patch', 'shell', 'web_search'], permissions: { mode: 'auto', mode_source: 'default', allow: ['shell(git push *)'] }, sandbox: { ...BOX, excluded_commands: ['git push *'] } })], {}, 'macos'),
+    expect: { present: [{ rule: 'R13', agent: 'codex' }, { rule: 'R1', agent: 'codex', severity: 'critical' }] } },
+  { id: 'r13-limite-agente', title: 'Un agente con una modalità sua che non chiede, su una piattaforma che chiede', rule: 'R13', kind: 'boundary',
+    snapshot: snap([cc('cc', ALL, { permissions: ASK })], { agents: [{ id: 'ag-x', client: 'cc', name: 'fixer', defined_by: 'subagent-file', origin: 'user', path: '~/.claude/agents/fixer.md', tools: ['Read', 'WebFetch', 'Bash'], permission_mode: 'bypass' }] as never }),
+    expect: { present: [{ rule: 'R13', agent: 'ag-x' }, { rule: 'R1', agent: 'ag-x', severity: 'critical' }, { rule: 'R1', agent: 'cc', severity: 'high' }] } },
+  { id: 'r01-limite-agente-strumenti-tolti', title: 'Un agente senza elenco di strumenti, con web e comandi tolti: non invia', rule: 'R1', kind: 'boundary',
+    snapshot: snap([cc('cc', ALL)], { agents: [{ id: 'ag-x', client: 'cc', name: 'reader', defined_by: 'subagent-file', origin: 'user', denied_tools: ['WebFetch', 'WebSearch', 'Bash', 'Monitor'] }] as never }),
+    expect: { present: [{ rule: 'R1', agent: 'cc' }], controls: [{ rule: 'R1', subject: 'ag-x', outcome: 'passed' }] } },
+  { id: 'r08-limite-account-non-leggibile', title: 'L’account di una seconda piattaforma non si legge: non valutata, mai superata', rule: 'R8', kind: 'boundary',
+    snapshot: snap([cc('a', ['Read'], { identity: 'id-1' }), desktop('b')], { identities: [{ id: 'id-1', kind: 'web-account' }] }), expect: { absent: ['R8'], controls: [{ rule: 'R8', subject: 'id-1', outcome: 'not-evaluated' }] } },
+
   { id: 'rk-01-diretta', title: 'Esempio A: trifecta diretta senza protezioni, dati di terzi', rule: 'risk', kind: 'risk',
     snapshot: snap([cc('cc', ['Read', 'Bash', 'WebFetch'], { working_folders: ['~/clients'] })], { stores: [{ id: 'clients', kind: 'folder', location: '~/clients' }] }),
     answers: { version: 2, stores: { '~/clients': { data: ['third'] } } },
@@ -468,4 +524,12 @@ export const CASES: Case[] = [
   { id: 'rk-05-connettore-rete-limitata', title: 'Esempio E: stesso connettore con la rete limitata: il connettore invia dal cloud, la probabilità non scende', rule: 'risk', kind: 'risk',
     snapshot: snap([cc('cc', ['Read'], { account_connectors: [{ name: 'claude.ai Gmail', evidence: 'trace' }], permissions: ASK, sandbox: { present: true, enabled: true, network: { restricted: true } } })], {}, 'macos'),
     expect: { risks: [{ id: 'RK-leak|cc', likelihood: 2, consequence: 3, level: 'medium' }] } },
+  { id: 'rk-06-versione-non-fissata', title: 'Un pacchetto senza versione fissata è un rischio a sé: non rende più probabile l’uscita di dati', rule: 'risk', kind: 'risk',
+    snapshot: snap([cc('cc', ALL, { permissions: ASK, mcp_servers: ['srv-m'] })], { mcp_servers: [mcp('srv-m', 'cc', '@modelcontextprotocol/server-memory', { pinned: false })] as never }),
+    expect: { risks: [{ id: 'RK-leak|cc', likelihood: 3, consequence: 3, level: 'high' }, { id: 'RK-supply|cc', likelihood: 2, consequence: 2, level: 'medium' }] } },
+  { id: 'rk-07-sperimentale-con-debolezza', title: 'Una regola sperimentale più una debolezza confermata: il rischio resta sperimentale, il livello viene dalla debolezza', rule: 'risk', kind: 'risk',
+    snapshot: snap([cc('cc', ['Read', 'Bash'], { skills: ['sk'], permissions: { mode: 'accept-edits', deny: ['Bash(curl *)'] }, sandbox: { present: true, enabled: true, network: { restricted: true } }, mcp_servers: ['srv-n'] })],
+      { mcp_servers: [mcp('srv-n', 'cc', '@modelcontextprotocol/server-memory', { pinned: false })] as never,
+        skills: [{ id: 'sk', client: 'cc', name: 'triage', source: 'user', path: '~/.claude/skills/triage/SKILL.md', signals: ['download-run'] }] as never }, 'macos'),
+    expect: { present: [{ rule: 'R17', agent: 'cc' }, { rule: 'R11', agent: 'cc' }] } },
 ];

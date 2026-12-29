@@ -9,7 +9,7 @@
    ASCESA assesses risk (identification, analysis, evaluation); it does not manage it: no treatment, owner, review
    date or residual. Whoever uses it manages the risk, and the next scan shows the effect.
    Pure and deterministic. */
-import type { ExitChannel, Finding, Result } from './engine.ts';
+import type { ApprovalState, ExitChannel, Finding, Result } from './engine.ts';
 import { CHANNELS, networkRestricted } from './engine.ts';
 import type { CatalogEntry, Severity, Snapshot } from './types.ts';
 
@@ -31,7 +31,7 @@ export interface Risk {
   worst_case?: true;
   /* How much the risk can be relied on (4): low when it rests only on uncertain causes, on the worst case of unknown
      components or on experimental rules; medium when part of it rests on answers, on catalog entries not verified, on
-     uncertain elements or on an approval that could not be read; high otherwise. Reasons as codes, explained in the report. */
+     uncertain elements or on an approval that no file sets; high otherwise. Reasons as codes, explained in the report. */
   confidence: { level: 'high' | 'medium' | 'low'; reasons: ConfidenceReason[] };
   /* Leak risks: how the data can leave the component (2026-12-14), from the tools that send out. Information only:
      likelihood, consequence and level do not depend on it. */
@@ -55,10 +55,16 @@ const SCENARIO: Record<string, RiskKind> = { R1: 'leak', R2: 'leak', R7: 'leak',
   // Session transcripts another exposed platform can read: one more way for what the sessions saw to leave.
   R28: 'leak' };
 const WEAKNESS = ['R4', 'R10', 'R11', 'R13', 'R14', 'R16', 'R18', 'R19', 'R24', 'R29', 'R30'];
+/* What the approval adds to the likelihood: from nothing asked to every action confirmed. */
+const APPROVAL: Record<ApprovalState, Factor> = { no: { code: 'approval-no', points: 1 }, partial: { code: 'approval-partial', points: 0.5 }, unverified: { code: 'approval-unverified', points: 0.5 },
+  filtered: { code: 'approval-filtered', points: -0.5 }, yes: { code: 'approval-yes', points: -1 } };
 
-/* Entries whose egress exists only without a network sandbox (the shell of Claude Code and of Codex): the only ones a
-   network sandbox limits. MCP servers run as processes of their own, account connectors send from the cloud. */
-export const sandboxable = (catalog: CatalogEntry[]) => new Set(catalog.filter(e => (e.conditions ?? []).some(c => c.when === 'sandbox-network-unrestricted' && (c.add ?? []).includes('E'))).map(e => e.id));
+/* Entries with a shell that sends data out: only without a network sandbox (Claude Code, Codex), or always (VS Code). They
+   are the only ones a network sandbox limits: MCP servers run as processes of their own, account connectors send from
+   the cloud. */
+const SHELLS = ['Bash', 'PowerShell', 'shell', 'runInTerminal'];
+export const sandboxable = (catalog: CatalogEntry[]) => new Set(catalog.filter(e => (e.conditions ?? []).some(c => c.when === 'sandbox-network-unrestricted' && (c.add ?? []).includes('E'))
+  || (e.kind === 'builtin-tool' && (e.tools ?? []).some(t => t.capabilities.includes('E') && t.names.some(n => SHELLS.includes(n))))).map(e => e.id));
 export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel; storeData?: Record<string, string[]>; open?: string[]; catalog?: CatalogEntry[] } = {}): Risk[] {
   const boxed = opts.catalog ? sandboxable(opts.catalog) : undefined;
   const threshold = opts.threshold ?? 'medium';
@@ -92,10 +98,11 @@ export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel
   }
   for (const cid of weak) {
     const f = fOf(cid)[0], cl = clientOf(f.agent);
+    // A package without a fixed version is a risk of its own: it makes no other scenario of the platform more likely.
+    if (causes.find(c => c.id === cid)!.rule === 'R11') { add(`supply|${cl}`, { kind: 'supply', agent: cl, client: cl, subject: cl ?? '-' }, cid); continue; }
     const mine = [...groups.entries()].filter(([, g]) => g.client === cl && ['leak', 'integrity', 'instructions'].includes(g.kind));
     if (mine.length) mine.forEach(([k, g]) => add(k, g, cid));
-    else add(`${WEAKNESS.includes(causes.find(c => c.id === cid)!.rule) && ['R11', 'R16'].includes(causes.find(c => c.id === cid)!.rule) ? 'supply' : 'weakness'}|${cl}`,
-      { kind: ['R11', 'R16'].includes(causes.find(c => c.id === cid)!.rule) ? 'supply' : 'weakness', agent: cl, client: cl, subject: cl ?? '-' }, cid);
+    else { const kind = causes.find(c => c.id === cid)!.rule === 'R16' ? 'supply' as const : 'weakness' as const; add(`${kind}|${cl}`, { kind, agent: cl, client: cl, subject: cl ?? '-' }, cid); }
   }
 
   // 2. Analysis: likelihood from exposure and settings, consequence from data and actions.
@@ -127,12 +134,11 @@ export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel
     else factors.push({ code: 'exposure-latent', points: 1 });
     if (rules.has('R25')) factors.push({ code: 'known-malicious', points: 3 });
     // Settings of the platform.
-    const ap = a?.approval.status ?? (cl ? res.agents.find(x => x.id === cl.id)?.approval.status : undefined);
-    if (['leak', 'integrity', 'instructions'].includes(g.kind) && ap) {
-      if (ap === 'no') factors.push({ code: 'approval-no', points: 1 });
-      else if (ap === 'unverified' || ap === 'partial') factors.push({ code: 'approval-unverified', points: 0.5 });
-      else if (ap === 'yes') factors.push({ code: 'approval-yes', points: -1 });
-    }
+    // The approval that counts: before data leave for a leak, before an irreversible action for the others.
+    const approval = a?.approval ?? (cl ? res.agents.find(x => x.id === cl.id)?.approval : undefined), acting = ['leak', 'integrity', 'instructions'].includes(g.kind);
+    if (acting && approval) factors.push({ ...APPROVAL[g.kind === 'leak' ? approval.out : approval.act] });
+    // Commands closed in the work folder, without network: what they can break stays there.
+    if (g.kind === 'integrity' && a?.confined) factors.push({ code: 'sandbox-confined', points: -1 });
     // The network sandbox limits only the shell: MCP servers run as processes of their own, account connectors send
     // from the cloud. Without it, a shell that can send data out raises the likelihood; with it, the shell has no
     // egress left (the catalog removes it), so what still sends out is not limited by the sandbox and nothing is
@@ -143,8 +149,10 @@ export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel
       if (out.some(it => boxed ? boxed.has(it.entry ?? '') : !cloud.has(it.name))) factors.push({ code: 'no-network-sandbox', points: 1 });
     }
     const platformRules = new Set(res.findings.filter(f => clientOf(f.agent) === g.client && open.has(res.causes.find(c => c.findings.includes(f.id))!.id)).map(f => f.rule));
-    if (platformRules.has('R14')) factors.push({ code: 'auto-mcp', points: 1 });
-    if (platformRules.has('R11') || platformRules.has('R16')) factors.push({ code: 'supply', points: 1 });
+    // The servers of any project start by themselves. A rule that allows one server is already in the approval.
+    if (platformRules.has('R14') && cl?.auto_approved_mcp?.some(e => !e.value.startsWith('mcp__'))) factors.push({ code: 'auto-mcp', points: 1 });
+    // A known vulnerability weighs on what the platform does; a package without a fixed version only on its own risk.
+    if (platformRules.has('R16') || (g.kind === 'supply' && rules.has('R11'))) factors.push({ code: 'supply', points: 1 });
     const points = factors.reduce((n, x) => n + x.points, 0);
     let value = points <= 1.5 ? 1 : points <= 2.5 ? 2 : points <= 3.5 ? 3 : 4;
     if (cap) value = Math.min(value, cap);
@@ -156,13 +164,16 @@ export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel
     const base = g.kind === 'credential' || rules.has('R25') ? 4 : g.kind === 'governance' ? 1
       : data.some(d => SENS4.includes(d)) ? 4 : data.some(d => SENS3.includes(d)) ? 3
       : assets.length && assets.every(s => (opts.storeData?.[s] ?? []).length && opts.storeData![s].every(d => d === 'none')) ? 1 : 2;
-    const irreversible = ['leak', 'integrity', 'instructions'].includes(g.kind) && !!a?.caps.includes('A');
+    const irreversible = acting && !!a?.caps.includes('A') && !a.confined;
     const consequence = Math.min(4, base + (irreversible ? 1 : 0));
     const score = value * consequence, level = levelOfScore(score);
-    const tentative = cs.every(c => c.confidence === 'uncertain'), experimental = cs.every(c => c.experimental), worst = fs.length > 0 && fs.every(f => f.worst_case?.length);
+    // How sure the risk is depends on the scenario, not on the settings that make it more likely: a confirmed weakness does
+    // not confirm what an unknown component could do, nor what an experimental rule read in a text.
+    const base0 = cs.filter(c => SCENARIO[c.rule]), scenario = base0.length ? base0 : cs, sf = scenario.flatMap(c => fOf(c.id));
+    const tentative = scenario.every(c => c.confidence === 'uncertain'), experimental = scenario.every(c => c.experimental), worst = sf.length > 0 && sf.every(f => f.worst_case?.length);
     const low: ConfidenceReason[] = [...(tentative ? ['tentative' as const] : []), ...(worst ? ['worst-case' as const] : []), ...(experimental ? ['experimental' as const] : [])];
     const mid: ConfidenceReason[] = [...(!tentative && cs.some(c => c.confidence === 'uncertain') ? ['partly-uncertain' as const] : []), ...(cs.some(c => c.basis === 'declared') ? ['declared' as const] : []),
-      ...(fs.some(f => f.unverified?.length) ? ['unverified-catalog' as const] : []), ...(factors.some(x => x.code === 'approval-unverified') ? ['approval-unverified' as const] : [])];
+      ...(fs.some(f => f.unverified?.length) ? ['unverified-catalog' as const] : []), ...(factors.some(x => x.code === 'approval-unverified') || (acting && approval?.source === 'default') ? ['approval-unverified' as const] : [])];
     const above = LEVELS.indexOf(level) > LEVELS.indexOf(threshold);
     const ch = g.kind === 'leak' && a ? new Set(a.items.filter(it => it.caps.includes('E')).flatMap(it => it.channels ?? ['unknown' as const])) : new Set<ExitChannel>();
     out.push({ id: `RK-${key.replace(/[^\w|.-]/g, '').slice(0, 60)}`, kind: g.kind, agent: g.agent, client: g.client, subject: g.subject, causes: g.causes, assets,

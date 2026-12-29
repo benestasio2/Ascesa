@@ -1,0 +1,22 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r01-limite-agente-strumenti-tolti",
+  "title": "Un agente senza elenco di strumenti, con web e comandi tolti: non invia",
+  "rule": "R1",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R1",
+        "agent": "cc"
+      }
+    ],
+    "controls": [
+      {
+        "rule": "R1",
+        "subject": "ag-x",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

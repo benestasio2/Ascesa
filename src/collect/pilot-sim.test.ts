@@ -137,13 +137,13 @@ test('pilot 02: Codex CLI is read: approval policy, sandbox with open network, w
       if (mode === 'unknown') assert.ok(sa.coverage.searched.some(l => /no longer accepted/.test(l.detail ?? '')), 'said in the coverage');
     } finally { rmSync(ha, { recursive: true, force: true }); }
   }
-  // VS Code: the "assisted" starting level is like an auto mode, read with its key; other levels are logged.
-  for (const [level, mode] of [['assisted', 'auto'], ['allow-all', 'unknown']] as const) {
+  // VS Code: with the "assisted" starting level a model decides what to ask, read with its key; other levels are logged.
+  for (const [level, mode] of [['assisted', 'filtered'], ['allow-all', 'unknown']] as const) {
     const { h: hv, snap: sv } = home(put => put('AppData/Roaming/Code/User/settings.json', { 'chat.agent.enabled': true, 'chat.defaultConfiguration': { approvals: level } }));
     try {
       const vs = sv.clients.find(c => c.id === 'vscode')!;
       assert.equal(vs.permissions?.mode, mode, level);
-      if (mode === 'auto') assert.equal(assess(sv, loadCatalog(), loadRules()).agents.find(a => a.id === 'vscode')!.approval.status, 'no');
+      if (mode === 'filtered') assert.deepEqual((a => [a.out, a.act])(assess(sv, loadCatalog(), loadRules()).agents.find(a => a.id === 'vscode')!.approval), ['filtered', 'partial']);
       else assert.ok(sv.coverage.searched.some(l => /not assessed/.test(l.detail ?? '')));
     } finally { rmSync(hv, { recursive: true, force: true }); }
   }

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r03-limite-comandi-confinati",
+  "title": "Contenuti dal web e comandi chiusi nella cartella di lavoro senza rete: le azioni restano lì, media",
+  "rule": "R3",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R3",
+        "agent": "cc",
+        "severity": "medium"
+      }
+    ],
+    "risks": [
+      {
+        "id": "RK-integrity|cc",
+        "likelihood": 3,
+        "consequence": 2,
+        "level": "medium"
+      }
+    ]
+  }
+}

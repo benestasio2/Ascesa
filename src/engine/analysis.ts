@@ -12,7 +12,8 @@ import { contextOf } from './answers.ts';
 import type { Risk, RiskLevel } from './risk.ts';
 import type { KnowledgeBlock, QuestionTable, Questionnaire } from './questions.ts';
 import type { Finding, Result } from './engine.ts';
-import { assess, connectorKey, NET_ALLOW, preApproved, sandboxRuns } from './engine.ts';
+import { assess, connectorKey, networkRestricted, openRules, sandboxRuns } from './engine.ts';
+import { openSite, ruleEffect } from './permissions.ts';
 import type { CatalogEntry, RuleSet, Severity, Snapshot } from './types.ts';
 
 const SEV: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
@@ -178,10 +179,23 @@ export function knowledge(qs: CalQuestion[], answers?: Answers, prev?: { knowled
    for what no mitigation closes. Removing a tool the person declared not needed is a mitigation. */
 export interface Intervention { id: string; label: string; effort: 'low' | 'medium' | 'high'; tentative?: boolean; loss?: string; avoid?: boolean }
 const EFFORT = { low: 1, medium: 2, high: 3 };
-/* The key that sets the approval of each action, by client kind, as the collector reads it back. */
-const APPROVAL_KEY: Record<string, { key: string; value: string; file: string }> = {
-  'claude-code': { key: 'permissions.defaultMode', value: 'default', file: '~/.claude/settings.json' },
-};
+/* Where each platform keeps the rules that skip the question. */
+const RULES_IN: Record<string, string> = { 'claude-code': 'permissions.allow', vscode: 'chat.tools.terminal.autoApprove e chat.tools.urls.autoApprove', 'codex-cli': '~/.codex/rules' };
+const MODE_SET = /defaultMode$|^chat\.(?:tools\.(?:global\.)?autoApprove|defaultConfiguration\.approvals)$/;
+/* The change that makes a platform ask before each action, as the collector reads it back at the next scan. Undefined when
+   it already asks, or when it has no such mode (Codex CLI: only its rules and its sandbox can change). */
+function askMode(c: Snapshot['clients'][0]): { text: string; source: 'file' | 'default'; evidence: { file: string; key: string; value: string }[] } | undefined {
+  const mode = c.permissions?.mode ?? 'unknown';
+  if (['ask', 'plan', 'listed'].includes(mode)) return undefined;
+  if (c.kind === 'claude-code') return { text: 'permissions.defaultMode = default', source: 'file', evidence: [{ file: '~/.claude/settings.json', key: 'permissions.defaultMode', value: 'default' }] };
+  const set = c.kind === 'vscode' ? (c.permissions?.evidence ?? []).find(e => MODE_SET.test(e.key)) : undefined;
+  return set && { text: set.value === 'true' ? `${set.key} = false` : `togli ${set.key}`, source: 'default', evidence: [] };
+}
+/* The agents of a platform that start with a mode of their own that asks less. */
+const ownModes = (s: Snapshot, client: string) => (s.agents ?? []).filter(x => x.client === client && ['bypass', 'auto', 'accept-edits', 'filtered', 'unknown'].includes(x.permission_mode ?? 'ask'));
+/* The commands left out of the sandbox that can send data out, and the sites it allows where anyone can receive data. */
+const leaks = (c: Snapshot['clients'][0]) => ({ commands: (c.sandbox?.excluded_commands ?? []).filter(x => ruleEffect(`Bash(${x})`, true).out), sites: (c.sandbox?.network?.allowed_domains ?? []).filter(openSite) });
+const some = (xs: string[], more = 'altre') => `${xs.slice(0, 3).join(', ')}${xs.length > 3 ? ` e ${more} ${xs.length - 3}` : ''}`;
 
 /* Changes the user could make, each one a transformation of a copy of the snapshot: nothing on the machine changes. */
 export function interventions(snap: Snapshot, res: Result, catalog: CatalogEntry[]): Intervention[] {
@@ -194,14 +208,16 @@ export function interventions(snap: Snapshot, res: Result, catalog: CatalogEntry
     // Not on native Windows: there the Claude Code sandbox does not run, so the change would simulate nothing. Codex CLI
     // without sandbox_mode has a sandbox to turn on too (on Windows, with [windows] sandbox).
     if ((c.sandbox?.present || c.kind === 'claude-code' || c.kind === 'codex-cli') && !(snap.host.os === 'windows' && c.kind === 'claude-code')) {
-      if (!(c.sandbox?.enabled && c.sandbox.network?.restricted)) out.push({ id: `sandbox:${c.id}`, label: `Sandbox attiva con rete limitata su ${a.name}`, effort: 'medium',
+      const { commands, sites } = leaks(c), without = [sites.length ? `i siti consentiti ${some(sites, 'altri')}` : '', commands.length ? `${c.kind === 'codex-cli' ? `le regole di ${RULES_IN[c.kind]} su` : 'i comandi esclusi'} ${some(commands, 'altri')}` : ''].filter(Boolean);
+      if (!networkRestricted(snap.host.os, c)) out.push({ id: `sandbox:${c.id}`, label: `Sandbox attiva con rete limitata su ${a.name}${without.length ? `, senza ${without.join(' e senza ')}` : ''}`, effort: 'medium',
         loss: `I comandi di ${a.name} girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi.` });
     }
-    // Approval of each action, only where a file sets it and the next scan reads it back (Claude Code). Not Codex CLI
-    // until its collector is aligned with the current approval_policy values (ROADMAP: permission settings).
-    const ap = APPROVAL_KEY[c.kind];
-    if (ap && a.approval.status !== 'yes') out.push({ id: `approval:${c.id}`, label: `Conferma di ogni azione su ${a.name} (${ap.key} = ${ap.value})`, effort: 'low',
-      loss: `${a.name} si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento.` });
+    // Approval of each action, where a file sets it and the next scan reads it back: the mode, when it is not the one that
+    // asks, and the allow rules that skip the question.
+    const turn = askMode(c), skips = RULES_IN[c.kind] ? openRules(snap, c, catalog) : [], own = ownModes(snap, c.id).map(x => x.name).sort();
+    const parts = [skips.length ? `togli da ${RULES_IN[c.kind]} ${some(skips)}` : '', own.length ? `togli permissionMode ${own.length === 1 ? 'dall’agente' : 'dagli agenti'} ${some(own, 'altri')}` : ''].filter(Boolean);
+    if ((a.approval.status !== 'yes' && (turn || skips.length)) || own.length) out.push({ id: `approval:${c.id}`, label: `Conferma di ogni azione su ${a.name}${turn ? ` (${turn.text})` : ''}${parts.length ? `${turn ? ' e' : ':'} ${parts.join(' e ')}` : ''}`, effort: 'low',
+      loss: turn ? `${a.name} si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento.` : `${a.name} chiederà il tuo permesso ogni volta che servono.` });
     if (!withFindings.has(c.id) && !res.agents.some(x => x.parent === c.id && withFindings.has(x.id))) continue;
     for (const it of a.items.filter(i => i.entry && (i.caps.includes('U') || i.caps.includes('E')))) {
       const e = byEntry.get(it.entry!);
@@ -262,6 +278,16 @@ export function interventions(snap: Snapshot, res: Result, catalog: CatalogEntry
   return out.sort((a, b) => (a.id < b.id ? -1 : 1));
 }
 
+/* The allow rules that skip the question taken away, with the approvals of servers they gave and, for Codex, the commands
+   they let out of the sandbox. */
+function withoutRules(s: Snapshot, c: Snapshot['clients'][0], catalog: CatalogEntry[]) {
+  const gone = new Set(openRules(s, c, catalog));
+  if (!gone.size || !c.permissions) return;
+  c.permissions = { ...c.permissions, allow: (c.permissions.allow ?? []).filter(a => !gone.has(a)), evidence: (c.permissions.evidence ?? []).filter(e => !gone.has(e.value)) };
+  if (c.auto_approved_mcp) { c.auto_approved_mcp = c.auto_approved_mcp.filter(e => !gone.has(e.value)); if (!c.auto_approved_mcp.length) delete c.auto_approved_mcp; }
+  if (c.kind === 'codex-cli' && c.sandbox?.excluded_commands) c.sandbox = { ...c.sandbox, excluded_commands: c.sandbox.excluded_commands.filter(x => !gone.has(`shell(${x})`)) };
+}
+
 export function applyInterventions(snap: Snapshot, ids: string[], catalog: CatalogEntry[]): Snapshot {
   const s: Snapshot = JSON.parse(JSON.stringify(snap));
   const byEntry = new Map(catalog.map(e => [e.id, e]));
@@ -269,12 +295,17 @@ export function applyInterventions(snap: Snapshot, ids: string[], catalog: Catal
     const [kind, rest] = [id.slice(0, id.indexOf(':')), id.slice(id.indexOf(':') + 1)];
     if (kind === 'sandbox') {
       const c = s.clients.find(x => x.id === rest);
-      if (c) c.sandbox = { ...(c.sandbox ?? {}), present: true, enabled: true, network: { ...(c.sandbox?.network ?? {}), restricted: true } };
+      if (!c) continue;
+      const { commands, sites } = leaks(c), net = c.sandbox?.network;
+      if (c.kind === 'codex-cli' && commands.length) withoutRules(s, c, catalog);
+      c.sandbox = { ...(c.sandbox ?? {}), present: true, enabled: true, network: { ...(net ?? {}), restricted: true, ...(net?.allowed_domains ? { allowed_domains: net.allowed_domains.filter(x => !sites.includes(x)) } : {}) },
+        ...(c.sandbox?.excluded_commands ? { excluded_commands: c.sandbox.excluded_commands.filter(x => !commands.includes(x)) } : {}) };
     } else if (kind === 'approval') {
-      // Only the mode changes: broad allows and pre-approved irreversible actions stay, as they would on the machine.
-      const c = s.clients.find(x => x.id === rest), ap = c && APPROVAL_KEY[c.kind];
-      if (c && ap) c.permissions = { ...(c.permissions ?? {}), mode: 'ask',
-        evidence: [...(c.permissions?.evidence ?? []).filter(e => e.key !== ap.key), { file: ap.file, key: ap.key, value: ap.value }] };
+      const c = s.clients.find(x => x.id === rest), turn = c && askMode(c);
+      if (!c) continue;
+      withoutRules(s, c, catalog);
+      for (const x of ownModes(s, c.id)) delete x.permission_mode;
+      if (turn) c.permissions = { ...(c.permissions ?? {}), mode: 'ask', mode_source: turn.source, evidence: [...(c.permissions?.evidence ?? []).filter(e => !MODE_SET.test(e.key)), ...turn.evidence] };
     } else if (kind === 'item') {
       const [client, entry] = rest.split('|');
       const c = s.clients.find(x => x.id === client), e = byEntry.get(entry);
@@ -453,8 +484,8 @@ export function chokesAll(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSe
 
 /* closes: the remedy applied to a copy of the snapshot closes the cause; partial: it lowers or narrows it; none: the
    cause stays as it is (the remedy must be completed); manual: the remedy cannot be expressed as a change of the
-   snapshot, the next scan checks it. */
-export type RemedyStatus = 'closes' | 'partial' | 'none' | 'manual';
+   snapshot, the next scan checks it; applied: it is already in place, and the severity already counts it. */
+export type RemedyStatus = 'closes' | 'partial' | 'none' | 'manual' | 'applied';
 
 /* The space a finding goes through: the instruction store (R6), the folder (R9), the first space on the path (R2). */
 export const spaceOf = (f: Finding, res: Result): string | undefined => {
@@ -488,11 +519,9 @@ export function applyRemedy(base: Snapshot, snap: Snapshot, catalog: CatalogEntr
         if (!cl) continue;
         if (pt.sandbox) ivs.push(`sandbox:${id}`);
         if (pt.deny) cl.permissions = { ...(cl.permissions ?? { mode: 'unknown' }), deny: uniq([...(cl.permissions?.deny ?? []), ...pt.deny]) };
-        if (pt.mode === 'ask') cl.permissions = { ...(cl.permissions ?? { mode: 'unknown' }), mode: 'ask',
-          evidence: [...(cl.permissions?.evidence ?? []).filter(e => !e.key.endsWith('defaultMode')), { file: fx.file ?? 'settings', key: 'permissions.defaultMode', value: 'default' }] };
+        if (pt.mode === 'ask') ivs.push(`approval:${id}`);
         if (pt.revoke_space) folders.forEach(f => ivs.push(`revoke:${id}|${f}`));
-        if (pt.remove_broad_allow && cl.permissions) cl.permissions = { ...cl.permissions, allow: (cl.permissions.allow ?? []).filter(a => !/^(Bash|PowerShell)(\(\*\))?$/.test(a) && !NET_ALLOW.test(a)
-          && !(['A', 'E'] as const).some(cap => preApproved([a], true, (res.agents.find(x => x.id === id)?.items ?? []).map(it => ({ ...it, kind: byEntry.get(it.entry ?? '')?.kind ?? '' })), byEntry, cap).length)), evidence: (cl.permissions.evidence ?? []).filter(e => e.key !== 'permissions.allow') };
+        if (pt.remove_broad_allow) withoutRules(s2, cl, catalog);
         if (pt.remove_auto_approve) delete cl.auto_approved_mcp;
         if (pt.remove_sandbox_rules) cl.sandbox = { present: false, enabled: null };
         if (pt.remove_unneeded) for (const [entry, v] of Object.entries(cl.declared_needs ?? {})) if (v === 'no') ivs.push(`item:${id}|${entry}`);
@@ -519,7 +548,9 @@ export function remedyChecks(snap: Snapshot, catalog: CatalogEntry[], rules: Rul
     out[c.id] = !after ? 'closes' : after.findings.length < c.findings.length || SEV.indexOf(after.severity) > SEV.indexOf(c.severity) ? 'partial' : 'none';
     // A cause resting on the worst case assumed for an unknown component: the remedy is to find out what it does
     // (a catalog entry) or to remove it, a choice of the person.
-    if (out[c.id] === 'none' && res.findings.filter(f => c.findings.includes(f.id)).every(f => f.worst_case?.length)) out[c.id] = 'manual';
+    const fs = res.findings.filter(f => c.findings.includes(f.id));
+    if (out[c.id] === 'none' && fs.every(f => f.worst_case?.length)) out[c.id] = 'manual';
+    if (out[c.id] === 'none' && fs.every(f => f.severity !== f.base_severity)) out[c.id] = 'applied';
   }
   return out;
 }

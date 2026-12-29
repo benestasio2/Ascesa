@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ascesa.dev/schemas/snapshot/0.1.0",
+  "$id": "https://ascesa.dev/schemas/snapshot/0.2.0",
   "title": "ASCESA snapshot",
   "description": "What a collector saw on one machine: configuration only, never data handled by the agents, never secret values. Facts, not judgements: trust, capabilities and risk are added by the engine from the catalog and the questionnaire. Paths use forward slashes and start with ~ for the user's home.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "collector", "collected_at", "host", "clients", "coverage"],
   "properties": {
-    "schema_version": { "const": "0.1.0" },
+    "schema_version": { "description": "0.2.0 adds optional fields and approval modes to 0.1.0, which is still read.", "enum": ["0.1.0", "0.2.0"] },
     "collector": {
       "type": "object", "additionalProperties": false, "required": ["name", "version"],
       "properties": { "name": { "type": "string" }, "version": { "type": "string" } }
@@ -48,6 +48,8 @@
   },
   "$defs": {
     "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$" },
+    "approval_mode": { "description": "How actions are approved. ask = a person confirms each action; accept-edits = file edits without asking; plan = it only reads and proposes; listed = only what is allowed beforehand runs, the rest is refused; filtered = a model reviews the actions and asks a person only for some; auto and bypass = without asking; unknown = not readable.",
+      "enum": ["ask", "accept-edits", "plan", "listed", "filtered", "auto", "bypass", "unknown"] },
     "ref": { "$ref": "#/$defs/id" },
     "path": { "type": "string", "minLength": 1 },
     "selectors": { "description": "Variables that choose a cloud or cluster identity (AWS_PROFILE, KUBECONFIG, K8S_CONTEXT...) with their value: a name of a profile, context or subscription, or a path; never a credential.",
@@ -79,12 +81,13 @@
         "permissions": {
           "type": "object", "additionalProperties": false, "required": ["mode"],
           "properties": {
-            "mode": { "description": "How actions are approved: ask = each action, accept-edits = file edits without asking, auto and bypass = without asking.", "enum": ["ask", "accept-edits", "plan", "auto", "bypass", "unknown"] },
+            "mode": { "$ref": "#/$defs/approval_mode" },
+            "mode_source": { "description": "file = a settings file sets the mode; default = no file sets it, so it is the mode the installed version starts with. Absent = file.", "enum": ["file", "default"] },
             "allow": { "type": "array", "items": { "type": "string" } },
             "deny": { "type": "array", "items": { "type": "string" } },
             "ask": { "type": "array", "items": { "type": "string" } },
             "evidence": {
-              "description": "Where the approval mode and broad shell allows were read: file, key and value. Without it, approval is reported as not verified.",
+              "description": "Where the approval mode, the rules that let actions run without asking and those that always ask were read: file, key and value. Without it, approval is reported as not verified.",
               "type": "array",
               "items": { "type": "object", "additionalProperties": false, "required": ["file", "key", "value"],
                 "properties": { "file": { "$ref": "#/$defs/path" }, "key": { "type": "string" }, "value": { "type": "string" } } }
@@ -102,7 +105,7 @@
               "properties": {
                 "allow_read": { "type": "array", "items": { "$ref": "#/$defs/path" } },
                 "deny_read": { "type": "array", "items": { "$ref": "#/$defs/path" } },
-                "allow_write": { "type": "array", "items": { "$ref": "#/$defs/path" } },
+                "allow_write": { "description": "Folders the commands can write besides the work folder; an empty list = the sandbox only reads.", "type": "array", "items": { "$ref": "#/$defs/path" } },
                 "deny_write": { "type": "array", "items": { "$ref": "#/$defs/path" } }
               }
             },
@@ -112,7 +115,8 @@
                 "restricted": { "type": ["boolean", "null"] },
                 "allowed_domains": { "type": "array", "items": { "type": "string" } }
               }
-            }
+            },
+            "excluded_commands": { "description": "Commands that run outside the sandbox, in their safe form.", "type": "array", "items": { "type": "string" } }
           }
         },
         "features": {
@@ -218,7 +222,7 @@
       "properties": {
         "id": { "$ref": "#/$defs/id" },
         "client": { "$ref": "#/$defs/ref" },
-        "kind": { "enum": ["claude-md", "agents-md", "rules", "system-prompt", "other"] },
+        "kind": { "description": "memory = notes the agent writes for itself and reads at every session.", "enum": ["claude-md", "agents-md", "rules", "memory", "system-prompt", "other"] },
         "scope": { "enum": ["user", "project", "managed"] },
         "path": { "$ref": "#/$defs/path" },
         "store": { "description": "Store the file lives in, when it is inside one (for example a synced vault).", "$ref": "#/$defs/ref" },
@@ -294,7 +298,9 @@
         "store": { "$ref": "#/$defs/ref" },
         "instructions": { "type": "array", "items": { "$ref": "#/$defs/ref" } },
         "skills": { "type": "array", "items": { "$ref": "#/$defs/ref" } },
-        "tools": { "description": "Tools the agent is restricted to, when its definition lists them; absent = all the client's tools.", "type": "array", "items": { "type": "string" } },
+        "tools": { "description": "Tools the agent is restricted to, when its definition lists them; absent, or a star = all the client's tools.", "type": "array", "items": { "type": "string" } },
+        "denied_tools": { "description": "Tools its definition takes away.", "type": "array", "items": { "type": "string" } },
+        "permission_mode": { "$ref": "#/$defs/approval_mode" },
         "claims_read_only": { "description": "The definition of the agent says it only reads (read-only, do not edit, sola lettura...). Compared with its tools: words are not a restriction.", "type": "boolean" },
         "signals": { "description": "Generic signals found in the definition, the text not kept (same values as for instructions).", "type": "array", "uniqueItems": true, "items": { "enum": ["download-run", "follow-embedded", "personal-data", "hidden-text"] } },
         "nickname": { "type": "string" },

@@ -9,8 +9,9 @@ import { sha256 } from '../engine/sha256.ts';
 import { loadSnapshot, root } from '../engine/load.ts';
 import { buildReport } from './build.ts';
 import { historyEntries } from './export.ts';
+import { detailIt, NOT_COVERED_IT } from './glossary.ts';
 import { checkManifest, manifest, signFile, verifyFile } from './signature.ts';
-import { rulesDoc } from '../tools/spec-doc.ts';
+import { levelsDoc, rulesDoc } from '../tools/spec-doc.ts';
 
 const ex = (n: string) => JSON.parse(readFileSync(join(root, 'examples', n), 'utf8'));
 
@@ -21,7 +22,7 @@ test('7.10: the SHA-256 of the engine matches the one of Node, on lengths around
 
 test('7.5 and 7.10: assessment.json carries the whole analysis, versions and the fingerprints of every input', () => {
   const { doc, an, res } = buildReport(loadSnapshot(join(root, 'examples', 'mockup.snapshot.json')), ex('mockup.answers.json'));
-  assert.equal(doc.schema_version, '1.5.0');
+  assert.equal(doc.schema_version, '1.6.0');
   assert.deepEqual(doc.analysis.risks, an.risks);
   assert.equal(doc.result, res);
   for (const k of ['snapshot', 'catalog', 'rules', 'controls', 'questions', 'answers'] as const) assert.match(doc.integrity[k]!, /^[0-9a-f]{64}$/, k);
@@ -76,6 +77,7 @@ test('7.10: the release manifest lists every published data file and notices a c
 test('7.2: every rule has its normative text, and spec/rules.md is the one generated from the rules', () => {
   // Line endings may be converted on checkout (Windows): compared without them.
   assert.equal(readFileSync(join(root, 'spec', 'rules.md'), 'utf8').replace(/\r\n/g, '\n'), rulesDoc(), 'run npm run spec-doc');
+  assert.equal(readFileSync(join(root, 'spec', 'levels.md'), 'utf8').replace(/\r\n/g, '\n'), levelsDoc(), 'run npm run spec-doc');
 });
 
 test('mojibake regression: no text decoded twice (â€™, Ã¨) in sources, data and documents', () => {
@@ -98,6 +100,17 @@ test('7.11: the public examples cover the three levels and the two profiles, and
     assert.ok(ok(JSON.parse(JSON.stringify(doc))), `${e.name}: ${JSON.stringify(ok.errors?.slice(0, 2))}`);
     assert.equal(doc.analysis.questionnaire?.profile, e.profile, e.name);
   }
+});
+
+test('every note of the coverage has its Italian text', () => {
+  // Read from the source of the collector, so a new note without its translation is seen. Names and numbers become 7.
+  const dir = join(root, 'src', 'collect'), missing: string[] = [];
+  for (const f of readdirSync(dir).filter(f => f.endsWith('.ts') && !f.endsWith('.test.ts'))) {
+    const src = readFileSync(join(dir, f), 'utf8');
+    for (const m of src.matchAll(/'(?:found|skipped|absent|unreadable|unparsable|unsupported)', (?:`((?:[^`$]|\$\{[^}]*\})*)`|'([^']*)'( \+)?)/g)) { const text = m[1]?.replace(/\$\{[^}]*\}/g, '7') ?? m[2] + (m[3] ? '7' : ''); if (detailIt(text) === text) missing.push(`${f}: ${text}`); }
+    for (const m of src.matchAll(/area: '([^']+)'/g)) if (!NOT_COVERED_IT[m[1]]) missing.push(`${f}: area ${m[1]}`);
+  }
+  assert.deepEqual(missing, []);
 });
 
 test('7.13: the version table of the specification is the one of the code', async () => {

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r01-limite-comando-fuori-sandbox",
+  "title": "Un comando che invia dati gira fuori dalla sandbox: la rete non è limitata",
+  "rule": "R1",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R1",
+        "agent": "cc"
+      }
+    ]
+  }
+}

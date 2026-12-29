@@ -19,7 +19,7 @@
           "title": { "type": "string" },
           "severity": { "$ref": "#/$defs/severity" },
           "status": { "description": "stable (default): counts in the level of the report. experimental: the condition interprets free text or names; its findings are listed but do not set the level until the pilot study measures its precision. A new rule starts experimental.", "enum": ["stable", "experimental"] },
-          "reduced_by": { "description": "Compensating control found in the configuration. per-action-approval: the client asks before every action and the shell is not broadly allowed.", "enum": ["per-action-approval"] },
+          "reduced_by": { "description": "Compensating control found in the configuration. per-action-approval: a person, or a model that reviews the actions, confirms before the harm of the rule, and no allow rule skips it; for irreversible actions also a running sandbox that keeps the commands in the work folder without network.", "enum": ["per-action-approval"] },
           "reduced_severity": { "$ref": "#/$defs/severity" },
           "summary": { "type": "string" },
           "remediation": { "type": "string" },
@@ -52,7 +52,7 @@
                         "remove_secret": { "description": "The credential moved out of the reach of the platform.", "const": true },
                         "pin_packages": { "description": "Every package of the platform run with a fixed version.", "const": true },
                         "remove_unneeded": { "description": "Tools and connectors declared not needed removed.", "const": true },
-                        "remove_broad_allow": { "description": "Broad shell allows removed.", "const": true },
+                        "remove_broad_allow": { "description": "Allow rules that let data leave or something change without asking removed.", "const": true },
                         "remove_auto_approve": { "description": "Automatic approval of MCP servers and tools removed.", "const": true },
                         "remove_sandbox_rules": { "description": "Sandbox rules that do not apply removed from the settings.", "const": true } } } } } } }
           }

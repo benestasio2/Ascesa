@@ -18,7 +18,7 @@ const catalog = loadCatalog(), rules = loadRules();
 const mock = () => loadSnapshot(join(root, 'examples', 'mockup.snapshot.json'));
 const SEV = ['critical', 'high', 'medium', 'low', 'review'];
 const inputs = (): { id: string; snap: Snapshot }[] => [...CASES.map(c => ({ id: c.id, snap: applyAnswers(c.snapshot, c.answers) })), { id: 'mockup', snap: mock() }];
-const light = (s: Snapshot) => { const res = assess(s, catalog, rules); return { res, rs: risks(s, res) }; };
+const light = (s: Snapshot) => { const res = assess(s, catalog, rules); return { res, rs: risks(s, res, { catalog }) }; };
 const sortedJson = (x: unknown) => JSON.stringify(x, (_k, v) => (Array.isArray(v) ? [...v].sort((a, b) => (JSON.stringify(a) < JSON.stringify(b) ? -1 : 1)) : v));
 
 test('7.7 determinism: same inputs, same bytes; elements in another order, same result', () => {
@@ -71,6 +71,32 @@ test('7.7 monotonicity: taking a capability away never adds findings or raises a
     }
   }
   assert.ok(checked > 50, `${checked} removals checked`);
+});
+
+/* The same for the permissions: a mode that asks less, one more allow rule, one deny rule less, a sandbox off. The rules go
+   from the narrow to the wide on the same program: up to 0.6.1 a narrow one could weigh more than the wide one. */
+test('7.7 monotonicity: a wider permission never lowers a risk or the level', () => {
+  const RULES = ['Read', 'Bash(git status)', 'Bash(npm test:*)', 'WebFetch(domain:docs.python.org)', 'Bash(rm:*)', 'Bash(git clone:*)', 'Bash(git push:*)', 'Bash(git:*)', 'Bash(gh pr merge:*)', 'Bash(gh:*)', 'Bash(curl https://api.example.com/*)',
+    'Bash(curl:*)', 'Bash(npm publish:*)', 'Bash(npm:*)', 'Bash(kubectl delete:*)', 'Bash(kubectl:*)', 'Bash(python:*)', 'Bash', 'WebFetch', 'Edit', 'mcp__srv__write_file', 'mcp__srv'];
+  // Each mode with the ones that ask less than it.
+  const LESS: Record<string, string[]> = { ask: ['accept-edits', 'filtered', 'auto', 'bypass'], listed: ['bypass'], plan: ['accept-edits', 'bypass'], 'accept-edits': ['auto', 'bypass'], filtered: ['auto', 'bypass'], auto: ['bypass'] };
+  const make = (mode: string, allow: string[], os: string, deny: string[] = [], boxed = false): Snapshot => ({ schema_version: '0.2.0', collector: { name: 't', version: '0' }, collected_at: '2026-12-29T10:00:00Z', host: { os }, coverage: { searched: [], not_covered: [] },
+    mcp_servers: [{ id: 'srv', name: 'srv', client: 'cc', scope: 'user', transport: 'stdio', package: '@modelcontextprotocol/server-filesystem', allowed_paths: ['~/work'] }],
+    clients: [{ id: 'cc', kind: 'claude-code', config_files: ['s'], working_folders: ['~/work'], builtin_tools: ['Bash', 'Edit', 'Read', 'WebFetch', 'WebSearch', 'Write'], mcp_servers: ['srv'],
+      permissions: { mode, allow, deny, evidence: [{ file: 's', key: 'permissions.defaultMode', value: mode }, ...allow.map(value => ({ file: 's', key: 'permissions.allow', value }))] },
+      sandbox: boxed ? { present: true, enabled: true, network: { restricted: true } } : { present: false, enabled: null } }] } as unknown as Snapshot);
+  const known = new Map<string, Map<string, number>>();
+  const scores = (...x: Parameters<typeof make>) => { const k = JSON.stringify(x); let m = known.get(k); if (!m) { m = new Map(light(make(...x)).rs.map(r => [r.id, r.score])); m.set('level', Math.max(0, ...m.values())); known.set(k, m); } return m; };
+  let checked = 0;
+  const wider = (a: Parameters<typeof make>, b: Parameters<typeof make>, what: string) => { checked++; const [x, y] = [scores(...a), scores(...b)]; for (const [k, v] of x) assert.ok((y.get(k) ?? 0) >= v, `${what}: ${k} from ${v} to ${y.get(k) ?? 0}`); };
+  for (const [os, boxed] of [['windows', false], ['macos', true]] as const) {
+    for (const [mode, less] of Object.entries(LESS)) for (const more of less) for (const r of [[], ['Bash(rm:*)'], ['Bash(git push:*)'], ['Edit', 'Bash(npm test:*)']]) wider([mode, r, os, [], boxed], [more, r, os, [], boxed], `${os}: ${mode} to ${more} with ${r.join(', ')}`);
+    for (const mode of Object.keys(LESS)) for (const r of RULES) wider([mode, [], os, [], boxed], [mode, [r], os, [], boxed], `${os}, ${mode}: allow ${r}`);
+    for (const r of RULES) for (const q of RULES) if (r !== q) wider(['ask', [r], os, [], boxed], ['ask', [r, q], os, [], boxed], `${os}: allow ${r} and then ${q}`);
+    for (const d of ['Bash', 'WebFetch', 'mcp__srv', 'Bash(curl:*)']) for (const r of RULES) wider(['ask', [r], os, [d], boxed], ['ask', [r], os, [], boxed], `${os}: deny ${d} taken away with ${r}`);
+  }
+  for (const mode of Object.keys(LESS)) for (const r of [[], ['Bash'], ['WebFetch']]) wider([mode, r, 'macos', [], true], [mode, r, 'macos', [], false], `${mode}: sandbox off with ${r.join(', ')}`);
+  assert.ok(checked > 1000, `${checked} pairs checked`);
 });
 
 test('7.7 remedies: every remedy that the analysis says closes its cause does close it when applied', () => {

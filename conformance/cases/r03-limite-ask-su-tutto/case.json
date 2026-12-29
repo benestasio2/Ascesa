@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r03-limite-ask-su-tutto",
+  "title": "Modifiche senza conferma, ma ask su ogni comando e modifica: ogni azione chiede",
+  "rule": "R3",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R3",
+        "agent": "cc",
+        "severity": "medium"
+      }
+    ]
+  }
+}

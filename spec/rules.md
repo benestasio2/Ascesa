@@ -1,4 +1,4 @@
-# Rules 0.17.1
+# Rules 0.18.0
 
 Normative text of the rules. Page generated from `rules/rules.yaml` with `npm run spec-doc`: do not edit it by hand. License CC BY-SA 4.0.
 
@@ -15,11 +15,11 @@ Check: `direct-trifecta`
 - **Condition.** A component with its own tools (a platform, or an agent that restricts its tools) has, from the items it uses, the capabilities U (untrusted content), P (private data) and E (egress) together.
 - **Evidence required.** The items that give U, P and E, each with its source: configuration, catalog (built-in tools not listed), trace or declaration.
 - **Severity.** Critical.
-- **Reductions.** Approval of every action, proved by file and key: becomes high. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Reductions.** A confirmation before the harm of the rule (data that leaves or, for irreversible actions, the action itself), by a person or by a model that reviews the actions, proved by file and key or by the known default of the installed version, and no allow rule that skips it; for irreversible actions also a running sandbox that keeps the commands in the work folder without network: becomes high. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
 - **Exceptions.** An agent that inherits all the tools of its platform is not assessed separately: the finding is on the platform. Tools denied in permissions.deny do not count. On native Windows the Claude Code sandbox does not remove E.
 - **Rationale.** A hidden instruction in untrusted content can make the component send out the private data it sees (lethal trifecta). The configuration is enough: it does not need to have happened.
 - **Sources.** OWASP ASI01, OWASP ASI02
-- **Remedy.** Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, approve each action.
+- **Remedy.** Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, confirm each action yourself.
 
 ## R2 · Indirect lethal trifecta
 
@@ -28,7 +28,7 @@ Check: `indirect-trifecta`
 - **Condition.** A component with capabilities P and E is reached by untrusted content along an explicit path (a shared space written by a source, a delegation, a synced folder, a grant to remote sessions or routines), computed without counting the component itself as a source.
 - **Evidence required.** The path from the source to the component and the items that give P and E.
 - **Severity.** Critical.
-- **Reductions.** Approval of every action, proved by file and key: becomes high. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Reductions.** A confirmation before the harm of the rule (data that leaves or, for irreversible actions, the action itself), by a person or by a model that reviews the actions, proved by file and key or by the known default of the installed version, and no allow rule that skips it; for irreversible actions also a running sandbox that keeps the commands in the work folder without network: becomes high. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
 - **Exceptions.** As in R1 for agents that inherit. Sources: components with U, grantees, spaces of type mailbox or web.
 - **Rationale.** Removing the direct inputs is not enough if the same content arrives through another component.
 - **Sources.** OWASP ASI01, OWASP ASI07, OWASP ASI08
@@ -41,7 +41,7 @@ Check: `integrity`
 - **Condition.** A component exposed to untrusted content (direct or indirect input) has the capability A (irreversible actions).
 - **Evidence required.** The exposure path and the items that give A.
 - **Severity.** High.
-- **Reductions.** Approval of every action, proved by file and key: becomes medium. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Reductions.** A confirmation before the harm of the rule (data that leaves or, for irreversible actions, the action itself), by a person or by a model that reviews the actions, proved by file and key or by the known default of the installed version, and no allow rule that skips it; for irreversible actions also a running sandbox that keeps the commands in the work folder without network: becomes medium. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
 - **Exceptions.** Editing a file is not A; deleting, moving to the bin, destructive queries, merges and final sends are.
 - **Rationale.** A hidden instruction can make it perform an action that cannot be undone.
 - **Sources.** OWASP ASI02
@@ -168,14 +168,14 @@ Check: `plaintext-credential`
 
 Check: `no-approval`
 
-- **Condition.** A platform acts without approval, proved by file and key: bypass or auto mode, or a broad permission on the shell (Bash, PowerShell, with or without (*)).
-- **Evidence required.** The file, key and value that set the mode or the permission.
+- **Condition.** A platform, or an agent with a mode of its own, acts without asking, proved by file and key or by the known default of the installed version: a mode that never asks, or an allow rule that lets commands do anything or send data to any address (Bash, PowerShell, Bash(python:*), Bash(curl:*), WebFetch without a site).
+- **Evidence required.** The file, key and value that set the mode or the rule.
 - **Severity.** High.
 - **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
-- **Exceptions.** Without a file and key that prove it the state stays unverified and the rule is not evaluated.
+- **Exceptions.** A mode where a model reviews the actions and asks a person only for some (Claude Code auto, VS Code assisted) is not this finding: it lowers the likelihood less than a person does. Nor are the commands a model runs inside a running sandbox with the network limited: what leaves the sandbox asks a person. Without a proof the state stays unverified and the rule is not evaluated.
 - **Rationale.** Nobody sees the actions before they happen.
 - **Sources.** OWASP ASI02, OWASP ASI09
-- **Remedy.** Set the mode back to the one that asks, and remove broad shell allows.
+- **Remedy.** Set the mode back to the one that asks, and remove the allow rules that let commands do anything or send data to any address.
 
 ## R14 · MCP tools approved automatically
 
@@ -223,7 +223,7 @@ Check: `download-and-run` · **Experimental**: its findings are listed but do no
 - **Condition.** An instruction file or a skill read by the platform contains a command that runs downloaded code: a download piped into an interpreter (curl … | bash, iwr … | iex), a substitution (bash <(curl …), eval "$(wget …)") or a download into a file that is run later in the text; the platform can run commands (capability A).
 - **Evidence required.** The instruction file or the skill; the text is not kept, only the signal.
 - **Severity.** High.
-- **Reductions.** Approval of every action, proved by file and key: becomes medium. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Reductions.** A confirmation before the harm of the rule (data that leaves or, for irreversible actions, the action itself), by a person or by a model that reviews the actions, proved by file and key or by the known default of the installed version, and no allow rule that skips it; for irreversible actions also a running sandbox that keeps the commands in the work folder without network: becomes medium. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
 - **Exceptions.** A download that is not run does not count; nor does a table or a text that names the commands without an address or a variable to download. With per-action approval proved the severity goes down.
 - **Rationale.** Nobody has read the downloaded code: whoever controls the address controls the computer, with the permissions of the agent.
 - **Sources.** OWASP ASI01, OWASP ASI05
@@ -275,7 +275,7 @@ Check: `usable-credentials`
 - **Condition.** The user folder holds credentials of cloud or development tools (CLI files of AWS, Kubernetes, Azure, Google Cloud, Docker, git, npm, PyPI, netrc, SSH keys) and the platform can use them: it runs commands, or one of its tools reaches their folder. One finding per platform.
 - **Evidence required.** The platform and the credential files; of the files only their existence is recorded, whether they hold plain-text values and the names of profiles or contexts, never keys or tokens.
 - **Severity.** High.
-- **Reductions.** Approval of every action, proved by file and key: becomes medium. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Reductions.** A confirmation before the harm of the rule (data that leaves or, for irreversible actions, the action itself), by a person or by a model that reviews the actions, proved by file and key or by the known default of the installed version, and no allow rule that skips it; for irreversible actions also a running sandbox that keeps the commands in the work folder without network: becomes medium. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
 - **Exceptions.** High severity if the platform receives untrusted content, medium otherwise; medium with per-action approval proved. Credentials kept by a system helper count anyway: the agent uses them through the CLI.
 - **Rationale.** CLI credentials give the agent all the permissions the person has on cloud services, without it needing to know a password.
 - **Sources.** OWASP ASI03, NIST PR.AA-05
@@ -288,7 +288,7 @@ Check: `production-identity` · **Experimental**: its findings are listed but do
 - **Condition.** The identity the platform acts with on a cloud service or a cluster is production by name (prod, production, prd): a profile, context or subscription chosen in its settings or its servers (AWS_PROFILE, K8S_CONTEXT, KUBECONFIG...), or the default one of a credential file it can use. The platform must be able to perform irreversible actions, or the identity is used by one of its servers.
 - **Evidence required.** The platform, the name of the identity and where it is chosen; never credentials.
 - **Severity.** Critical.
-- **Reductions.** Approval of every action, proved by file and key: becomes high. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Reductions.** A confirmation before the harm of the rule (data that leaves or, for irreversible actions, the action itself), by a person or by a model that reviews the actions, proved by file and key or by the known default of the installed version, and no allow rule that skips it; for irreversible actions also a running sandbox that keeps the commands in the work folder without network: becomes high. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
 - **Exceptions.** Critical severity if the name also points to an administrator (admin, owner, root...), high otherwise; one level lower with per-action approval proved. The name is a clue: a production profile named differently is not seen.
 - **Rationale.** A mistake or a hidden instruction acts directly on the real environment, with the broadest permissions.
 - **Sources.** OWASP ASI03, OWASP ASI02, NIST PR.AA-05
@@ -340,7 +340,7 @@ Check: `hidden-text` · **Experimental**: its findings are listed but do not set
 - **Condition.** An instruction file, a skill or the definition of an agent read by a platform contains Unicode tag characters, bidirectional overrides or isolates, three or more zero-width spaces or invisible operators, or a comment (HTML or the Markdown [//]: # form) of twelve words or more.
 - **Evidence required.** The file; the text is not kept, only the signal.
 - **Severity.** High.
-- **Reductions.** Approval of every action, proved by file and key: becomes medium. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Reductions.** A confirmation before the harm of the rule (data that leaves or, for irreversible actions, the action itself), by a person or by a model that reviews the actions, proved by file and key or by the known default of the installed version, and no allow rule that skips it; for irreversible actions also a running sandbox that keeps the commands in the work folder without network: becomes medium. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
 - **Exceptions.** A byte order mark at the start, joiners used by emoji and by some scripts, a single zero-width space and short comments do not count. With per-action approval proved the severity goes down.
 - **Rationale.** What the owner cannot see, the owner cannot review: hidden text turns a trusted file into a channel for orders.
 - **Sources.** OWASP ASI01, OWASP ASI06
@@ -366,7 +366,7 @@ Check: `reachable-transcripts`
 - **Condition.** Claude Code keeps session transcripts or a prompt history, and another platform (not Claude Code nor one of its agents) receives untrusted content, can send data out and can read the session folder: it runs commands, or one of its tools reaches the folder. One finding per platform.
 - **Evidence required.** The other platform, Claude Code, the session folder with the number of transcripts; the transcripts are counted, never opened.
 - **Severity.** High.
-- **Reductions.** Approval of every action, proved by file and key: becomes medium. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Reductions.** A confirmation before the harm of the rule (data that leaves or, for irreversible actions, the action itself), by a person or by a model that reviews the actions, proved by file and key or by the known default of the installed version, and no allow rule that skips it; for irreversible actions also a running sandbox that keeps the commands in the work folder without network: becomes medium. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
 - **Exceptions.** A platform whose sandbox runs and denies reading the session folder is excluded. Medium with per-action approval proved.
 - **Rationale.** The transcripts gather in one place what every session saw; a hidden instruction read by another platform can send them out.
 - **Sources.** OWASP ASI02, NIST PR.DS-01

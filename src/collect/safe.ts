@@ -45,11 +45,11 @@ const safePath = (t: string) => t.split(/([\\/])/).map(p => (tokenShaped(p) ? MA
 
 /* Programs whose first words say what they do (git push, gh pr merge): how many plain words may follow the name. Every
    other word after a program is hidden, also when it looks harmless: it may be a value. */
-const SUBCOMMANDS: Record<string, number> = { git: 1, gh: 2, glab: 2, npm: 2, pnpm: 2, yarn: 2, bun: 2, npx: 0, bunx: 0, uvx: 0, uv: 2, pip: 1, pip3: 1, pipx: 1, poetry: 1, conda: 1, cargo: 1, go: 1, dotnet: 1, mvn: 1, gradle: 1, make: 1,
-  docker: 2, podman: 2, 'docker-compose': 1, kubectl: 1, helm: 1, terraform: 1, tofu: 1, pulumi: 1, ansible: 0, aws: 2, az: 2, gcloud: 3, vercel: 1, netlify: 1, wrangler: 1, supabase: 2, firebase: 1, heroku: 1, fly: 1, flyctl: 1,
-  brew: 1, apt: 1, 'apt-get': 1, dnf: 1, yum: 1, pacman: 0, choco: 1, winget: 1, scoop: 1, systemctl: 1, service: 0, claude: 2, codex: 1, gemini: 1, ollama: 1, code: 0, cursor: 0, stripe: 2, sentry: 0, op: 1, vault: 1 };
-/* Programs that run another one: what follows is a program again. */
-const PREFIX = new Set(['sudo', 'env', 'time', 'nohup', 'xargs', 'command', 'exec', 'nice', 'timeout', 'winpty', 'doas']);
+const SUBCOMMANDS: Record<string, number> = { git: 1, gh: 2, glab: 2, npm: 2, pnpm: 2, yarn: 2, bun: 2, deno: 2, uv: 2, pip: 1, pip3: 1, pipx: 2, poetry: 2, pdm: 2, rye: 2, hatch: 2, conda: 1, cargo: 1, go: 1, dotnet: 1, mvn: 1, gradle: 1, make: 1,
+  docker: 2, podman: 2, 'docker-compose': 1, kubectl: 1, helm: 2, terraform: 2, tofu: 2, pulumi: 1, ansible: 0, aws: 2, az: 3, gcloud: 3, vercel: 1, netlify: 1, wrangler: 1, supabase: 2, firebase: 1, heroku: 1, fly: 1, flyctl: 1,
+  brew: 1, apt: 1, 'apt-get': 1, dnf: 1, yum: 1, pacman: 0, choco: 1, winget: 1, scoop: 1, systemctl: 1, openssl: 1, service: 0, claude: 2, codex: 1, gemini: 1, ollama: 1, code: 0, cursor: 0, stripe: 2, sentry: 0, op: 1, vault: 1 };
+/* Programs that run another one: what follows is a program again (for npx and similar, the name of a package). */
+const PREFIX = new Set(['sudo', 'env', 'time', 'nohup', 'xargs', 'command', 'builtin', 'exec', 'nice', 'stdbuf', 'timeout', 'winpty', 'doas', 'npx', 'bunx', 'pnpx', 'uvx']);
 const OPERATOR = /^(?:&&|\|\|?|;;?|&|>>?|<|2>&1|[12&]>|\(|\)|\{|\}|!)$/;
 /* Options written with one dash and a whole word; any other longer one may be a letter with its value attached (-pvalue). */
 const LONG_SHORT = new Set(['-name', '-iname', '-path', '-type', '-exec', '-execdir', '-maxdepth', '-mindepth', '-print', '-delete', '-jar', '-version', '-help', '-File', '-Command', '-NoProfile', '-ExecutionPolicy', '-Recurse', '-Force', '-Path', '-Filter', '-Uri', '-Method', '-OutFile', '-Headers', '-Body']);
@@ -70,21 +70,29 @@ const optionName = (t: string) => {
 export function maskCommand(text: string): string {
   const out: string[] = [];
   const push = (t: string) => { if (t !== MASK || out.at(-1) !== MASK) out.push(t); };
-  let prog = true, subs = 0, afterOption = false;
+  let prog = true, subs = 0, afterOption = false, base = '', before = '';
   for (const raw of words(text)) {
-    const t = bare(raw);
+    const t = bare(raw), last = before;
+    before = t;
     if (OPERATOR.test(t)) { out.push(t); prog = true; afterOption = false; continue; }
     if (/^\*+$/.test(t)) { push(t); prog = false; afterOption = false; continue; }
     const kv = /^([A-Za-z_]\w{0,60})=([\s\S]*)$/.exec(t);
     if (prog) {
       if (kv) { push(`${kv[1]}=${MASK}`); continue; }
       if (t.startsWith('-')) { push(optionName(t)); continue; }
+      // Of a wrapper: how long (timeout 60), and the value of an option (sudo -u name).
+      if (PREFIX.has(base) && /^\d{1,4}[smhd]?$/.test(t)) { push(t); continue; }
+      if (PREFIX.has(base) && /^-[ugnIkPLsCpr]$/.test(last)) { push(MASK); continue; }
       const name = programName(t);
       push(name);
-      const base = t.replace(/\\/g, '/').split('/').pop()!.replace(/\.(exe|cmd|bat)$/i, '').toLowerCase();
+      base = t.replace(/\\/g, '/').split('/').pop()!.replace(/\.(exe|cmd|bat)$/i, '').toLowerCase();
       prog = PREFIX.has(base); subs = SUBCOMMANDS[base] ?? 0; afterOption = false;
       continue;
     }
+    // git -C folder: the subcommand comes after it.
+    if (base === 'git' && /^-[Cc]$/.test(last)) { push(!pathLike(t) ? MASK : /\s/.test(t) ? `"${safePath(t)}"` : safePath(t)); afterOption = false; continue; }
+    // python -m module, cmd /c command: a program again.
+    if ((t === '-m' && /^(?:python[\d.]*|py|pypy3?)$/.test(base)) || (base === 'cmd' && /^\/[ck]$/i.test(t))) { push(t); prog = true; continue; }
     if (t.startsWith('-')) { push(optionName(t)); afterOption = !t.includes('='); continue; }
     if (/^[a-z][a-z0-9+.-]*:\/\//i.test(t)) push(safeAddress(t));
     else if (pathLike(t)) push(/\s/.test(t) ? `"${safePath(t)}"` : safePath(t));
@@ -103,7 +111,7 @@ export function maskCommand(text: string): string {
 
 /* A permission rule (Bash(git push:*), Read(~/x/**), WebFetch(domain:host), mcp__server__tool): the tool, and of its
    content only what maskCommand, a path or a host leave. Applied twice it gives the same text. */
-const FILE_TOOLS = /^(?:Read|Edit|Write|MultiEdit|NotebookEdit|NotebookRead|Glob|Grep|LS)$/i, SHELL_TOOLS = /^(?:Bash|PowerShell|Monitor|Shell)$/i;
+const FILE_TOOLS = /^(?:Read|Edit|Write|MultiEdit|NotebookEdit|NotebookRead|Glob|Grep|LS)$/i, SHELL_TOOLS = /^(?:Bash|PowerShell|Monitor|Shell|runInTerminal)$/i;
 export function safeRule(rule: string): string {
   const m = /^\s*([^()\s]+)\s*(?:\(([\s\S]*)\)\s*)?$/.exec(rule);
   if (!m) return MASK;
@@ -196,7 +204,7 @@ export const optionHolds = (name: string, value: string) => holdsCredential(name
    (--token …), a header (Authorization: …), user and password of curl, the password attached to -p, a password inside an
    address, a bare token of a known shape. */
 export function ruleSecrets(rule: string): string[] {
-  const m = /^\s*(?:Bash|PowerShell|Monitor|Shell)\s*\(([\s\S]*)\)\s*$/i.exec(rule);
+  const m = /^\s*(?:Bash|PowerShell|Monitor|Shell|runInTerminal)\s*\(([\s\S]*)\)\s*$/i.exec(rule);
   if (!m) return [];
   const ts = words(m[1].replace(/:\*$/, '')).map(bare), out: string[] = [];
   ts.forEach((t, i) => {

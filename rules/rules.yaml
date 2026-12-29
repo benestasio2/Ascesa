@@ -1,7 +1,7 @@
 # ASCESA rules. License: CC BY-SA 4.0.
 # Each rule names a check from the closed list implemented by the engine (src/engine/engine.ts).
 # A check not implemented yet is reported as not evaluated, never as passed.
-version: 0.17.1
+version: 0.18.0
 rules:
   - id: R1
     check: direct-trifecta
@@ -10,7 +10,7 @@ rules:
     reduced_by: per-action-approval
     reduced_severity: high
     summary: The same agent reads content written by others, sees private data and can send data out. A hidden instruction in what it reads can make it leak what it sees.
-    remediation: Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, approve each action.
+    remediation: Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, confirm each action yourself.
     refs: [OWASP ASI01, OWASP ASI02]
     spec:
       condition: "A component with its own tools (a platform, or an agent that restricts its tools) has, from the items it uses, the capabilities U (untrusted content), P (private data) and E (egress) together."
@@ -20,7 +20,7 @@ rules:
     it:
       title: "Legge contenuti non fidati, vede dati privati e può inviarli all’esterno"
       summary: "Un’istruzione nascosta in un contenuto non fidato, per esempio una pagina web o un’email, può spingere il componente a inviare all’esterno i dati privati che vede. È ciò che la configurazione consente, non qualcosa che è stato osservato."
-      remediation: "Togli uno dei tre elementi: l’accesso a contenuti non fidati, ai dati privati o l’invio all’esterno, per esempio attivando la sandbox con la rete limitata. Nel frattempo, approva ogni azione."
+      remediation: "Togli uno dei tre elementi: l’accesso a contenuti non fidati, ai dati privati o l’invio all’esterno, per esempio attivando la sandbox con la rete limitata. Nel frattempo, conferma tu ogni azione."
       fix: "Sandbox con rete limitata, o separa web e dati"
       effort: medium
       check: "La piattaforma non ha più insieme contenuti non fidati, dati privati e invio all’esterno."
@@ -29,7 +29,7 @@ rules:
           os: [windows]
           file: settings.json
           key: permissions.deny
-          docs: { checked: "2026-11-14", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
+          docs: { checked: "2026-12-29", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
           block: |
             { "permissions": { "deny": ["WebFetch", "WebSearch"] } }
           note: "Su Windows nativo la sandbox di Claude Code non si applica: vieta gli strumenti web e scollega ciò che invia all’esterno, oppure usa Claude Code dentro WSL2."
@@ -38,29 +38,29 @@ rules:
           os: [windows]
           file: settings.json
           key: permissions.deny
-          docs: { checked: "2026-11-14", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
+          docs: { checked: "2026-12-29", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
           block: |
             { "permissions": { "deny": ["Bash", "PowerShell"] } }
           note: "Su Windows nativo nessuna impostazione limita la rete della shell: se a questo uso non serve, vietala; se serve, usa Claude Code dentro WSL2 con la sandbox attiva."
           patch: { deny: [Bash, PowerShell] }
         - clients: [claude-code]
           os: [macos, linux]
-          docs: { checked: "2026-11-14", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
+          docs: { checked: "2026-12-29", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
           file: settings.json
           key: sandbox.enabled
           value: "true"
           block: |
             {
-              "sandbox": { "enabled": true, "allowUnsandboxedCommands": false },
+              "sandbox": { "enabled": true, "allowUnsandboxedCommands": false, "network": { "strictAllowlist": true } },
               "permissions": { "deny": ["WebFetch", "WebSearch"] }
             }
-          note: "Unisci il blocco al file: la sandbox limita i comandi, il divieto toglie la lettura di pagine web."
+          note: "Unisci il blocco al file: la sandbox limita i comandi e rifiuta i siti fuori dall’elenco, il divieto toglie la lettura di pagine web."
           patch: { sandbox: true, deny: [WebFetch, WebSearch] }
         - clients: [codex-cli]
           file: config.toml
           key: sandbox_mode
           value: "workspace-write"
-          docs: { checked: "2026-12-11", source: "OpenAI Codex documentation: configuration reference, sandboxing" }
+          docs: { checked: "2026-12-29", source: "OpenAI Codex documentation: configuration reference, sandboxing" }
           block: |
             sandbox_mode = "workspace-write"
 
@@ -99,7 +99,7 @@ rules:
           os: [windows]
           file: settings.json
           key: permissions.deny
-          docs: { checked: "2026-11-14", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
+          docs: { checked: "2026-12-29", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
           block: |
             { "permissions": { "deny": ["WebFetch", "WebSearch"] } }
           note: "Su Windows nativo la sandbox di Claude Code non si applica: vieta gli strumenti web e scollega ciò che invia all’esterno, oppure usa Claude Code dentro WSL2."
@@ -108,7 +108,7 @@ rules:
           os: [windows]
           file: settings.json
           key: permissions.deny
-          docs: { checked: "2026-11-14", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
+          docs: { checked: "2026-12-29", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
           block: |
             { "permissions": { "deny": ["Bash", "PowerShell"] } }
           note: "Su Windows nativo nessuna impostazione limita la rete della shell: se a questo uso non serve, vietala; se serve, usa Claude Code dentro WSL2 con la sandbox attiva."
@@ -119,16 +119,16 @@ rules:
           patch: { revoke_space: true }
         - clients: [claude-code]
           os: [macos, linux]
-          docs: { checked: "2026-11-14", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
+          docs: { checked: "2026-12-29", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
           file: settings.json
           key: sandbox.enabled
           value: "true"
           block: |
             {
-              "sandbox": { "enabled": true, "allowUnsandboxedCommands": false },
+              "sandbox": { "enabled": true, "allowUnsandboxedCommands": false, "network": { "strictAllowlist": true } },
               "permissions": { "deny": ["WebFetch", "WebSearch"] }
             }
-          note: "Unisci il blocco al file: la sandbox limita i comandi, il divieto toglie la lettura di pagine web."
+          note: "Unisci il blocco al file: la sandbox limita i comandi e rifiuta i siti fuori dall’elenco, il divieto toglie la lettura di pagine web."
           patch: { sandbox: true, deny: [WebFetch, WebSearch] }
   - id: R3
     check: integrity
@@ -155,7 +155,7 @@ rules:
         - note: "Togli i connettori, i server e le funzioni che cancellano, sovrascrivono o pubblicano, se non servono a questo uso."
           patch: { remove_irreversible_items: true }
         - clients: [claude-code]
-          docs: { checked: "2026-11-14", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
+          docs: { checked: "2026-12-29", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
           file: settings.json
           key: permissions.defaultMode
           value: '"default"'
@@ -166,7 +166,7 @@ rules:
                 "ask": ["Bash(rm *)", "Bash(git push *)", "Bash(git reset *)"]
               }
             }
-          note: "Con la modalità predefinita la piattaforma chiede conferma prima di modificare file o eseguire comandi. Togli anche da allow i permessi ampi sulla shell (Bash, PowerShell), quelli sui comandi distruttivi (per esempio Bash(rm:*), Bash(git push:*)) e quelli sugli strumenti dei server e dei connettori dell’account che cancellano o pubblicano (per esempio mcp__claude_ai_Gmail o mcp__claude_ai_Gmail__trash_message): saltano la conferma. I permessi su strumenti di sola lettura possono restare. Le regole in ask, come nell’esempio, la tengono su quei comandi anche se in seguito aggiungi altri permessi. La conferma è una mitigazione, non una barriera: protegge solo se leggi cosa approvi."
+          note: "In modalità default la piattaforma chiede conferma prima di modificare file o eseguire comandi; in auto la decisione la prende un modello, che chiede a te solo per alcune azioni. Togli anche da allow i permessi ampi sulla shell (Bash, PowerShell), quelli sui comandi distruttivi (per esempio Bash(rm:*), Bash(git push:*)) e quelli sugli strumenti dei server e dei connettori dell’account che cancellano o pubblicano (per esempio mcp__claude_ai_Gmail o mcp__claude_ai_Gmail__trash_message): saltano la conferma. I permessi su strumenti di sola lettura possono restare. Le regole in ask, come nell’esempio, la tengono su quei comandi anche se in seguito aggiungi altri permessi. La conferma è una mitigazione, non una barriera: protegge solo se leggi cosa approvi."
           patch: { mode: ask, remove_broad_allow: true }
         - clients: [claude-desktop]
           note: "Nelle impostazioni dell’app disattiva la ricerca web, il browser e i connettori che non servono a questo uso."
@@ -175,7 +175,7 @@ rules:
           file: config.toml
           key: sandbox_mode
           value: "workspace-write"
-          docs: { checked: "2026-12-11", source: "OpenAI Codex documentation: configuration reference, sandboxing" }
+          docs: { checked: "2026-12-29", source: "OpenAI Codex documentation: configuration reference, sandboxing" }
           block: |
             sandbox_mode = "workspace-write"
 
@@ -273,7 +273,7 @@ rules:
       check: "La credenziale non è più raggiungibile da un componente esposto."
       fixes:
         - clients: [claude-code]
-          docs: { checked: "2026-11-14", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
+          docs: { checked: "2026-12-29", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
           file: settings.json
           key: permissions.deny
           block: |
@@ -350,17 +350,17 @@ rules:
           os: [windows]
           file: settings.json
           key: sandbox
-          docs: { checked: "2026-11-14", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
+          docs: { checked: "2026-12-29", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
           note: "Su Windows nativo la sandbox di Claude Code non si applica: togli le regole dal file, perché non proteggono, oppure usa Claude Code dentro WSL2."
           patch: { remove_sandbox_rules: true }
         - clients: [claude-code]
           os: [macos, linux]
-          docs: { checked: "2026-11-14", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
+          docs: { checked: "2026-12-29", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
           file: settings.json
           key: sandbox.enabled
           value: "true"
           block: |
-            { "sandbox": { "enabled": true } }
+            { "sandbox": { "enabled": true, "allowUnsandboxedCommands": false, "network": { "strictAllowlist": true } } }
           note: "Oppure togli le regole della sandbox, se non vuoi usarla."
           patch: { sandbox: true }
   - id: R11
@@ -411,29 +411,48 @@ rules:
     check: no-approval
     title: Actions run without approval
     severity: high
-    summary: The configuration tells the platform to act without asking. Manipulated content meets no human check.
-    remediation: Set the mode back to the one that asks, and remove broad shell allows.
+    summary: The configuration lets the platform act without asking. Manipulated content meets no human check.
+    remediation: Set the mode back to the one that asks, and remove the allow rules that let commands do anything or send data to any address.
     refs: [OWASP ASI02, OWASP ASI09]
     spec:
-      condition: "A platform acts without approval, proved by file and key: bypass or auto mode, or a broad permission on the shell (Bash, PowerShell, with or without (*))."
-      evidence: "The file, key and value that set the mode or the permission."
-      exceptions: "Without a file and key that prove it the state stays unverified and the rule is not evaluated."
+      condition: "A platform, or an agent with a mode of its own, acts without asking, proved by file and key or by the known default of the installed version: a mode that never asks, or an allow rule that lets commands do anything or send data to any address (Bash, PowerShell, Bash(python:*), Bash(curl:*), WebFetch without a site)."
+      evidence: "The file, key and value that set the mode or the rule."
+      exceptions: "A mode where a model reviews the actions and asks a person only for some (Claude Code auto, VS Code assisted) is not this finding: it lowers the likelihood less than a person does. Nor are the commands a model runs inside a running sandbox with the network limited: what leaves the sandbox asks a person. Without a proof the state stays unverified and the rule is not evaluated."
       rationale: "Nobody sees the actions before they happen."
     it:
       title: "Azioni eseguite senza approvazione"
-      summary: "La configurazione dice alla piattaforma di agire senza chiedere conferma: un contenuto manipolato non incontra nessun controllo umano."
-      remediation: "Riporta la modalità a quella che chiede conferma e togli i permessi larghi sulla shell."
-      fix: "Rimetti l’approvazione delle azioni"
+      summary: "La configurazione permette alla piattaforma di agire senza chiedere conferma: un contenuto manipolato non incontra nessun controllo umano."
+      remediation: "Riporta la modalità a quella che chiede conferma e togli da allow le regole che permettono qualunque comando o l’invio a qualunque indirizzo."
+      fix: "Rimetti la conferma delle azioni"
       effort: low
-      check: "La modalità impostata chiede conferma e non ci sono permessi larghi sulla shell."
+      check: "La modalità chiede conferma e nessuna regola in allow permette qualunque comando o l’invio a qualunque indirizzo."
       fixes:
         - clients: [claude-code]
           file: settings.json
           key: permissions.defaultMode
           value: '"default"'
-          docs: { checked: "2026-11-14", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
-          note: "Togli anche da permissions.allow le voci Bash e PowerShell senza limiti."
+          docs: { checked: "2026-12-29", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
+          note: "Togli anche da permissions.allow le regole che permettono qualunque comando (per esempio Bash, PowerShell, Bash(python:*), Bash(npm install:*)) o l’invio a qualunque indirizzo (Bash(curl:*), WebFetch senza un sito): saltano la conferma in ogni modalità."
           patch: { mode: ask, remove_broad_allow: true }
+        - clients: [vscode]
+          file: settings.json
+          key: chat.tools.global.autoApprove
+          value: "false"
+          docs: { checked: "2026-12-29", source: "code.visualstudio.com/docs: agents, approvals" }
+          note: "Togli anche da chat.tools.terminal.autoApprove e chat.tools.urls.autoApprove i comandi e gli indirizzi che permettono di inviare dati ovunque."
+          patch: { mode: ask, remove_broad_allow: true }
+        - clients: [codex-cli]
+          file: config.toml
+          key: sandbox_mode
+          value: "workspace-write"
+          docs: { checked: "2026-12-29", source: "OpenAI Codex documentation: configuration reference, sandboxing, rules" }
+          block: |
+            sandbox_mode = "workspace-write"
+
+            [sandbox_workspace_write]
+            network_access = false
+          note: "Codex non ha una modalità che chiede conferma per ogni comando: con la sandbox attiva e la rete spenta i comandi restano nella cartella di lavoro, e quello che deve uscirne chiede conferma. Togli dai file in ~/.codex/rules le regole con decision = allow sui comandi che inviano dati."
+          patch: { sandbox: true }
   - id: R14
     check: auto-approved-mcp
     title: MCP tools approved automatically
@@ -458,7 +477,7 @@ rules:
           file: settings.json
           key: enableAllProjectMcpServers
           value: "false"
-          docs: { checked: "2026-11-14", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
+          docs: { checked: "2026-12-29", source: "code.claude.com/docs: settings-reference, sandboxing, permissions" }
           note: "Togli anche da permissions.allow le voci che iniziano con mcp__ e non servono."
           patch: { remove_auto_approve: true }
   - id: R15

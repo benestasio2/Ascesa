@@ -15,7 +15,7 @@ import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 import { riskSplit, SCOPE_NORMS, SCOPE_NOT } from './scope.ts';
 
-export const REPORT_VERSION = '0.26.1';
+export const REPORT_VERSION = '0.27.0';
 /* Exit channels (2026-12-14), as the graph names them. */
 const EXIT_ORDER = ['web', 'message', 'share', 'unknown'];
 const EXIT_IT: Record<string, string> = { web: 'Web', message: 'Messaggi a persone', share: 'Condivisione e pubblicazione', unknown: 'canale non noto' };
@@ -342,8 +342,9 @@ ${d.outcomes.length ? `<h3>Cause della scansione precedente</h3><ul class="outco
   const leakR = ofKind('leak'), integR = ofKind('integrity'), instrR = ofKind('instructions'), credR = (an?.risks ?? []).filter(r => r.kind === 'credential');
   const entry = uniqS(leakR.concat(integR).flatMap(r => byId.get(r.agent ?? '')?.items.filter(i => i.caps.includes('U')).map(i => inputKind(i.name)) ?? []));
   const what = dataOfRisks(leakR);
+  const hasFactor = (rs: Risk[], code: string) => rs.some(r => r.likelihood.factors.some(x => x.code === code));
   const stake = !above.length ? (an?.risks.length ? 'Con la configurazione attuale non ci sono rischi sopra la soglia di accettazione.' : 'Con la configurazione attuale non abbiamo rilevato rischi.')
-    : `Con la configurazione attuale, ${entry.length ? `un contenuto scritto da altri (${list(entry.slice(0, 3))})` : 'un contenuto scritto da altri'} può ${[leakR.length ? `far uscire ${what.length ? list(what.slice(0, 2)) : 'i dati che gli agenti vedono'}` : '', integR.length ? 'far compiere azioni che non si annullano' : '', instrR.length && !leakR.length && !integR.length ? 'alterare le istruzioni degli agenti' : ''].filter(Boolean).join(' e ')}${above.some(r => r.likelihood.factors.some(x => x.code === 'approval-unverified' || x.code === 'approval-no')) ? ', senza che nessuno le approvi' : ''}.`;
+    : `Con la configurazione attuale, ${entry.length ? `un contenuto scritto da altri (${list(entry.slice(0, 3))})` : 'un contenuto scritto da altri'} può ${[leakR.length ? `far uscire ${what.length ? list(what.slice(0, 2)) : 'i dati che gli agenti vedono'}` : '', integR.length ? 'far compiere azioni che non si annullano' : '', instrR.length && !leakR.length && !integR.length ? 'alterare le istruzioni degli agenti' : ''].filter(Boolean).join(' e ')}${hasFactor(above, 'approval-no') ? ', senza che nessuno confermi' : hasFactor(above, 'approval-partial') ? ', e alcune azioni non chiedono conferma' : ''}.`;
   const lvN = (l: string) => (an?.risks ?? []).filter(r => r.level === l).length;
   const LV_PL: Record<string, [string, string]> = { high: ['alto', 'alti'], medium: ['medio', 'medi'], low: ['basso', 'bassi'] };
   const exposedPlatforms = platforms.filter(pl => above.some(r => r.client === pl.id)).length;
@@ -357,7 +358,7 @@ ${d.outcomes.length ? `<h3>Cause della scansione precedente</h3><ul class="outco
   const kring = (v: number) => `<svg class="kring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9155" class="kr0"/><circle cx="18" cy="18" r="15.9155" class="kr1" stroke-dasharray="${Math.max(0, Math.min(100, v))} 100" transform="rotate(-90 18 18)"/></svg>`;
   const sayList = [
     leakR.length ? `<li><b>Uscita di dati.</b> ${leakR.length === 1 ? '1 piattaforma può essere spinta' : `${leakR.length} piattaforme possono essere spinte`} da un contenuto esterno a inviare fuori ${esc(what.length ? list(what) : 'i dati che vedono')}.</li>` : '',
-    integR.length ? `<li><b>Azioni irreversibili.</b> ${integR.length === 1 ? '1 piattaforma può' : `${integR.length} piattaforme possono`} cancellare, sovrascrivere o pubblicare su istruzione di un contenuto esterno${integR.some(r => r.likelihood.factors.some(x => x.code !== 'approval-yes' && x.code.startsWith('approval'))) ? ', senza un’approvazione verificata' : ''}.</li>` : '',
+    integR.length ? `<li><b>Azioni irreversibili.</b> ${integR.length === 1 ? '1 piattaforma può' : `${integR.length} piattaforme possono`} cancellare, sovrascrivere o pubblicare su istruzione di un contenuto esterno${hasFactor(integR, 'approval-no') ? ', senza conferma' : hasFactor(integR, 'approval-partial') ? ', in alcuni casi senza conferma' : ''}.</li>` : '',
     instrR.length ? `<li><b>Comportamento alterato.</b> ${instrR.length === 1 ? '1 agente segue' : `${instrR.length} agenti seguono`} istruzioni che un componente esposto può riscrivere: l’alterazione resterebbe valida a ogni avvio.</li>` : '',
     ofKind('cloud').length ? `<li><b>Accessi dal cloud.</b> ${plural(ofKind('cloud').length, 'cartella è aperta', 'cartelle sono aperte')} a sessioni o routine che lavorano con richieste non visibili dal computer.</li>` : '',
     credR.length ? `<li><b>Credenziali.</b> ${credR.length === 1 ? '1 credenziale è scritta' : `${credR.length} credenziali sono scritte`} in chiaro in file di configurazione.</li>` : '',
@@ -513,7 +514,8 @@ ${deducedOn.length ? `<p class="small basis deduced-note">Le capacità di ${esc(
   // ---- Rischi (Tappa 4): register, matrix, method.
   const FACT_IT: Record<string, string> = { 'exposure-direct': 'contenuti non fidati letti direttamente', 'exposure-indirect-1': 'contenuti non fidati attraverso un passaggio',
     'exposure-indirect-2': 'contenuti non fidati attraverso due o più passaggi', 'exposure-cloud': 'accesso dal cloud', 'exposure-latent': 'esposizione latente', 'known-malicious': 'pacchetto malevolo noto',
-    'approval-no': 'nessuna approvazione (provata)', 'approval-unverified': 'nessuna conferma obbligatoria per ogni azione', 'approval-yes': 'approvazione di ogni azione (provata)',
+    'approval-no': 'azioni senza conferma', 'approval-partial': 'alcune azioni non chiedono conferma', 'approval-filtered': 'le azioni le controlla un modello, che chiede a te solo per alcune',
+    'approval-unverified': 'conferma delle azioni non letta nella configurazione', 'approval-yes': 'conferma di ogni azione', 'sandbox-confined': 'i comandi restano nella cartella di lavoro, senza rete',
     'no-network-sandbox': 'invio all’esterno senza sandbox di rete', 'network-restricted': 'rete limitata (provata)', 'auto-mcp': 'strumenti MCP approvati automaticamente',
     supply: 'pacchetti senza versione fissata o con vulnerabilità note' };
   const DATA_IT: Record<string, string> = { credentials: 'credenziali', third: 'dati personali di altre persone', economic: 'dati economici', personal: 'dati personali propri', none: 'nessun dato sensibile' };
@@ -522,7 +524,7 @@ ${deducedOn.length ? `<p class="small basis deduced-note">Le capacità di ${esc(
   const CREASON_IT: Record<string, string> = { tentative: 'poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte)',
     'worst-case': 'viene da un componente sconosciuto, con le capacità supposte nel caso peggiore', experimental: 'viene solo da regole sperimentali, che interpretano testi o nomi',
     'partly-uncertain': 'una parte delle cause poggia su elementi non letti nella configurazione', declared: 'una parte poggia sulle risposte al questionario',
-    'unverified-catalog': 'usa voci del catalogo non ancora verificate', 'approval-unverified': 'la modalità di approvazione non è impostata in un file: la probabilità è stimata' };
+    'unverified-catalog': 'usa voci del catalogo non ancora verificate', 'approval-unverified': 'la modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima' };
   const confWhy = (r: Risk) => (r.confidence.reasons.length ? cap1(r.confidence.reasons.map(x => CREASON_IT[x] ?? x).join('; ')) : 'Tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate') + '.';
   const pts = (n: number) => (n > 0 ? `+${String(n).replace('.', ',')}` : String(n).replace('.', ','));
   const rsk = an?.risks ?? [];
@@ -557,7 +559,7 @@ ${deducedOn.length ? `<p class="small basis deduced-note">Le capacità di ${esc(
   // ---- Norme (Tappa 5): common controls evaluated once, impact on the norms, gap analysis ISO/IEC 42001.
   const CS_IT: Record<string, [string, string]> = { evidence: ['attuato con evidenza', 'ok'], declared: ['attuato (dichiarato)', 'known'], partial: ['parziale', 'med'],
     absent: ['assente', 'crit'], 'not-applicable': ['non applicabile', 'info'], 'not-evaluated': ['non valutato', 'info'], uncovered: ['non coperto', 'info'] };
-  const PROOF_IT: Record<string, string> = { 'approval-each-action': 'approvazione di ogni azione impostata nella configurazione', 'network-restricted': 'rete limitata per le piattaforme che inviano all’esterno',
+  const PROOF_IT: Record<string, string> = { 'approval-each-action': 'conferma di ogni azione impostata nella configurazione', 'network-restricted': 'rete limitata per le piattaforme che inviano all’esterno',
     'packages-pinned': 'tutti i pacchetti MCP con versione fissata e senza vulnerabilità note' };
   const DEC_IT: Record<string, string> = { yes: 'sì, attuato', partial: 'in parte', no: 'no', unknown: 'non so' };
   const cmpl = an?.compliance;
@@ -661,13 +663,20 @@ ${cmpl.norms.filter(n => n.applies !== 'no').map(normSection).join('')}`;
   };
   // Evidence in Italian, from the structured fields (C6); keys and values in their original form.
   // who: for R6, every agent the store gives instructions to (one line per cause).
+  // Where the confirmation of the actions comes from: files and keys, or the mode the installed version starts with.
+  const approvalWhy = (a: Agent | undefined): string => {
+    const c = clients.get(a?.client ?? ''), ev = a?.approval.evidence ?? [];
+    return [...ev.slice(0, 6).map(e => `<code>${esc(e.file)}</code> → <code>${esc(e.key)}</code> = <code>${esc(e.value)}</code>`), ...(ev.length > 6 ? [`e altre ${ev.length - 6} regole`] : []),
+      ...(a?.approval.source ? [`modalità predefinita di ${esc(c?.label ?? c?.kind ?? '')}${c?.version ? ` ${esc(c.version)}` : ''}: nessun file la imposta`] : [])].join('; ');
+  };
+  const ACT_IT: Record<string, string> = { yes: 'ognuna chiede conferma', filtered: 'le controlla un modello, che chiede a te solo per alcune', partial: 'alcune non chiedono conferma', no: 'nessuna chiede conferma', unverified: 'dalla configurazione non risulta se chiedono conferma' };
   const evidenceIt = (x: Finding, who?: string[]): string => {
     const a = x.agent ? byId.get(x.agent) : undefined, c = a ? clients.get(a.client) : undefined;
     const legsOf = (ag: Agent | undefined) => `dati privati: ${esc(list(withCap(ag, 'P')) || '—')}; invio all’esterno: ${esc(list(withCap(ag, 'E')) || '—')}`;
     switch (x.rule) {
       case 'R1': return `Contenuti non fidati: ${esc(list(withCap(a, 'U')) || '—')}; ${legsOf(a)}.`;
       case 'R2': return `Contenuti non fidati attraverso ${pathText(a?.indirect_path.slice(0, -1) ?? [])}; ${legsOf(a)}.`;
-      case 'R3': return `Azioni irreversibili: ${esc(list(withCap(a, 'A')))}; ${a?.approval.status === 'yes' ? 'approvazione di ogni azione presente' : 'nessuna conferma obbligatoria per ogni azione nella configurazione'}.`;
+      case 'R3': return `Azioni irreversibili: ${esc(list(withCap(a, 'A')))}; ${ACT_IT[a?.approval.act ?? 'unverified']}${a?.confined ? '; la sandbox tiene i comandi nella cartella di lavoro, senza rete' : ''}.`;
       case 'R5': return `“${esc(name(x.evidence[0]))}” non è nel catalogo.`;
       case 'R6': {
         const s = x.evidence[0], hop = x.path[x.path.indexOf(s) - 1], sync = hop && edgeOf(hop, s)?.type === 'syncs';
@@ -684,7 +693,7 @@ ${cmpl.norms.filter(n => n.applies !== 'no').map(normSection).join('')}`;
       case 'R10': { const n = Object.values(c?.sandbox?.filesystem ?? {}).flat().length; return `<code>${esc(c?.config_files?.[0] ?? '')}</code> → <code>sandbox.enabled</code> = <code>false</code>${n ? `, con ${n} regole sui file scritte` : ''}.`; }
       case 'R11': { const m = (snap.mcp_servers ?? []).find(y => y.id === x.evidence[0]); return `Il server <code>${esc(m?.name ?? '')}</code> avvia il pacchetto <code>${esc(m?.package ?? '')}</code> senza una versione fissata.`; }
       case 'R12': { const sec = (snap.secrets ?? []).find(y => y.id === x.evidence[0]); return `Credenziale <code>${esc(sec?.name ?? '')}</code> scritta in <code>${esc(x.evidence[1] || 'un file di configurazione')}</code>; il valore non viene conservato.${sec?.kind === 'permission-rule' ? ' È dentro un comando salvato tra i permessi.' : ''}`; }
-      case 'R13': return (a?.approval.evidence ?? []).map(e => `<code>${esc(e.file)}</code> → <code>${esc(e.key)}</code> = <code>${esc(e.value)}</code>`).join('; ') || esc(x.detail);
+      case 'R13': return approvalWhy(a);
       case 'R14': return (c?.auto_approved_mcp ?? []).map(e => `<code>${esc(e.file)}</code> → <code>${esc(e.key)}</code> = <code>${esc(e.value)}</code>`).join('; ') || esc(x.detail);
       case 'R15': return `${esc(name(x.path[0]))}: nessun responsabile dichiarato nel questionario.`;
       case 'R16': { const m = (snap.mcp_servers ?? []).find(y => y.id === x.evidence[0]), ad = rules.advisories?.advisories.find(y => y.id === x.evidence[1]);
@@ -701,7 +710,8 @@ ${cmpl.norms.filter(n => n.applies !== 'no').map(normSection).join('')}`;
   const fileFor = (file: string, kinds: string[] | undefined) => snap.clients.filter(c => !kinds || kinds.includes(c.kind)).flatMap(c => (clients.get(c.id)?.config_files ?? [])).find(p => p.endsWith(file)) ?? file;
   // The remedy checked by the engine on a copy of the snapshot (1.3).
   const REMEDY_IT: Record<string, [string, string]> = { closes: ['rimedio verificato: chiude la causa', 'ok'], partial: ['parziale: riduce, non chiude', 'med'],
-    none: ['non chiude nella simulazione: va completato', 'crit'], manual: ['effetto non calcolabile in anticipo: applica il rimedio e rilancia la scansione per verificarlo', 'info'] };
+    none: ['non chiude nella simulazione: va completato', 'crit'], manual: ['effetto non calcolabile in anticipo: applica il rimedio e rilancia la scansione per verificarlo', 'info'],
+    applied: ['rimedio già applicato: la gravità mostrata ne tiene conto', 'ok'] };
   const shownFix = new Map<string, [string, string]>();
   const remedy = (rid: string, fs: Finding[], cid: string, again = '') => {
     const kinds = new Set(fs.flatMap(x => [x.agent, ...x.path, ...x.evidence]).map(kindOf).filter((k): k is string => !!k));
@@ -726,10 +736,9 @@ ${space ? `<dt>Spazio coinvolto</dt><dd><b>${esc(name(space))}</b> <code>${esc(s
   };
   const SOURCE_IT: Record<string, [string, string]> = { config: ['rilevato', 'observed'], catalog: ['dedotto dal catalogo', 'deduced'], trace: ['solo traccia', 'deduced'], declared: ['conosciuto', 'known'] };
   const srcChip = (s: string) => `<span class="chip ${SOURCE_IT[s][1]}">${SOURCE_IT[s][0]}</span>`;
-  const APPROVAL_IT: Record<string, string> = { yes: 'approvi ogni azione', no: 'azioni senza approvazione', partial: 'modifiche ai file senza approvazione', unverified: 'nessuna conferma obbligatoria per ogni azione' };
-  const approvalProof = (a: Agent) => a.approval.evidence.length
-    ? `<p class="small">Approvazione: ${a.approval.evidence.map(e => `<code>${esc(e.file)}</code> → <code>${esc(e.key)}</code> = <code>${esc(e.value)}</code>`).join('; ')}</p>`
-    : a.parent ? '' : '<p class="small">Conferma di ogni azione: nessuna impostazione la rende obbligatoria, quindi la modalità può cambiare tra una sessione e l’altra.</p>';
+  const APPROVAL_IT: Record<string, string> = { yes: 'confermi ogni azione', filtered: 'azioni controllate da un modello', partial: 'alcune azioni senza conferma', no: 'azioni senza conferma' };
+  const approvalProof = (a: Agent) => a.approval.evidence.length || a.approval.source ? `<p class="small">Conferma delle azioni: ${approvalWhy(a)}</p>`
+    : a.parent ? '' : '<p class="small">Conferma delle azioni: dalla configurazione non risulta se le azioni la chiedono.</p>';
   const agents = res.agents.map(a => {
     const par = a.inherits && a.parent ? byId.get(a.parent) : undefined;
     const own = par ? a.items.filter(it => !par.items.some(p => p.name === it.name && p.source === it.source)) : a.items;

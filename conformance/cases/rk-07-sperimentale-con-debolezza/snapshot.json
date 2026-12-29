@@ -1,0 +1,73 @@
+{
+  "schema_version": "0.1.0",
+  "collector": {
+    "name": "ascesa-conformance",
+    "version": "1.0.0"
+  },
+  "collected_at": "2026-11-01T09:00:00Z",
+  "host": {
+    "os": "macos"
+  },
+  "clients": [
+    {
+      "id": "cc",
+      "kind": "claude-code",
+      "config_files": [
+        "~/.claude/settings.json"
+      ],
+      "working_folders": [
+        "~/work"
+      ],
+      "builtin_tools": [
+        "Read",
+        "Bash"
+      ],
+      "permissions": {
+        "mode": "accept-edits",
+        "deny": [
+          "Bash(curl *)"
+        ]
+      },
+      "sandbox": {
+        "present": true,
+        "enabled": true,
+        "network": {
+          "restricted": true
+        }
+      },
+      "skills": [
+        "sk"
+      ],
+      "mcp_servers": [
+        "srv-n"
+      ]
+    }
+  ],
+  "coverage": {
+    "searched": [],
+    "not_covered": []
+  },
+  "mcp_servers": [
+    {
+      "id": "srv-n",
+      "name": "srv-n",
+      "client": "cc",
+      "scope": "user",
+      "transport": "stdio",
+      "package": "@modelcontextprotocol/server-memory",
+      "pinned": false
+    }
+  ],
+  "skills": [
+    {
+      "id": "sk",
+      "client": "cc",
+      "name": "triage",
+      "source": "user",
+      "path": "~/.claude/skills/triage/SKILL.md",
+      "signals": [
+        "download-run"
+      ]
+    }
+  ]
+}

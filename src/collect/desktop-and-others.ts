@@ -1,7 +1,9 @@
 /* Claude Desktop (servers, preferences, folder grants), VS Code and the clients that keep a plain MCP list. */
 import { fileURLToPath } from 'node:url';
 import type { Builder } from './builder.ts';
-import { installedVersion, isDir, isFile, join, list, obj, readJson, readToml, strs, tilde, untilde } from './util.ts';
+import { ruleEffect } from '../engine/permissions.ts';
+import { safeRule } from './safe.ts';
+import { installedVersion, isDir, isFile, join, list, obj, readJson, readText, readToml, strs, tilde, untilde } from './util.ts';
 import type { VersionPlace } from './util.ts';
 import type { Env } from './util.ts';
 
@@ -137,17 +139,59 @@ export function vscode(b: Builder) {
   if (!isDir(wsDir)) cov.not_covered.push({ area: 'VS Code project folders', reason: 'The list of the folders opened in VS Code (workspaceStorage) was not found: .vscode/mcp.json was read only in the project folders of the other platforms; other projects opened only in VS Code were not seen.' });
   // Approval: chat.tools.global.autoApprove (formerly chat.tools.autoApprove) = true runs every tool without asking.
   const auto = (['chat.tools.global.autoApprove', 'chat.tools.autoApprove'] as const).find(k => s[k] === true);
-  // Starting permission level of Copilot sessions: "assisted" lets a model decide what to ask, like an auto mode.
-  // Other values are not documented by name: logged, not assessed. Manual, the default, does not ask for every tool.
+  // Starting permission level of Copilot sessions: "assisted" lets a model decide what to ask a person. Without it the
+  // level is Manual: a person confirms what no rule covers. Other values are not documented by name: logged, not assessed.
   const level = obj(s['chat.defaultConfiguration']).approvals;
+  // Commands and addresses that run without asking (true), or that always ask (false).
+  const file = tilde(env, settingsFile), rules: { list: 'allow' | 'ask'; key: string; value: string }[] = [];
+  const said = (v: unknown, k: string) => (typeof v === 'object' && v !== null ? obj(v)[k] : v);
+  if (s['chat.tools.terminal.enableAutoApprove'] !== false) for (const [k, v] of Object.entries(obj(s['chat.tools.terminal.autoApprove'])).sort()) {
+    const on = said(v, 'approve');
+    if (typeof on === 'boolean') for (const cmd of commandsOf(k)) rules.push({ list: on ? 'allow' : 'ask', key: 'chat.tools.terminal.autoApprove', value: safeRule(`runInTerminal(${cmd})`) });
+  }
+  const urls = s['chat.tools.urls.autoApprove'];
+  if (urls === true) rules.push({ list: 'allow', key: 'chat.tools.urls.autoApprove', value: 'fetch' });
+  for (const [k, v] of Object.entries(obj(urls)).sort()) if (said(v, 'approveRequest') === true) rules.push({ list: 'allow', key: 'chat.tools.urls.autoApprove', value: safeRule(`fetch(domain:${k.replace(/^[a-z*]+:\/\//i, '').replace(/[/?#].*$/, '') || '*'})`) });
+  const listOf = (l: 'allow' | 'ask') => [...new Set(rules.filter(r => r.list === l).map(r => r.value))].sort();
+  const ruled = { ...(listOf('allow').length ? { allow: listOf('allow') } : {}), ...(listOf('ask').length ? { ask: listOf('ask') } : {}) };
+  const ruleEv = rules.filter(r => r.list === 'allow' && (e => e.out || e.act)(ruleEffect(r.value, true))).map(r => ({ file, key: r.key, value: r.value }));
   if (typeof level === 'string' && level !== 'assisted') cov.log('vscode', settingsFile, 'found', `chat.defaultConfiguration approvals = "${level}" is not assessed in this version`);
   const version = installedVersion(cov, id, app(env, 'Microsoft VS Code', 'Visual Studio Code.app', '/usr/share/code'));
   b.clients.push({ id, kind: 'vscode', label: 'VS Code', ...(version ? { version } : {}), config_files: [settingsFile, mcpFile].filter((_, i) => [settings, mcp][i]).map(f => tilde(env, f)),
     // Always explicit: agent mode tools when it is on, none otherwise (an MCP list alone runs no terminal).
     builtin_tools: agentMode ? ['editFiles', 'fetch', 'readFile', 'runInTerminal'] : [],
-    permissions: auto ? { mode: 'bypass', evidence: [{ file: tilde(env, settingsFile), key: auto, value: 'true' }] }
-      : level === 'assisted' ? { mode: 'auto', evidence: [{ file: tilde(env, settingsFile), key: 'chat.defaultConfiguration.approvals', value: 'assisted' }] } : { mode: 'unknown' },
+    permissions: auto ? { mode: 'bypass', ...ruled, evidence: [{ file, key: auto, value: 'true' }, ...ruleEv] }
+      : level === 'assisted' ? { mode: 'filtered', ...ruled, evidence: [{ file, key: 'chat.defaultConfiguration.approvals', value: 'assisted' }, ...ruleEv] }
+      : typeof level === 'string' ? { mode: 'unknown', ...ruled } : { mode: 'ask', mode_source: 'default', ...ruled, ...(ruleEv.length ? { evidence: ruleEv } : {}) },
     ...(working.length ? { working_folders: working } : {}), ...(servers.length ? { mcp_servers: servers } : {}) });
+}
+
+/* The commands a key of the VS Code list lets run: a prefix, or a regular expression between slashes. Of an expression
+   the words written before the first special character are kept, with the alternatives of a group (^git (log|diff)\b): what
+   follows is open. One that can match in the middle of a command lets any command run. */
+export function commandsOf(key: string): string[] {
+  const re = /^\/([\s\S]*)\/[a-z]*$/.exec(key);
+  if (!re) return [`${key} *`];
+  if (!re[1].startsWith('^')) return ['*'];
+  // Reads the literal characters at the start: the text, whether it is all literal, and what is left.
+  const literal = (t: string) => {
+    let text = '', k = 0;
+    for (;;) {
+      const m = /^(?:\\s[+*]?|\\([^\w\s])|([\w :=@,"'/-]))/.exec(t.slice(k));
+      if (!m || /^[?*{]/.test(t.slice(k + m[0].length))) return { text, rest: t.slice(k) };
+      text += m[1] ?? m[2] ?? ' '; k += m[0].length;
+      if (t[k] === '+') return { text, rest: t.slice(k + 1) };
+    }
+  };
+  // The end of the words kept: the end of the command, of a word, or the middle of one (what follows completes it).
+  const whole = (text: string, rest: string) => (/^\$/.test(rest) ? text.trim() : /^\\b|^$/.test(rest) || !/\S$/.test(text) ? `${text.trim()} *`.trim()
+    : rest.startsWith('.') ? `${text}*` : `${text.replace(/\S+$/, '').trim()} *`.trim());
+  const walk = (before: string, t: string): string[] => {
+    const { text, rest } = literal(t), so = before + text, group = /^\((?:\?:)?((?:[^()\\]|\\.)*)\)(?![?*+{])/.exec(rest);
+    if (!group) return [whole(so, rest)];
+    return group[1].split('|').flatMap(alt => { const a = literal(alt); return a.rest ? [whole(so + a.text, a.rest)] : walk(so + a.text, rest.slice(group[0].length)); });
+  };
+  return [...new Set(walk('', re[1].slice(1)))].sort();
 }
 
 /* Clients whose MCP list is a plain { mcpServers: {...} } file. */
@@ -175,18 +219,20 @@ export function plainMcpClients(b: Builder) {
 }
 
 /* Codex CLI: ~/.codex/config.toml (or $CODEX_HOME). Approval policy, sandbox (mode, network, writable roots),
-   trusted projects, MCP servers. Profiles can override the top level: they are logged, not applied. */
+   trusted projects, MCP servers. Profiles can override the top level: they are logged, not applied. Without a key Codex
+   starts with workspace-write and on-request in a folder under version control, and only reads elsewhere: the more open
+   of the two is assessed. */
 /* No current value asks before every command: on-request and the granular table let the model run commands in the
    sandbox without asking; on-failure is deprecated; untrusted is retired (Codex 0.149: it refuses to start with it). */
 const CODEX_APPROVAL: Record<string, string> = { 'on-request': 'auto', 'on-failure': 'auto', granular: 'auto', never: 'bypass' };
 export function codexCli(b: Builder) {
   const { env, cov } = b;
-  const dir = join(env.home, '.codex'), file = join(dir, 'config.toml');
+  const dir = env.codexDir ?? join(env.home, '.codex'), file = join(dir, 'config.toml');
   const cfg = readToml(cov, 'codex-cli', file);
   if (!cfg) return;
   const id = 'codex-cli', rel = tilde(env, file);
   const servers = Object.entries(obj(cfg.mcp_servers)).sort().map(([n, raw]) => b.mcp(id, n, raw, 'user', file));
-  const mode = typeof cfg.sandbox_mode === 'string' ? cfg.sandbox_mode : undefined;
+  const written = typeof cfg.sandbox_mode === 'string' ? cfg.sandbox_mode : undefined, mode = written ?? 'workspace-write';
   const ww = obj(cfg.sandbox_workspace_write);
   const roots = strs(ww.writable_roots);
   // Trusted projects ([projects."<path>"] trust_level = "trusted") are where Codex works; writable roots too.
@@ -202,16 +248,39 @@ export function codexCli(b: Builder) {
   // Off only with web_search = "disabled", or, without the top-level key, with an older flag set to false.
   const ws = cfg.web_search, old = [obj(cfg.tools).web_search, cfg.web_search_request, obj(cfg.features).web_search_request];
   const web = typeof ws === 'string' ? ws !== 'disabled' : typeof ws === 'boolean' ? ws : !old.includes(false);
+  // Rules (rules/*.rules): a prefix_rule with decision "allow" runs the command outside the sandbox without asking.
+  const allow: { file: string; value: string }[] = [];
+  for (const f of list(join(dir, 'rules')).filter(f => f.endsWith('.rules')).map(f => join(dir, 'rules', f)))
+    for (const p of prefixRules(readText(cov, id, f) ?? '')) allow.push({ file: tilde(env, f), value: safeRule(`shell(${p} *)`) });
+  const outside = [...new Set(allow.map(r => r.value))].sort(), loose = allow.filter(r => { const e = ruleEffect(r.value, true); return e.out || e.act; });
+  // On native Windows the Codex sandbox runs when [windows] sandbox names one; without it the page does not say.
+  const boxed = env.os !== 'windows' || typeof obj(cfg.windows).sandbox === 'string';
   b.clients.push({
     id, kind: 'codex-cli', label: 'Codex CLI', config_files: [rel],
     builtin_tools: ['apply_patch', 'shell', ...(web ? ['web_search'] : [])],
-    permissions: approval ? { mode: CODEX_APPROVAL[approval] ?? 'unknown', evidence: [{ file: rel, key: 'approval_policy', value: approval }] } : { mode: 'unknown' },
-    // Without sandbox_mode the default depends on the folder (read-only, or workspace-write once trusted): not known.
-    // On native Windows the Codex sandbox runs only when [windows] sandbox names one (elevated or unelevated).
-    sandbox: mode ? { present: true, enabled: mode !== 'danger-full-access' && (env.os !== 'windows' || typeof obj(cfg.windows).sandbox === 'string'),
-      ...(mode === 'workspace-write' && roots.length ? { filesystem: { allow_write: roots.map(r => tilde(env, r)) } } : {}),
-      network: { restricted: mode === 'read-only' ? true : mode === 'workspace-write' ? ww.network_access !== true : false } } : { present: false, enabled: null },
+    permissions: { mode: CODEX_APPROVAL[approval ?? 'on-request'] ?? 'unknown', mode_source: approval ? 'file' : 'default', ...(outside.length ? { allow: outside } : {}),
+      evidence: [...(approval ? [{ file: rel, key: 'approval_policy', value: approval }] : []), ...(written === 'read-only' ? [{ file: rel, key: 'sandbox_mode', value: written }] : []), ...loose.map(r => ({ file: r.file, key: 'prefix_rule', value: r.value }))] },
+    sandbox: { present: written !== undefined, enabled: mode === 'danger-full-access' ? false : boxed ? true : written ? false : null,
+      ...(mode === 'read-only' ? { filesystem: { allow_write: [] } } : mode === 'workspace-write' && roots.length ? { filesystem: { allow_write: roots.map(r => tilde(env, r)) } } : {}),
+      network: { restricted: mode !== 'danger-full-access' && (mode === 'read-only' || ww.network_access !== true) },
+      ...(outside.length ? { excluded_commands: outside.map(r => r.slice('shell('.length, -1)) } : {}) },
     ...(working.length ? { working_folders: working.map(p => tilde(env, p)) } : {}),
     ...(servers.length ? { mcp_servers: servers } : {}),
   });
+}
+
+/* The commands a rules file of Codex allows, one per alternative: prefix_rule(pattern = ["git", ["fetch", "pull"]],
+   decision = "allow"). allow is the decision when none is written. */
+export function prefixRules(text: string): string[] {
+  const out: string[] = [], plain = text.replace(/^\s*#.*$/gm, '');
+  for (const m of plain.matchAll(/prefix_rule\s*\(([\s\S]*?)\n?\s*\)\s*(?=\n|$)/g)) {
+    const list = /pattern\s*=\s*(\[(?:[^[\]]|\[[^\]]*\])*\])/.exec(m[1])?.[1], decision = /decision\s*=\s*["'](\w+)["']/.exec(m[1])?.[1] ?? 'allow';
+    if (!list || decision !== 'allow') continue;
+    let parts: unknown;
+    try { parts = JSON.parse(list.replace(/'/g, '"').replace(/,\s*\]/g, ']')); } catch { continue; }
+    let combos = [''];
+    for (const p of Array.isArray(parts) ? parts : []) combos = combos.flatMap(c => (Array.isArray(p) ? p : [p]).map(x => `${c} ${String(x)}`.trim())).slice(0, 50);
+    out.push(...combos.filter(Boolean));
+  }
+  return out;
 }

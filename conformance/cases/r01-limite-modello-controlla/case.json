@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r01-limite-modello-controlla",
+  "title": "Modalità auto: un modello controlla le azioni e chiede a una persona solo per alcune: resta, ma alta",
+  "rule": "R1",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R1",
+        "agent": "cc",
+        "severity": "high"
+      }
+    ],
+    "absent": [
+      "R13"
+    ],
+    "risks": [
+      {
+        "id": "RK-leak|cc",
+        "likelihood": 3,
+        "consequence": 3,
+        "level": "high"
+      }
+    ]
+  }
+}

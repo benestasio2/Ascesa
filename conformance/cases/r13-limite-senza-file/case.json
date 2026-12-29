@@ -1,0 +1,26 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r13-limite-senza-file",
+  "title": "Una regola ampia senza il file che la contiene: l’approvazione non è provata, ma nemmeno la sua mancanza",
+  "rule": "R13",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R13"
+    ],
+    "present": [
+      {
+        "rule": "R1",
+        "agent": "cc",
+        "severity": "critical"
+      }
+    ],
+    "controls": [
+      {
+        "rule": "R13",
+        "subject": "cc",
+        "outcome": "not-evaluated"
+      }
+    ]
+  }
+}

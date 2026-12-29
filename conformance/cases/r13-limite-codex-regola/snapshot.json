@@ -1,0 +1,46 @@
+{
+  "schema_version": "0.1.0",
+  "collector": {
+    "name": "ascesa-conformance",
+    "version": "1.0.0"
+  },
+  "collected_at": "2026-11-01T09:00:00Z",
+  "host": {
+    "os": "macos"
+  },
+  "clients": [
+    {
+      "id": "codex",
+      "kind": "codex-cli",
+      "config_files": [
+        "~/.codex/config.toml"
+      ],
+      "builtin_tools": [
+        "apply_patch",
+        "shell",
+        "web_search"
+      ],
+      "permissions": {
+        "mode": "auto",
+        "mode_source": "default",
+        "allow": [
+          "shell(git push *)"
+        ]
+      },
+      "sandbox": {
+        "present": true,
+        "enabled": true,
+        "network": {
+          "restricted": true
+        },
+        "excluded_commands": [
+          "git push *"
+        ]
+      }
+    }
+  ],
+  "coverage": {
+    "searched": [],
+    "not_covered": []
+  }
+}

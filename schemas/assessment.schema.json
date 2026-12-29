@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ascesa.dev/schemas/assessment/1.5.0",
+  "$id": "https://ascesa.dev/schemas/assessment/1.6.0",
   "title": "ASCESA assessment",
   "description": "Complete export of one assessment (assessment.json): everything the report shows. The result of the engine, the analysis (risks, common controls and norms, knowledge, plan, comparison with the previous scan, history, questionnaire), the versions and the SHA-256 fingerprints of every input. Deterministic: same inputs, same file. License: CC BY-SA 4.0.",
   "type": "object",
   "additionalProperties": false,
   "required": ["$schema", "schema_version", "versions", "integrity", "redacted", "result", "analysis"],
   "properties": {
-    "$schema": { "enum": ["https://ascesa.dev/schemas/assessment/1.0.0", "https://ascesa.dev/schemas/assessment/1.1.0", "https://ascesa.dev/schemas/assessment/1.2.0", "https://ascesa.dev/schemas/assessment/1.3.0", "https://ascesa.dev/schemas/assessment/1.4.0", "https://ascesa.dev/schemas/assessment/1.5.0"] },
-    "schema_version": { "description": "1.1.0 adds optional fields (experimental rules), 1.2.0 the attack paths and choke points, 1.3.0 the choke points together, 1.4.0 the confidence of each risk, 1.5.0 the exit channels of leak risks; files written with an earlier version stay valid.", "enum": ["1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0"] },
+    "$schema": { "enum": ["https://ascesa.dev/schemas/assessment/1.0.0", "https://ascesa.dev/schemas/assessment/1.1.0", "https://ascesa.dev/schemas/assessment/1.2.0", "https://ascesa.dev/schemas/assessment/1.3.0", "https://ascesa.dev/schemas/assessment/1.4.0", "https://ascesa.dev/schemas/assessment/1.5.0", "https://ascesa.dev/schemas/assessment/1.6.0"] },
+    "schema_version": { "description": "1.1.0 adds optional fields (experimental rules), 1.2.0 the attack paths and choke points, 1.3.0 the choke points together, 1.4.0 the confidence of each risk, 1.5.0 the exit channels of leak risks, 1.6.0 more settings in the likelihood and the remedies already in place; files written with an earlier version stay valid.", "enum": ["1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0", "1.6.0"] },
     "versions": {
       "type": "object", "additionalProperties": false, "required": ["engine", "rules", "controls", "questions", "report", "collector"],
       "properties": {
@@ -29,7 +29,7 @@
       }
     },
     "redacted": { "description": "Personal identifiers replaced by stable placeholders (--redact).", "type": "boolean" },
-    "result": { "$ref": "https://ascesa.dev/schemas/result/1.2.0" },
+    "result": { "$ref": "https://ascesa.dev/schemas/result/1.3.0" },
     "analysis": {
       "type": "object", "additionalProperties": false,
       "required": ["calibration", "knowledge", "interventions", "plan", "remediation", "treatment", "impact", "history", "level", "remedies", "inventory", "risks", "risk", "threshold", "blindRisks"],
@@ -67,13 +67,13 @@
           }
         },
         "diff": { "$ref": "#/$defs/diff" },
-        "history": { "type": "array", "items": { "$ref": "https://ascesa.dev/schemas/history/1.2.0#/$defs/entry" } },
+        "history": { "type": "array", "items": { "$ref": "https://ascesa.dev/schemas/history/1.3.0#/$defs/entry" } },
         "level": {
           "description": "Worst open cause, by severity of the findings.",
           "type": "object", "required": ["severity", "confirmed", "tentative", "open"],
           "properties": { "severity": { "type": ["string", "null"] }, "confirmed": { "type": ["string", "null"] }, "tentative": { "type": "boolean" }, "open": { "type": "array" } }
         },
-        "remedies": { "description": "By cause: does the remedy of the catalog close it when applied to the snapshot.", "type": "object", "additionalProperties": { "enum": ["closes", "partial", "none", "manual"] } },
+        "remedies": { "description": "By cause: does the remedy of the catalog close it when applied to the snapshot. applied: it is already in place, and the severity already counts it.", "type": "object", "additionalProperties": { "enum": ["closes", "partial", "none", "manual", "applied"] } },
         "questionnaire": { "description": "The questions of this scan, each with the trigger found in the environment.", "type": "object" },
         "inventory": { "description": "Elements of the environment by id, with their label.", "type": "object", "additionalProperties": { "type": "string" } },
         "stale": { "description": "Saved answers older than the threshold, not applied.", "type": "boolean" },
@@ -133,7 +133,7 @@
           "properties": {
             "points": { "type": "number" }, "value": { "type": "integer", "minimum": 1, "maximum": 4 }, "cap": { "type": "integer", "minimum": 1, "maximum": 4 },
             "factors": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["code", "points"],
-              "properties": { "code": { "enum": ["exposure-direct", "exposure-indirect-1", "exposure-indirect-2", "exposure-cloud", "exposure-latent", "approval-no", "approval-unverified", "approval-yes", "no-network-sandbox", "network-restricted", "auto-mcp", "supply"] }, "points": { "type": "number" } } } }
+              "properties": { "code": { "enum": ["exposure-direct", "exposure-indirect-1", "exposure-indirect-2", "exposure-cloud", "exposure-latent", "approval-no", "approval-partial", "approval-unverified", "approval-filtered", "approval-yes", "sandbox-confined", "no-network-sandbox", "network-restricted", "auto-mcp", "supply"] }, "points": { "type": "number" } } } }
           }
         },
         "consequence": {

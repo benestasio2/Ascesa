@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r13-limite-interprete",
+  "title": "Modalità «chiedi», ma un interprete consentito con qualunque argomento: esegue qualunque codice",
+  "rule": "R13",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R13",
+        "agent": "cc"
+      },
+      {
+        "rule": "R1",
+        "agent": "cc",
+        "severity": "critical"
+      }
+    ]
+  }
+}

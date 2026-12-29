@@ -6,6 +6,7 @@ ASCESA is a self-run, configuration-based assessment of the exposure of the AI a
 |---|---|
 | [rules.md](rules.md) | Normative text of the rules: condition, evidence required, severity, reductions, exceptions, rationale, sources. Generated from `rules/rules.yaml`. |
 | [method.md](method.md) | Risk (likelihood, impact, level, threshold), report level, knowledge index, remediation plan: formulas, expected properties, worked examples. |
+| [levels.md](levels.md) | Reference levels: known configurations with the level the report must give, and why. Generated from `spec/levels.yaml`, checked from the file to the level. |
 | [formats.md](formats.md) | The files and their schemas, the complete export, fingerprints and signatures. |
 | [limits.md](limits.md) | Threat model, assurance level, what the tool can and cannot state. |
 | [out-of-scope-1.0.md](out-of-scope-1.0.md) | What stays out of 1.0, and why. |
@@ -20,13 +21,13 @@ Each component has its own version, written in the report and in `assessment.jso
 | Component | Where | Current version |
 |---|---|---|
 | Specification | `spec/` | 1.0 |
-| Engine | `src/engine/engine.ts` (`ENGINE_VERSION`) | 0.18.1 |
-| Rules | `rules/rules.yaml` | 0.17.1 |
+| Engine | `src/engine/engine.ts` (`ENGINE_VERSION`) | 0.19.0 |
+| Rules | `rules/rules.yaml` | 0.18.0 |
 | Catalog | `catalog/` (one entry per file, with status, source and review date) | per entry |
 | Common controls and norms | `controls/` | 0.5.0 |
 | Questions | `questions/triggers.yaml` | 0.2.1 |
-| Report | `src/report/render.ts` (`REPORT_VERSION`) | 0.26.1 |
-| File schemas | `schemas/` | 1.2.0 (assessment 1.5.0, snapshot 0.1.0, catalog entry 0.3.0, rules 0.3.0) |
+| Report | `src/report/render.ts` (`REPORT_VERSION`) | 0.27.0 |
+| File schemas | `schemas/` | 1.3.0 (assessment 1.6.0, snapshot 0.2.0, catalog entry 0.3.0, rules 0.3.0) |
 
 ### Versioning policy
 

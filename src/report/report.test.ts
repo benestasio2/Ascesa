@@ -216,7 +216,7 @@ test('2.5 and 2.6 regression: unverified catalog entries and unchecked keys are 
   const det = html.slice(html.indexOf('id="tab-rilievi"'), html.indexOf('id="controlli"'));
   // Said once above the causes, not in every card.
   assert.ok(det.split('Voci del catalogo non verificate').length === 2, 'catalog entries not verified, once');
-  assert.ok(det.includes('verificata sulla documentazione il 2026-11-14'));
+  assert.ok(det.includes('verificata sulla documentazione il 2026-12-29'));
   // A remedy for another operating system is not shown: the mockup runs on macOS.
   assert.ok(!det.includes('Su Windows nativo'));
 });

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "id": "r13-limite-invio-ovunque",
+  "title": "Modalità «chiedi», ma WebFetch consentito su ogni sito",
+  "rule": "R13",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R13",
+        "agent": "cc"
+      }
+    ]
+  }
+}

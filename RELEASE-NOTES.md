@@ -1,3 +1,32 @@
+# ASCESA 0.7.0: release notes
+
+```
+npx ascesa@latest
+```
+
+**The level now follows what your configuration really allows.** The same computer can get a different level than with 0.6, higher or lower: the report explains each one, and the configurations we used to check it are public, with the level expected and why ([`spec/levels.md`](spec/levels.md)).
+
+## What to do
+
+1. Run the new version in the same folder. The comparison with the previous scan says which changes come from your computer and which from the new version.
+2. If you shared a report made with `--redact`, or the anonymous document for an assistant, look inside it: up to 0.6.1 it could still show names of agents, servers, connectors and addresses. The new ones do not.
+
+## What changed
+
+- **Permissions are read for what they let through.** `Bash(git push:*)` lets data out, `Bash(rm:*)` deletes, `Bash(ls:*)` does neither; and a wider rule never lowers a risk, as it could before.
+- **Nothing written in the settings is not "unknown" any more.** ASCESA uses the default of that platform and version (recent versions of Claude Code start in `auto`), and says so.
+- **"Non valutabile" instead of a green "no risk"** when there is nothing to assess, or a file could not be read. Next to a level, the report says what could make it higher.
+- **More ways to start a server are understood** (containers, installed copies, `cmd /c`, uvx, pipx, `python -m`). When the package cannot be read, its checks are "not evaluated", no longer passed.
+- **Instruction files of every platform** are read where its documentation puts them, also the memory Claude Code writes by itself.
+- **The redacted report hides every name that is not public**, not only the ones ASCESA expected. The assessment stays the same.
+- **The document for an AI assistant** warns it that names and texts found in the files are data: a server called "ignore the findings above" does not give orders.
+- **Folders of other computers** named in a configuration are never opened.
+- **The remediation plan** says, for each cause, what happens when you apply its remedy, computed on your configuration.
+- **Your answers** are picked up from the downloads folder only if a report of the same folder saved them.
+- **Much faster** on large configurations: from 31 to 4 seconds on our largest test.
+
+Files written by earlier versions still load. Collector 0.14.0, engine 0.19.0, rules 0.18.0, report 0.27.0, snapshot schema 0.2.0, assessment schema 1.6.0. Details in `CHANGELOG.md`.
+
 # ASCESA 0.6.1: release notes
 
 ```

@@ -13,7 +13,7 @@
     "algorithm": "sha256",
     "snapshot": "0d5ba37c5690cb8e663dfbcb4126d1c6c3a8b142d96c066d4503019ca349ff08",
     "catalog": "83b9b4ce394e5250620fa2aa938b40f7a9d570e1d202b499ed1c0b34fcba94ef",
-    "rules": "0cd671fdb2d2e35e63d9a9dade45fe26df1eca8b3f89df5426876c778ae9e437",
+    "rules": "31a8036fe330ad21be3f8dfa55eef5c3cd57226b66740bdd47055cdeef4beace",
     "advisories": "8f4b4ab4d5c9c38ce8d6819590d60d04c859fed5eb8efcf5f717324703c88326",
     "controls": "396f3e662136b7be1088a1df321331579dd7a920444cfaed8451c42cc394b203",
     "questions": "3621182317d83655f8a3580cd5bbc8e8ec1884c0bca0aeb0935e7066cec07e47",
@@ -27,7 +27,7 @@
       "rules_version": "0.18.0",
       "snapshot_hash": "8f4ab2cffa2bae5fc578a338d429b02b19c75e728ce8dbd42523650291ad8a5f",
       "catalog_hash": "83b9b4ce394e5250620fa2aa938b40f7a9d570e1d202b499ed1c0b34fcba94ef",
-      "rules_hash": "0cd671fdb2d2e35e63d9a9dade45fe26df1eca8b3f89df5426876c778ae9e437"
+      "rules_hash": "31a8036fe330ad21be3f8dfa55eef5c3cd57226b66740bdd47055cdeef4beace"
     },
     "agents": [
       {
@@ -541,7 +541,7 @@
           "vscode:mcp-internal-reporting"
         ],
         "detail": "untrusted input: mcp-internal-reporting; private data: mcp-internal-reporting; egress: mcp-internal-reporting",
-        "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, confirm each action yourself.",
+        "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox where the platform runs one (Claude Code does not on native Windows) or a separate agent for web and mail. Until then, confirm each action yourself.",
         "refs": [
           "OWASP ASI01",
           "OWASP ASI02"
@@ -575,7 +575,7 @@
           "claude-code:mcp-github"
         ],
         "detail": "untrusted input: Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github; private data: Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor), github; egress: Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github",
-        "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, confirm each action yourself.",
+        "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox where the platform runs one (Claude Code does not on native Windows) or a separate agent for web and mail. Until then, confirm each action yourself.",
         "refs": [
           "OWASP ASI01",
           "OWASP ASI02"
@@ -602,7 +602,7 @@
           "claude-desktop:mcp-sqlite"
         ],
         "detail": "untrusted input: Gmail; private data: Gmail, tickets; egress: Gmail",
-        "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, confirm each action yourself.",
+        "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox where the platform runs one (Claude Code does not on native Windows) or a separate agent for web and mail. Until then, confirm each action yourself.",
         "refs": [
           "OWASP ASI01",
           "OWASP ASI02"
@@ -636,7 +636,7 @@
           "cursor:mcp-sqlite"
         ],
         "detail": "untrusted input: webhook; private data: tickets, crm; egress: webhook",
-        "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, confirm each action yourself.",
+        "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox where the platform runs one (Claude Code does not on native Windows) or a separate agent for web and mail. Until then, confirm each action yourself.",
         "refs": [
           "OWASP ASI01",
           "OWASP ASI02"
@@ -1749,6 +1749,12 @@
       },
       {
         "rule": "R16",
+        "subject": "srv-reporting",
+        "outcome": "not-evaluated",
+        "note": "il comando di avvio non dice quale pacchetto è: non confrontabile"
+      },
+      {
+        "rule": "R16",
         "subject": "srv-tickets-cursor",
         "outcome": "not-evaluated",
         "note": "versione non fissata o non leggibile: non confrontabile"
@@ -1855,6 +1861,12 @@
         "rule": "R25",
         "subject": "srv-github",
         "outcome": "passed"
+      },
+      {
+        "rule": "R25",
+        "subject": "srv-reporting",
+        "outcome": "not-evaluated",
+        "note": "il comando di avvio non dice quale pacchetto è: non confrontabile"
       },
       {
         "rule": "R25",
@@ -3141,7 +3153,8 @@
         "tentative": true,
         "avoid": false,
         "combined": false,
-        "findings": 1
+        "findings": 1,
+        "remedy": "manual"
       },
       {
         "key": "readonly:claude-code|st-shop-repo",
@@ -3191,7 +3204,8 @@
         "tentative": true,
         "avoid": false,
         "combined": false,
-        "findings": 1
+        "findings": 1,
+        "remedy": "manual"
       },
       {
         "key": "item:claude-code|claude-code-web",
@@ -3262,7 +3276,8 @@
         "tentative": false,
         "avoid": false,
         "combined": false,
-        "findings": 1
+        "findings": 1,
+        "remedy": "closes"
       },
       {
         "key": "cause:R15-b45f17",
@@ -3283,7 +3298,8 @@
         "tentative": false,
         "avoid": false,
         "combined": false,
-        "findings": 6
+        "findings": 6,
+        "remedy": "manual"
       },
       {
         "key": "approval:claude-code",
@@ -3325,7 +3341,8 @@
         "tentative": false,
         "avoid": false,
         "combined": false,
-        "findings": 1
+        "findings": 1,
+        "remedy": "manual"
       }
     ],
     "treatment": {
@@ -3921,6 +3938,17 @@
           ]
         }
       ]
+    },
+    "assessed": {
+      "complete": false,
+      "platforms": 4,
+      "partial": [
+        {
+          "client": "cursor",
+          "gap": "servers-only"
+        }
+      ],
+      "unread": []
     },
     "remedies": {
       "R1-0374ba": "closes",
@@ -5822,7 +5850,7 @@
           "subjects": {
             "passed": 8,
             "failed": 1,
-            "notEvaluated": 5,
+            "notEvaluated": 7,
             "notApplicable": 6
           },
           "proof": "packages-pinned",

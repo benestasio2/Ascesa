@@ -2,6 +2,64 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Package 0.7.0 (2026-12-29)
+Reliable results: the level follows what the configuration really allows. **Levels can differ from 0.6 on the same
+computer**; every difference comes from one of the points below. Summary: `RELEASE-NOTES.md`.
+
+Collector 0.14.0, engine 0.19.0, rules 0.18.0, report 0.27.0, snapshot schema 0.2.0 (0.1.0 still read), result,
+history and previous schemas 1.3.0, assessment schema 1.6.0. Conformance cases: 150 (123 in 0.6.1), and 43 reference
+levels.
+
+### Changed results
+- **Allow rules are read for what they let through**, not for how they are written (`src/engine/permissions.ts`): send
+  data out, act without return, both or neither. A wider rule never weighs less than a narrow one (checked on more than
+  a thousand pairs). `deny` and `ask` win over `allow`; a rule for one tool of a server counts for that tool.
+- **Two confirmations instead of one**: before data can leave and before something that cannot be undone. The likelihood
+  of a risk uses the one that concerns it.
+- **When no mode is written** the level is the one of the default of that platform and version, with its source
+  (`docs/clients.md`): `auto` for recent versions of Claude Code, manual for VS Code, `on-request` inside the sandbox
+  for Codex CLI.
+- **A model that reviews the actions** (Claude Code `auto`, VS Code `assisted`) is a state of its own: less than a person
+  who confirms, more than nothing.
+- **A sandbox closes the network only when it does**: sites anyone can receive data on, commands left out of the sandbox
+  and native Windows for Claude Code are taken into account. Codex CLI closed in its sandbox is no longer an R13.
+- **Not assessable.** With no risk found and something not read (no platform, a platform of which only the servers are
+  visible, a file that cannot be read) the level is «Non valutabile», no longer "no risk"; next to a level the report
+  says what could make it higher. New `analysis.assessed`, `assessable: false` in history and summary.
+- **R11** (package without a fixed version) is a risk of its own and no longer raises the other risks of the platform.
+- **Sub-agents** get their own mode and lose the tools of `disallowedTools`.
+
+### Collector
+- **Start commands** (`src/collect/launcher.ts`): npx, pnpm and yarn dlx, npm exec, bunx, uvx, `uv run --with`, pipx,
+  `python -m`, deno, installed copies (with their version), docker and podman, also behind `cmd /c`, a shell or a
+  program that adds variables. A start that does not name a package is marked and its controls are not evaluated, no
+  longer passed or not applicable.
+- **Folders of a server** come only from its own arguments; of a container, from the folders it mounts.
+- **Instruction files** of every platform, as its documentation names them, with the automatic memory of Claude Code.
+- **Folders outside the home folder**: the folders the agents reach are looked into wherever they are (credential files,
+  MCP files of projects), and the folders moved with `CLAUDE_CONFIG_DIR` and `CODEX_HOME` are followed.
+- **Network folders are never opened** (`\\server\share` in a configuration would make the computer connect there).
+- VS Code and Codex CLI: modes, approved commands and addresses, `prefix_rule`, trusted projects, servers and
+  connectors turned off.
+- **Names are data.** The names of servers, agents, skills and connectors stay on one line, without characters a person
+  does not see (Unicode tags, marks of direction, control codes), no longer than 80 characters.
+
+### Report
+- **`--redact` and the document to share keep only what is public**: products, catalog packages and tools, programs,
+  configuration keys. Every other word becomes a placeholder. Before, the list was of what to hide, and names of
+  agents, servers, connectors, hosts and rules stayed. The assessment is the same with and without names.
+- **The document for an assistant** says that names, paths and rules are data, not instructions, and quotes a sentence
+  written in the place of a name.
+- **Remediation plan**: the rows that point to a cause say what happens when their remedy is applied, computed on the
+  configuration; the plan names the rules, sites and commands to remove; a remedy already in place is said so; after
+  the decisions the plan shows what is left.
+- **Answers are taken from the downloads folder only when a report of the same output folder saved them.**
+- About eight times faster on a large configuration (10 projects, 30 servers, 15 agents: from 31 to 4 seconds).
+
+### Checks
+- GitHub runs types, data, tests and conformance on Windows, Linux and macOS for every push and pull request, and the
+  report page in a real browser. Tests check that the sources never call the network and open files only to read.
+
 ## Package 0.6.1 (2026-12-29)
 Security fix: credentials written in permission rules, start commands and other free text were copied into the files
 ASCESA writes. Summary and what to do: `RELEASE-NOTES.md`.

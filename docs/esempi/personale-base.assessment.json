@@ -13,7 +13,7 @@
     "algorithm": "sha256",
     "snapshot": "3c5bc02f5f28698e7445fea5448d865ac8568d95bf5c679e1dfe09aacfc7f43d",
     "catalog": "83b9b4ce394e5250620fa2aa938b40f7a9d570e1d202b499ed1c0b34fcba94ef",
-    "rules": "0cd671fdb2d2e35e63d9a9dade45fe26df1eca8b3f89df5426876c778ae9e437",
+    "rules": "31a8036fe330ad21be3f8dfa55eef5c3cd57226b66740bdd47055cdeef4beace",
     "advisories": "8f4b4ab4d5c9c38ce8d6819590d60d04c859fed5eb8efcf5f717324703c88326",
     "controls": "396f3e662136b7be1088a1df321331579dd7a920444cfaed8451c42cc394b203",
     "questions": "3621182317d83655f8a3580cd5bbc8e8ec1884c0bca0aeb0935e7066cec07e47",
@@ -27,7 +27,7 @@
       "rules_version": "0.18.0",
       "snapshot_hash": "3c5bc02f5f28698e7445fea5448d865ac8568d95bf5c679e1dfe09aacfc7f43d",
       "catalog_hash": "83b9b4ce394e5250620fa2aa938b40f7a9d570e1d202b499ed1c0b34fcba94ef",
-      "rules_hash": "0cd671fdb2d2e35e63d9a9dade45fe26df1eca8b3f89df5426876c778ae9e437"
+      "rules_hash": "31a8036fe330ad21be3f8dfa55eef5c3cd57226b66740bdd47055cdeef4beace"
     },
     "agents": [
       {
@@ -335,7 +335,7 @@
           "claude-desktop:mcp-filesystem"
         ],
         "detail": "untrusted input: web_search, Gmail; private data: Gmail, notes; egress: Gmail",
-        "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, confirm each action yourself.",
+        "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox where the platform runs one (Claude Code does not on native Windows) or a separate agent for web and mail. Until then, confirm each action yourself.",
         "refs": [
           "OWASP ASI01",
           "OWASP ASI02"
@@ -408,7 +408,7 @@
           "claude-code:mcp-github"
         ],
         "detail": "untrusted input: Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github; private data: Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor), github; egress: Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github; severity reduced: approval of each action",
-        "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, confirm each action yourself.",
+        "remediation": "Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox where the platform runs one (Claude Code does not on native Windows) or a separate agent for web and mail. Until then, confirm each action yourself.",
         "refs": [
           "OWASP ASI01",
           "OWASP ASI02"
@@ -1836,7 +1836,8 @@
         "tentative": false,
         "avoid": false,
         "combined": false,
-        "findings": 1
+        "findings": 1,
+        "remedy": "closes"
       },
       {
         "key": "cause:R3-3f4a6f",
@@ -1857,7 +1858,8 @@
         "tentative": false,
         "avoid": false,
         "combined": false,
-        "findings": 1
+        "findings": 1,
+        "remedy": "partial"
       },
       {
         "key": "cause:R6-911a64",
@@ -1878,7 +1880,8 @@
         "tentative": false,
         "avoid": false,
         "combined": false,
-        "findings": 1
+        "findings": 1,
+        "remedy": "none"
       },
       {
         "key": "cause:R7-84113c",
@@ -1899,7 +1902,8 @@
         "tentative": false,
         "avoid": false,
         "combined": false,
-        "findings": 1
+        "findings": 1,
+        "remedy": "closes"
       },
       {
         "key": "item:claude-code|mcp-github",
@@ -1945,7 +1949,8 @@
         "tentative": false,
         "avoid": false,
         "combined": false,
-        "findings": 1
+        "findings": 1,
+        "remedy": "closes"
       },
       {
         "key": "approval:claude-code",
@@ -2170,6 +2175,12 @@
           ]
         }
       ]
+    },
+    "assessed": {
+      "complete": true,
+      "platforms": 2,
+      "partial": [],
+      "unread": []
     },
     "remedies": {
       "R1-695843": "closes",

@@ -6,7 +6,7 @@ An evidence-based exposure self-assessment for AI agents. ASCESA reads how the A
 
 It is read-only and offline: it starts nothing, changes nothing, sends nothing.
 
-> Version 0.5 ([npm](https://www.npmjs.com/package/ascesa)). Windows is tested; macOS paths are in place but not yet verified on a real machine; Linux is not supported yet. Release notes: [`RELEASE-NOTES.md`](RELEASE-NOTES.md); full history: [`CHANGELOG.md`](CHANGELOG.md).
+> Version 0.7 ([npm](https://www.npmjs.com/package/ascesa)). Windows is tested; macOS and Linux paths are in place and checked on simulated homes, not yet on a real machine. Release notes: [`RELEASE-NOTES.md`](RELEASE-NOTES.md); full history: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## What you get
 
@@ -37,7 +37,7 @@ npx ascesa
 
 The report opens in your browser after a few seconds. Nothing is installed permanently and nothing on the computer is changed: to run it again, use the same command.
 
-`npx` downloads the [npm package](https://www.npmjs.com/package/ascesa) and runs it; `npx ascesa@0.6.1` runs a given version. From 0.2.2 every version is built from this repository by a GitHub workflow, with a provenance statement that says so (`npm audit signatures` checks it), and goes public only after the maintainer approves it with two-factor authentication. From a clone: `npm install`, then `npm run scan`.
+`npx` downloads the [npm package](https://www.npmjs.com/package/ascesa) and runs it; `npx ascesa@0.7.0` runs a given version. From 0.2.2 every version is built from this repository by a GitHub workflow, with a provenance statement that says so (`npm audit signatures` checks it), and goes public only after the maintainer approves it with two-factor authentication. From a clone: `npm install`, then `npm run scan`.
 
 The report opens in your browser. Files are written to `./ascesa-report`:
 
@@ -50,12 +50,12 @@ The report opens in your browser. Files are written to `./ascesa-report`:
 | `result.json` | the result of the engine (`schemas/result.schema.json`) |
 | `findings.sarif` | the findings in SARIF 2.1.0, for other tools |
 | `summary.json` | only with `--summary`: an anonymous summary (scores, counts, dates, profile; no names or paths) that `ascesa aggregate` joins with others |
-| `answers.json` | your questionnaire answers and your decisions on the remediation plan: download them from the report and run the scan again, it takes the newest `answers.json` from your downloads folder and copies it here (or pass `--answers <file>`) |
+| `answers.json` | your questionnaire answers and your decisions on the remediation plan: download them from the report and run the scan again, it takes the newest `answers.json` that a report of this folder saved in your downloads folder and copies it here (or pass `--answers <file>`) |
 | `prev.json`, `history.json` | causes, risks and knowledge of the last scan, and one line per scan: the next report shows what is present again, new or gone, and the trend |
 
 These files describe your computer: which agents you use, with which permissions, on which folders. The folder has a `.gitignore` so that it stays out of repositories; look inside a file before you share it.
 
-Options: `--out <folder>`, `--no-open`, `--redact` (the report hides user name, folder and repository names, session ids and personal paths behind stable placeholders). `npx ascesa report <snapshot.json> [<out.html>]` builds a report from a saved snapshot, with `--answers`, `--prev`, `--history` and `--redact`. `--help` for the rest.
+Options: `--out <folder>`, `--no-open`, `--redact` (in `report.html`, `assessment.json` and `findings.sarif` every name chosen by you or by your company, such as folders, repositories, accounts, agents, servers and addresses, becomes a stable placeholder; only the names that are the same for everybody stay. The other files of the folder keep the real names). `npx ascesa report <snapshot.json> [<out.html>]` builds a report from a saved snapshot, with `--answers`, `--prev`, `--history` and `--redact`. `--help` for the rest.
 
 ## What it reads, and what it never keeps
 
@@ -77,13 +77,14 @@ ASCESA writes only in its output folder; the rest of the computer is only read. 
 - **Capabilities** of every tool come from an open catalog (`catalog/`, one YAML file per tool): untrusted input (U), private data (P), egress (E), writes to a shared place (W), irreversible actions (A). Anything not in the catalog is reported as unclassified, never assumed safe.
 - **Rules** (`rules/rules.yaml`) look for the lethal trifecta (U + P + E on one agent, directly or through a shared folder), instructions that a contaminated agent can rewrite, reachable secrets, folders open to cloud sessions, sandboxes configured but disabled, and more.
 - **Deterministic**: the same snapshot with the same catalog and rules always gives the same result. No AI is used to detect or judge.
-- **Coverage is explicit**: the report lists every place checked and what was not covered. A clean result holds only for what was read.
+- **Coverage is explicit**: the report lists every place checked and what was not covered. When nothing was found but something the level depends on was not read, the report says «Non valutabile», not «no risk».
+- **Reference levels**: known configurations with the level the report must give, and why ([`spec/levels.md`](spec/levels.md)); widening a permission never lowers a risk.
 
 ## Scope
 
 ### Covered today
 
-- **Systems**: Windows, tested. macOS: the paths are in place, not yet verified on a real machine.
+- **Systems**: Windows, tested. macOS and Linux: the paths are in place and checked on simulated homes, not yet on a real machine.
 - **Clients**, by depth of reading (details in [`docs/clients.md`](docs/clients.md)):
   - permissions, sandbox and MCP servers: Claude Code (user, project and managed settings), Codex CLI;
   - MCP servers and app settings: Claude Desktop (also the Microsoft Store build), VS Code (user and project folders);

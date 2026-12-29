@@ -64,7 +64,7 @@ window.ascesaGraph = function () {
     if (!t) { window.scrollTo(0, 0); return; }
     // A link to something hidden by the "only deviations" filter shows everything.
     if (t.closest('#tab-norme .nodev')) document.body.classList.add('cmpl-all');
-    for (let d = t; d; d = d.parentElement) if (d.tagName === 'DETAILS') d.open = true;
+    for (let d = t; d; d = d.parentElement) { if (d.tagName === 'DETAILS') d.open = true; if (d.classList.contains('fold')) fold(d, true); }
     t.scrollIntoView({ block: 'start' });
   };
   document.querySelectorAll('[data-goto], a[data-scroll]').forEach(a => {
@@ -81,6 +81,19 @@ window.ascesaGraph = function () {
       if (a.dataset.scenario) { steps = scenarioSteps(D.scenarios[+a.dataset.scenario]); at = -1; window.scrollTo(0, 0); $('play').click(); return; }
       reveal(a.dataset.scroll);
     };
+  });
+  // On a phone the long tabs show the titles of their sections (the first one open): one touch opens them. The ones
+  // opened stay open after a redraw. The rule that hides is in the style, for narrow screens only.
+  const opened = window.ascesaFolds = window.ascesaFolds || new Set();
+  const fold = (s, open) => { s.classList.toggle('open', open); s.querySelector('.foldb').setAttribute('aria-expanded', String(open)); };
+  if (matchMedia('(max-width: 600px)').matches) [['tab-stato', 1], ['tab-norme', 1], ['tab-metodo', 0]].forEach(([id, first]) => {
+    const tab = $(id); if (!tab) return;
+    [...tab.children].filter(s => s.tagName === 'SECTION' && s.firstElementChild && s.firstElementChild.tagName === 'H2').forEach((s, i) => {
+      const h = s.firstElementChild, b = document.createElement('button'), key = id + ':' + h.textContent;
+      b.type = 'button'; b.className = 'foldb'; b.append(...h.childNodes); h.append(b); s.classList.add('fold');
+      fold(s, i < first || opened.has(key));
+      b.onclick = () => { const open = !s.classList.contains('open'); fold(s, open); if (open) opened.add(key); else opened.delete(key); };
+    });
   });
   document.querySelectorAll('[data-expand]').forEach(b => {
     b.onclick = () => b.closest('[role=tabpanel]').querySelectorAll('details').forEach(d => { d.open = b.dataset.expand === 'open'; });
@@ -110,7 +123,7 @@ window.ascesaGraph = function () {
       const b = e.target.closest && e.target.closest('[data-ai-download]');
       if (!b) return;
       const id = b.dataset.aiDownload, el = document.getElementById(id);
-      if (!el) { alert('Questo report non contiene il testo per l’assistente AI: rilancia la scansione con npm run scan.'); return; }
+      if (!el) { alert('Questo report non contiene il testo per l’assistente AI: rilancia la scansione con npx ascesa.'); return; }
       const url = URL.createObjectURL(new Blob([JSON.parse(el.textContent)], { type: 'text/markdown;charset=utf-8' }));
       const a = Object.assign(document.createElement('a'), { href: url, download: 'ascesa-per-assistente-ai.md' });
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -264,7 +277,11 @@ window.ascesaGraph = function () {
   const kindOf = e => ({ untrusted: 'unt', writes: 'scr', reads: 'let', instructs: 'ins', delegates: 'del', egress: 'egr', syncs: 'syn', reaches: 'cred', 'acts-as': 'act' }[e.type] || 'let');
   const off = window.ascesaOff = window.ascesaOff || new Set();
   const sevRank = n => (n.kind === 'agent' && sevOf(n.id) ? D.sevOrder.indexOf(sevOf(n.id)) : 9);
-  const short = (s, max) => (String(s).length > max ? String(s).slice(0, max - 1) + '…' : String(s));
+  // Names cut to the width they have, not to a number of letters: a box is as wide for «iiii» as for «MMMM». Measured
+  // on a canvas, because the drawing may be in a tab not shown yet.
+  const pen = document.createElement('canvas').getContext('2d'), FACE = getComputedStyle(document.body).fontFamily;
+  const fit = (s, max, font) => { pen.font = `${font} ${FACE}`; let t = String(s); if (pen.measureText(t).width <= max) return t;
+    while (t.length > 1 && pen.measureText(t + '…').width > max) t = t.slice(0, -1); return t.trimEnd() + '…'; };
   function layout(ids, nw, nh, gap, gut, top) {
     const cols = [[], [], [], [], []];
     ids.map(id => nodes[id]).sort((x, y) => sevRank(x) - sevRank(y) || (x.label < y.label ? -1 : 1)).forEach(n => cols[colOf(n)].push(n));
@@ -329,12 +346,12 @@ window.ascesaGraph = function () {
       g.dataset.id = n.id;
       el('rect', { x: x - nw / 2, y: y - nh / 2, width: nw, height: nh, rx: 9 }, g);
       el('circle', { cx: x - nw / 2 + 12, cy: o.mini ? y : y - 8, r: 4, class: 'dot k-' + (n.kind === 'agent' && A[n.id] && A[n.id].parent ? 'sub' : n.kind) + (sev ? ' s-' + SC[sev] : '') }, g);
-      el('text', { x: x - nw / 2 + 22, y: o.mini ? y + 4 : y - 4, class: 'gt' }, g, short(n.label, o.mini ? 19 : 22));
+      el('text', { x: x - nw / 2 + 22, y: o.mini ? y + 4 : y - 4, class: 'gt' }, g, fit(n.label, nw - 32, o.mini ? '600 11.5px' : '600 12.5px'));
       if (!o.mini) {
         const caps = n.kind === 'agent' && A[n.id] ? CAPS.filter(c => A[n.id].caps.includes(c)) : [];
         if (alone(n)) { const bx = x + nw / 2 - 52; el('rect', { x: bx, y: y + 3, width: 46, height: 14, rx: 3, class: 'alone' }, g); el('text', { x: bx + 23, y: y + 13.5, 'text-anchor': 'middle', class: 'alonet' }, g, 'da solo'); }
         if (caps.length) caps.forEach((c, i) => { const cx = x - nw / 2 + 22 + i * 19; el('rect', { x: cx, y: y + 3, width: 16, height: 14, rx: 3, class: 'cap c-' + c.toLowerCase() }, g); el('text', { x: cx + 8, y: y + 13.5, 'text-anchor': 'middle', class: 'capt' }, g, c); });
-        else el('text', { x: x - nw / 2 + 22, y: y + 14, class: 'gs' }, g, short(subOf(n).split(' · ')[0], alone(n) ? 18 : 28));
+        else el('text', { x: x - nw / 2 + 22, y: y + 14, class: 'gs' }, g, fit(subOf(n).split(' · ')[0], nw - 32 - (alone(n) ? 50 : 0), '400 10.5px'));
       }
       el('title', {}, g, (n.kind === 'grantee' || (n.kind === 'secret' && n.n > 1) ? n.label + ': ' + n.refs.join(', ') : n.label) + ' · ' + subOf(n) + (n.kind === 'agent' && A[n.id] && A[n.id].caps.length ? ' · capacità: ' + A[n.id].caps.join(' ') : ''));
     });

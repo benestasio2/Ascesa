@@ -6,28 +6,21 @@
    Pure and deterministic. */
 import type { Analysis } from '../engine/analysis.ts';
 import type { Result } from '../engine/engine.ts';
-import { unknownIn } from '../engine/engine.ts';
+import { unknownIn, unknownOf } from '../engine/engine.ts';
 import type { RuleSet, Snapshot } from '../engine/types.ts';
 import { basisOf, basisParts, toConfirm } from './basis.ts';
-import { causeAction, GRANTEE_IT, granteesIt, groupNotes, NOT_COVERED_IT, REMEDY_SAYS, TOOL_NOTE } from './glossary.ts';
+import { causeAction, CLIENT_IT, FACTOR_IT, GRANTEE_IT, granteesIt, groupNotes, NOT_COVERED_IT, notCounted, OS_IT, planOrder, REMEDY_SAYS, RISK_KIND, TOOL_NOTE } from './glossary.ts';
 import { gapNote, riskSplit, SCOPE_IS, SCOPE_NORMS, SCOPE_NOT, SCORE_RULE } from './scope.ts';
 
 const LV: Record<string, string> = { critical: 'critico', high: 'alto', medium: 'medio', low: 'basso' };
 const PL: Record<number, string> = { 1: 'bassa', 2: 'media', 3: 'alta', 4: 'critica' };
 const IL: Record<number, string> = { 1: 'basso', 2: 'medio', 3: 'alto', 4: 'critico' };
 const SEV: Record<string, string> = { critical: 'critica', high: 'alta', medium: 'media', low: 'bassa', review: 'da rivedere' };
-const KIND: Record<string, string> = { leak: 'Uscita di dati', integrity: 'Azioni irreversibili', instructions: 'Istruzioni alterabili', cloud: 'Cartella aperta al cloud',
-  credential: 'Credenziali esposte', supply: 'Componenti di terzi', accountability: 'Azioni non attribuibili', unknown: 'Elemento non classificato', governance: 'Elementi senza responsabile', weakness: 'Impostazioni deboli' };
 const REMEDY: Record<string, string> = { closes: 'chiude la causa (verificato dal motore)', partial: 'la riduce, non la chiude', none: 'da solo non basta', manual: 'da verificare a mano', applied: 'è già applicato' };
 const STATE: Record<string, string> = { evidence: 'attuato con evidenza', declared: 'attuato per dichiarazione', partial: 'parziale', absent: 'assente', 'not-applicable': 'non applicabile', 'not-evaluated': 'non valutato' };
 const APPLIES: Record<string, string> = { yes: 'si applica', no: 'non si applica', limited: 'obblighi limitati', voluntary: 'volontaria', unknown: 'da determinare' };
 const PROFILE: Record<string, string> = { personal: 'uso personale', organisation: 'organizzazione' };
-const OS: Record<string, string> = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
 const LEVEL: Record<string, string> = { base: 'base', targeted: 'mirato', extended: 'esteso' };
-const FACTOR: Record<string, string> = { 'exposure-direct': 'esposizione diretta', 'exposure-indirect-1': 'esposizione indiretta, un passaggio', 'exposure-indirect-2': 'esposizione indiretta, più passaggi',
-  'exposure-cloud': 'accesso dal cloud', 'exposure-latent': 'esposizione latente', 'known-malicious': 'pacchetto malevolo noto', 'approval-no': 'azioni senza conferma', 'approval-partial': 'alcune azioni senza conferma', 'approval-filtered': 'azioni controllate da un modello', 'approval-unverified': 'conferma delle azioni non letta', 'approval-yes': 'conferma di ogni azione', 'sandbox-confined': 'comandi chiusi nella cartella di lavoro',
-  'no-network-sandbox': 'rete non limitata', 'network-restricted': 'rete limitata', 'auto-mcp': 'server MCP approvati in automatico', supply: 'pacchetti non fissati o vulnerabili' };
-const PRODUCT: Record<string, string> = { 'claude-code': 'Claude Code', 'claude-desktop': 'Claude Desktop', vscode: 'VS Code', cursor: 'Cursor', windsurf: 'Windsurf', cline: 'Cline' };
 const NL = String.fromCharCode(10), BT = String.fromCharCode(96);
 const code = (s: string) => BT + s + BT;
 const uniqB = (a: string[]) => [...new Set(a)];
@@ -92,7 +85,7 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
     `- Perimetro: le piattaforme elencate nel contesto; posti controllati ${(cov0.searched ?? []).length}, trovati ${(cov0.searched ?? []).filter(s => s.status === 'found').length}; ciò che resta fuori è nella sezione «Cosa non è stato visto».`,
     `- Norme: ${SCOPE_NORMS}`, '');
   p('## Contesto', '',
-    `- Scansione: ${at.slice(0, 16).replace('T', ' ')} UTC, sistema ${OS[snap.host.os] ?? snap.host.os}.`,
+    `- Scansione: ${at.slice(0, 16).replace('T', ' ')} UTC, sistema ${OS_IT[snap.host.os] ?? snap.host.os}.`,
     `- Profilo: ${PROFILE[meta.profile ?? ''] ?? 'non dichiarato'}; questionario: ${LEVEL[meta.level ?? ''] ?? 'non compilato'}.`,
     `- Piattaforme: ${res.agents.filter(a => !a.parent).map(a => a.name).join(', ') || 'nessuna'}; agenti costruiti dentro: ${res.agents.filter(a => a.parent).length}; spazi (cartelle, repository, database): ${(snap.stores ?? []).length}.`,
     `- Versioni: motore ${res.meta.engine_version}, regole ${res.meta.rules_version}, report ${meta.reportVersion}.`, '');
@@ -113,7 +106,7 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
   const ruleOf = (id: string) => res.causes.find(c => c.id === id)!.rule;
   if (an.risks.length) {
     p('## Rischi', '', 'Punteggio = probabilità × impatto, ciascuno da 1 a 4 (basso 1-3, medio 4-6, alto 8-9, critico 12-16).', '', 'Affidabilità: alta se tutto è stato letto nella configurazione con voci del catalogo verificate; media se una parte poggia su risposte, voci non verificate, elementi non letti o un’approvazione non impostata in un file; bassa se poggia solo su elementi non letti, regole sperimentali o componenti sconosciuti. Non cambia il livello: dice quanto verificarlo prima di agire.', '', '| Livello | Punteggio | Probabilità | Impatto | Scenario | Dove | Fattori della probabilità | Cause | Sopra soglia | Affidabilità |', '|---|---|---|---|---|---|---|---|---|---|');
-    for (const r of an.risks) p(`| ${LV[r.level]}${r.tentative ? ' (da confermare)' : ''}${r.experimental ? ' (sperimentale, non conta nel livello)' : ''}${r.worst_case ? ' (componente sconosciuto, caso peggiore: non conta nel livello)' : ''}${r.worst_case_level ? ` (${LV[r.worst_case_level]} nel caso peggiore di un componente sconosciuto)` : ''} | ${r.likelihood.value}×${r.consequence.value}=${r.likelihood.value * r.consequence.value} | ${PL[r.likelihood.value]} | ${IL[r.consequence.value]} | ${KIND[r.kind] ?? r.kind} | ${cell(r.kind === 'credential' && r.agent ? `${nm(r.agent)} · ${r.subject}` : nm(r.agent ?? r.subject))} | ${cell(r.likelihood.factors.map(f => `${FACTOR[f.code] ?? f.code} ${f.points > 0 ? '+' : ''}${String(f.points).replace('.', ',')}`).join('; '))} | ${cell([...r.causes.map(ruleOf), ...(r.worst_case_causes ?? []).map(id => `${ruleOf(id)} (caso peggiore)`)].join(', ') || '—')} | ${r.above ? 'sì' : 'no'} | ${CONF[r.confidence.level]}${r.confidence.reasons.length ? ` (${r.confidence.reasons.map(x => CREASON[x] ?? x).join('; ')})` : ''} |`);
+    for (const r of an.risks) p(`| ${LV[r.level]}${r.tentative ? ' (da confermare)' : ''}${r.experimental ? ' (sperimentale, non conta nel livello)' : ''}${r.worst_case ? ' (componente sconosciuto, caso peggiore: non conta nel livello)' : ''}${r.worst_case_level ? ` (${LV[r.worst_case_level]} nel caso peggiore di un componente sconosciuto)` : ''} | ${r.likelihood.value}×${r.consequence.value}=${r.likelihood.value * r.consequence.value} | ${PL[r.likelihood.value]} | ${IL[r.consequence.value]} | ${RISK_KIND[r.kind] ?? r.kind} | ${cell(r.kind === 'credential' && r.agent ? `${nm(r.agent)} · ${r.subject}` : nm(r.agent ?? r.subject))} | ${cell(r.likelihood.factors.map(f => `${FACTOR_IT[f.code] ?? f.code} ${f.points > 0 ? '+' : ''}${String(f.points).replace('.', ',')}`).join('; '))} | ${cell([...r.causes.map(ruleOf), ...(r.worst_case_causes ?? []).map(id => `${ruleOf(id)} (caso peggiore)`)].join(', ') || '—')} | ${r.above ? 'sì' : 'no'} | ${CONF[r.confidence.level]}${r.confidence.reasons.length ? ` (${r.confidence.reasons.map(x => CREASON[x] ?? x).join('; ')})` : ''} |`);
     p('');
   }
 
@@ -139,7 +132,7 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
         `- Cosa fare: ${it(rid).remediation}`);
       for (const fx of fixes) {
         const where = [fx.file ? `file ${code(fx.file)}` : '', fx.key ? `chiave ${code(fx.key)}` : '', fx.value ? `valore ${code(fx.value)}` : ''].filter(Boolean).join(', ');
-        const who = fx.clients ? `[${fx.clients.map(k => PRODUCT[k] ?? k).join(', ')}] ` : '';
+        const who = fx.clients ? `[${fx.clients.map(k => CLIENT_IT[k] ?? k).join(', ')}] ` : '';
         p(`  - ${who}${where}${where ? ': ' : ''}${fx.note.split('{spazio}').join(store ? nm(store) : 'lo spazio indicato')}`);
         if (fx.block) p('', '    ' + BT.repeat(3) + 'json', ...fx.block.trimEnd().split(NL).map(x => '    ' + x), '    ' + BT.repeat(3), '');
       }
@@ -158,26 +151,26 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
     const ca = an.chokes_all;
     if (ca) {
       const caN = paths.filter(x => x.counted && ca.closes.includes(x.id)).length;
-      p(`- **Applicate tutte insieme** (le ${ca.ids.length} modifiche che non tolgono strumenti): chiudono ${caN} percorsi su ${counted}${ca.left.length ? `, ne ${ca.left.length === 1 ? 'resta' : 'restano'} ${ca.left.length}` : ''}; rischio generale dopo: ${ca.level ? LV[ca.level] : 'nessuno'}.${ca.level && ca.top.length ? ` Restano a quel livello: ${ca.top.map(r => `${KIND[r.kind] ?? r.kind} (${nm(r.agent ?? r.client ?? r.subject)})`).join('; ')}.` : ''} Per altre combinazioni il piano di rimedio ricalcola il rischio dopo le decisioni.`);
+      p(`- **Applicate tutte insieme** (le ${ca.ids.length} modifiche che non tolgono strumenti): chiudono ${caN} percorsi su ${counted}${ca.left.length ? `, ne ${ca.left.length === 1 ? 'resta' : 'restano'} ${ca.left.length}` : ''}; rischio generale dopo: ${ca.level ? LV[ca.level] : 'nessuno'}.${ca.level && ca.top.length ? ` Restano a quel livello: ${ca.top.map(r => `${RISK_KIND[r.kind] ?? r.kind} (${nm(r.agent ?? r.client ?? r.subject)})`).join('; ')}.` : ''} Per altre combinazioni il piano di rimedio ricalcola il rischio dopo le decisioni.`);
     }
     p('');
   }
 
-  // The same rows as the report's remediation plan, in the same order (from the most severe cause).
-  const rows = an.remediation;
+  // The same rows as the report's remediation plan, in the same order.
+  const rows = an.remediation, order = planOrder(rows, an.start?.keys);
   if (rows.length) {
     const num = new Map(rows.map((r, i) => [r.key, i + 1]));
     const causeOf = (id: string) => res.causes.find(c => c.id === id)!;
     const short = (ids: string[]) => ids.map(id => { const c = causeOf(id); return `${c.rule} (${c.entities.map(nm).join(', ') || it(c.rule).title})`; }).join(', ');
     const nums = (ks: string[]) => { const ns = ks.map(k => num.get(k)).filter((n): n is number => !!n).sort((x, y) => x - y); return ns.length === 1 ? `all’azione ${ns[0]}` : `alle azioni ${ns.slice(0, -1).join(', ')} e ${ns[ns.length - 1]}`; };
-    const label = (r: typeof rows[0]) => r.kind === 'change' ? r.label : (c => causeAction(rule(c.rule).it?.fix ?? rule(c.rule).title, c.entities.map(nm).join(', '), r.remedy))(causeOf(r.cause!));
-    const closes = (r: typeof rows[0]) => r.kind === 'cause' ? `Causa ${causeOf(r.cause!).rule} qui sopra: ${REMEDY_SAYS[r.remedy ?? 'manual']}.`
-      : !r.closes.length ? (r.findings > 0 ? `Riduce l’esposizione ma non chiude cause: toglie ${r.findings} ${r.findings === 1 ? 'rilievo' : 'rilievi'}.` : 'Abbassa la gravità dei rilievi ma non chiude cause.')
-      : [r.closesAlone.length ? `Chiude da sola: ${short(r.closesAlone)}.` : '', r.closesWith.length ? `Chiude insieme ${nums(r.after)}: ${short(r.closesWith)}.` : ''].filter(Boolean).join(' ');
+    const label = (r: typeof rows[0]) => r.kind === 'change' ? r.label : (c => causeAction(rule(c.rule).it?.fix ?? rule(c.rule).title, c.entities.map(nm).join(', '), r.remedy, unknownOf(res, c)))(causeOf(r.cause!));
+    const closes = (r: typeof rows[0]) => r.kind === 'cause' ? `Causa ${causeOf(r.cause!).rule} qui sopra: ${REMEDY_SAYS[r.remedy ?? 'manual']}.${r.closes.length > 1 ? ` Chiudono anche: ${short(r.closes.filter(id => id !== r.cause))}.` : ''}`
+      : !r.closes.length ? (r.lowers.length ? `Abbassa la gravità senza chiudere: ${short(r.lowers)}.` : r.findings > 0 ? `Riduce l’esposizione ma non chiude cause: toglie ${r.findings} ${r.findings === 1 ? 'rilievo' : 'rilievi'}.` : 'Abbassa la gravità dei rilievi ma non chiude cause.')
+      : [r.closesAlone.length ? `Chiude da sola: ${short(r.closesAlone)}.` : '', r.closesWith.length ? `Chiude insieme ${nums(r.after)}: ${short(r.closesWith)}.` : '', r.lowers.length ? `Abbassa la gravità di: ${short(r.lowers)}.` : ''].filter(Boolean).join(' ');
     const DEC: Record<string, string> = { remediated: 'rimediato (la prossima scansione lo verifica)', accepted: 'rischio accettato', 'not-applicable': 'non applicabile (rischio accettato)' };
     const tr = an.treatment;
-    p('## Piano di rimedio', '', 'Azioni suggerite, dalla causa più grave, come nel report. Le modifiche sono state simulate dal motore sulla configurazione; per le righe che rimandano a una causa è scritto cosa risulta applicando i suoi rimedi. «Evita il rischio» vuol dire che toglie uno strumento: viene proposto solo quando nessuna mitigazione chiude la causa.', '');
-    rows.forEach((r, i) => p(`${i + 1}. **${label(r)}**. Gravità ${SEV[r.severity]}. ${closes(r)}${r.avoid ? ' Evita il rischio.' : ''}${r.tentative ? ' Da confermare prima.' : ''}${r.loss.length ? ` Cosa si perde: ${r.loss.join(' ')}` : ''} Decisione: ${DEC[tr.decisions[r.key]] ?? 'da decidere'}.`));
+    p('## Piano di rimedio', '', `Azioni suggerite, ${order ? `nell’ordine del report: ${order}` : 'come nel report'}. Le modifiche sono state simulate dal motore sulla configurazione; per le righe che rimandano a una causa è scritto cosa risulta applicando i suoi rimedi. «Evita il rischio» vuol dire che toglie uno strumento: viene proposto solo quando nessuna mitigazione chiude la causa.`, '');
+    rows.forEach((r, i) => p(`${i + 1}. **${label(r)}**. Gravità ${SEV[r.severity]}. ${closes(r)}${r.counts ? '' : ` ${notCounted(r.closes.map(causeOf))}.`}${r.avoid ? ' Evita il rischio.' : ''}${r.tentative ? ' Da confermare prima.' : ''}${r.loss.length ? ` Cosa si perde: ${r.loss.join(' ')}` : ''} Decisione: ${DEC[tr.decisions[r.key]] ?? 'da decidere'}.`));
     if (Object.keys(tr.decisions).length) p('', `Situazione ipotetica dopo le decisioni (quella reale la dice la prossima scansione): ${tr.after.level ? `rischio generale ${LV[tr.after.level]}` : 'nessun rischio tra quelli valutati'}${tr.after.tentative ? ' (da confermare: poggia su elementi incerti o su azioni da confermare)' : ''}, ${tr.after.above} rischi sopra la soglia tra quelli valutati, senza quelli accettati. Azioni accettate o non applicabili: ${Object.values(tr.decisions).filter(d => d !== 'remediated').length}. Rischi accettati per intero (tutte le loro azioni accettate): ${tr.accepted.length}; restano nel registro. Un rischio con anche una sola azione non accettata resta aperto: non dire che un rischio è accettato se lo è solo una delle sue azioni. Vale solo per ciò che la scansione ha letto: non dire che l’ambiente è sicuro, i componenti della sezione «Cosa non è stato visto» restano fuori.`);
     p('');
   }
@@ -186,6 +179,8 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
     const dev = an.compliance.controls.filter(c => c.deviation || c.contradiction);
     p('## Controlli comuni e norme', '', `Controlli comuni con scostamento rilevato: ${dev.length} su ${an.compliance.controls.length}.`, '');
     for (const c of dev) p(`- ${c.id} ${c.title}: ${STATE[c.state]}${c.contradiction ? '; la dichiarazione è contraddetta da un rilievo' : ''}.`);
+    const open = an.compliance.controls.filter(c => c.to_verify?.length && !c.deviation);
+    if (open.length) p('', `Da verificare, non contati come scostamenti perché poggiano solo su regole sperimentali o su un componente sconosciuto: ${open.map(c => c.id).join(', ')}.`);
     p('', 'Norme (indicatori, non pareri):', '');
     for (const n of an.compliance.norms) p(`- ${n.name}: ${APPLIES[n.applies]}${n.reason ? ` (${cell(n.reason)})` : ''}${n.applies === 'no' ? '' : `; riferimenti con scostamento: ${n.counts.deviations}`}.`);
     p('');
@@ -211,7 +206,8 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
   if (an.diff) {
     const v = Object.values(an.diff.byRisk);
     const originText = (o: Record<string, string>) => { const xs = Object.values(o); return xs.length ? ` Cause cambiate per la configurazione di un componente: ${xs.filter(x => x === 'environment').length}; per l’aggiornamento di ASCESA (catalogo, regole o motore) senza cambiamenti nei componenti: ${xs.filter(x => x === 'ascesa').length}; per altro, per esempio le risposte: ${xs.filter(x => x === 'other').length}.` : ''; };
-    p('## Rispetto alla scansione precedente', '', `Rischi nuovi: ${v.filter(x => x === 'new').length}; presenti anche prima: ${v.filter(x => x !== 'new').length} (peggiorati ${v.filter(x => x === 'worse').length}, migliorati ${v.filter(x => x === 'better').length}); non più presenti: ${an.diff.risksGone.length}.${an.diff.origin ? originText(an.diff.origin) : TOOL_NOTE[an.diff.tool ?? 'same']}${an.diff.components?.length ? ` Server MCP cambiati (pacchetto, versione, comando o indirizzo, controllo sperimentale): ${an.diff.components.length}.` : ''}`, '');
+    p('## Rispetto alla scansione precedente', '', `${an.diff.risksUnknown ? 'Rischi non confrontabili: la scansione precedente non li conserva (è di una versione di ASCESA più vecchia). Confronta le cause, nella scheda «Conoscenza».'
+      : `Rischi nuovi: ${v.filter(x => x === 'new').length}; presenti anche prima: ${v.filter(x => x !== 'new').length} (peggiorati ${v.filter(x => x === 'worse').length}, migliorati ${v.filter(x => x === 'better').length}); non più presenti: ${an.diff.risksGone.length}.`}${an.diff.origin ? originText(an.diff.origin) : TOOL_NOTE[an.diff.tool ?? 'same']}${an.diff.components?.length ? ` Server MCP cambiati (pacchetto, versione, comando o indirizzo, controllo sperimentale): ${an.diff.components.length}.` : ''}`, '');
   }
 
   const cov = snap.coverage as { searched?: { status: string }[]; not_covered?: { area: string; reason: string }[] };

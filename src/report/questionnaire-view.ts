@@ -4,9 +4,10 @@
    Each input carries the path of its answer (data-k, a JSON array); questionnaire.js reads them. */
 import type { Answers } from '../engine/answers.ts';
 import type { Question, Questionnaire } from '../engine/questions.ts';
+import { esc } from './glossary.ts';
 
-const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const TRI: [string, string][] = [['yes', 'Sì'], ['no', 'No'], ['unknown', 'Non so']];
+const NORM_IT: Record<string, string> = { gdpr: 'GDPR', aiact: 'AI Act', dora: 'DORA', nis2: 'NIS2', pci: 'PCI DSS' };
 const LEVEL_IT: Record<string, string> = { base: 'Base', targeted: 'Mirato', extended: 'Esteso' };
 
 export function questionnaire(a: Answers = { version: 2 }, qn?: Questionnaire, stale?: boolean): string {
@@ -54,7 +55,7 @@ ${stale ? '<p class="note">Le risposte salvate sono più vecchie della soglia di
 <div class="qbar"><span id="qcount" data-total="${n}"></span><button class="btn" type="button" id="qsave">Scarica le risposte</button><button class="btn" type="button" id="qclear">Cancella le risposte</button></div>
 <p class="small">Chi risponde: ${text(['meta', 'responder'], 'Chi risponde')} Le risposte non vengono salvate da nessuna parte: per riusarle, scarica <b>answers.json</b> e rilancia la scansione, che lo prende dalla cartella dei download e lo copia in <code>ascesa-report</code>.</p><p class="small" id="qsaved" hidden></p>
 <form id="qform" data-locked="${locked ? '1' : ''}">
-<section class="qstep" data-step="gate"><h2>1. Contesto</h2><p class="small">Poche domande che decidono quali norme entrano nel report${qn.norms_off.length ? `: ora sono escluse ${esc(qn.norms_off.join(', '))}` : ''}.</p>${by('gate').map(one).join('')}</section>
+<section class="qstep" data-step="gate"><h2>1. Contesto</h2><p class="small">Poche domande che decidono quali norme entrano nel report${qn.norms_off.length ? `: ora sono escluse ${esc(qn.norms_off.map(n => NORM_IT[n] ?? n).join(', '))}` : ''}.</p>${by('gate').map(one).join('')}</section>
 <section class="qstep" data-step="knowledge"><h2>2. Quanto conosci i tuoi agenti</h2><p class="small">Rispondi a memoria, voce per voce, senza controllare: la scansione conosce già le risposte. Le voci lasciate vuote non entrano nel calcolo.${locked ? ' <b>Risposte bloccate:</b> sono state date prima di vedere le domande mirate.' : ''}</p>${by('knowledge').map(one).join('')}
 ${locked ? '' : '<p><button class="btn primary" type="button" id="qlock">Ho finito questo blocco: blocca le risposte e vai avanti</button></p>'}</section>
 <section class="qstep" data-step="targeted"${locked ? '' : ' hidden'}><h2>3. Domande mirate</h2><p class="small">Nate dai rilievi, dagli elementi incerti e dagli spazi trovati, ordinate per rischio.</p>${by('targeted').map(one).join('') || '<p class="small">Nessuna domanda mirata: la scansione non ha trovato motivi per farne.</p>'}</section>

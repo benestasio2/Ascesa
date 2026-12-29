@@ -31,7 +31,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-12 19:30 UTC, sistema macOS.
 - Profilo: uso personale; questionario: base.
 - Piattaforme: nome518415 nomea7fadd, nome518415 note; agenti costruiti dentro: 0; spazi (cartelle, repository, database): 2.
-- Versioni: motore 0.19.0, regole 0.18.0, report 0.27.0.
+- Versioni: motore 0.20.0, regole 0.18.1, report 0.28.0.
 
 ## Rischio generale
 
@@ -49,13 +49,13 @@ Affidabilità: alta se tutto è stato letto nella configurazione con voci del ca
 
 | Livello | Punteggio | Probabilità | Impatto | Scenario | Dove | Fattori della probabilità | Cause | Sopra soglia | Affidabilità |
 |---|---|---|---|---|---|---|---|---|---|
-| alto | 3×3=9 | alta | alto | Azioni irreversibili | nome518415 nomea7fadd | esposizione diretta +3; alcune azioni senza conferma +0,5 | R3 | sì | alta |
-| alto (da confermare) | 3×3=9 | alta | alto | Azioni irreversibili | nome518415 note | esposizione diretta +3; conferma delle azioni non letta +0,5 | R3 | sì | bassa (solo elementi non letti; modalità di conferma non impostata in un file) |
-| alto | 3×3=9 | alta | alto | Uscita di dati | nome518415 nomea7fadd | esposizione diretta +3; conferma di ogni azione -1; rete non limitata +1 | R1, R2, R7 | sì | alta |
-| alto (da confermare) | 3×3=9 | alta | alto | Uscita di dati | nome518415 note | esposizione diretta +3; conferma delle azioni non letta +0,5 | R1, R2 | sì | bassa (solo elementi non letti; modalità di conferma non impostata in un file) |
-| medio | 2×3=6 | media | alto | Istruzioni alterabili | nome518415 nomea7fadd | esposizione indiretta, un passaggio +2; alcune azioni senza conferma +0,5 | R6 | no | alta |
+| alto | 3×3=9 | alta | alto | Azioni irreversibili | nome518415 nomea7fadd | contenuti non fidati letti direttamente +3; alcune azioni non chiedono conferma +0,5 | R3 | sì | alta |
+| alto (da confermare) | 3×3=9 | alta | alto | Azioni irreversibili | nome518415 note | contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 | R3 | sì | bassa (solo elementi non letti; modalità di conferma non impostata in un file) |
+| alto | 3×3=9 | alta | alto | Uscita di dati | nome518415 nomea7fadd | contenuti non fidati letti direttamente +3; conferma di ogni azione -1; invio all’esterno senza sandbox di rete +1 | R1, R2, R7 | sì | alta |
+| alto (da confermare) | 3×3=9 | alta | alto | Uscita di dati | nome518415 note | contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 | R1, R2 | sì | bassa (solo elementi non letti; modalità di conferma non impostata in un file) |
+| medio | 2×3=6 | media | alto | Istruzioni alterabili | nome518415 nomea7fadd | contenuti non fidati attraverso un passaggio +2; alcune azioni non chiedono conferma +0,5 | R6 | no | alta |
 | medio | 1×4=4 | bassa | critico | Credenziali esposte | nome518415 nomea7fadd · ~/.claude.json | esposizione latente +1 | R12 | no | alta |
-| medio | 2×2=4 | media | medio | Componenti di terzi | nome518415 nomea7fadd | esposizione latente +1; pacchetti non fissati o vulnerabili +1 | R11 | no | alta |
+| medio | 2×2=4 | media | medio | Componenti di terzi | nome518415 nomea7fadd | esposizione latente +1; pacchetti senza versione fissata o con vulnerabilità note +1 | R11 | no | alta |
 
 ## Cause e rimedi
 
@@ -125,7 +125,7 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 4. Istruzioni modificabili da un componente esposto (R6)
 
-- nome518415 nomea7fadd: gravità alta, confermata dalla configurazione; poggia su evidenza: cartella-9522f1; inferenza: Gmail (visti solo come traccia); il rimedio da solo non basta.
+- nome518415 nomea7fadd: gravità alta, confermata dalla configurazione; poggia su evidenza: cartella-9522f1; inferenza: Gmail (visti solo come traccia); il rimedio da verificare a mano.
 - Percorso: nome518415 note → cartella-9522f1 → nome518415 nomea7fadd
 - Perché conta: Uno spazio da cui l’agente prende istruzioni può essere scritto da un componente che riceve contenuti non fidati. Un’istruzione inserita lì resterebbe valida anche nelle esecuzioni successive, come una nota che nessuno rilegge.
 - Cosa fare: Tieni le istruzioni in uno spazio in cui scrivi solo tu, o rendilo di sola lettura per gli altri componenti.
@@ -179,23 +179,20 @@ Modifiche che il motore ha simulato una alla volta su una copia della configuraz
 
 ## Piano di rimedio
 
-Azioni suggerite, dalla causa più grave, come nel report. Le modifiche sono state simulate dal motore sulla configurazione; per le righe che rimandano a una causa è scritto cosa risulta applicando i suoi rimedi. «Evita il rischio» vuol dire che toglie uno strumento: viene proposto solo quando nessuna mitigazione chiude la causa.
+Azioni suggerite, nell’ordine del report: le tre che insieme abbassano di più il rischio; le altre, dalla causa più grave alla meno grave. Le modifiche sono state simulate dal motore sulla configurazione; per le righe che rimandano a una causa è scritto cosa risulta applicando i suoi rimedi. «Evita il rischio» vuol dire che toglie uno strumento: viene proposto solo quando nessuna mitigazione chiude la causa.
 
 1. **Scollega Gmail da nome518415 note**. Gravità critica. Chiude da sola: R1 (nome518415 note), R2 (nome518415 note), R3 (nome518415 note). Evita il rischio. Da confermare prima. Cosa si perde: nome518415 note non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. Decisione: da decidere.
-2. **Togli web_search da nome518415 note**. Gravità alta. Chiude insieme alle azioni 1 e 9: R2 (nome518415 nomea7fadd). Evita il rischio. Cosa si perde: nome518415 note non avrà più web_search e quello che permette di fare. Decisione: da decidere.
-3. **Separa contenuti esterni, dati privati e invio all’esterno (nome518415 nomea7fadd)**. Gravità alta. Causa R1 qui sopra: la chiudono i rimedi indicati, applicati tutti. Decisione: da decidere.
-4. **Conferma prima delle azioni irreversibili (nome518415 nomea7fadd)**. Gravità alta. Causa R3 qui sopra: i rimedi indicati la riducono, non la chiudono. Decisione: da decidere.
-5. **Proteggi lo spazio con le istruzioni (nome518415 nomea7fadd)**. Gravità alta. Causa R6 qui sopra: i rimedi indicati non bastano da soli. Decisione: da decidere.
-6. **Allontana le credenziali dai componenti esposti (nome518415 nomea7fadd)**. Gravità alta. Causa R7 qui sopra: la chiudono i rimedi indicati, applicati tutti. Decisione: da decidere.
-7. **Togli github da nome518415 nomea7fadd**. Gravità media. Chiude da sola: R11 (nome518415 nomea7fadd). Evita il rischio. Cosa si perde: nome518415 nomea7fadd non avrà più github e quello che permette di fare. Decisione: da decidere.
-8. **Togli le credenziali dai file di configurazione (nome518415 nomea7fadd)**. Gravità media. Causa R12 qui sopra: la chiudono i rimedi indicati, applicati tutti. Decisione: da decidere.
-9. **Conferma di ogni azione su nome518415 nomea7fadd (permissions.defaultMode = default)**. Gravità da rivedere. Abbassa la gravità dei rilievi ma non chiude cause. Cosa si perde: nome518415 nomea7fadd si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento. Decisione: da decidere.
+2. **Togli Claude Code web tools da nome518415 nomea7fadd + Sandbox attiva con rete limitata su nome518415 nomea7fadd**. Gravità alta. Chiude insieme alle azioni 1, 4 e 5: R1 (nome518415 nomea7fadd), R3 (nome518415 nomea7fadd), R6 (nome518415 nomea7fadd), R7 (nome518415 nomea7fadd). Evita il rischio. Cosa si perde: nome518415 nomea7fadd non avrà più Claude Code web tools e quello che permette di fare. I comandi di nome518415 nomea7fadd girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi. Decisione: da decidere.
+3. **Conferma di ogni azione su nome518415 nomea7fadd (permissions.defaultMode = default)**. Gravità alta. Abbassa la gravità senza chiudere: R3 (nome518415 nomea7fadd). Cosa si perde: nome518415 nomea7fadd si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento. Decisione: da decidere.
+4. **Togli web_search da nome518415 note**. Gravità alta. Chiude insieme all’azione 1: R2 (nome518415 nomea7fadd). Evita il rischio. Cosa si perde: nome518415 note non avrà più web_search e quello che permette di fare. Decisione: da decidere.
+5. **Togli github da nome518415 nomea7fadd**. Gravità media. Chiude da sola: R11 (nome518415 nomea7fadd). Evita il rischio. Cosa si perde: nome518415 nomea7fadd non avrà più github e quello che permette di fare. Decisione: da decidere.
+6. **Togli le credenziali dai file di configurazione (nome518415 nomea7fadd)**. Gravità media. Causa R12 qui sopra: la chiudono i rimedi indicati, applicati tutti. Decisione: da decidere.
 
 ## Controlli comuni e norme
 
 Controlli comuni con scostamento rilevato: 5 su 24.
 
-- CC-05 Protezione delle istruzioni degli agenti da modifiche non controllate: parziale.
+- CC-05 Protezione delle istruzioni degli agenti da modifiche non controllate: assente.
 - CC-06 Componenti di terzi controllati e aggiornati: parziale.
 - CC-07 Prevenzione dell’uscita non autorizzata di dati: assente.
 - CC-08 Supervisione umana delle azioni degli agenti: parziale.
@@ -240,7 +237,31 @@ Il testo delle schede del report, nell’ordine del menu, così come le vede la 
 
 ## Scheda «Sintesi»
 
-Rischio generale Alto
+### Quanto rischi
+
+Rischio generale Alto Alto perché il rischio più alto è “Azioni irreversibili guidate da contenuti non fidati su nome518415 nomea7fadd”: probabilità alta, impatto alto. Come si calcola
+
+#### Cosa si rischia
+
+Con la configurazione attuale, un contenuto scritto da altri (l’output di un comando, una pagina web e una issue o una pull request) può far uscire i dati che gli agenti vedono e far compiere azioni che non si annullano, e alcune azioni non chiedono conferma.
+
+- Uscita di dati. 2 piattaforme possono essere spinte da un contenuto esterno a inviare fuori i dati che vedono.
+
+- Azioni irreversibili. 2 piattaforme possono cancellare, sovrascrivere o pubblicare su istruzione di un contenuto esterno.
+
+- Credenziali esposte. 1 credenziale è scritta in chiaro in file di configurazione.
+
+### Cosa fare per primo
+
+- Scollega Gmail da nome518415 note; Contro: azioni irreversibili e uscita di dati. Decidi →
+
+- Togli Claude Code web tools da nome518415 nomea7fadd + Sandbox attiva con rete limitata su nome518415 nomea7fadd; Contro: azioni irreversibili, uscita di dati e istruzioni alterabili. Decidi →
+
+- Conferma di ogni azione su nome518415 nomea7fadd (permissions.defaultMode = default); Contro: azioni irreversibili. Decidi →
+
+Fatte queste tre, il livello passerebbe da alto a **medio**: è calcolato su una copia della tua configurazione e dipende da elementi da confermare. Le altre 3 azioni sono nel piano di rimedio .
+
+### I numeri
 
 Rischi sopra la soglia **4 su 7** soglia: medio
 
@@ -248,93 +269,36 @@ Rischi critici **0** 4 alti · 3 medi · 0 bassi
 
 Piattaforme con rischi sopra soglia **2 su 2** nessun agente con istruzioni proprie
 
-Controlli tecnici valutati **17 su 19** 2 solo in parte, 2 non valutati
+Controlli tecnici valutati **17 su 19** quanto è stato guardato, non un voto: 2 solo in parte, 2 non valutati
 
 Controlli con scostamento **5** ISO/IEC 42001 ISO/IEC 27001
 
 Indice di conoscenza **58 /100** 1 convinzione da correggere
 
-### Dove sono i rischi
+#### Dove sono i rischi
 
-Gravità più alta per componente e regola. Passa sopra una cella per il dettaglio, clicca un nome per vederlo nel grafo.
+Per ogni componente, i rischi trovati e il loro livello. Clicca un rischio per vedere perché.
 
-|  | R1 | R2 | R3 | R6 | R7 | R11 | R12 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| nome518415 note | Critica | Critica | Alta | nessuna causa | nessuna causa | nessuna causa | nessuna causa |
-| nome518415 nomea7fadd | Alta | Alta | Alta | Alta | Alta | Media | Media |
+- nome518415 nomea7fadd Claude Code Azioni irreversibili alto Uscita di dati alto Istruzioni alterabili medio Credenziali esposte medio Componenti di terzi medio
 
-Critica Alta Media Nessuna
-
-### Cause per gravità
-
-10 cause da sistemare, 10 rilievi in tutto
-
-Critica **2**
-
-Alta **6**
-
-Media **2**
-
-### Rischio che resterebbe
-
-Dopo le decisioni del piano; vale solo per ciò che la scansione ha letto.
-
-Oggi Alto
-
-Dopo il piano Alto
-
-0 decise su 9 azioni del piano
-
-### Cosa si rischia
-
-Con la configurazione attuale, un contenuto scritto da altri (l’output di un comando, una pagina web e una issue o una pull request) può far uscire i dati che gli agenti vedono e far compiere azioni che non si annullano, e alcune azioni non chiedono conferma.
-
-- Uscita di dati. 2 piattaforme possono essere spinte da un contenuto esterno a inviare fuori i dati che vedono.
-
-- Azioni irreversibili. 2 piattaforme possono cancellare, sovrascrivere o pubblicare su istruzione di un contenuto esterno, in alcuni casi senza conferma.
-
-- Credenziali. 1 credenziale è scritta in chiaro in file di configurazione.
-
-### Probabilità × impatto
-
-Ogni casella dice il livello di rischio che rappresenta; quelle bordate contengono i rischi trovati.
-
-| Probabilità ↓ · Impatto → | Basso | Medio | Alto | Critico |
-| --- | --- | --- | --- | --- |
-| Critica | Medio | Alto | Critico | Critico |
-| Alta | Basso | Medio | Alto; 4 rischi | Critico |
-| Media | Basso | Medio; 1 rischio | Medio; 1 rischio | Alto |
-| Bassa | Basso | Basso | Basso | Medio; 1 rischio |
-
-### Da cui partire
-
-Le prime azioni del piano: chiudono le cause più gravi (2 critiche).
-
-- Critica 1. Scollega Gmail da nome518415 note; Chiude 3 cause: R1, R2, R3 Decidi →
-
-- Alta 2. Togli web_search da nome518415 note; Chiude 1 causa: R2 Decidi →
-
-- Alta 3. Separa contenuti esterni, dati privati e invio all’esterno (nome518415 nomea7fadd); Chiude 1 causa: R1 Decidi →
+- nome518415 note Claude Desktop Azioni irreversibili alto Uscita di dati alto
 
 ## Scheda «Piano di rimedio»
 
-### Piano di rimedio: 9 azioni consigliate
+### Piano di rimedio: 6 azioni consigliate
 
-Sono suggerimenti, dalla causa più grave: prima di applicarli guarda cosa cambiano e se vanno bene per come usi gli agenti. Per ogni azione scegli come gestisci il rischio.
+Le azioni sono suggerimenti, in quest’ordine: le tre che insieme abbassano di più il rischio; le altre, dalla causa più grave alla meno grave. Prima di applicarle guarda cosa cambiano e se vanno bene per come usi gli agenti. Per ogni azione scegli come gestisci il rischio.
 
 Mostra:
 
 | # | Azione | Descrizione | Cosa chiude | Cosa perdi | Gestione |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Scollega Gmail da nome518415 note | Da confermare prima (elemento non letto) Evita il rischio: toglie uno strumento Chiude l’uscita: Messaggi a persone Vedi nel grafo | Critica da sola: R1 · nome518415 note R2 · nome518415 note R3 · nome518415 note | nome518415 note non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. | Da decidere |
-| 2 | Togli web_search da nome518415 note | Evita il rischio: toglie uno strumento Vedi nel grafo | Alta insieme alle azioni 1 e 9: R2 · nome518415 nomea7fadd | nome518415 note non avrà più web_search e quello che permette di fare. | Da decidere |
-| 3 | Separa contenuti esterni, dati privati e invio all’esterno (nome518415 nomea7fadd) | Vedi nel grafo | Alta la chiudono i rimedi indicati, applicati tutti: R1 · nome518415 nomea7fadd | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
-| 4 | Conferma prima delle azioni irreversibili (nome518415 nomea7fadd) | — | Alta i rimedi indicati la riducono, non la chiudono: R3 · nome518415 nomea7fadd | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
-| 5 | Proteggi lo spazio con le istruzioni (nome518415 nomea7fadd) | Vedi nel grafo | Alta i rimedi indicati non bastano da soli: R6 · nome518415 nomea7fadd | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
-| 6 | Allontana le credenziali dai componenti esposti (nome518415 nomea7fadd) | Vedi nel grafo | Alta la chiudono i rimedi indicati, applicati tutti: R7 · nome518415 nomea7fadd | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
-| 7 | Togli github da nome518415 nomea7fadd | Evita il rischio: toglie uno strumento Chiude l’uscita: Messaggi a persone e Condivisione e pubblicazione | Media da sola: R11 · nome518415 nomea7fadd | nome518415 nomea7fadd non avrà più github e quello che permette di fare. | Da decidere |
-| 8 | Togli le credenziali dai file di configurazione (nome518415 nomea7fadd) | — | Media la chiudono i rimedi indicati, applicati tutti: R12 · nome518415 nomea7fadd | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
-| 9 | Conferma di ogni azione su nome518415 nomea7fadd (permissions.defaultMode = default) | — | Info abbassa la gravità dei rilievi, non chiude cause | nome518415 nomea7fadd si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento. | Da decidere |
+| 2 | Togli Claude Code web tools da nome518415 nomea7fadd + Sandbox attiva con rete limitata su nome518415 nomea7fadd | Modifiche da fare insieme Evita il rischio: toglie uno strumento Chiude l’uscita: Web Vedi nel grafo (3 percorsi) | Alta insieme alle azioni 1, 4 e 5: R1 · nome518415 nomea7fadd R3 · nome518415 nomea7fadd R6 · nome518415 nomea7fadd R7 · nome518415 nomea7fadd | nome518415 nomea7fadd non avrà più Claude Code web tools e quello che permette di fare. I comandi di nome518415 nomea7fadd girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi. | Da decidere |
+| 3 | Conferma di ogni azione su nome518415 nomea7fadd (permissions.defaultMode = default) | — | Alta abbassa la gravità, senza chiudere: R3 · nome518415 nomea7fadd | nome518415 nomea7fadd si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento. | Da decidere |
+| 4 | Togli web_search da nome518415 note | Evita il rischio: toglie uno strumento Vedi nel grafo | Alta insieme all’azione 1: R2 · nome518415 nomea7fadd | nome518415 note non avrà più web_search e quello che permette di fare. | Da decidere |
+| 5 | Togli github da nome518415 nomea7fadd | Evita il rischio: toglie uno strumento Chiude l’uscita: Messaggi a persone e Condivisione e pubblicazione | Media da sola: R11 · nome518415 nomea7fadd | nome518415 nomea7fadd non avrà più github e quello che permette di fare. | Da decidere |
+| 6 | Togli le credenziali dai file di configurazione (nome518415 nomea7fadd) | — | Media la chiudono i rimedi indicati, applicati tutti: R12 · nome518415 nomea7fadd | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
 
 **Rimediato**: hai fatto la modifica; la prossima scansione lo verifica. **Accettato**: lasci le cose come stanno e accetti il rischio. **Non applicabile**: per qualunque motivo l’azione non si può applicare nel tuo caso; indicandolo ti assumi il rischio che resta.
 
@@ -346,7 +310,7 @@ Mostra:
 
 **0** rischi accettati per intero 0 azioni accettate o non applicabili
 
-**9** azioni da decidere su 9
+**6** azioni da decidere su 6
 
 **Rischi accettati per intero**: quelli di cui hai accettato (o segnato non applicabili) tutte le azioni. Restano tali e quali e restano nel registro. Un rischio con anche una sola azione non accettata resta aperto.
 
@@ -683,7 +647,7 @@ Componenti: claude-code
 
 - **Dalla scansione**: cartella-9522f1 ~/Documents/cartella-98fe2b dà istruzioni a nome518415 nomea7fadd e ci può scrivere nome518415 note.
 
-- **Cosa fare**: non chiude nella simulazione: va completato Tieni le istruzioni in uno spazio in cui scrivi solo tu, o rendilo di sola lettura per gli altri componenti. Sposta le istruzioni in uno spazio in cui scrivi solo tu, oppure togli a chi è esposto la scrittura in cartella-9522f1. File ~/Library/Application Support/Claude/claude_desktop_config.json · chiave preferences.remoteSessionFolderGrants (non verificata sulla documentazione); Se a scrivere sono sessioni remote o routine: togli cartella-9522f1 da preferences.remoteSessionFolderGrants e preferences.routineFolderGrants.
+- **Cosa fare**: effetto non calcolabile in anticipo: applica il rimedio e rilancia la scansione per verificarlo Tieni le istruzioni in uno spazio in cui scrivi solo tu, o rendilo di sola lettura per gli altri componenti. Sposta le istruzioni in uno spazio in cui scrivi solo tu, oppure togli a chi è esposto la scrittura in cartella-9522f1. File ~/Library/Application Support/Claude/claude_desktop_config.json · chiave preferences.remoteSessionFolderGrants (non verificata sulla documentazione); Se a scrivere sono sessioni remote o routine: togli cartella-9522f1 da preferences.remoteSessionFolderGrants e preferences.routineFolderGrants.
 
 - **Spazio coinvolto**: cartella-9522f1 ~/Documents/cartella-98fe2b
 
@@ -822,23 +786,23 @@ Critica Alta 1 2 3 4 Media 7 5 Bassa 6 Basso Medio Alto Critico
 
 ### Registro
 
-7 rischi, dal punteggio più alto. «Perché» apre scenario, probabilità, impatto e cause.
+7 rischi, dal punteggio più alto. «Perché» apre scenario, probabilità, impatto e cause. L’affidabilità dice quanto ci si può fidare: alta se tutto è stato letto nella configurazione, media se una parte poggia su risposte o su elementi non letti, bassa se poggia solo su questi.
 
-| # | Rischio | Su | P×I | Livello | Affidabilità |
-| --- | --- | --- | --- | --- | --- |
-| 1 | Azioni irreversibili guidate da contenuti non fidati su nome518415 nomea7fadd Beni: repository-a7fadd e cartella-9522f1 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; alcune azioni non chiedono conferma +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità alta: Tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate. Cause: R3 | nome518415 nomea7fadd | 3×3 = 9 | Alto sopra la soglia | Alta |
-| 2 | Azioni irreversibili guidate da contenuti non fidati su nome518415 note Beni: cartella-9522f1 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità bassa: Poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte); la modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R3 | nome518415 note | 3×3 = 9 | Alto sopra la soglia da confermare | Bassa |
-| 3 | Uscita di dati da nome518415 nomea7fadd Vedi nel grafo (3 percorsi) Beni: repository-a7fadd e cartella-9522f1 Da dove escono i dati: Web, Messaggi a persone e Condivisione e pubblicazione angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; conferma di ogni azione -1; invio all’esterno senza sandbox di rete +1 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità alta: Tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate. Cause: R1, R2, R7 | nome518415 nomea7fadd | 3×3 = 9 | Alto sopra la soglia | Alta |
-| 4 | Uscita di dati da nome518415 note Vedi nel grafo (2 percorsi) Beni: cartella-9522f1 Da dove escono i dati: Messaggi a persone angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità bassa: Poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte); la modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R1, R2 | nome518415 note | 3×3 = 9 | Alto sopra la soglia da confermare | Bassa |
-| 5 | Istruzioni alterate per nome518415 nomea7fadd Vedi nel grafo Beni: cartella-9522f1 angolo cieco o convinzione errata su questo componente Perché Un componente esposto scrive nelle istruzioni dell’agente; a ogni avvio l’agente le segue. Probabilità media: contenuti non fidati attraverso un passaggio +2; alcune azioni non chiedono conferma +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità alta: Tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate. Cause: R6 | nome518415 nomea7fadd | 2×3 = 6 | Medio entro la soglia | Alta |
-| 6 | Credenziale leggibile in ~/.claude.json Beni: repository-a7fadd e cartella-9522f1 angolo cieco o convinzione errata su questo componente Perché Chi legge il file, una sua copia o un backup ottiene la credenziale. Probabilità bassa: esposizione latente +1 Impatto critico: credenziale Affidabilità alta: Tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate. Cause: R12 | nome518415 nomea7fadd | 1×4 = 4 | Medio entro la soglia | Alta |
-| 7 | Componenti di terzi non controllati su nome518415 nomea7fadd Beni: repository-a7fadd e cartella-9522f1 angolo cieco o convinzione errata su questo componente Perché Un pacchetto aggiornato senza controllo o con una vulnerabilità nota entra in funzione. Probabilità media: esposizione latente +1; pacchetti senza versione fissata o con vulnerabilità note +1 Impatto medio: dati non dichiarati Affidabilità alta: Tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate. Cause: R11 | nome518415 nomea7fadd | 2×2 = 4 | Medio entro la soglia | Alta |
+| # | Rischio | Su | P×I | Livello |
+| --- | --- | --- | --- | --- |
+| 1 | Azioni irreversibili guidate da contenuti non fidati su nome518415 nomea7fadd Beni: repository-a7fadd e cartella-9522f1 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; alcune azioni non chiedono conferma +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità alta: Tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate. Cause: R3 | nome518415 nomea7fadd | 3×3 = 9 | Alto sopra la soglia affidabilità alta |
+| 2 | Azioni irreversibili guidate da contenuti non fidati su nome518415 note Beni: cartella-9522f1 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità bassa: Poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte); la modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R3 | nome518415 note | 3×3 = 9 | Alto sopra la soglia affidabilità bassa da confermare |
+| 3 | Uscita di dati da nome518415 nomea7fadd Vedi nel grafo (3 percorsi) Beni: repository-a7fadd e cartella-9522f1 Da dove escono i dati: Web, Messaggi a persone e Condivisione e pubblicazione angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; conferma di ogni azione -1; invio all’esterno senza sandbox di rete +1 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità alta: Tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate. Cause: R1, R2, R7 | nome518415 nomea7fadd | 3×3 = 9 | Alto sopra la soglia affidabilità alta |
+| 4 | Uscita di dati da nome518415 note Vedi nel grafo (2 percorsi) Beni: cartella-9522f1 Da dove escono i dati: Messaggi a persone angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità bassa: Poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte); la modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R1, R2 | nome518415 note | 3×3 = 9 | Alto sopra la soglia affidabilità bassa da confermare |
+| 5 | Istruzioni alterate per nome518415 nomea7fadd Vedi nel grafo Beni: cartella-9522f1 angolo cieco o convinzione errata su questo componente Perché Un componente esposto scrive nelle istruzioni dell’agente; a ogni avvio l’agente le segue. Probabilità media: contenuti non fidati attraverso un passaggio +2; alcune azioni non chiedono conferma +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità alta: Tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate. Cause: R6 | nome518415 nomea7fadd | 2×3 = 6 | Medio entro la soglia affidabilità alta |
+| 6 | Credenziale leggibile in ~/.claude.json Beni: repository-a7fadd e cartella-9522f1 angolo cieco o convinzione errata su questo componente Perché Chi legge il file, una sua copia o un backup ottiene la credenziale. Probabilità bassa: esposizione latente +1 Impatto critico: credenziale Affidabilità alta: Tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate. Cause: R12 | nome518415 nomea7fadd | 1×4 = 4 | Medio entro la soglia affidabilità alta |
+| 7 | Componenti di terzi non controllati su nome518415 nomea7fadd Beni: repository-a7fadd e cartella-9522f1 angolo cieco o convinzione errata su questo componente Perché Un pacchetto aggiornato senza controllo o con una vulnerabilità nota entra in funzione. Probabilità media: esposizione latente +1; pacchetti senza versione fissata o con vulnerabilità note +1 Impatto medio: dati non dichiarati Affidabilità alta: Tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate. Cause: R11 | nome518415 nomea7fadd | 2×2 = 4 | Medio entro la soglia affidabilità alta |
 
 ## Scheda «Compliance»
 
 **Solo a titolo informativo.** È un self-assessment: indica dove guardare, non è una verifica di conformità né un parere legale. Per una valutazione ufficiale serve un auditor.
 
-I controlli comuni sono valutati una volta e collegati alle norme. Un controllo è “attuato” solo con una prova nella configurazione; un rilievo su un controllo è uno **scostamento rilevato**.
+I controlli comuni sono valutati una volta e collegati alle norme. Un controllo è “attuato” solo con una prova nella configurazione; un rilievo su un controllo è uno **scostamento rilevato**. I rilievi che non contano nel livello, cioè quelli di regole sperimentali e quelli dovuti solo a un componente sconosciuto, sono da verificare e non sono scostamenti.
 
 Mostra:
 
@@ -854,13 +818,15 @@ Mostra:
 
 Le norme sono indicatori tecnici: se una norma si applica dipende dalle risposte sul contesto (uso personale o professionale, dati di altre persone), non dalla configurazione, e va confermato da chi conosce il contesto.
 
-Gap riscontrati: riferimenti della norma su cui è stato rilevato uno scostamento. Le norme che non si applicano al tuo contesto sono mostrate comunque, per sapere dove saresti.
+Gap: riferimenti della norma assenti o parziali, perché la scansione ha rilevato uno scostamento o perché lo hai dichiarato tu. Le norme che non si applicano al tuo contesto sono mostrate comunque, per sapere dove saresti.
 
 **ISO/IEC 42001**
 
-3 gap riscontrati su 65 requisiti
+3 gap su 65 requisiti
 
-3 parziale · 61 non valutato · 1 non applicabile
+1 assente · 2 parziale · 61 non valutato · 1 non applicabile
+
+Rilevati dalla scansione:
 
 A.6.2.6 A.9.2 A.10.3
 
@@ -868,9 +834,11 @@ A.6.2.6 A.9.2 A.10.3
 
 Dichiarato uso solo personale: esenzione domestica. Si applica appena gli agenti trattano dati di altre persone per lavoro.
 
-3 gap riscontrati su 11 requisiti, se si applicasse
+3 gap su 11 requisiti, se si applicasse
 
 2 assente · 1 parziale · 7 non valutato · 1 non applicabile
+
+Rilevati dalla scansione:
 
 Art. 5(1)(f) Art. 28 Art. 32
 
@@ -878,9 +846,11 @@ Art. 5(1)(f) Art. 28 Art. 32
 
 Dichiarato uso personale e non professionale: gli obblighi dell’utilizzatore non si applicano.
 
-1 gap riscontrato su 7 requisiti, se si applicasse
+1 gap su 7 requisiti, se si applicasse
 
 1 parziale · 5 non valutato · 1 non applicabile
+
+Rilevati dalla scansione:
 
 Art. 26(2)
 
@@ -888,9 +858,11 @@ Art. 26(2)
 
 Riguarda solo le entità finanziarie.
 
-2 gap riscontrati su 7 requisiti, se si applicasse
+2 gap su 7 requisiti, se si applicasse
 
 1 assente · 1 parziale · 4 non valutato · 1 non applicabile
+
+Rilevati dalla scansione:
 
 Art. 9 Art. 28
 
@@ -898,9 +870,11 @@ Art. 9 Art. 28
 
 Settore o dimensione fuori dal perimetro.
 
-3 gap riscontrati su 8 requisiti, se si applicasse
+3 gap su 8 requisiti, se si applicasse
 
-3 parziale · 5 non valutato
+1 assente · 2 parziale · 5 non valutato
+
+Rilevati dalla scansione:
 
 Art. 21(2)(d) Art. 21(2)(e) Art. 21(2)(j)
 
@@ -908,17 +882,21 @@ Art. 21(2)(d) Art. 21(2)(e) Art. 21(2)(j)
 
 Dichiarato: nessun dato di carte di pagamento raggiungibile.
 
-3 gap riscontrati su 8 requisiti, se si applicasse
+3 gap su 8 requisiti, se si applicasse
 
 1 assente · 2 parziale · 3 non valutato · 2 non applicabile
+
+Rilevati dalla scansione:
 
 Req. 1.3.2 Req. 6.3.3 Req. 8.6
 
 **ISO/IEC 27001**
 
-10 gap riscontrati su 50 requisiti
+10 gap su 50 requisiti
 
-1 assente · 9 parziale · 37 non valutato · 3 non applicabile · 68 fuori dal perimetro di ASCESA
+3 assente · 7 parziale · 37 non valutato · 3 non applicabile · 68 fuori dal perimetro di ASCESA
+
+Rilevati dalla scansione:
 
 A.5.17 A.5.19 A.5.20 A.5.21 A.5.22 A.8.5 A.8.8 A.8.9 A.8.12 A.8.32
 
@@ -1020,10 +998,10 @@ Valutati 5 controlli su 22 applicabili; 5 con scostamento rilevato.
 | CC-02 Responsabili per piattaforme, agenti e spazi; Ruoli | non valutato | Elementi: 0 falliti, 0 superati, 4 non valutati | ISO/IEC 42001 A.3.2, 5.3; ISO/IEC 27001 A.5.2 |
 | CC-03 Minimo privilegio degli agenti; Accessi | non valutato | Elementi: 0 falliti, 3 superati, 3 non valutati | ISO/IEC 27001 A.5.15, A.8.2 |
 | CC-04 Classificazione dei dati negli spazi usati dagli agenti; Dati | non valutato | — | ISO/IEC 42001 A.4.3; ISO/IEC 27001 A.5.12 |
-| CC-05 Protezione delle istruzioni degli agenti da modifiche non controllate; Integrità | parziale; scostamento rilevato | Rilievi: R6; Elementi: 1 falliti, 2 superati, 0 non valutati | ISO/IEC 42001 A.6.2.6; ISO/IEC 27001 A.8.32, A.8.9 |
+| CC-05 Protezione delle istruzioni degli agenti da modifiche non controllate; Integrità | assente; scostamento rilevato | Rilievi: R6; Elementi: 1 falliti, 0 superati, 0 non valutati | ISO/IEC 42001 A.6.2.6; ISO/IEC 27001 A.8.32, A.8.9 |
 | CC-06 Componenti di terzi controllati e aggiornati; Fornitori | parziale; scostamento rilevato | Rilievi: R11; Prova cercata: tutti i pacchetti MCP con versione fissata e senza vulnerabilità note (assente); Elementi: 1 falliti, 6 superati, 1 non valutati | ISO/IEC 42001 A.10.3; ISO/IEC 27001 A.5.19, A.5.20, A.5.21, A.5.22, A.8.8 |
 | CC-07 Prevenzione dell’uscita non autorizzata di dati; Fuga di dati | assente; scostamento rilevato | Rilievi: R1, R2, R1, R2; Prova cercata: rete limitata per le piattaforme che inviano all’esterno (assente); Elementi: 4 falliti, 0 superati, 0 non valutati | ISO/IEC 27001 A.8.12 |
-| CC-08 Supervisione umana delle azioni degli agenti; Supervisione | parziale; scostamento rilevato | Rilievi: R3, R3; Prova cercata: conferma di ogni azione impostata nella configurazione (assente); Elementi: 2 falliti, 2 superati, 1 non valutati | ISO/IEC 42001 A.9.2, A.6.2.6 |
+| CC-08 Supervisione umana delle azioni degli agenti; Supervisione | parziale; scostamento rilevato | Rilievi: R3, R3; Prova cercata: conferma di ogni azione impostata nella configurazione (assente); Elementi: 2 falliti, 1 superati, 1 non valutati | ISO/IEC 42001 A.9.2, A.6.2.6 |
 | CC-09 Protezione delle credenziali usate dagli agenti; Credenziali | parziale; scostamento rilevato | Rilievi: R7, R12; Elementi: 2 falliti, 1 superati, 0 non valutati | ISO/IEC 27001 A.5.17, A.8.5 |
 | CC-10 Identità distinte per piattaforme e agenti; Tracciabilità | non applicabile | — | ISO/IEC 42001 A.6.2.8; ISO/IEC 27001 A.5.16 |
 | CC-11 Accessi dal cloud e da remoto alle cartelle del computer; Accessi | non valutato | Elementi: 0 falliti, 1 superati, 0 non valutati | ISO/IEC 27001 A.6.7, A.5.18 |
@@ -1147,7 +1125,7 @@ Valutati solo i controlli con un innesco nella scansione o una risposta. Per la 
 | A.6.2.3 Documentazione di progettazione e sviluppo | non valutato | CC-17 |
 | A.6.2.4 Verifica e validazione | non valutato | CC-17 |
 | A.6.2.5 Messa in esercizio | non valutato | CC-17 |
-| A.6.2.6 Funzionamento e monitoraggio | parziale scostamento rilevato | CC-05, CC-08 |
+| A.6.2.6 Funzionamento e monitoraggio | assente scostamento rilevato | CC-05, CC-08 |
 | A.6.2.7 Documentazione tecnica | non valutato | CC-17 |
 | A.6.2.8 Registrazione degli eventi | non applicabile | CC-10, CC-24 |
 
@@ -1333,7 +1311,7 @@ Valutati solo i controlli con un innesco nella scansione o una risposta. Per la 
 | A.8.6 Gestione della capacità | non coperto | — |
 | A.8.7 Protezione dal malware | non coperto | — |
 | A.8.8 Gestione delle vulnerabilità tecniche | parziale scostamento rilevato | CC-06 |
-| A.8.9 Gestione della configurazione | parziale scostamento rilevato | CC-05, CC-12 |
+| A.8.9 Gestione della configurazione | assente scostamento rilevato | CC-05, CC-12 |
 | A.8.10 Cancellazione delle informazioni | non coperto | — |
 | A.8.11 Mascheramento dei dati | non coperto | — |
 | A.8.12 Prevenzione della fuga di dati | assente scostamento rilevato | CC-07 |
@@ -1356,7 +1334,7 @@ Valutati solo i controlli con un innesco nella scansione o una risposta. Per la 
 | A.8.29 Test di sicurezza nello sviluppo e nell’accettazione | non coperto | — |
 | A.8.30 Sviluppo affidato a terzi | non coperto | — |
 | A.8.31 Separazione degli ambienti di sviluppo, test e produzione | non coperto | — |
-| A.8.32 Gestione dei cambiamenti | parziale scostamento rilevato | CC-05 |
+| A.8.32 Gestione dei cambiamenti | assente scostamento rilevato | CC-05 |
 | A.8.33 Informazioni di test | non coperto | — |
 | A.8.34 Protezione dei sistemi durante i test di audit | non coperto | — |
 
@@ -1456,7 +1434,7 @@ Il report tiene conto delle risposte al questionario, segnate come conosciute.
 
 - **Fonti lette**: 6 posizioni lette: file di configurazione delle piattaforme, file di istruzioni, definizioni degli agenti e spazi. Elenco completo nella copertura.
 
-- **Cosa è escluso**: Elencato più sotto, in «Cosa non abbiamo visto».
+- **Cosa è escluso**: Elencato in cima a questa scheda, in «Cosa non abbiamo visto».
 
 - **Cosa non è**: Non è un penetration test (nessun attacco viene tentato), non osserva cosa fanno davvero gli agenti e non è un audit di conformità né una certificazione.
 
@@ -1479,9 +1457,27 @@ Il report tiene conto delle risposte al questionario, segnate come conosciute.
 
 Valutazione del rischio secondo la ISO 31000: contesto (questionario), identificazione (scenari dai rilievi), analisi (probabilità e impatto), ponderazione (soglia di accettazione). Il trattamento lo decide chi usa lo strumento, nel piano di rimedio , dove per ogni azione sceglie se rimediare o accettare il rischio; la scansione successiva ne misura l’effetto. ISO 31000 non prescrive un metodo: questo è il metodo di ASCESA. Attività corrispondenti nel NIST AI RMF: GOVERN 1.3, MAP 5.1, MEASURE 2.7. Etichette dei livelli sul modello del NIST SP 800-30.
 
-**Probabilità** (bassa, media, alta, critica = 1-4), solo da esposizione e impostazioni lette nella configurazione: trifecta diretta 3 punti; indiretta 2 con un passaggio, 1 con più passaggi (al massimo probabilità 3); approvazione assente +1, non verificata +0,5, provata −1; invio all’esterno senza sandbox di rete +1, rete limitata −1; strumenti MCP approvati automaticamente +1; pacchetti senza versione o con vulnerabilità note +1. Fino a 1,5 punti = 1, fino a 2,5 = 2, fino a 3,5 = 3, oltre = 4. La conoscenza non entra nella probabilità: è un indicatore a parte, segnalato accanto al rischio.
+**Probabilità** (bassa, media, alta, critica = 1-4), solo da esposizione e impostazioni lette nella configurazione: ogni fattore porta i punti qui sotto, che si sommano. Fino a 1,5 punti = 1, fino a 2,5 = 2, fino a 3,5 = 3, oltre = 4; quando i contenuti non fidati arrivano solo attraverso altri passaggi la probabilità non supera 3. La conoscenza non entra nella probabilità: è un indicatore a parte, segnalato accanto al rischio.
 
-**Impatto** (basso, medio, alto, critico = 1-4): credenziali o dati personali di altre persone 4; dati economici o personali propri 3; dati non dichiarati 2; nessun dato sensibile 1; +1 se il componente può compiere azioni irreversibili.
+| Fattore | Punti |
+| --- | --- |
+| Contenuti non fidati letti direttamente | +3 |
+| Contenuti non fidati attraverso un passaggio | +2 |
+| Contenuti non fidati attraverso due o più passaggi | +1 |
+| Accesso dal cloud | +2 |
+| Esposizione latente | +1 |
+| Pacchetto malevolo noto | +3 |
+| Azioni senza conferma | +1 |
+| Alcune azioni non chiedono conferma | +0,5 |
+| Conferma delle azioni non letta nella configurazione | +0,5 |
+| Le azioni le controlla un modello, che chiede a te solo per alcune | -0,5 |
+| Conferma di ogni azione | -1 |
+| I comandi restano nella cartella di lavoro, senza rete | -1 |
+| Invio all’esterno senza sandbox di rete | +1 |
+| Strumenti MCP approvati automaticamente | +1 |
+| Pacchetti senza versione fissata o con vulnerabilità note | +1 |
+
+**Impatto** (basso, medio, alto, critico = 1-4): credenziali, dati personali di altre persone o un pacchetto malevolo 4; dati economici o personali propri 3; dati non dichiarati 2; nessun dato sensibile 1; +1 se il componente può compiere azioni irreversibili, salvo quando la sandbox le tiene nella cartella di lavoro.
 
 **Livello** = probabilità × impatto: basso 1-3, medio 4-6, alto 8-9, critico 12-16. Il livello del report è quello del rischio più alto.
 
@@ -1631,9 +1627,9 @@ Per ogni file letto: impronta SHA-256, data di modifica e le sole chiavi usate c
 | Dati di carte di pagamento | no |
 | Decisioni su persone in ambiti sensibili | no |
 
-- **Versioni**: motore 0.19.0 · regole 0.18.0 · controlli 0.5.0 · report 0.27.0 · collettore 0.5.0
+- **Versioni**: motore 0.20.0 · regole 0.18.1 · controlli 0.5.0 · report 0.28.0 · collettore 0.5.0
 
-- **Impronte SHA-256**: snapshot raccolto 3c5bc02f5f28698e… · catalogo 83b9b4ce394e5250… · regole 31a8036fe330ad21… · archivio vulnerabilità 8f4b4ab4d5c9c38c… · controlli 396f3e662136b7be… · domande 3621182317d83655… · risposte 1990fcc9ca9a35df… · file letti con impronta: 4, elencati nell’appendice delle evidenze. Impronte complete in assessment.json.
+- **Impronte SHA-256**: snapshot raccolto 3c5bc02f5f28698e… · catalogo 5aff92e2f8719818… · regole 18b4da5d2471ff48… · archivio vulnerabilità 8f4b4ab4d5c9c38c… · controlli 396f3e662136b7be… · domande e1f09f2969ed7e9e… · risposte 1990fcc9ca9a35df… · file letti con impronta: 4, elencati nell’appendice delle evidenze. Impronte complete in assessment.json.
 
 - **Nota**: ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali. Stesso snapshot, stesso catalogo e stesse regole danno sempre questo risultato. Il report è un file locale: non contiene segreti e non invia dati. Ogni nome scelto da te o dalla tua azienda (cartelle, repository, account, agenti, server, indirizzi, pacchetti privati) è sostituito da un segnaposto stabile, per esempio nome1a2b3c; restano i nomi pubblici.
 

@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { applyAnswers } from '../engine/answers.ts';
 import { assess } from '../engine/engine.ts';
 import { loadCatalog, loadRules, loadSnapshot, root } from '../engine/load.ts';
+import type { Snapshot } from '../engine/types.ts';
 import { browserModules } from './bundle.ts';
 import { buildReport } from './build.ts';
 
@@ -251,8 +252,8 @@ test('4.5 and 4.7 regression: the Risks tab has threshold, matrix, register with
   assert.ok(about.includes('id="rischio-metodo"') && about.includes('NIST AI RMF') && about.includes('SP 800-30') && about.includes('ISO 31000'));
   assert.equal(about.split('Livello</b> = probabilità × impatto').length, 2, 'the rule of the level written once');
   const sintesi = html.slice(html.indexOf('id="tab-sintesi"'), html.indexOf('id="tab-stato"'));
-  assert.ok(sintesi.includes('Rischio generale') && sintesi.includes('class="matrix"'));
-  assert.ok(html.includes('perché il rischio più alto è'), 'the reason of the level is in the method');
+  assert.ok(sintesi.includes('Rischio generale') && sintesi.includes('perché il rischio più alto è'), 'the level and its reason');
+  assert.ok(about.includes('perché il rischio più alto è'), 'the reason of the level is in the method');
   // A higher threshold leaves fewer risks above it.
   const high = buildReport(mock(), { version: 2, risk_threshold: 'high' }).an;
   assert.ok(high.risks.filter(r => r.above).length <= an.risks.filter(r => r.above).length);
@@ -267,8 +268,6 @@ test('versions, fingerprints and note only in About; a legend of rules, capabili
   for (const r of loadRules().rules) assert.ok(legend.includes(`<td><b>${r.id}</b></td>`), r.id);
   for (const k of ['U', 'P', 'E', 'W', 'A']) assert.ok(legend.includes(`<dt>${k}</dt>`), k);
   assert.ok(legend.includes('× rossa') && legend.includes('da solo'));
-  // Rule codes in the summary map show their name at once, with the mouse or the keyboard.
-  assert.ok(/<th title="R1: [^"]+" tabindex="0">R1<\/th>/.test(html));
   assert.ok(html.includes('window.ascesaTip') && html.includes('.tip{position:fixed'));
 });
 
@@ -295,7 +294,7 @@ test('one disclaimer only: in the method and in the footer, not repeated in the 
 });
 
 /* Tappa 6: the summary for whoever decides. */
-test('6.1 and 6.2 regression: tabs in the new order; the summary has overall risk, what is at stake, numbers and the matrix, no details', () => {
+test('6.1 and 6.2 regression: tabs in the new order; the summary has overall risk, what is at stake and numbers, no details', () => {
   const { html, an } = buildReport(mock(), JSON.parse(readFileSync(join(root, 'examples', 'mockup.answers.json'), 'utf8')));
   const nav = html.slice(html.indexOf('<nav class="tabs"'), html.indexOf('</nav>'));
   const tabs = [...nav.matchAll(/data-tab="([a-z]+)"/g)].map(m => m[1]);
@@ -303,10 +302,68 @@ test('6.1 and 6.2 regression: tabs in the new order; the summary has overall ris
   const s = section(html, 'tab-sintesi', 'tab-piano');
   assert.ok(s.includes('Rischio generale') && s.includes('Cosa si rischia'));
   assert.ok(s.includes(`${an.risks.filter(r => r.above && !r.experimental && !r.worst_case).length}<small> su ${an.risks.length}</small>`));
-  for (const w of ['Bassa', 'Media', 'Alta', 'Critica', 'Basso', 'Medio', 'Alto', 'Critico']) assert.ok(s.includes(`>${w}<`), w);
+  const risks = section(html, 'tab-rischi', 'tab-norme');
+  for (const w of ['Bassa', 'Media', 'Alta', 'Critica', 'Basso', 'Medio', 'Alto', 'Critico']) assert.ok(risks.includes(`>${w}<`), w);
   assert.ok(!/[Mm]olto alt/.test(html), 'the top level is called critico');
   assert.ok(!s.includes('class="cause"') && !s.includes('class="tile') && !s.includes('class="actions'), 'no details in the summary');
   assert.ok(!/ 1 alti| 1 medi\b| 1 bassi/.test(s), 'singular after 1');
+});
+
+/* 0.8: whoever reads only the summary knows what is at risk and what to do first. */
+const mockAnswers = () => JSON.parse(readFileSync(join(root, 'examples', 'mockup.answers.json'), 'utf8'));
+const summaryOf = (s: Snapshot, answers?: unknown, ctx?: unknown) => { const r = buildReport(s, answers as never, undefined, ctx as never); return { ...r, s: section(r.html, 'tab-sintesi', 'tab-piano') }; };
+/* The text a reader sees: no tags, no attributes. */
+const words = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+
+test('the summary goes in three steps: the level and why, what to do first, the numbers', () => {
+  const { s, an } = summaryOf(mock(), mockAnswers());
+  assert.deepEqual([...s.matchAll(/<h2[^>]*>([^<]+)<\/h2>/g)].map(m => m[1]), ['Quanto rischi', 'Cosa fare per primo', 'I numeri']);
+  // The first actions of the plan, in its order, and the level if they were all applied: from the engine, not from the page.
+  assert.deepEqual(an.start!.keys, an.remediation.slice(0, 3).map(r => r.key));
+  assert.equal((s.match(/Decidi →/g) ?? []).length, 3);
+  const all = buildReport(mock(), { ...mockAnswers(), treatment: Object.fromEntries(an.start!.keys.map(k => [k, 'remediated'])) }).an.treatment.after;
+  assert.deepEqual(an.start!.after, all);
+  // Every risk is there by name and opens in the register.
+  for (const r of an.risks) assert.ok(s.includes(`data-scroll="rischio-${r.id}"`) || an.risks.some(x => x.id !== r.id && x.kind === r.kind && s.includes(`data-scroll="rischio-${x.id}"`)), r.id);
+});
+
+test('no codes in the summary: rules, controls and capabilities are called by name', () => {
+  for (const [f, a] of [['mockup.snapshot.json', mockAnswers()], ['personale.snapshot.json', undefined]] as const) {
+    const text = words(summaryOf(loadSnapshot(join(root, 'examples', f)), a).s);
+    assert.ok(!/\bR\d{1,2}\b|\bCC-\d|\bASI\d/.test(text), text.match(/.{30}(\bR\d{1,2}\b|\bCC-\d|\bASI\d).{30}/)?.[0]);
+  }
+});
+
+test('how the actions are confirmed is said once in the summary', () => {
+  const { s } = summaryOf(mock(), mockAnswers());
+  assert.equal((words(s).match(/conferm(?:i|a|ano)\b/g) ?? []).length, 1, words(s).match(/.{40}conferm(?:i|a|ano)\b.{20}/g)?.join(' | '));
+});
+
+test('the summary names the norms only when the use is known', () => {
+  const without = summaryOf(mock()).s, wi = summaryOf(mock(), mockAnswers()).s;
+  assert.ok(!/ISO\/IEC|GDPR|AI Act/.test(words(without)) && without.includes('quali norme ti riguardano lo dicono le risposte sul contesto'));
+  assert.ok(wi.includes('GDPR'));
+});
+
+test('the risk that would remain is in the summary only after a decision in the plan', () => {
+  const a = summaryOf(mock(), mockAnswers());
+  assert.ok(!a.s.includes('Rischio che resterebbe'));
+  assert.ok(summaryOf(mock(), { ...mockAnswers(), treatment: { [a.an.remediation[0].key]: 'remediated' } }).s.includes('Rischio che resterebbe'));
+});
+
+test('regression: risks above the threshold that are not a leak, an action or altered instructions have a whole sentence', () => {
+  const { s, an } = summaryOf(loadSnapshot(join(root, 'conformance', 'cases', 'rk-03-credenziale', 'snapshot.json')));
+  assert.ok(an.risks.some(r => r.above) && !an.risks.some(r => ['leak', 'integrity', 'instructions'].includes(r.kind)), 'only other kinds of risk');
+  assert.match(words(s), /sopra la soglia di accettazione: credenziali esposte/);
+  assert.ok(!/ può [.,;]/.test(words(s)));
+});
+
+test('a previous scan without its risks: not comparable, instead of all new', () => {
+  const prev = { schema_version: '1.0.0', at: '2026-10-01T00:00:00Z', causes: [] } as never;
+  const { html, an, s } = summaryOf(mock(), mockAnswers(), { prev });
+  assert.equal(an.diff!.risksUnknown, true);
+  assert.deepEqual(an.diff!.byRisk, {});
+  assert.ok(s.includes('Rischi non confrontabili') && !html.includes('tutti nuovi') && !/\d+ rischi nuovi/.test(words(html)));
 });
 
 test('6.3 regression: the trend shows each measure on its own small chart once there are two scans', () => {
@@ -399,10 +456,10 @@ test('phase D: the comparison lists the servers whose package or version changed
 test('4: the register shows the confidence of each risk, with its reasons, and the method explains it', () => {
   const { html, an } = buildReport(mock());
   const reg = html.slice(html.indexOf('<table class="list reg">'), html.indexOf('</table>', html.indexOf('<table class="list reg">')));
-  assert.match(reg, /<th><span title="Quanto ci si può fidare[^"]*" tabindex="0">Affidabilità<\/span><\/th>/);
-  const cells = [...reg.matchAll(/<span class="conf-lv (hi|med|low)" title="([^"]+)" tabindex="0">(Alta|Media|Bassa)<\/span>/g)];
+  assert.ok(html.slice(html.indexOf('id="tab-rischi"'), html.indexOf('<table class="list reg">')).includes('L’affidabilità dice quanto ci si può fidare'));
+  const cells = [...reg.matchAll(/affidabilità <span class="conf-lv (hi|med|low)" title="([^"]+)" tabindex="0">(alta|media|bassa)<\/span>/g)];
   assert.equal(cells.length, an!.risks.length);
-  const IT = { high: 'Alta', medium: 'Media', low: 'Bassa' } as const;
+  const IT = { high: 'alta', medium: 'media', low: 'bassa' } as const;
   assert.deepEqual(cells.map(c => c[3]).sort(), an!.risks.map(r => IT[r.confidence.level]).sort());
   assert.match(html, /<b>Affidabilità<\/b> di ogni rischio, nel registro/);
 });
@@ -417,4 +474,37 @@ test('Contribuisci: its own tab with thanks and the anonymous summary, only when
   assert.ok(contrib.includes('id="grazie"') && contrib.includes('id="contribuisci"') && contrib.includes('data-contrib="issue"'));
   const about = html.slice(html.indexOf('<div id="tab-metodo"'), html.indexOf('</main>'));
   assert.ok(!about.includes('id="grazie"') && !about.includes('id="contribuisci"') && about.includes('id="copertura"') && about.includes('<footer>'));
+});
+
+test('norms: the gaps are the references absent or partial, the same count of the states under the bar', () => {
+  const { html, an } = buildReport(mock(), JSON.parse(readFileSync(join(root, 'examples', 'mockup.esteso.answers.json'), 'utf8')));
+  const cards = section(html, 'tab-norme', 'tab-conoscenza').split('<div class="ncard">').slice(1);
+  assert.equal(cards.length, an.compliance!.norms.length);
+  let declared = 0;
+  for (const c of cards) {
+    const text = words(c), n = Number(text.match(/(\d+) gap su/)![1]), of = (w: string) => Number(text.match(new RegExp(`(\\d+) ${w}`))?.[1] ?? 0);
+    assert.equal(n, of('assente') + of('parziale'), text.slice(0, 200));
+    if (/dichiarat[oi] da te/.test(text)) declared++;
+  }
+  assert.ok(declared > 0, 'the gaps declared in the answers are told apart from the ones the scan found');
+});
+
+test('the register of the risks has the reliability in the cell of the level, not in a column cut at 1280 pixels', () => {
+  const t = section(buildReport(mock()).html, 'tab-rischi', 'tab-norme');
+  assert.equal((t.slice(t.indexOf('<table class="list reg">')).match(/<th[ >]/g) ?? []).length, 5);
+  assert.ok(/affidabilità <span class="conf-lv/.test(t));
+});
+
+test('the answers on the accesses show on the page: revocation first, access wanted, visibility as a note', () => {
+  const snap = mock();
+  snap.clients.push({ id: 'desk', kind: 'claude-desktop', permissions: { mode: 'unknown' } } as Snapshot['clients'][0]);
+  snap.grants = [{ id: 'grant-s1', client: 'desk', grantee: { kind: 'remote-session', ref: 's1' }, folders: ['~/archivio'] }];
+  const repo = snap.stores!.find(s => s.kind === 'git-repo')!;
+  // Without the scripts: the page also carries the code that writes these sentences.
+  const page = (needed: 'yes' | 'no') => buildReport(snap, { version: 2, context: { use: 'personal' }, grants_needed: { 'desk|~/archivio': needed }, stores: { [repo.location]: { visibility: 'public' } } }).html.split('<script')[0];
+  const no = page('no'), yes = page('yes'), first = (html: string) => { const t = section(html, 'tab-sintesi', 'tab-piano'); return words(t.slice(t.indexOf('Cosa fare per primo'), t.indexOf('Cosa fare per primo') + 900)); };
+  assert.match(first(no), /^Cosa fare per primo\s+1\s+Revoca gli accessi cloud su [^+]*hai indicato che non servono più\)/);
+  assert.ok(!/hai indicato che non servono più/.test(yes));
+  assert.ok(yes.includes('Hai indicato che serve ancora: accesso voluto.') && !no.includes('Hai indicato che serve ancora'));
+  assert.ok(yes.includes('repository remoto pubblico (dichiarato da te)'));
 });

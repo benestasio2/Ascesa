@@ -17,10 +17,10 @@ export function gapsOf(a: Analysis['assessed'], name: (id: string) => string): s
     files.length ? `non ha potuto leggere ${joined(files)}${a.unread.length > 4 ? ` e altri ${a.unread.length - 4}` : ''}` : '',
   ].filter(Boolean));
 }
-/* The sentence next to the level: not assessable, or a minimum. */
+/* The sentence next to the level: not assessable, or a minimum (nothing is higher than critical: there can be more risks). */
 export function gapNote(an: Analysis, name: (id: string) => string): string {
   const gaps = gapsOf(an.assessed, name);
-  if (an.risk.level) return gaps ? `Il livello può essere più alto: ASCESA ${gaps}.` : '';
+  if (an.risk.level) return gaps ? `${an.risk.level === 'critical' ? 'I rischi possono essere di più' : 'Il livello può essere più alto'}: ASCESA ${gaps}.` : '';
   if (!an.assessed.platforms && !gaps) return 'ASCESA non ha trovato nessuna piattaforma di agenti su questo computer: non c’è niente da valutare.';
   return gaps ? `ASCESA non ha trovato rischi, ma ${gaps}: per questo non dice «nessun rischio».` : '';
 }

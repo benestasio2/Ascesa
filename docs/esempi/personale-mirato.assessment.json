@@ -1,33 +1,33 @@
 {
-  "$schema": "https://ascesa.dev/schemas/assessment/1.6.0",
-  "schema_version": "1.6.0",
+  "$schema": "https://ascesa.dev/schemas/assessment/1.7.0",
+  "schema_version": "1.7.0",
   "versions": {
-    "engine": "0.19.0",
-    "rules": "0.18.0",
+    "engine": "0.20.0",
+    "rules": "0.18.1",
     "controls": "0.5.0",
-    "questions": "0.2.1",
-    "report": "0.27.0",
+    "questions": "0.2.2",
+    "report": "0.28.0",
     "collector": "0.5.0"
   },
   "integrity": {
     "algorithm": "sha256",
     "snapshot": "3c5bc02f5f28698e7445fea5448d865ac8568d95bf5c679e1dfe09aacfc7f43d",
-    "catalog": "83b9b4ce394e5250620fa2aa938b40f7a9d570e1d202b499ed1c0b34fcba94ef",
-    "rules": "31a8036fe330ad21be3f8dfa55eef5c3cd57226b66740bdd47055cdeef4beace",
+    "catalog": "5aff92e2f8719818387abf0bd12ea5a5ee3d819d76f01bac6008640ed39e5309",
+    "rules": "18b4da5d2471ff48ec1218e7bc7e854b177007e7d63fbd09a1669ee977056142",
     "advisories": "8f4b4ab4d5c9c38ce8d6819590d60d04c859fed5eb8efcf5f717324703c88326",
     "controls": "396f3e662136b7be1088a1df321331579dd7a920444cfaed8451c42cc394b203",
-    "questions": "3621182317d83655f8a3580cd5bbc8e8ec1884c0bca0aeb0935e7066cec07e47",
+    "questions": "e1f09f2969ed7e9ebe74de55671cca98a645df525ef6020e2abfa39d8d7312ca",
     "answers": "1e55fd6fe7cd6c93cf29f063030e911723136a294f40d8233b02c344423b18fd",
     "files_read": 4
   },
   "redacted": false,
   "result": {
     "meta": {
-      "engine_version": "0.19.0",
-      "rules_version": "0.18.0",
-      "snapshot_hash": "b04e72701cbee1c792948e426096f327ceab229cf8508c03488b2333b96289a5",
-      "catalog_hash": "83b9b4ce394e5250620fa2aa938b40f7a9d570e1d202b499ed1c0b34fcba94ef",
-      "rules_hash": "31a8036fe330ad21be3f8dfa55eef5c3cd57226b66740bdd47055cdeef4beace"
+      "engine_version": "0.20.0",
+      "rules_version": "0.18.1",
+      "snapshot_hash": "990d6299b15d5b613847a40a304df93db362cdcbb7da2d90f225ff16bb17a8dd",
+      "catalog_hash": "5aff92e2f8719818387abf0bd12ea5a5ee3d819d76f01bac6008640ed39e5309",
+      "rules_hash": "18b4da5d2471ff48ec1218e7bc7e854b177007e7d63fbd09a1669ee977056142"
     },
     "agents": [
       {
@@ -1709,13 +1709,13 @@
       },
       {
         "id": "item:claude-desktop|feature-claude-desktop-web-search",
-        "label": "Togli web_search da Assistente note: hai indicato che non serve",
+        "label": "Togli web_search da Assistente note (hai indicato che non serve)",
         "effort": "low",
         "loss": "Assistente note non avrà più web_search e quello che permette di fare."
       },
       {
         "id": "readonly:claude-code|st-notes",
-        "label": "Note in sola lettura per Assistente blog: permissions.deny Edit(~/Documents/Notes/**)",
+        "label": "Note in sola lettura per Assistente blog: permissions.deny Edit(~/Documents/Notes/**) e, se accendi la sandbox, sandbox.filesystem.denyWrite",
         "effort": "low",
         "loss": "Assistente blog non potrà più modificare Note: quelle note le aggiorni tu."
       },
@@ -1732,7 +1732,7 @@
           "ids": [
             "item:claude-desktop|feature-claude-desktop-web-search"
           ],
-          "label": "Togli web_search da Assistente note: hai indicato che non serve",
+          "label": "Togli web_search da Assistente note (hai indicato che non serve)",
           "effort": "low",
           "tentative": false,
           "combined": false,
@@ -1743,12 +1743,15 @@
             "R4-07ae12"
           ],
           "closesWith": [],
+          "needs": [],
           "findings": 1,
           "reduction": 3,
           "loss": [
             "Assistente note non avrà più web_search e quello che permette di fare."
           ],
-          "avoid": false
+          "avoid": false,
+          "counts": true,
+          "lowers": []
         },
         {
           "ids": [
@@ -1761,12 +1764,17 @@
           "closes": [],
           "closesAlone": [],
           "closesWith": [],
+          "needs": [],
           "findings": 0,
           "reduction": 2,
           "loss": [
             "Assistente blog si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento."
           ],
-          "avoid": false
+          "avoid": false,
+          "counts": true,
+          "lowers": [
+            "R3-3f4a6f"
+          ]
         },
         {
           "ids": [
@@ -1790,12 +1798,17 @@
           "closesWith": [
             "R2-20707e"
           ],
+          "needs": [
+            "item:claude-desktop|feature-claude-desktop-web-search"
+          ],
           "findings": 4,
           "reduction": 23,
           "loss": [
             "Assistente note non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo."
           ],
-          "avoid": true
+          "avoid": true,
+          "counts": true,
+          "lowers": []
         },
         {
           "ids": [
@@ -1812,15 +1825,55 @@
             "R11-ca7615"
           ],
           "closesWith": [],
+          "needs": [],
           "findings": 1,
           "reduction": 3,
           "loss": [
             "Assistente blog non avrà più github e quello che permette di fare."
           ],
-          "avoid": true
+          "avoid": true,
+          "counts": true,
+          "lowers": []
+        },
+        {
+          "ids": [
+            "item:claude-code|claude-code-web",
+            "sandbox:claude-code"
+          ],
+          "label": "Togli Claude Code web tools da Assistente blog + Sandbox attiva con rete limitata su Assistente blog",
+          "effort": "medium",
+          "tentative": false,
+          "combined": true,
+          "closes": [
+            "R1-0374ba",
+            "R3-3f4a6f",
+            "R6-911a64",
+            "R7-84113c"
+          ],
+          "closesAlone": [],
+          "closesWith": [
+            "R1-0374ba",
+            "R3-3f4a6f",
+            "R6-911a64",
+            "R7-84113c"
+          ],
+          "needs": [
+            "item:claude-desktop|feature-claude-desktop-web-search",
+            "item:claude-desktop|connector-gmail",
+            "item:claude-code|mcp-github"
+          ],
+          "findings": 4,
+          "reduction": 15,
+          "loss": [
+            "Assistente blog non avrà più Claude Code web tools e quello che permette di fare.",
+            "I comandi di Assistente blog girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi."
+          ],
+          "avoid": true,
+          "counts": true,
+          "lowers": []
         }
       ],
-      "levelCause": "R1-695843",
+      "levelCause": "R3-3f4a6f",
       "levelCovered": true
     },
     "remediation": [
@@ -1848,8 +1901,7 @@
           "R2-20707e"
         ],
         "after": [
-          "item:claude-desktop|feature-claude-desktop-web-search",
-          "approval:claude-code"
+          "item:claude-desktop|feature-claude-desktop-web-search"
         ],
         "loss": [
           "Assistente note non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo."
@@ -1857,120 +1909,48 @@
         "tentative": true,
         "avoid": true,
         "combined": false,
-        "findings": 4
+        "findings": 4,
+        "counts": true,
+        "lowers": []
       },
       {
-        "key": "cause:R1-0374ba",
-        "kind": "cause",
-        "ids": [],
-        "cause": "R1-0374ba",
-        "label": "",
-        "severity": "high",
-        "closes": [
-          "R1-0374ba"
-        ],
-        "closesAlone": [
-          "R1-0374ba"
-        ],
-        "closesWith": [],
-        "after": [],
-        "loss": [],
-        "tentative": false,
-        "avoid": false,
-        "combined": false,
-        "findings": 1,
-        "remedy": "closes"
-      },
-      {
-        "key": "cause:R3-3f4a6f",
-        "kind": "cause",
-        "ids": [],
-        "cause": "R3-3f4a6f",
-        "label": "",
-        "severity": "high",
-        "closes": [
-          "R3-3f4a6f"
-        ],
-        "closesAlone": [
-          "R3-3f4a6f"
-        ],
-        "closesWith": [],
-        "after": [],
-        "loss": [],
-        "tentative": false,
-        "avoid": false,
-        "combined": false,
-        "findings": 1,
-        "remedy": "partial"
-      },
-      {
-        "key": "cause:R6-911a64",
-        "kind": "cause",
-        "ids": [],
-        "cause": "R6-911a64",
-        "label": "",
-        "severity": "high",
-        "closes": [
-          "R6-911a64"
-        ],
-        "closesAlone": [
-          "R6-911a64"
-        ],
-        "closesWith": [],
-        "after": [],
-        "loss": [],
-        "tentative": false,
-        "avoid": false,
-        "combined": false,
-        "findings": 1,
-        "remedy": "none"
-      },
-      {
-        "key": "cause:R7-84113c",
-        "kind": "cause",
-        "ids": [],
-        "cause": "R7-84113c",
-        "label": "",
-        "severity": "high",
-        "closes": [
-          "R7-84113c"
-        ],
-        "closesAlone": [
-          "R7-84113c"
-        ],
-        "closesWith": [],
-        "after": [],
-        "loss": [],
-        "tentative": false,
-        "avoid": false,
-        "combined": false,
-        "findings": 1,
-        "remedy": "closes"
-      },
-      {
-        "key": "item:claude-desktop|feature-claude-desktop-web-search",
+        "key": "item:claude-code|claude-code-web+sandbox:claude-code",
         "kind": "change",
         "ids": [
-          "item:claude-desktop|feature-claude-desktop-web-search"
+          "item:claude-code|claude-code-web",
+          "sandbox:claude-code"
         ],
         "cause": null,
-        "label": "Togli web_search da Assistente note: hai indicato che non serve",
-        "severity": "medium",
+        "label": "Togli Claude Code web tools da Assistente blog + Sandbox attiva con rete limitata su Assistente blog",
+        "severity": "high",
         "closes": [
-          "R4-07ae12"
+          "R1-0374ba",
+          "R3-3f4a6f",
+          "R6-911a64",
+          "R7-84113c"
         ],
-        "closesAlone": [
-          "R4-07ae12"
+        "closesAlone": [],
+        "closesWith": [
+          "R1-0374ba",
+          "R3-3f4a6f",
+          "R6-911a64",
+          "R7-84113c"
         ],
-        "closesWith": [],
-        "after": [],
+        "after": [
+          "item:claude-desktop|feature-claude-desktop-web-search",
+          "item:claude-desktop|connector-gmail",
+          "item:claude-code|mcp-github"
+        ],
         "loss": [
-          "Assistente note non avrà più web_search e quello che permette di fare."
+          "Assistente blog non avrà più Claude Code web tools e quello che permette di fare.",
+          "I comandi di Assistente blog girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi."
         ],
         "tentative": false,
-        "avoid": false,
-        "combined": false,
-        "findings": 1
+        "avoid": true,
+        "combined": true,
+        "findings": 4,
+        "counts": true,
+        "lowers": []
       },
       {
         "key": "item:claude-code|mcp-github",
@@ -1995,7 +1975,61 @@
         "tentative": false,
         "avoid": true,
         "combined": false,
-        "findings": 1
+        "findings": 1,
+        "counts": true,
+        "lowers": []
+      },
+      {
+        "key": "approval:claude-code",
+        "kind": "change",
+        "ids": [
+          "approval:claude-code"
+        ],
+        "cause": null,
+        "label": "Conferma di ogni azione su Assistente blog (permissions.defaultMode = default)",
+        "severity": "high",
+        "closes": [],
+        "closesAlone": [],
+        "closesWith": [],
+        "after": [],
+        "loss": [
+          "Assistente blog si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento."
+        ],
+        "tentative": false,
+        "avoid": false,
+        "combined": false,
+        "findings": 0,
+        "counts": true,
+        "lowers": [
+          "R3-3f4a6f"
+        ]
+      },
+      {
+        "key": "item:claude-desktop|feature-claude-desktop-web-search",
+        "kind": "change",
+        "ids": [
+          "item:claude-desktop|feature-claude-desktop-web-search"
+        ],
+        "cause": null,
+        "label": "Togli web_search da Assistente note (hai indicato che non serve)",
+        "severity": "medium",
+        "closes": [
+          "R4-07ae12"
+        ],
+        "closesAlone": [
+          "R4-07ae12"
+        ],
+        "closesWith": [],
+        "after": [],
+        "loss": [
+          "Assistente note non avrà più web_search e quello che permette di fare."
+        ],
+        "tentative": false,
+        "avoid": false,
+        "combined": false,
+        "findings": 1,
+        "counts": true,
+        "lowers": []
       },
       {
         "key": "cause:R12-281bce",
@@ -2017,33 +2051,14 @@
         "avoid": false,
         "combined": false,
         "findings": 1,
+        "counts": true,
+        "lowers": [],
         "remedy": "closes"
-      },
-      {
-        "key": "approval:claude-code",
-        "kind": "change",
-        "ids": [
-          "approval:claude-code"
-        ],
-        "cause": null,
-        "label": "Conferma di ogni azione su Assistente blog (permissions.defaultMode = default)",
-        "severity": "review",
-        "closes": [],
-        "closesAlone": [],
-        "closesWith": [],
-        "after": [],
-        "loss": [
-          "Assistente blog si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento."
-        ],
-        "tentative": false,
-        "avoid": false,
-        "combined": false,
-        "findings": 0
       }
     ],
     "treatment": {
       "decisions": {},
-      "undecided": 9,
+      "undecided": 6,
       "after": {
         "level": "critical",
         "tentative": false,
@@ -2051,6 +2066,19 @@
         "count": 7
       },
       "accepted": []
+    },
+    "start": {
+      "keys": [
+        "item:claude-desktop|connector-gmail",
+        "item:claude-code|claude-code-web+sandbox:claude-code",
+        "item:claude-code|mcp-github"
+      ],
+      "after": {
+        "level": "medium",
+        "tentative": true,
+        "above": 0,
+        "count": 5
+      }
     },
     "impact": {
       "byFinding": {
@@ -2279,7 +2307,7 @@
       "R2-20707e": "closes",
       "R3-18ee5f": "closes",
       "R3-3f4a6f": "partial",
-      "R6-911a64": "none",
+      "R6-911a64": "manual",
       "R7-84113c": "closes",
       "R11-ca7615": "closes",
       "R12-281bce": "closes",
@@ -2313,7 +2341,7 @@
             "ref": []
           },
           "text": "Per cosa usi questi agenti?",
-          "why": "Decide il profilo: personale o organizzazione. Nel profilo personale non ci sono domande su ISO/IEC 42001, DORA e NIS2.",
+          "why": "Decide il profilo: personale o organizzazione. Nel profilo personale AI Act, DORA e NIS2 non si applicano e non fanno domande; ISO/IEC 42001 e 27001 restano come riferimento.",
           "input": "single",
           "options": [
             [
@@ -2328,38 +2356,6 @@
           "key": [
             "context",
             "use"
-          ],
-          "controls": [],
-          "priority": 0
-        },
-        {
-          "id": "gate:personal_data",
-          "template": "personal_data",
-          "level": "gate",
-          "trigger": {
-            "kind": "gate",
-            "ref": []
-          },
-          "text": "Gli agenti trattano dati personali di altre persone?",
-          "why": "Decide se il GDPR entra nel report. Clienti, colleghi, familiari: nomi, email, documenti che li riguardano.",
-          "input": "tri",
-          "options": [
-            [
-              "yes",
-              "Sì"
-            ],
-            [
-              "no",
-              "No"
-            ],
-            [
-              "unknown",
-              "Non so"
-            ]
-          ],
-          "key": [
-            "context",
-            "personal_data"
           ],
           "controls": [],
           "priority": 0
@@ -2813,7 +2809,7 @@
           },
           "text": "Gmail: è ancora collegato?",
           "why": "Perché sul computer c’è solo la traccia di un collegamento passato a Gmail.",
-          "effect": "Se non è più collegato, i rilievi che ne dipendono escono dal report.",
+          "effect": "Se è ancora collegato, passa da traccia a collegamento confermato da te. Se non lo è più, resta come traccia, perché dal computer non si può verificare: il piano ti dice di controllarlo nelle impostazioni dell’account.",
           "input": "tri",
           "options": [
             [
@@ -3032,7 +3028,7 @@
           },
           "text": "Blog: il repository remoto è pubblico o privato?",
           "why": "Perché Blog è sincronizzato con un repository remoto.",
-          "effect": "Lo prendiamo come dichiarato: va verificato nelle impostazioni del servizio.",
+          "effect": "Resta come nota accanto allo spazio nell’inventario: non cambia rilievi né rischio. La verifica si fa nelle impostazioni del servizio.",
           "input": "single",
           "options": [
             [
@@ -3620,20 +3616,20 @@
         }
       ],
       "counts": {
-        "gate": 4,
+        "gate": 3,
         "knowledge": 7,
         "targeted": 9,
         "extended": 14
       },
       "size": {
         "base": {
-          "questions": 11
+          "questions": 10
         },
         "targeted": {
-          "questions": 20
+          "questions": 19
         },
         "extended": {
-          "questions": 34
+          "questions": 33
         }
       }
     },
@@ -3747,7 +3743,7 @@
             "passed": 4,
             "failed": 1,
             "notEvaluated": 1,
-            "notApplicable": 2
+            "notApplicable": 0
           },
           "contradiction": false,
           "declarationOnly": false,
@@ -3832,17 +3828,17 @@
           "id": "CC-05",
           "area": "Integrità",
           "title": "Protezione delle istruzioni degli agenti da modifiche non controllate",
-          "state": "partial",
+          "state": "absent",
           "deviation": true,
           "basis": "configuration",
           "causes": [
             "R6-911a64"
           ],
           "subjects": {
-            "passed": 2,
+            "passed": 0,
             "failed": 1,
             "notEvaluated": 0,
-            "notApplicable": 3
+            "notApplicable": 1
           },
           "contradiction": false,
           "declarationOnly": false,
@@ -4010,10 +4006,10 @@
             "R3-3f4a6f"
           ],
           "subjects": {
-            "passed": 2,
+            "passed": 1,
             "failed": 2,
             "notEvaluated": 1,
-            "notApplicable": 3
+            "notApplicable": 0
           },
           "proof": "approval-each-action",
           "proofHolds": false,
@@ -5516,7 +5512,7 @@
                 "CC-05",
                 "CC-08"
               ],
-              "state": "partial",
+              "state": "absent",
               "deviation": true,
               "inScope": true
             },
@@ -6122,7 +6118,7 @@
                 "CC-06",
                 "CC-12"
               ],
-              "state": "partial",
+              "state": "absent",
               "deviation": true,
               "inScope": false
             },
@@ -7214,7 +7210,7 @@
                 "CC-05",
                 "CC-12"
               ],
-              "state": "partial",
+              "state": "absent",
               "deviation": true,
               "inScope": true
             },
@@ -7429,7 +7425,7 @@
               "controls": [
                 "CC-05"
               ],
-              "state": "partial",
+              "state": "absent",
               "deviation": true,
               "inScope": true
             },

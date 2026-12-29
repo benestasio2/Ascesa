@@ -2,7 +2,7 @@
    gets everything the person sees in the dashboard, and the two cannot drift apart since the text comes from the page
    itself. Only the HTML that render() writes is read: no nested tables, attributes in double quotes. Controls (buttons,
    menus, Play), scripts and drawings are left out; the graph is there in its text version. Empty cells take their
-   tooltip, which holds their meaning (the map in Sintesi). Pure and deterministic. */
+   tooltip, which holds their meaning (the tables in Stato attuale). Pure and deterministic. */
 
 const ENT: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#39': "'", rarr: '→', larr: '←', darr: '↓', times: '×', middot: '·' };
 const decode = (s: string) => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z0-9]+);/gi, (m, e: string) =>
@@ -30,13 +30,13 @@ function table(html: string): string {
 
 export function htmlToMarkdown(html: string, depth = 3): string {
   let s = html
-    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<!--[\s\S]*?-->|<wbr>/g, '')
     // Not part of the assessment: the thanks and the anonymous contribution.
     .replace(/<section id="(grazie|contribuisci)"[\s\S]*?<\/section>/g, '')
     .replace(/<(script|style|svg|template)\b[\s\S]*?<\/\1>/gi, '')
     // A menu shows the choice made; other controls are left out (buttons of the lists of paths and choke points hold text).
     .replace(/<select\b[\s\S]*?<\/select>/gi, m => { const o = /<option[^>]*\sselected[^>]*>([\s\S]*?)<\/option>/i.exec(m); return o ? ` ${flat(o[1])} ` : ''; })
-    .replace(/<button\b([^>]*)>([\s\S]*?)<\/button>/gi, (m, a: string, inner: string) => (/class="[^"]*\bgitem\b/.test(a) ? ` ${inner} ` : ''))
+    .replace(/<button\b([^>]*)>([\s\S]*?)<\/button>/gi, (_m, a: string, inner: string) => (/class="[^"]*\bgitem\b/.test(a) ? ` ${inner} ` : ''))
     .replace(/<(input|textarea)\b[^>]*>/gi, '')
     .replace(/<(span|i)\b[^>]*aria-hidden="true"[^>]*>[^<]*<\/\1>/gi, '')
     .replace(/<p class="[^"]*\b(ghelp|gcap)\b[^"]*"[^>]*>[\s\S]*?<\/p>/gi, '')
@@ -44,13 +44,13 @@ export function htmlToMarkdown(html: string, depth = 3): string {
   s = s.replace(/<table\b[\s\S]*?<\/table>/gi, table);
   const h = (n: number) => '#'.repeat(Math.min(6, depth + n - 2));
   s = s
-    .replace(/<h([1-4])[^>]*>([\s\S]*?)<\/h\1>/gi, (m, n: string, t: string) => `\n\n${+n >= 4 ? `**${flat(t)}**` : `${h(+n)} ${flat(t)}`}\n\n`)
-    .replace(/<summary[^>]*>([\s\S]*?)<\/summary>/gi, (m, t: string) => `\n\n**${flat(t)}**\n\n`)
-    .replace(/<dt[^>]*>([\s\S]*?)<\/dt>\s*<dd[^>]*>([\s\S]*?)<\/dd>/gi, (m, k: string, v: string) => `\n- **${flat(k)}**: ${flat(v)}\n`)
-    .replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, (m, t: string) => `\n- ${flat(t)}\n`)
+    .replace(/<h([1-4])[^>]*>([\s\S]*?)<\/h\1>/gi, (_m, n: string, t: string) => `\n\n${+n >= 4 ? `**${flat(t)}**` : `${h(+n)} ${flat(t)}`}\n\n`)
+    .replace(/<summary[^>]*>([\s\S]*?)<\/summary>/gi, (_m, t: string) => `\n\n**${flat(t)}**\n\n`)
+    .replace(/<dt[^>]*>([\s\S]*?)<\/dt>\s*<dd[^>]*>([\s\S]*?)<\/dd>/gi, (_m, k: string, v: string) => `\n- **${flat(k)}**: ${flat(v)}\n`)
+    .replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, (_m, t: string) => `\n- ${flat(t)}\n`)
     .replace(/<\/?(p|div|section|ul|ol|dl|details|figure|figcaption|header|footer|article|nav|main)\b[^>]*>/gi, '\n\n')
     .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<(b|strong)>([\s\S]*?)<\/\1>/gi, (m, x: string, t: string) => (flat(t) ? `**${flat(t)}**` : ''));
+    .replace(/<(b|strong)>([\s\S]*?)<\/\1>/gi, (_m, _x: string, t: string) => (flat(t) ? `**${flat(t)}**` : ''));
   s = decode(s.replace(/<[^>]+>/g, ' '));
   return s.split('\n').map(l => (l.startsWith('|') ? l.trimEnd() : l.replace(/[ \t]+/g, ' ').trim())).join('\n')
     .replace(/\n{3,}/g, '\n\n').trim();

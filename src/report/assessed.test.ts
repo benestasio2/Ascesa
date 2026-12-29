@@ -34,11 +34,17 @@ test('nothing on the computer, or something not read: not assessable, with the r
 test('everything read and nothing found is a result; a level says what could make it higher', () => {
   const read = said(of('rk-11-letto-tutto'));
   assert.deepEqual([...read.hero, read.note], ['ok', 'Nessun rischio', '']);
+  assert.ok(read.body.includes('Nessuna causa trovata nelle configurazioni lette.'));
+  // Something found that does not count is said: never «no cause found» above a list with one.
+  const experimental = said(of('r26-limite-approvazione')).body;
+  assert.ok(!experimental.includes('Nessuna causa trovata') && experimental.includes('Nessuna causa conta nel livello'));
   assert.ok(read.ai.includes('**nessun rischio rilevato**') && !('assessable' in summaryOf(read.e.snap, read.e.res, read.e.an, read.e.answers, 'abc', 't').risk));
-  const partial = said(scanFiles({ '.claude/settings.json': { permissions: { defaultMode: 'bypassPermissions' } }, '.cursor/mcp.json': { mcpServers: {} } }, 'windows'));
-  assert.equal(partial.e.an.risk.level, 'critical');
-  assert.equal(partial.hero[0], 'crit');
-  assert.match(partial.note, /^Il livello può essere più alto: ASCESA di Cursor vede solo i server MCP/);
+  // Nothing is higher than critical: there can only be more risks.
+  for (const [mode, level, cls, note] of [['default', 'high', 'high', 'Il livello può essere più alto'], ['bypassPermissions', 'critical', 'crit', 'I rischi possono essere di più']]) {
+    const partial = said(scanFiles({ '.claude/settings.json': { permissions: { defaultMode: mode } }, '.cursor/mcp.json': { mcpServers: {} } }, 'windows'));
+    assert.deepEqual([partial.e.an.risk.level, partial.hero[0]], [level, cls]);
+    assert.ok(partial.note.startsWith(`${note}: ASCESA di Cursor vede solo i server MCP`) && partial.ai.includes(note), partial.note);
+  }
 });
 
 test('the trend keeps apart a scan without risks and one that could not tell', () => {

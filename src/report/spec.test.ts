@@ -22,7 +22,7 @@ test('7.10: the SHA-256 of the engine matches the one of Node, on lengths around
 
 test('7.5 and 7.10: assessment.json carries the whole analysis, versions and the fingerprints of every input', () => {
   const { doc, an, res } = buildReport(loadSnapshot(join(root, 'examples', 'mockup.snapshot.json')), ex('mockup.answers.json'));
-  assert.equal(doc.schema_version, '1.6.0');
+  assert.equal(doc.schema_version, '1.7.0');
   assert.deepEqual(doc.analysis.risks, an.risks);
   assert.equal(doc.result, res);
   for (const k of ['snapshot', 'catalog', 'rules', 'controls', 'questions', 'answers'] as const) assert.match(doc.integrity[k]!, /^[0-9a-f]{64}$/, k);
@@ -286,5 +286,52 @@ test('OWASP in Compliance: all ten categories, those hit with the number of uniq
   for (const [id, n] of rows.filter(r => r[1])) {
     const list = sec.match(new RegExp(`<div id="asi-${String(id).slice(6)}" class="asilist" hidden>.*?</div>`, 's'))![0];
     assert.equal((list.match(/data-scroll="causa-/g) ?? []).length, n, String(id));
+  }
+});
+
+/* 0.8: what is written by hand in the documents is what the files say. A sentence that changes shape fails too: every
+   pattern must be found. */
+test('the documents give the numbers, the lists and the versions of the files', async () => {
+  const read = (...p: string[]) => readFileSync(join(root, ...p), 'utf8');
+  const { ENGINE_VERSION, REVIEW_DAYS } = await import('../engine/engine.ts');
+  const { REPORT_VERSION } = await import('./render.ts');
+  const { FACTORS, SCENARIO } = await import('../engine/risk.ts');
+  const { FACTOR_IT } = await import('./glossary.ts');
+  const { loadControls, loadRules } = await import('../engine/load.ts');
+  const rules = loadRules().rules, experimental = rules.filter(r => r.status === 'experimental').map(r => r.id), version = (JSON.parse(read('package.json')) as { version: string }).version;
+  const all = (text: string, re: RegExp) => { const m = [...text.matchAll(re)].map(x => x[1]); assert.ok(m.length, `${re} not found`); return [...new Set(m)]; };
+  const readme = read('README.md'), spec = read('spec', 'README.md'), limits = read('spec', 'limits.md'), method = read('spec', 'method.md');
+  assert.deepEqual(all(readme, /(\d+) rules \(/g), [String(rules.length)]);
+  assert.deepEqual(all(readme, /rules \((\d+) experimental\)/g), [String(experimental.length)]);
+  assert.deepEqual(all(readme, /(\d+) common controls/g), [String(loadControls().controls.length)]);
+  assert.deepEqual(all(readme, /(\d+) synthetic cases/g), [String(readdirSync(join(root, 'conformance', 'cases')).length)]);
+  assert.deepEqual(all(limits, /(\d+) days before the scan/g), [String(REVIEW_DAYS)]);
+  // Versions of the package.
+  assert.deepEqual(all(readme, /ascesa@(\d+\.\d+\.\d+)/g), [version]);
+  assert.deepEqual(all(readme, /^> Version (\d+\.\d+) /gm), [version.split('.').slice(0, 2).join('.')]);
+  assert.deepEqual(all(spec, /Version (\d+\.\d+\.\d+), specification/g), [version]);
+  assert.deepEqual(all(read('CITATION.cff'), /^version: "?([\d.]+)"?$/gm), [version]);
+  assert.deepEqual(all(read('RELEASE-NOTES.md').split('\n')[0], /^# ASCESA (\S+):/g), [version]);
+  assert.equal((JSON.parse(read('package-lock.json')) as { version: string }).version, version);
+  // Experimental rules, and the scenario each rule opens (the others are weaknesses of the platform).
+  const ids = (text: string) => text.match(/R\d+/g) ?? [];
+  assert.deepEqual(ids(all(limits, /\(([R\d, ]+)\) are experimental/g)[0]), experimental);
+  assert.deepEqual(ids(all(method, /^(R\d+[^\n]*) are experimental/gm)[0]), experimental);
+  const table = Object.fromEntries([...method.matchAll(/^\| `([a-z]+)` [^|]+\| ((?:R\d+(?:, )?)+) \|/gm)].flatMap(([, kind, list]) => ids(list).map(r => [r, kind])));
+  assert.deepEqual(table, SCENARIO);
+  assert.deepEqual(ids(all(method, /\*\*weaknesses\*\* \(([R\d, ]+)\)/g)[0]), rules.map(r => r.id).filter(r => !SCENARIO[r]));
+  // Factors of the likelihood: the same codes in the engine, in the words of the page and in the schema (which also reads the
+  // one of older files); the same points in the method.
+  const codes = Object.keys(FACTORS).sort(), schema = JSON.parse(read('schemas', 'assessment.schema.json')) as object;
+  assert.deepEqual(Object.keys(FACTOR_IT).sort(), codes);
+  const listed = (JSON.stringify(schema).match(/"code":\{"enum":\[([^\]]+)\]/)![1].match(/[\w-]+/g) ?? []).filter(c => c !== 'network-restricted').sort();
+  assert.deepEqual(listed, codes);
+  const points = Object.fromEntries([...method.matchAll(/^\| `([a-z0-9-]+)` \| ([+−]?[\d.]+) \|/gm)].map(([, c, n]) => [c, Number(n.replace('−', '-'))]));
+  for (const c of codes) assert.ok(c in points ? points[c] === FACTORS[c] : new RegExp('`' + c + '`,? (?:\\+)?' + FACTORS[c] + '\\b').test(method), `${c}: ${FACTORS[c]} points in spec/method.md`);
+  assert.ok(Object.keys(points).every(c => codes.includes(c)), 'no factor in the method that the engine does not know');
+  // The published examples come from these versions.
+  for (const f of readdirSync(join(root, 'docs', 'esempi')).filter(x => x.endsWith('.assessment.json'))) {
+    const a = JSON.parse(read('docs', 'esempi', f)) as { versions: Record<string, string> };
+    assert.deepEqual([a.versions.engine, a.versions.report], [ENGINE_VERSION, REPORT_VERSION], `${f}: npm run examples -- --out docs/esempi`);
   }
 });

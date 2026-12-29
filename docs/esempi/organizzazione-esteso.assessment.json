@@ -1,33 +1,33 @@
 {
-  "$schema": "https://ascesa.dev/schemas/assessment/1.6.0",
-  "schema_version": "1.6.0",
+  "$schema": "https://ascesa.dev/schemas/assessment/1.7.0",
+  "schema_version": "1.7.0",
   "versions": {
-    "engine": "0.19.0",
-    "rules": "0.18.0",
+    "engine": "0.20.0",
+    "rules": "0.18.1",
     "controls": "0.5.0",
-    "questions": "0.2.1",
-    "report": "0.27.0",
+    "questions": "0.2.2",
+    "report": "0.28.0",
     "collector": "0.0.1-example"
   },
   "integrity": {
     "algorithm": "sha256",
     "snapshot": "0d5ba37c5690cb8e663dfbcb4126d1c6c3a8b142d96c066d4503019ca349ff08",
-    "catalog": "83b9b4ce394e5250620fa2aa938b40f7a9d570e1d202b499ed1c0b34fcba94ef",
-    "rules": "31a8036fe330ad21be3f8dfa55eef5c3cd57226b66740bdd47055cdeef4beace",
+    "catalog": "5aff92e2f8719818387abf0bd12ea5a5ee3d819d76f01bac6008640ed39e5309",
+    "rules": "18b4da5d2471ff48ec1218e7bc7e854b177007e7d63fbd09a1669ee977056142",
     "advisories": "8f4b4ab4d5c9c38ce8d6819590d60d04c859fed5eb8efcf5f717324703c88326",
     "controls": "396f3e662136b7be1088a1df321331579dd7a920444cfaed8451c42cc394b203",
-    "questions": "3621182317d83655f8a3580cd5bbc8e8ec1884c0bca0aeb0935e7066cec07e47",
+    "questions": "e1f09f2969ed7e9ebe74de55671cca98a645df525ef6020e2abfa39d8d7312ca",
     "answers": "48b53d5e7768eb38dd7b5542dc2c5986081d2e00bd562f212138825f0ad53ef5",
     "files_read": 6
   },
   "redacted": false,
   "result": {
     "meta": {
-      "engine_version": "0.19.0",
-      "rules_version": "0.18.0",
-      "snapshot_hash": "8f4ab2cffa2bae5fc578a338d429b02b19c75e728ce8dbd42523650291ad8a5f",
-      "catalog_hash": "83b9b4ce394e5250620fa2aa938b40f7a9d570e1d202b499ed1c0b34fcba94ef",
-      "rules_hash": "31a8036fe330ad21be3f8dfa55eef5c3cd57226b66740bdd47055cdeef4beace"
+      "engine_version": "0.20.0",
+      "rules_version": "0.18.1",
+      "snapshot_hash": "050f54acc54aff4cfafeb8c6b9cc03ee7a4adc27e48bbe7e82e9d12a302a549c",
+      "catalog_hash": "5aff92e2f8719818387abf0bd12ea5a5ee3d819d76f01bac6008640ed39e5309",
+      "rules_hash": "18b4da5d2471ff48ec1218e7bc7e854b177007e7d63fbd09a1669ee977056142"
     },
     "agents": [
       {
@@ -1424,7 +1424,8 @@
       {
         "rule": "R1",
         "subject": "vscode",
-        "outcome": "failed"
+        "outcome": "not-evaluated",
+        "note": "dipende da cosa fa un componente che ASCESA non conosce"
       },
       {
         "rule": "R1",
@@ -1474,7 +1475,8 @@
       {
         "rule": "R3",
         "subject": "vscode",
-        "outcome": "failed"
+        "outcome": "not-evaluated",
+        "note": "dipende da cosa fa un componente che ASCESA non conosce"
       },
       {
         "rule": "R3",
@@ -2837,7 +2839,7 @@
       },
       {
         "id": "item:claude-code|claude-code-web",
-        "label": "Togli Claude Code web tools da Assistente codice: hai indicato che non serve",
+        "label": "Togli Claude Code web tools da Assistente codice (hai indicato che non serve)",
         "effort": "medium",
         "loss": "Assistente codice non avrà più Claude Code web tools e quello che permette di fare."
       },
@@ -2865,7 +2867,7 @@
       },
       {
         "id": "readonly:claude-code|st-shop-repo",
-        "label": "Shop repository in sola lettura per Assistente codice: permissions.deny Edit(~/code/shop/**)",
+        "label": "Shop repository in sola lettura per Assistente codice: permissions.deny Edit(~/code/shop/**) e, se accendi la sandbox, sandbox.filesystem.denyWrite",
         "effort": "low",
         "loss": "Assistente codice non potrà più modificare Shop repository: quelle note le aggiorni tu."
       },
@@ -2889,18 +2891,24 @@
           "closes": [],
           "closesAlone": [],
           "closesWith": [],
+          "needs": [],
           "findings": 0,
           "reduction": 3,
           "loss": [
             "Assistente codice si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento."
           ],
-          "avoid": false
+          "avoid": false,
+          "counts": true,
+          "lowers": [
+            "R1-0374ba",
+            "R3-3f4a6f"
+          ]
         },
         {
           "ids": [
             "item:claude-code|claude-code-web"
           ],
-          "label": "Togli Claude Code web tools da Assistente codice: hai indicato che non serve",
+          "label": "Togli Claude Code web tools da Assistente codice (hai indicato che non serve)",
           "effort": "medium",
           "tentative": false,
           "combined": false,
@@ -2911,12 +2919,15 @@
             "R4-de3d62"
           ],
           "closesWith": [],
+          "needs": [],
           "findings": 1,
           "reduction": 3,
           "loss": [
             "Assistente codice non avrà più Claude Code web tools e quello che permette di fare."
           ],
-          "avoid": false
+          "avoid": false,
+          "counts": true,
+          "lowers": []
         },
         {
           "ids": [
@@ -2933,18 +2944,21 @@
             "R10-86b104"
           ],
           "closesWith": [],
+          "needs": [],
           "findings": 1,
           "reduction": 3,
           "loss": [
             "I comandi di Assistente codice girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi."
           ],
-          "avoid": false
+          "avoid": false,
+          "counts": true,
+          "lowers": []
         },
         {
           "ids": [
             "readonly:claude-code|st-shop-repo"
           ],
-          "label": "Shop repository in sola lettura per Assistente codice: permissions.deny Edit(~/code/shop/**)",
+          "label": "Shop repository in sola lettura per Assistente codice: permissions.deny Edit(~/code/shop/**) e, se accendi la sandbox, sandbox.filesystem.denyWrite",
           "effort": "low",
           "tentative": false,
           "combined": false,
@@ -2955,12 +2969,17 @@
           "closesWith": [
             "R6-923dcf"
           ],
+          "needs": [
+            "sandbox:claude-code"
+          ],
           "findings": 1,
           "reduction": 5,
           "loss": [
             "Assistente codice non potrà più modificare Shop repository: quelle note le aggiorni tu."
           ],
-          "avoid": false
+          "avoid": false,
+          "counts": true,
+          "lowers": []
         },
         {
           "ids": [
@@ -2981,12 +3000,15 @@
             "R2-b6f1d9"
           ],
           "closesWith": [],
+          "needs": [],
           "findings": 3,
           "reduction": 20,
           "loss": [
             "Assistente vendite non avrà più webhook e quello che permette di fare."
           ],
-          "avoid": true
+          "avoid": true,
+          "counts": true,
+          "lowers": []
         },
         {
           "ids": [
@@ -3007,12 +3029,18 @@
             "R3-3f4a6f",
             "R7-84113c"
           ],
+          "needs": [
+            "item:claude-code|claude-code-web",
+            "sandbox:claude-code"
+          ],
           "findings": 3,
           "reduction": 12,
           "loss": [
             "Assistente codice non avrà più github e quello che permette di fare."
           ],
-          "avoid": true
+          "avoid": true,
+          "counts": true,
+          "lowers": []
         },
         {
           "ids": [
@@ -3034,12 +3062,17 @@
             "R3-18ee5f",
             "R3-9f552f"
           ],
+          "needs": [
+            "item:cursor|mcp-fetch"
+          ],
           "findings": 3,
           "reduction": 14,
           "loss": [
             "Triage supporto non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo."
           ],
-          "avoid": true
+          "avoid": true,
+          "counts": true,
+          "lowers": []
         }
       ],
       "levelCause": "R1-0374ba",
@@ -3073,42 +3106,9 @@
         "tentative": false,
         "avoid": true,
         "combined": false,
-        "findings": 3
-      },
-      {
-        "key": "item:claude-code|mcp-github",
-        "kind": "change",
-        "ids": [
-          "item:claude-code|mcp-github"
-        ],
-        "cause": null,
-        "label": "Togli github da Assistente codice",
-        "severity": "critical",
-        "closes": [
-          "R1-0374ba",
-          "R3-3f4a6f",
-          "R7-84113c"
-        ],
-        "closesAlone": [],
-        "closesWith": [
-          "R1-0374ba",
-          "R3-3f4a6f",
-          "R7-84113c"
-        ],
-        "after": [
-          "approval:claude-code",
-          "item:claude-code|claude-code-web",
-          "sandbox:claude-code",
-          "readonly:claude-code|st-shop-repo",
-          "item:cursor|mcp-fetch"
-        ],
-        "loss": [
-          "Assistente codice non avrà più github e quello che permette di fare."
-        ],
-        "tentative": false,
-        "avoid": true,
-        "combined": false,
-        "findings": 3
+        "findings": 3,
+        "counts": true,
+        "lowers": []
       },
       {
         "key": "item:claude-desktop|connector-gmail",
@@ -3132,12 +3132,7 @@
           "R3-9f552f"
         ],
         "after": [
-          "approval:claude-code",
-          "item:claude-code|claude-code-web",
-          "sandbox:claude-code",
-          "readonly:claude-code|st-shop-repo",
-          "item:cursor|mcp-fetch",
-          "item:claude-code|mcp-github"
+          "item:cursor|mcp-fetch"
         ],
         "loss": [
           "Triage supporto non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo."
@@ -3145,29 +3140,69 @@
         "tentative": true,
         "avoid": true,
         "combined": false,
-        "findings": 3
+        "findings": 3,
+        "counts": true,
+        "lowers": []
       },
       {
-        "key": "cause:R1-d4220b",
-        "kind": "cause",
-        "ids": [],
-        "cause": "R1-d4220b",
-        "label": "",
+        "key": "approval:claude-code",
+        "kind": "change",
+        "ids": [
+          "approval:claude-code"
+        ],
+        "cause": null,
+        "label": "Conferma di ogni azione su Assistente codice (permissions.defaultMode = default)",
         "severity": "critical",
-        "closes": [
-          "R1-d4220b"
-        ],
-        "closesAlone": [
-          "R1-d4220b"
-        ],
+        "closes": [],
+        "closesAlone": [],
         "closesWith": [],
         "after": [],
-        "loss": [],
-        "tentative": true,
+        "loss": [
+          "Assistente codice si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento."
+        ],
+        "tentative": false,
         "avoid": false,
         "combined": false,
-        "findings": 1,
-        "remedy": "manual"
+        "findings": 0,
+        "counts": true,
+        "lowers": [
+          "R1-0374ba",
+          "R3-3f4a6f"
+        ]
+      },
+      {
+        "key": "item:claude-code|mcp-github",
+        "kind": "change",
+        "ids": [
+          "item:claude-code|mcp-github"
+        ],
+        "cause": null,
+        "label": "Togli github da Assistente codice",
+        "severity": "critical",
+        "closes": [
+          "R1-0374ba",
+          "R3-3f4a6f",
+          "R7-84113c"
+        ],
+        "closesAlone": [],
+        "closesWith": [
+          "R1-0374ba",
+          "R3-3f4a6f",
+          "R7-84113c"
+        ],
+        "after": [
+          "item:claude-code|claude-code-web",
+          "sandbox:claude-code"
+        ],
+        "loss": [
+          "Assistente codice non avrà più github e quello che permette di fare."
+        ],
+        "tentative": false,
+        "avoid": true,
+        "combined": false,
+        "findings": 3,
+        "counts": true,
+        "lowers": []
       },
       {
         "key": "readonly:claude-code|st-shop-repo",
@@ -3176,7 +3211,7 @@
           "readonly:claude-code|st-shop-repo"
         ],
         "cause": null,
-        "label": "Shop repository in sola lettura per Assistente codice: permissions.deny Edit(~/code/shop/**)",
+        "label": "Shop repository in sola lettura per Assistente codice: permissions.deny Edit(~/code/shop/**) e, se accendi la sandbox, sandbox.filesystem.denyWrite",
         "severity": "high",
         "closes": [
           "R6-923dcf"
@@ -3186,8 +3221,6 @@
           "R6-923dcf"
         ],
         "after": [
-          "approval:claude-code",
-          "item:claude-code|claude-code-web",
           "sandbox:claude-code"
         ],
         "loss": [
@@ -3196,29 +3229,9 @@
         "tentative": false,
         "avoid": false,
         "combined": false,
-        "findings": 1
-      },
-      {
-        "key": "cause:R3-ed91ee",
-        "kind": "cause",
-        "ids": [],
-        "cause": "R3-ed91ee",
-        "label": "",
-        "severity": "high",
-        "closes": [
-          "R3-ed91ee"
-        ],
-        "closesAlone": [
-          "R3-ed91ee"
-        ],
-        "closesWith": [],
-        "after": [],
-        "loss": [],
-        "tentative": true,
-        "avoid": false,
-        "combined": false,
         "findings": 1,
-        "remedy": "manual"
+        "counts": true,
+        "lowers": []
       },
       {
         "key": "item:claude-code|claude-code-web",
@@ -3227,7 +3240,7 @@
           "item:claude-code|claude-code-web"
         ],
         "cause": null,
-        "label": "Togli Claude Code web tools da Assistente codice: hai indicato che non serve",
+        "label": "Togli Claude Code web tools da Assistente codice (hai indicato che non serve)",
         "severity": "medium",
         "closes": [
           "R4-de3d62"
@@ -3243,7 +3256,9 @@
         "tentative": false,
         "avoid": false,
         "combined": false,
-        "findings": 1
+        "findings": 1,
+        "counts": true,
+        "lowers": []
       },
       {
         "key": "sandbox:claude-code",
@@ -3268,7 +3283,9 @@
         "tentative": false,
         "avoid": false,
         "combined": false,
-        "findings": 1
+        "findings": 1,
+        "counts": true,
+        "lowers": []
       },
       {
         "key": "cause:R12-281bce",
@@ -3290,6 +3307,8 @@
         "avoid": false,
         "combined": false,
         "findings": 1,
+        "counts": true,
+        "lowers": [],
         "remedy": "closes"
       },
       {
@@ -3312,28 +3331,9 @@
         "avoid": false,
         "combined": false,
         "findings": 6,
+        "counts": true,
+        "lowers": [],
         "remedy": "manual"
-      },
-      {
-        "key": "approval:claude-code",
-        "kind": "change",
-        "ids": [
-          "approval:claude-code"
-        ],
-        "cause": null,
-        "label": "Conferma di ogni azione su Assistente codice (permissions.defaultMode = default)",
-        "severity": "review",
-        "closes": [],
-        "closesAlone": [],
-        "closesWith": [],
-        "after": [],
-        "loss": [
-          "Assistente codice si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento."
-        ],
-        "tentative": false,
-        "avoid": false,
-        "combined": false,
-        "findings": 0
       },
       {
         "key": "cause:R5-cc0f54",
@@ -3355,6 +3355,56 @@
         "avoid": false,
         "combined": false,
         "findings": 1,
+        "counts": true,
+        "lowers": [],
+        "remedy": "manual"
+      },
+      {
+        "key": "cause:R1-d4220b",
+        "kind": "cause",
+        "ids": [],
+        "cause": "R1-d4220b",
+        "label": "",
+        "severity": "critical",
+        "closes": [
+          "R1-d4220b"
+        ],
+        "closesAlone": [
+          "R1-d4220b"
+        ],
+        "closesWith": [],
+        "after": [],
+        "loss": [],
+        "tentative": true,
+        "avoid": false,
+        "combined": false,
+        "findings": 1,
+        "counts": false,
+        "lowers": [],
+        "remedy": "manual"
+      },
+      {
+        "key": "cause:R3-ed91ee",
+        "kind": "cause",
+        "ids": [],
+        "cause": "R3-ed91ee",
+        "label": "",
+        "severity": "high",
+        "closes": [
+          "R3-ed91ee"
+        ],
+        "closesAlone": [
+          "R3-ed91ee"
+        ],
+        "closesWith": [],
+        "after": [],
+        "loss": [],
+        "tentative": true,
+        "avoid": false,
+        "combined": false,
+        "findings": 1,
+        "counts": false,
+        "lowers": [],
         "remedy": "manual"
       }
     ],
@@ -3385,6 +3435,19 @@
           "above": false
         }
       ]
+    },
+    "start": {
+      "keys": [
+        "item:cursor|mcp-fetch",
+        "item:claude-desktop|connector-gmail",
+        "approval:claude-code"
+      ],
+      "after": {
+        "level": "critical",
+        "tentative": true,
+        "above": 2,
+        "count": 8
+      }
     },
     "impact": {
       "byFinding": {
@@ -3660,15 +3723,15 @@
         }
       ],
       "byRisk": {
-        "RK-leak|claude-code": "new",
-        "RK-integrity|claude-code": "new",
-        "RK-integrity|claude-desktop": "new",
-        "RK-integrity|cursor": "new",
-        "RK-leak|claude-desktop": "new",
-        "RK-leak|cursor": "new",
+        "RK-leak|claude-code": "persistent",
+        "RK-integrity|claude-code": "persistent",
+        "RK-integrity|claude-desktop": "persistent",
+        "RK-integrity|cursor": "persistent",
+        "RK-leak|claude-desktop": "persistent",
+        "RK-leak|cursor": "persistent",
         "RK-integrity|vscode": "new",
         "RK-leak|vscode": "new",
-        "RK-instructions|ag-shop-reviewer": "new",
+        "RK-instructions|ag-shop-reviewer": "persistent",
         "RK-credential|.claude.json": "new",
         "RK-unknown|vscode": "new",
         "RK-governance|owners": "new"
@@ -4033,7 +4096,7 @@
             "ref": []
           },
           "text": "Per cosa usi questi agenti?",
-          "why": "Decide il profilo: personale o organizzazione. Nel profilo personale non ci sono domande su ISO/IEC 42001, DORA e NIS2.",
+          "why": "Decide il profilo: personale o organizzazione. Nel profilo personale AI Act, DORA e NIS2 non si applicano e non fanno domande; ISO/IEC 42001 e 27001 restano come riferimento.",
           "input": "single",
           "options": [
             [
@@ -4205,7 +4268,7 @@
             "ref": []
           },
           "text": "Che ruolo ha l’organizzazione rispetto ai sistemi AI che usa?",
-          "why": "L’AI Act dà obblighi diversi a chi usa un sistema e a chi lo fornisce.",
+          "why": "L’AI Act dà obblighi diversi a chi usa un sistema e a chi lo fornisce: ASCESA guarda i primi e, se sei anche fornitore, il report lo dice.",
           "input": "single",
           "options": [
             [
@@ -4921,7 +4984,7 @@
           },
           "text": "Shop repository: il repository remoto è pubblico o privato?",
           "why": "Perché Shop repository è sincronizzato con un repository remoto.",
-          "effect": "Lo prendiamo come dichiarato: va verificato nelle impostazioni del servizio.",
+          "effect": "Resta come nota accanto allo spazio nell’inventario: non cambia rilievi né rischio. La verifica si fa nelle impostazioni del servizio.",
           "input": "single",
           "options": [
             [
@@ -5736,17 +5799,17 @@
           "id": "CC-03",
           "area": "Accessi",
           "title": "Minimo privilegio degli agenti",
-          "state": "partial",
+          "state": "absent",
           "deviation": true,
           "basis": "configuration",
           "causes": [
             "R4-de3d62"
           ],
           "subjects": {
-            "passed": 1,
+            "passed": 0,
             "failed": 1,
             "notEvaluated": 7,
-            "notApplicable": 2
+            "notApplicable": 1
           },
           "contradiction": false,
           "declarationOnly": false,
@@ -5838,10 +5901,10 @@
             "R6-923dcf"
           ],
           "subjects": {
-            "passed": 3,
+            "passed": 1,
             "failed": 1,
             "notEvaluated": 0,
-            "notApplicable": 9
+            "notApplicable": 3
           },
           "contradiction": false,
           "declarationOnly": false,
@@ -5958,14 +6021,16 @@
             "R1-0374ba",
             "R1-695843",
             "R1-afdc21",
-            "R1-d4220b",
             "R2-10516b",
             "R2-b6f1d9"
           ],
+          "to_verify": [
+            "R1-d4220b"
+          ],
           "subjects": {
             "passed": 4,
-            "failed": 6,
-            "notEvaluated": 0,
+            "failed": 5,
+            "notEvaluated": 1,
             "notApplicable": 2
           },
           "proof": "network-restricted",
@@ -6010,14 +6075,16 @@
           "causes": [
             "R3-18ee5f",
             "R3-3f4a6f",
-            "R3-9f552f",
+            "R3-9f552f"
+          ],
+          "to_verify": [
             "R3-ed91ee"
           ],
           "subjects": {
-            "passed": 2,
-            "failed": 4,
-            "notEvaluated": 4,
-            "notApplicable": 7
+            "passed": 1,
+            "failed": 3,
+            "notEvaluated": 5,
+            "notApplicable": 0
           },
           "proof": "approval-each-action",
           "proofHolds": false,
@@ -7759,7 +7826,7 @@
                 "CC-03",
                 "CC-11"
               ],
-              "state": "partial",
+              "state": "absent",
               "deviation": true,
               "inScope": true
             },
@@ -7809,7 +7876,7 @@
               "controls": [
                 "CC-03"
               ],
-              "state": "partial",
+              "state": "absent",
               "deviation": true,
               "inScope": true
             },
@@ -8032,7 +8099,7 @@
                 "CC-09",
                 "CC-12"
               ],
-              "state": "partial",
+              "state": "absent",
               "deviation": true,
               "inScope": false
             },
@@ -8152,7 +8219,7 @@
                 "CC-03",
                 "CC-11"
               ],
-              "state": "partial",
+              "state": "absent",
               "deviation": true,
               "inScope": false
             },
@@ -8237,7 +8304,7 @@
               "controls": [
                 "CC-03"
               ],
-              "state": "partial",
+              "state": "absent",
               "deviation": true,
               "inScope": false
             },
@@ -8722,7 +8789,7 @@
               "controls": [
                 "CC-03"
               ],
-              "state": "partial",
+              "state": "absent",
               "deviation": true,
               "inScope": true
             },
@@ -9162,7 +9229,7 @@
               "controls": [
                 "CC-03"
               ],
-              "state": "partial",
+              "state": "absent",
               "deviation": true,
               "inScope": true
             },

@@ -2,6 +2,19 @@
    Technical identifiers and configuration keys keep their original form. */
 import type { Cap, Severity } from '../engine/types.ts';
 
+/* Text in the page: a name read from a file is never markup. */
+export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+/* Products and systems, as their makers write them. */
+export const CLIENT_IT: Record<string, string> = { 'claude-code': 'Claude Code', 'claude-desktop': 'Claude Desktop', 'claude-account': 'Account Claude', vscode: 'VS Code', cursor: 'Cursor', cline: 'Cline', windsurf: 'Windsurf', continue: 'Continue', 'gemini-cli': 'Gemini CLI', 'codex-cli': 'Codex CLI', zed: 'Zed', goose: 'Goose', 'lm-studio': 'LM Studio' };
+export const OS_IT: Record<string, string> = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
+/* Factors of the likelihood (engine/risk.ts, FACTORS). */
+export const FACTOR_IT: Record<string, string> = { 'exposure-direct': 'contenuti non fidati letti direttamente', 'exposure-indirect-1': 'contenuti non fidati attraverso un passaggio',
+  'exposure-indirect-2': 'contenuti non fidati attraverso due o più passaggi', 'exposure-cloud': 'accesso dal cloud', 'exposure-latent': 'esposizione latente', 'known-malicious': 'pacchetto malevolo noto',
+  'approval-no': 'azioni senza conferma', 'approval-partial': 'alcune azioni non chiedono conferma', 'approval-filtered': 'le azioni le controlla un modello, che chiede a te solo per alcune',
+  'approval-unverified': 'conferma delle azioni non letta nella configurazione', 'approval-yes': 'conferma di ogni azione', 'sandbox-confined': 'i comandi restano nella cartella di lavoro, senza rete',
+  'no-network-sandbox': 'invio all’esterno senza sandbox di rete', 'auto-mcp': 'strumenti MCP approvati automaticamente',
+  supply: 'pacchetti senza versione fissata o con vulnerabilità note' };
+
 export const CAP: Record<Cap, string> = {
   U: 'contenuti non fidati', P: 'dati privati', E: 'invio all’esterno', W: 'scrittura in spazi condivisi', A: 'azioni irreversibili',
 };
@@ -31,11 +44,35 @@ export const GLOSSARY: [string, string][] = [
   ['Conosciuto', 'Dichiarato da te nel questionario. Affianca le evidenze, non le sostituisce.'],
 ];
 
+/* The kinds of risk in two or three words: the same in the page and in the text for an assistant. */
+export const RISK_KIND: Record<string, string> = { leak: 'Uscita di dati', integrity: 'Azioni irreversibili', instructions: 'Istruzioni alterabili', cloud: 'Cartella aperta al cloud', credential: 'Credenziali esposte',
+  supply: 'Componenti di terzi', accountability: 'Azioni non attribuibili', unknown: 'Strumento sconosciuto', governance: 'Elementi senza responsabile', weakness: 'Impostazioni non sicure' };
+
 /* The rows of the plan that point to a cause: the action (or what is left to decide, when the remedy is already in place)
-   and what the simulation says of its remedies. The same words in the page and in the text for an assistant. */
-export const causeAction = (fix: string, names: string, remedy?: string) => `${remedy === 'applied' ? 'Decidi se accettare il rischio che resta: il rimedio c’è già' : fix}${names ? ` (${names})` : ''}`;
+   and what the simulation says of its remedies. what: the components to look into, when the action is to find out what
+   they do. The same words in the page and in the text for an assistant. */
+export const causeAction = (fix: string, names: string, remedy?: string, what: string[] = []) => `${remedy === 'applied' ? 'Decidi se accettare il rischio che resta: il rimedio c’è già' : `${fix}${what.length ? `: ${few(what)}` : ''}`}${names ? ` (${names})` : ''}`;
+export const few = (xs: string[], n = 3) => (xs.length > n ? `${xs.slice(0, n).join(', ')} e altri ${xs.length - n}` : xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} e ${xs[xs.length - 1]}`);
+/* Why a row of the plan does not count in the level. */
+export const notCounted = (cs: { experimental?: boolean; worst_case?: boolean }[]) => cs.length && cs.every(c => c.worst_case) ? 'Rischio solo possibile, di un componente sconosciuto: non conta nel livello'
+  : cs.length && cs.every(c => c.experimental) ? 'Viene da una regola sperimentale: non conta nel livello' : 'Riguarda solo rischi possibili: non cambia il livello';
 export const REMEDY_SAYS: Record<string, string> = { closes: 'la chiudono i rimedi indicati, applicati tutti', partial: 'i rimedi indicati la riducono, non la chiudono', none: 'i rimedi indicati non bastano da soli',
   manual: 'se i rimedi indicati la chiudono lo dice la prossima scansione', applied: 'il rimedio c’è già e la gravità ne tiene conto' };
+
+/* The same for the first actions of the summary, where no cause has been named yet. */
+export const REMEDY_START: Record<string, string> = { closes: 'I rimedi indicati bastano, se applicati tutti', partial: 'I rimedi indicati riducono il rischio, non lo tolgono', none: 'I rimedi indicati da soli non bastano',
+  manual: 'Se basta lo dice la prossima scansione', applied: 'Il rimedio c’è già' };
+
+/* The order of the remediation plan in words, the same in the page and in the document for an assistant: the actions to
+   begin with (keys), when they change something; the others by severity; the ones that do not count in the level. Empty
+   when there is nothing to order. */
+export function planOrder(rows: { key: string; counts: boolean; remedy?: string }[], keys: string[] = []): string {
+  const first = rows.filter(r => keys.includes(r.key)), main = rows.filter(r => r.counts).length;
+  if (rows.length <= first.length) return '';
+  const begin = !first.some(r => r.counts && r.remedy !== 'applied' && r.remedy !== 'none') ? '' : first.length === 1 ? 'quella che abbassa di più il rischio' : `le ${first.length === 2 ? 'due' : 'tre'} che insieme abbassano di più il rischio`;
+  const rest = main <= (begin ? first.length : 1) ? '' : begin ? 'le altre, dalla causa più grave alla meno grave' : 'dalla causa più grave alla meno grave';
+  return [begin, rest, main && main < rows.length ? 'in fondo quelle che non contano nel livello' : ''].filter(Boolean).join('; ');
+}
 
 /* Severity scale (A2): criteria and an example for each level. */
 export const SCALE: [string, string, string][] = [

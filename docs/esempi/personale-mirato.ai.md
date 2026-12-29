@@ -268,7 +268,7 @@ Con la configurazione attuale, un contenuto scritto da altri (l’output di un c
 
 - Togli Claude Code web tools da nome518415 nomea7fadd + Sandbox attiva con rete limitata su nome518415 nomea7fadd; Contro: azioni irreversibili, uscita di dati e istruzioni alterabili. Decidi →
 
-- Togli github da nome518415 nomea7fadd; Contro: componenti di terzi. Decidi →
+- Togli github da nome518415 nomea7fadd; Contro: componenti di terzi. Senza questa l’azione 2 non basta. Decidi →
 
 Fatte queste tre, il livello passerebbe da critico a **medio**: è calcolato su una copia della tua configurazione e dipende da elementi da confermare. Le altre 3 azioni sono nel piano di rimedio .
 

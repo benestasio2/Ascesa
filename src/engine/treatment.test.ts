@@ -10,7 +10,7 @@ import { assess } from './engine.ts';
 import { loadCatalog, loadRules, loadSnapshot, root } from './load.ts';
 import type { Snapshot } from './types.ts';
 import { references, scanFiles } from '../conformance/levels.ts';
-import { buildReport } from '../report/build.ts';
+import { aiDocument, buildReport } from '../report/build.ts';
 import { planOrder } from '../report/glossary.ts';
 import { redaction } from '../report/redact.ts';
 
@@ -188,6 +188,17 @@ test('the actions to begin with are the three that together lower the level the 
     const best = value(an.start!.after);
     rows.forEach((a, x) => rows.slice(x + 1).forEach((b, y) => rows.slice(x + y + 2).forEach(c => assert.ok(value(after([a, b, c].map(r => r.key))) >= best, 'no other three do better'))));
   }
+});
+
+test('an action that is there because another one needs it says so, and a long setting name wraps after a dot', () => {
+  const read = (f: string) => JSON.parse(readFileSync(join(root, 'examples', f), 'utf8')), snap = read('personale.snapshot.json') as Snapshot, answers = read('personale.mirato.answers.json') as Answers;
+  const { html, an } = buildReport(snap, answers), text = html.slice(html.indexOf('id="tab-sintesi"'), html.indexOf('id="tab-piano"')), items = text.split('<li><span class="stepn"').slice(1);
+  const at = an.start!.keys.findIndex(k => k.includes('mcp-github')), needs = an.start!.keys.findIndex(k => k.includes('sandbox'));
+  assert.ok(items[at].includes(`Senza questa l’azione ${needs + 1} non basta.`));
+  assert.equal(items.filter(x => x.includes('non basta.')).length, 1, 'only where the action does less by itself');
+  const plan = html.slice(html.indexOf('id="tab-piano"'), html.indexOf('id="tab-stato"')), md = aiDocument(snap, answers, null);
+  assert.ok(plan.includes('(permissions.<wbr>defaultMode = default)'));
+  assert.ok(md.includes('permissions.defaultMode = default') && !md.includes('wbr') && !md.includes('permissions. defaultMode'));
 });
 
 test('at the same result a mitigation comes before taking a tool away', () => {

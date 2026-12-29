@@ -31,7 +31,7 @@ export function planTab(view: View): string {
     return EXIT_ORDER.filter(x => ch.has(x));
   };
   // A long setting name (sandbox.filesystem.denyWrite) goes to a new line after one of its dots, not in the middle of a word.
-  const breakable = (html: string) => html.replace(/\w+(?:\.\w+){2,}/g, k => k.replace(/\./g, '.<wbr>'));
+  const breakable = (html: string) => html.replace(/\w+(?:\.\w+)+/g, k => (k.length > 18 ? k.replace(/\./g, '.<wbr>') : k));
   const planRow = (r: Analysis['remediation'][0], i: number) => {
     const k = r.key, cur = tr?.decisions[k] ?? '';
     const again = assets.prevTreatment?.[k] === 'remediated' ? '<div class="again">Dichiarato rimediato nello scan precedente ma ancora presente.</div>' : '';

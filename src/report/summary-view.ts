@@ -68,8 +68,10 @@ export function summaryTab(view: View): string {
 <p class="small">${plural(decided, 'azione decisa', 'azioni decise')} su ${remRows.length} del piano</p></section>`;
   // What to do first: the rows the analysis begins with, the risks they act on and the level if they were all applied.
   const start = an.start, first = remRows.filter(r => start?.keys.includes(r.key));
-  const against = (r: Analysis['remediation'][0]) => { const ks = uniqS((an.risks ?? []).filter(x => x.causes.some(c => r.closes.includes(c) || r.lowers.includes(c))).map(x => RISK_KIND[x.kind].toLowerCase()));
-    return `${ks.length ? `Contro: ${list(ks)}.` : 'Riduce l’esposizione.'}${r.kind === 'cause' ? ` ${REMEDY_START[r.remedy ?? 'manual']}.` : ''}`; };
+  // An action that stands here for what another one closes with it, more than for what it closes itself, says so.
+  const SEV = ['critical', 'high', 'medium', 'low', 'review'], servesOf = (r: Analysis['remediation'][0]) => first.flatMap((x, i) => (x.after.includes(r.key) && SEV.indexOf(x.severity) < SEV.indexOf(r.severity) ? [i + 1] : []));
+  const against = (r: Analysis['remediation'][0]) => { const serves = servesOf(r), ks = uniqS((an.risks ?? []).filter(x => x.causes.some(c => r.closes.includes(c) || r.lowers.includes(c))).map(x => RISK_KIND[x.kind].toLowerCase()));
+    return `${ks.length ? `Contro: ${list(ks)}.` : 'Riduce l’esposizione.'}${serves.length ? ` Senza questa ${serves.length === 1 ? `l’azione ${serves[0]} non basta` : `le azioni ${serves.join(' e ')} non bastano`}.` : ''}${r.kind === 'cause' ? ` ${REMEDY_START[r.remedy ?? 'manual']}.` : ''}`; };
   // What a component not in the catalog does is still to be found out: after that action no level can be promised.
   const ask = uniqS(first.flatMap(r => (r.cause ? unknownOf(res, C.find(c => c.id === r.cause)!) : []))), atWorst = start?.after.worst_case_level;
   const startAfter = !an || !start || !first.length ? '' : (() => { const lv = start.after.level, now = an.risk.level, rest = remRows.length - first.length, single = first.length === 1;

@@ -23,7 +23,10 @@
         "assessable": { "description": "false: no level can be given, because part of the environment was not seen; true: a level is given, or no risk is a real result (since 1.1.0).", "type": "boolean" },
         "causes": { "description": "Number of causes per rule.", "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
         "risks": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "likelihood", "consequence", "level"],
-          "properties": { "id": { "type": "string" }, "likelihood": { "type": "integer", "minimum": 1, "maximum": 4 }, "consequence": { "type": "integer", "minimum": 1, "maximum": 4 }, "level": { "enum": ["low", "medium", "high", "critical"] } } } }
+          "properties": { "id": { "type": "string" }, "likelihood": { "type": "integer", "minimum": 1, "maximum": 4 }, "consequence": { "type": "integer", "minimum": 1, "maximum": 4 }, "level": { "enum": ["low", "medium", "high", "critical"] },
+            "worst_case": { "description": "true: the risk exists only in the worst case of a component not in the catalog, and does not count; false: it exists without it, and counts (since 1.1.0).", "type": "boolean" } } } },
+        "level": { "description": "The level of the report (since 1.1.0).", "enum": ["low", "medium", "high", "critical"] },
+        "worst_case_level": { "description": "The level the components not in the catalog could bring the report to at worst; null: no higher (since 1.1.0).", "enum": ["low", "medium", "high", "critical", null] }
       }
     }
   }

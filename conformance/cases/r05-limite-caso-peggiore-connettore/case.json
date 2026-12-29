@@ -17,6 +17,8 @@
     ],
     "absent": [
       "R3"
-    ]
+    ],
+    "level": "low",
+    "worst_case_level": "medium"
   }
 }

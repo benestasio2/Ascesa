@@ -18,8 +18,11 @@
       "properties": { "rule": { "type": "string" }, "subject": { "type": "string" }, "outcome": { "enum": ["passed", "failed", "not-applicable", "not-evaluated"] } } } },
     "risks": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "kind", "likelihood", "consequence", "score", "level", "above"],
       "properties": { "id": { "type": "string" }, "kind": { "type": "string" }, "likelihood": { "type": "integer", "minimum": 1, "maximum": 4 }, "consequence": { "type": "integer", "minimum": 1, "maximum": 4 },
-        "score": { "type": "integer", "minimum": 1, "maximum": 16 }, "level": { "enum": ["low", "medium", "high", "critical"] }, "above": { "type": "boolean" } } } },
+        "score": { "type": "integer", "minimum": 1, "maximum": 16 }, "level": { "enum": ["low", "medium", "high", "critical"] }, "above": { "type": "boolean" },
+        "worst_case": { "description": "Exists only in the worst case of a component not in the catalog: not counted in the level (since 1.1.0).", "const": true },
+        "worst_case_level": { "description": "The level it would reach in that worst case, for a risk that exists without the component (since 1.1.0).", "enum": ["low", "medium", "high", "critical"] } } } },
     "level": { "enum": ["low", "medium", "high", "critical", null] },
-    "assessable": { "description": "false: no risk was found, but part of the environment was not seen, so the level cannot be given (since 1.1.0). Absent otherwise.", "const": false }
+    "assessable": { "description": "false: no risk was found, but part of the environment was not seen, so the level cannot be given (since 1.1.0). Absent otherwise.", "const": false },
+    "worst_case_level": { "description": "The level the report would reach if the components not in the catalog did their worst, when higher (since 1.1.0). Absent otherwise.", "enum": ["low", "medium", "high", "critical"] }
   }
 }

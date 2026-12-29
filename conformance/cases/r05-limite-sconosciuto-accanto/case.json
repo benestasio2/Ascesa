@@ -1,0 +1,34 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
+  "id": "r05-limite-sconosciuto-accanto",
+  "title": "Server sconosciuto accanto a strumenti che bastano da soli: il rischio resta certo e conta nel livello",
+  "rule": "R5",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R5",
+        "agent": "cc"
+      },
+      {
+        "rule": "R1",
+        "agent": "cc",
+        "severity": "high"
+      },
+      {
+        "rule": "R3",
+        "agent": "cc"
+      }
+    ],
+    "risks": [
+      {
+        "id": "RK-leak|cc",
+        "likelihood": 3,
+        "consequence": 3,
+        "level": "high",
+        "worst_case": false
+      }
+    ],
+    "level": "high"
+  }
+}

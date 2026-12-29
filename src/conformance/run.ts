@@ -18,8 +18,8 @@ export interface Expected {
   findings: { rule: string; agent: string | null; severity: string; basis: string; confidence: string }[];
   causes: Record<string, number>;
   controls: { rule: string; subject: string; outcome: string }[];
-  risks: { id: string; kind: string; likelihood: number; consequence: number; score: number; level: string; above: boolean }[];
-  level: string | null; assessable?: false;
+  risks: { id: string; kind: string; likelihood: number; consequence: number; score: number; level: string; above: boolean; worst_case?: true; worst_case_level?: string }[];
+  level: string | null; assessable?: false; worst_case_level?: string;
 }
 
 export function runCase(snapshot: Snapshot, catalog: CatalogEntry[], rules: RuleSet, answers?: Answers, advisories?: Advisories, malicious?: Malicious): Expected {
@@ -35,8 +35,9 @@ export function runCase(snapshot: Snapshot, catalog: CatalogEntry[], rules: Rule
     findings: res.findings.map(f => ({ rule: f.rule, agent: f.agent, severity: f.severity, basis: f.basis, confidence: f.confidence })),
     causes,
     controls: res.controls.map(c => ({ rule: c.rule, subject: c.subject, outcome: c.outcome })),
-    risks: an.risks.map(r => ({ id: r.id, kind: r.kind, likelihood: r.likelihood.value, consequence: r.consequence.value, score: r.score, level: r.level, above: r.above })),
-    level: an.risk.level, ...(!an.risk.level && !an.assessed.complete ? { assessable: false as const } : {}),
+    risks: an.risks.map(r => ({ id: r.id, kind: r.kind, likelihood: r.likelihood.value, consequence: r.consequence.value, score: r.score, level: r.level, above: r.above,
+      ...(r.worst_case ? { worst_case: true as const } : {}), ...(r.worst_case_level ? { worst_case_level: r.worst_case_level } : {}) })),
+    level: an.risk.level, ...(!an.risk.level && !an.assessed.complete ? { assessable: false as const } : {}), ...(an.risk.worst_case_level ? { worst_case_level: an.risk.worst_case_level } : {}),
   };
 }
 
@@ -58,6 +59,9 @@ export function intentProblems(expect: Expect, got: Expected): string[] {
     const g = got.risks.find(x => x.id === k.id);
     if (!g) out.push(`missing risk ${k.id}`);
     else if (g.likelihood !== k.likelihood || g.consequence !== k.consequence || g.level !== k.level) out.push(`risk ${k.id}: ${g.likelihood}x${g.consequence} ${g.level} instead of ${k.likelihood}x${k.consequence} ${k.level}`);
+    else if (k.worst_case !== undefined && k.worst_case !== !!g.worst_case) out.push(`risk ${k.id}: ${k.worst_case ? 'counted, though only an unknown component gives it' : 'left out for an unknown component, though it exists without it'}`);
   }
+  if (expect.level !== undefined && got.level !== expect.level) out.push(`level ${got.level} instead of ${expect.level}`);
+  if (expect.worst_case_level !== undefined && (got.worst_case_level ?? null) !== expect.worst_case_level) out.push(`level at worst ${got.worst_case_level ?? 'the same'} instead of ${expect.worst_case_level ?? 'the same'}`);
   return out;
 }

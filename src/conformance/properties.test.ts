@@ -8,7 +8,8 @@ import type { CalQuestion } from '../engine/analysis.ts';
 import { applyAnswers } from '../engine/answers.ts';
 import { assess } from '../engine/engine.ts';
 import { loadCatalog, loadRules, loadSnapshot, root } from '../engine/load.ts';
-import { levelOfScore, risks } from '../engine/risk.ts';
+import { LEVELS, levelOfScore, riskLevel, risks } from '../engine/risk.ts';
+import type { Risk } from '../engine/risk.ts';
 import type { Snapshot } from '../engine/types.ts';
 import { buildReport } from '../report/build.ts';
 import { CASES } from './cases.ts';
@@ -45,32 +46,64 @@ function removals(s: Snapshot): { what: string; snap: Snapshot }[] {
   return out;
 }
 
+/* What counts, and the whole with the unknown components at their worst: a finding or a risk that what is left does not
+   give any more can stay in the second, never the other way round. */
 test('7.7 monotonicity: taking a capability away never adds findings or raises a finding, a risk or the level', () => {
   let checked = 0;
+  const fkey = (f: { rule: string; agent: string | null }) => `${f.rule}|${f.agent}`, worst = (r: Risk) => LEVELS.indexOf(r.worst_case_level ?? r.level);
   for (const { id, snap } of inputs()) {
-    const before = light(snap);
-    const sev = new Map(before.res.findings.map(f => [`${f.rule}|${f.agent}`, SEV.indexOf(f.severity)]));
-    const score = new Map(before.rs.map(r => [r.id, r.score]));
-    const top = Math.max(0, ...before.rs.map(r => r.score)), total = before.rs.reduce((n, r) => n + r.score, 0);
+    const before = light(snap), counted = before.res.findings.filter(f => !f.worst_case), some = new Set(before.res.findings.map(fkey));
+    const sev = new Map(counted.map(f => [fkey(f), SEV.indexOf(f.severity)]));
+    const rs0 = before.rs.filter(r => !r.worst_case), score = new Map(rs0.map(r => [r.id, r.score])), atWorst = new Map(before.rs.map(r => [r.id, worst(r)]));
+    const top = Math.max(0, ...rs0.map(r => r.score)), total = rs0.reduce((n, r) => n + r.score, 0), topWorst = Math.max(-1, ...before.rs.map(worst));
     for (const { what, snap: s2 } of removals(snap)) {
-      const after = light(s2);
+      const after = light(s2), rs = after.rs.filter(r => !r.worst_case);
       checked++;
       assert.ok(after.res.findings.length <= before.res.findings.length, `${id}, without ${what}: more findings`);
       for (const f of after.res.findings) {
-        const k = `${f.rule}|${f.agent}`;
-        assert.ok(sev.has(k), `${id}, without ${what}: new finding ${k}`);
-        assert.ok(SEV.indexOf(f.severity) >= sev.get(k)!, `${id}, without ${what}: ${k} more severe`);
+        assert.ok(f.worst_case ? some.has(fkey(f)) : sev.has(fkey(f)), `${id}, without ${what}: new finding ${fkey(f)}`);
+        if (!f.worst_case) assert.ok(SEV.indexOf(f.severity) >= sev.get(fkey(f))!, `${id}, without ${what}: ${fkey(f)} more severe`);
       }
-      for (const r of after.rs) {
+      for (const r of rs) {
         if (score.has(r.id)) assert.ok(r.score <= score.get(r.id)!, `${id}, without ${what}: ${r.id} higher`);
         // A weakness left alone becomes a risk of its own when the scenario it joined disappears: never above what was there.
         else assert.ok(['weakness', 'supply'].includes(r.kind) && r.score <= top, `${id}, without ${what}: new risk ${r.id}`);
       }
-      assert.ok(Math.max(0, ...after.rs.map(r => r.score)) <= top, `${id}, without ${what}: level higher`);
-      assert.ok(after.rs.reduce((n, r) => n + r.score, 0) <= total, `${id}, without ${what}: total higher`);
+      for (const r of after.rs) assert.ok(worst(r) <= (atWorst.get(r.id) ?? topWorst), `${id}, without ${what}: ${r.id} higher at worst`);
+      assert.ok(Math.max(0, ...rs.map(r => r.score)) <= top, `${id}, without ${what}: level higher`);
+      assert.ok(rs.reduce((n, r) => n + r.score, 0) <= total, `${id}, without ${what}: total higher`);
     }
   }
   assert.ok(checked > 50, `${checked} removals checked`);
+});
+
+/* A component ASCESA does not know, of every kind, on every platform: up to 0.6.1 one was enough to take the certain risks
+   of its platform out of the level. */
+test('7.7 unknown components: the risks that exist without them keep their values, and the level does not move', () => {
+  let checked = 0;
+  for (const { id, snap } of inputs()) {
+    const before = light(snap).rs.filter(r => !r.worst_case), level = riskLevel(before).level;
+    // The folders given to it are written in the configuration, whoever it is: one without credentials inside, on its own.
+    const place = snap.stores?.find(x => !x.credential_files?.length)?.location;
+    for (const [i, c] of snap.clients.entries()) for (const kind of ['local', 'folder', 'remote', 'connector'] as const) {
+      const s = structuredClone(snap), cl = s.clients[i], name = 'Zz unknown';
+      if (kind === 'connector') cl.account_connectors = [...(cl.account_connectors ?? []), { name, evidence: 'observed' }];
+      else {
+        s.mcp_servers = [...(s.mcp_servers ?? []), { id: 'srv-zz', name, client: c.id, scope: 'project', ...(kind === 'remote' ? { url_host: 'mcp.example.net' } : { package: 'zz-unknown-mcp', pinned: true }), ...(kind === 'folder' && place ? { allowed_paths: [place] } : {}) }];
+        cl.mcp_servers = [...(cl.mcp_servers ?? []), 'srv-zz'];
+      }
+      // Allowed without asking, with the file that says so: the worst that can be read in a configuration.
+      cl.permissions = { ...(cl.permissions ?? { mode: 'unknown' }), allow: [...(cl.permissions?.allow ?? []), 'mcp__Zz_unknown'], evidence: [...(cl.permissions?.evidence ?? []), { file: 's', key: 'permissions.allow', value: 'mcp__Zz_unknown' }] };
+      const after = light(s).rs, what = `${id}, unknown ${kind} on ${c.id}`;
+      checked++;
+      for (const r of before) { const n = after.find(x => x.id === r.id); assert.ok(n && !n.worst_case && n.score === r.score, `${what}: ${r.id} from ${r.score} to ${n?.score}${n?.worst_case ? ', not counted' : ''}`); }
+      for (const r of after) assert.ok(before.some(x => x.id === r.id) || r.worst_case || r.kind === 'unknown', `${what}: ${r.id} counts`);
+      const lv = riskLevel(after);
+      assert.equal(lv.level, level ?? 'low', what);
+      assert.ok(!lv.worst_case_level || LEVELS.indexOf(lv.worst_case_level) > LEVELS.indexOf(lv.level!), what);
+    }
+  }
+  assert.ok(checked > 500, `${checked} unknown components added`);
 });
 
 /* The same for the permissions: a mode that asks less, one more allow rule, one deny rule less, a sandbox off. The rules go
@@ -152,7 +185,12 @@ test('7.7 bounds: likelihood and impact in 1-4, score in 1-16, level from the ta
 
 test('the analysis only reads: the snapshot is the same before and after, whatever changes are tried on it', () => {
   const freeze = <T>(x: T): T => { if (x && typeof x === 'object' && !Object.isFrozen(x)) { Object.freeze(x); Object.values(x).forEach(freeze); } return x; };
-  for (const { snap } of inputs()) { const s = freeze(structuredClone(snap)); buildReport(s); assert.deepEqual(s, snap); }
+  for (const { id, snap } of inputs()) {
+    const s = freeze(structuredClone(snap)), { analysis: an } = buildReport(s).doc; assert.deepEqual(s, snap);
+    // And no change of the plan is said to leave a level higher than the present one.
+    const at = (l: string | null) => LEVELS.indexOf(l as never);
+    for (const c of [...an.chokes, ...(an.chokes_all ? [an.chokes_all] : [])]) assert.ok(at(c.level) <= at(an.risk.level), `${id}: ${'id' in c ? c.id : 'all'} leaves ${c.level} from ${an.risk.level}`);
+  }
 });
 
 test('7.7 never passed by absence: a component not visible from the computer is not evaluated', () => {

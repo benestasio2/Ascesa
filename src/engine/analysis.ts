@@ -403,8 +403,8 @@ export function plan(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, re
     add([best.iv], chosen, cur, best.next, best.gain);
     chosen = [...chosen, best.iv.id]; cur = best.next;
   }
-  // The cause that sets the level (D-2: the worst open one, confirmed first).
-  const open = res.causes.filter(c => !skip.has(keyOf(c)));
+  // The cause that sets the level (D-2: the worst open one that counts, confirmed first).
+  const open = res.causes.filter(c => !skip.has(keyOf(c)) && !c.experimental && !c.worst_case);
   const top = SEV.find(sv => open.some(c => c.severity === sv));
   const lc = top ? (open.find(c => c.severity === top && c.confidence === 'confirmed') ?? open.find(c => c.severity === top)!) : null;
   let covered = !lc || !causeKeys(cur).has(keyOf(lc));
@@ -443,16 +443,16 @@ const PATH_RULES = ['R1', 'R2', 'R6'], CHAIN_RULES = ['R3', 'R7'];
 export function pathsOf(res: Result): AttackPath[] {
   const nodeIds = new Set(res.graph.nodes.map(n => n.id));
   const agent = (id: string) => res.agents.find(a => a.id === id);
-  const itemsWith = (id: string | null, cap: string) => (agent(id ?? '')?.items ?? []).filter(i => i.caps.includes(cap as never)).map(i => i.id);
+  const itemsWith = (id: string | null, cap: string, worst: boolean) => (agent(id ?? '')?.items ?? []).filter(i => i.caps.includes(cap as never) && (worst || !i.worst_case)).map(i => i.id);
   return res.findings.filter(f => PATH_RULES.includes(f.rule) || (CHAIN_RULES.includes(f.rule) && f.path.filter(id => nodeIds.has(id)).length >= 2)).map(f => {
     const nodes = f.path.filter(id => nodeIds.has(id));
     const edges = nodes.slice(1).flatMap((b, i) => { const a = nodes[i];
       return res.graph.edges.filter(e => (e.from === a && e.to === b) || (e.type === 'syncs' && e.from === b && e.to === a)).map(e => ({ from: e.from, to: e.to, type: e.type })); });
-    const first = agent(nodes[0]);
+    const first = agent(nodes[0]), worst = !!f.worst_case;
     return { id: f.id, rule: f.rule, severity: f.severity, confidence: f.confidence, nodes, edges,
-      entry: first && first.ingress === 'direct' ? itemsWith(first.id, 'U') : [],
-      exit: f.rule === 'R1' || f.rule === 'R2' ? itemsWith(f.agent, 'E') : [],
-      counted: !f.experimental && !f.worst_case?.length, ...(f.experimental ? { experimental: true as const } : {}), ...(f.worst_case?.length ? { worst_case: true as const } : {}) };
+      entry: first && (worst ? first : first.known ?? first).ingress === 'direct' ? itemsWith(first.id, 'U', worst) : [],
+      exit: f.rule === 'R1' || f.rule === 'R2' ? itemsWith(f.agent, 'E', worst) : [],
+      counted: !f.experimental && !worst, ...(f.experimental ? { experimental: true as const } : {}), ...(worst ? { worst_case: true as const } : {}) };
   }).sort((a, b) => SEV.indexOf(a.severity) - SEV.indexOf(b.severity) || (a.rule < b.rule ? -1 : a.rule > b.rule ? 1 : a.id < b.id ? -1 : 1));
 }
 
@@ -564,7 +564,7 @@ export function remedyChecks(snap: Snapshot, catalog: CatalogEntry[], rules: Rul
     // A cause resting on the worst case assumed for an unknown component: the remedy is to find out what it does
     // (a catalog entry) or to remove it, a choice of the person.
     const fs = res.findings.filter(f => c.findings.includes(f.id));
-    if (out[c.id] === 'none' && fs.every(f => f.worst_case?.length)) out[c.id] = 'manual';
+    if (out[c.id] === 'none' && fs.every(f => f.worst_case)) out[c.id] = 'manual';
     if (out[c.id] === 'none' && fs.every(f => f.severity !== f.base_severity)) out[c.id] = 'applied';
   }
   return out;

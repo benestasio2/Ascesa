@@ -32,6 +32,7 @@ How to read them. A confirmation of each action, written or by default, gives **
 | Claude Code in the sandbox, with git left out of it | macOS | **high** | git outside the sandbox can push to any address. |
 | Claude Code with the sandbox switched on, on native Windows | Windows | **high** | There the sandbox does not run, whatever the settings say. |
 | Claude Code never asks, in a sandbox with the network limited | macOS | **high** | The commands are closed in, but WebFetch is outside the sandbox and sends data without asking. |
+| Claude Code asks before each action, with a server nobody has described, allowed without asking | Windows, macOS | **high** | The same level as without it: what its own tools can do stays certain. What the server could add at worst is listed apart. |
 
 ## Codex CLI
 

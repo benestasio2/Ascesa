@@ -159,7 +159,11 @@ export interface AgentResult {
   /* A sub-agent with all its client's tools: same exposure as the client, so the agent-level rules are reported once, on the client. */
   inherits: boolean; runs_on: string[];
   items: { id: string; name: string; entry: string | null; caps: Cap[]; source: Source; worst_case?: true; channels?: ExitChannel[] }[];
+  /* What holds without the components ASCESA does not know, when they would change it at worst: the risks that count are
+     computed from these values, the worst case from the ones above. */
+  known?: KnownPart;
 }
+export type KnownPart = Pick<AgentResult, 'caps' | 'ingress' | 'taint_path' | 'indirect_path' | 'reads' | 'approval' | 'confined'>;
 /* reaches (agent to a credential it can read) and acts-as (agent to an account shared with other agents) are drawn in the
    graph only (2026-12-12): they are added after the rules ran, so taint and findings do not depend on them. */
 export interface Edge { from: string; to: string; type: 'reads' | 'writes' | 'instructs' | 'delegates' | 'egress' | 'syncs' | 'reaches' | 'acts-as' }
@@ -179,8 +183,11 @@ export interface Finding {
   declared?: { store: string; effect: 'lowered' | 'contradicted'; writers: string[] };
   /* Catalog entries the finding rests on that have no declared source (2.5): their capabilities are not verified. */
   unverified?: string[];
-  /* Components not in the catalog the finding rests on: their capabilities are the worst case, deduced, not known. */
+  /* Components not in the catalog without which the finding would not exist: their capabilities are the worst case,
+     deduced, not known. A finding that holds without them does not name them. */
   worst_case?: string[];
+  /* The path in the worst case, when the unknown components would give another one to a finding that holds anyway. */
+  worst_path?: string[];
   /* The rule is experimental: the finding is shown but does not set the level of the report. */
   experimental?: true;
 }
@@ -189,9 +196,12 @@ export interface Cause {
   id: string; rule: string; key: string; severity: Severity; confidence: 'confirmed' | 'uncertain'; basis: 'detected' | 'declared';
   entities: string[]; findings: string[];
   experimental?: true;
-  /* Every finding rests on the worst case assumed for an unknown component: listed with its level, not counted. */
+  /* No finding of the cause would exist without the worst case assumed for an unknown component: listed with its level,
+     not counted. */
   worst_case?: true;
 }
+/* The components whose capabilities are assumed at the worst: not in the catalog, or left out by a draft. */
+export const unknownIn = (res: Pick<Result, 'agents'>): string[] => uniq(res.agents.flatMap(a => a.items.filter(it => it.worst_case).map(it => it.name)));
 export interface Result {
   meta: { engine_version: string; rules_version: string; snapshot_hash: string; catalog_hash: string; rules_hash: string };
   agents: AgentResult[];
@@ -258,8 +268,10 @@ const pathKey = (p: string, caseless: boolean): string => {
 };
 
 /* opts.strict: only what was read in the configuration (no deduced, trace or declared elements); used to tell
-   confirmed findings from uncertain ones. opts.inner: a re-run inside assess, which does not re-run again. */
-export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, opts: { strict?: boolean; inner?: boolean } = {}): Result {
+   confirmed findings from uncertain ones. opts.known: without the worst case assumed for the components ASCESA does not
+   know. opts.inner: a re-run inside assess or the plan, without the texts and the confidence of each finding. */
+export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, opts: { strict?: boolean; inner?: boolean; known?: boolean } = {}): Result {
+  const assumes = !opts.strict && !opts.known;
   const caseless = snap.host.os !== 'linux';
   const key = (p: string) => pathKey(p, caseless);
   const overlaps = (a: string, b: string) => { const x = key(a), y = key(b); return x === y || x.startsWith(y + '/') || y.startsWith(x + '/'); };
@@ -299,7 +311,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     if (opts.strict && source !== 'config') return;
     const it: Item = { id: `${c.id}:${entry ? entry.id : lc(name)}`, client: c.id, kind, name, entry: entry?.id ?? null, tools, paths, caps: [], source, ...(worst ? { worst } : {}), ...(flags?.length ? { flags } : {}), ...(denied.length ? { denied } : {}) };
     items.push(it);
-    if (entry && wk && !opts.strict && entryState(entry, snap.collected_at) === 'draft') items.push({ ...it, id: `${it.id}~draft`, worst: wk, draft: true });
+    if (entry && wk && assumes && entryState(entry, snap.collected_at) === 'draft') items.push({ ...it, id: `${it.id}~draft`, worst: wk, draft: true });
   };
   for (const c of [...snap.clients].sort((a, b) => cmp(a.id, b.id))) {
     const deny = c.permissions?.deny ?? [];
@@ -333,7 +345,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   const toolNames = (it: Item) => it.tools ?? entryOf(it)?.tools?.flatMap(t => t.names) ?? [];
   const condApplies = (it: Item, tools?: string[]) => !tools || (it.tools === null && !entryOf(it)?.tools) || toolNames(it).some(n => tools.includes(n));
   // An unknown local server runs with the user's permissions: it is assumed to write where its paths reach.
-  const canWrite = (it: Item) => (it.worst === 'local' && !opts.strict) || (entryOf(it)?.conditions ?? []).some(k => k.when === 'writes-shared-store' && condApplies(it, k.tools));
+  const canWrite = (it: Item) => (it.worst === 'local' && assumes) || (entryOf(it)?.conditions ?? []).some(k => k.when === 'writes-shared-store' && condApplies(it, k.tools));
   const reach = (it: Item) => storesUnder(it.paths);
   /* Write limits of Claude Code (2026-12-12): a deny rule Edit(~/path/**) or Write(~/path/**) stops the file tools
      there, never the shell; the shell stops only where an enabled sandbox, where it runs, denies writing. Only the
@@ -364,9 +376,9 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   };
   /* Worst case for a component not in the catalog (decided 2026-12-11): a local server runs with the user's
      permissions (U, P, E, A, and W where it writes a shared space); a remote server reads and sends over the network
-     (U, E); an account connector also reaches the account's data (U, P, E). Deduced: never in strict mode, so the
-     findings resting on it are uncertain. */
-  const worstOf = (it: Item): Cap[] => !it.worst || opts.strict ? []
+     (U, E); an account connector also reaches the account's data (U, P, E). Deduced: never in the runs that keep to what
+     is known. */
+  const worstOf = (it: Item): Cap[] => !it.worst || !assumes ? []
     : it.worst === 'remote' ? ['E', 'U'] : it.worst === 'connector' ? ['E', 'P', 'U']
     : capsSorted(new Set<Cap>(['U', 'P', 'E', 'A', ...(pred['writes-shared-store'](it) ? ['W' as Cap] : [])]));
   const capsOf = (it: Item): Cap[] => {
@@ -771,7 +783,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
 
   // Sources that exist only because of questionnaire answers: declared writers, agents whose outside input is declared.
   const declaredSrc = new Set([...grants.filter(g => g.grantee.kind === 'other').map(granteeId),
-    ...nodes.filter(n => n.items.some(it => it.caps.includes('U')) && n.items.filter(it => it.caps.includes('U')).every(it => it.entry === 'declared')).map(n => n.id)]);
+    ...nodes.filter(n => { const its = n.items.filter(it => !it.worst && it.caps.includes('U')); return its.length > 0 && its.every(it => it.entry === 'declared'); }).map(n => n.id)]);
   // Same cause, same thing to fix: R6 = same instruction store and same exposed writer; R9 = same platform and
   // same folder; otherwise one cause per component.
   const causeKey = (rule: string, check: Check, h: { agent: string | null; path: string[]; evidence: string[] }) =>
@@ -781,12 +793,9 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       : `${h.agent ?? h.path.join('>')}`;
   const findings: Finding[] = [];
   const not_evaluated: Result['not_evaluated'] = [];
-  const hitsOf = new Map<string, Hit[]>();
   for (const r of rules.rules as Rule[]) {
     if (!IMPLEMENTED.includes(r.check)) { not_evaluated.push({ rule: r.id, title: r.title, reason: 'Serve sapere cosa usano davvero i compiti: non valutata in questa versione.' }); continue; }
-    const hits = checks[r.check]();
-    hitsOf.set(r.id, hits);
-    for (const h of hits) {
+    for (const h of checks[r.check]()) {
       const a = h.agent ? agents.find(x => x.id === h.agent) : undefined;
       // The confirmation that counts is the one before the harm of this rule: data that leaves, or an irreversible action.
       const ap = r.check === 'integrity' ? a?.approval.act : a?.approval.out;
@@ -801,6 +810,29 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
         ...(r.status === 'experimental' ? { experimental: true as const } : {}),
       });
     }
+  }
+  /* Components ASCESA does not know (0.7): a second run without their worst case says what holds anyway. That is what
+     counts, and it is taken from there with its path, evidence and severity: an unknown component neither hides a risk
+     nor raises it. What only the first run finds exists at worst: it names the components it rests on. */
+  const sure = assumes && items.some(it => it.worst) ? assess(snap, catalog, rules, { inner: true, known: true }) : null;
+  // The unknown components a finding rests on: those in its evidence, or, of a component with none there, those that let
+  // content in or write a shared space.
+  const worstItems = (x: Finding) => {
+    const its = agents.filter(a => a.id === x.agent || x.path.includes(a.id) || x.evidence.includes(a.id)).map(a => a.items.filter(it => it.worst_case));
+    const near = its.flatMap(l => { const named = l.filter(it => x.evidence.includes(it.id)); return named.length ? named : l.filter(it => it.caps.includes('U') || it.caps.includes('W')); });
+    return near.length ? near : its.flat().length ? its.flat() : agents.flatMap(a => a.items.filter(it => it.worst_case));
+  };
+  if (sure) {
+    const part = (a: AgentResult): KnownPart => ({ caps: a.caps, ingress: a.ingress, taint_path: a.taint_path, indirect_path: a.indirect_path, reads: a.reads, approval: a.approval, ...(a.confined ? { confined: a.confined } : {}) });
+    agents.forEach((a, i) => { const k = part(sure.agents[i]); if (JSON.stringify(k) !== JSON.stringify(part(a))) a.known = k; });
+    // The same finding in the two runs: same rule, component and thing to fix. Where the evidence is not the tools that
+    // give a capability, it says which of them (a credential, a folder, a file).
+    const byTools = new Set((rules.rules as Rule[]).filter(r => ['direct-trifecta', 'indirect-trifecta', 'integrity', 'read-only-claim'].includes(r.check)).map(r => r.id));
+    const same = (x: Finding) => [x.rule, x.agent, x.cause, byTools.has(x.rule) ? '' : x.evidence[0]].join('|');
+    const holds = new Map(sure.findings.map(x => [same(x), x]));
+    const more = findings.filter(x => { const k = holds.get(same(x)); if (k && k.path.join('>') !== x.path.join('>')) k.worst_path = x.path; return !k; });
+    for (const x of more) x.worst_case = uniq(worstItems(x).map(it => it.name));
+    findings.splice(0, findings.length, ...sure.findings, ...more);
   }
   // 2.1 Controls: every rule on every subject it applies to. passed needs the subject to be visible in the configuration;
   // a component whose tools cannot be seen from this machine is "not evaluated", never passed.
@@ -853,11 +885,11 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     'read-only-claim': () => { const subs = agents.filter(a => a.parent && (snap.agents ?? []).some(x => x.id === a.id && x.defined_by === 'subagent-file'));
       return subs.length ? subs.map(a => ({ subject: a.id, state: 'ok' as const })) : none('nessun agente definito in un file'); },
   };
-  const failedOn = (rule: Rule, h: Hit) => (rule.check === 'latent-capability' ? h.agent! : rule.check === 'reachable-secret' || rule.check === 'unpinned-package' || rule.check === 'known-vulnerability' || rule.check === 'known-malicious' ? h.evidence[0]
+  const failedOn = (rule: Rule, h: Finding) => (rule.check === 'latent-capability' ? h.agent! : rule.check === 'reachable-secret' || rule.check === 'unpinned-package' || rule.check === 'known-vulnerability' || rule.check === 'known-malicious' ? h.evidence[0]
     : rule.check === 'shared-identity' || rule.check === 'no-owner' ? h.path[0] : h.agent ?? h.path[0]);
   const controls: Control[] = [];
   for (const r of rules.rules as Rule[]) {
-    const failed = new Set((hitsOf.get(r.id) ?? []).map(h => failedOn(r, h)));
+    const failed = new Set(findings.filter(x => x.rule === r.id).map(x => failedOn(r, x)));
     for (const sub of subjects[r.check]()) {
       controls.push({ rule: r.id, subject: sub.subject, outcome: failed.has(sub.subject) ? 'failed' : sub.state === 'ok' ? 'passed' : sub.state === 'na' ? 'not-applicable' : 'not-evaluated', ...(sub.note && !failed.has(sub.subject) ? { note: sub.note } : {}) });
       failed.delete(sub.subject);
@@ -871,8 +903,9 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   if ((declaredSrc.size || snap.clients.some(c => c.declared_needs) || ownersDeclared) && !opts.inner) {
     const bare: Snapshot = { ...snap, grants: (snap.grants ?? []).filter(g => g.grantee.kind !== 'other'), agents: (snap.agents ?? []).map(a => ({ ...a, declared: undefined, owner: undefined })), stores: (snap.stores ?? []).map(s => ({ ...s, declared: undefined })),
       clients: snap.clients.map(c => ({ ...c, owner: undefined, declared_needs: undefined })) };
-    const detected = new Set(assess(bare, catalog, rules, { inner: true }).findings.map(x => `${x.rule}|${x.agent}`));
-    findings.forEach(x => { if (!detected.has(`${x.rule}|${x.agent}`)) x.basis = 'declared'; });
+    const found = assess(bare, catalog, rules, { inner: true }).findings, keys = (xs: Finding[]) => new Set(xs.map(x => `${x.rule}|${x.agent}`));
+    const detected = keys(found.filter(x => !x.worst_case)), atWorst = keys(found);
+    findings.forEach(x => { if (!(x.worst_case ? atWorst : detected).has(`${x.rule}|${x.agent}`)) x.basis = 'declared'; });
   }
   // Confidence: a finding is confirmed when it also holds with only what was read in the configuration.
   if (!opts.inner) {
@@ -885,10 +918,10 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       const involved = uniq([...(x.agent ? [x.agent] : []), ...x.path, ...x.evidence].filter(id => byId.has(id)));
       // Uncertain elements: those named in the evidence; for a component with none there, those that make it a source or a writer.
       x.uncertain = involved.flatMap(id => {
-        const its = byId.get(id)!.items, named = its.filter(it => x.evidence.includes(it.id));
+        const its = byId.get(id)!.items.filter(it => x.worst_case || !it.worst_case), named = its.filter(it => x.evidence.includes(it.id));
         return (named.length ? named : its.filter(it => it.caps.includes('U') || it.caps.includes('W'))).filter(it => it.source !== 'config').map(it => ({ item: it.name, agent: id, source: it.source }));
       });
-      x.confidence = strict.has(skey(x)) ? 'confirmed' : 'uncertain';
+      x.confidence = !x.worst_case && strict.has(skey(x)) ? 'confirmed' : 'uncertain';
       const syncedOn = stores.filter(s => synced(s) && (x.path.includes(s.id) || x.evidence.includes(s.id)));
       // Two folders of the same remote repository next to each other in the path: say why one reaches the other.
       const storeById = (id: string) => stores.find(s => s.id === id);
@@ -901,13 +934,8 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
         ...stores.filter(s => s.missing && (x.path.includes(s.id) || x.evidence.includes(s.id))).map(s => `La cartella ${s.label ?? s.location} non esiste più, ma la configurazione la nomina ancora: oggi non espone niente; se qualcuno crea una cartella con quel nome, il permesso torna valido. Togli il riferimento dalle impostazioni.`)]);
       const unv = uniq(x.evidence.map(id => entryOfItem.get(id)).filter((e): e is string => !!e && !!entries.get(e) && entryState(entries.get(e)!, snap.collected_at) !== 'verified'));
       if (unv.length) x.unverified = unv;
-      // Unknown components assumed at their worst: named in the evidence, or, when none is, those that make a component a source or a writer.
-      const worstIts = involved.flatMap(id => { const its = byId.get(id)!.items.filter(it => it.worst_case), named = its.filter(it => x.evidence.includes(it.id));
-        return named.length ? named : x.evidence.length ? [] : its.filter(it => it.caps.includes('U') || it.caps.includes('W')); });
-      // R5 itself says the component is unknown: no assumption to add there.
-      const worstNames = x.rule === 'R5' ? [] : uniq(worstIts.map(it => it.name)).sort(cmp);
-      if (worstNames.length) {
-        x.worst_case = worstNames;
+      if (x.worst_case) {
+        const worstIts = worstItems(x), worstNames = x.worst_case;
         const WHAT: Record<Cap, string> = { U: 'legga contenuti scritti da altri', P: 'veda dati privati', E: 'invii dati all’esterno', W: 'scriva in spazi condivisi', A: 'compia azioni irreversibili' };
         const said = (n: string) => { const w = capsSorted(new Set(worstIts.filter(it => it.name === n).flatMap(it => it.caps))).map(c => WHAT[c]); return w.length > 1 ? `${w.slice(0, -1).join(', ')} e ${w[w.length - 1]}` : w[0]; };
         const inDraft = (n: string) => worstIts.some(it => it.name === n && it.entry);
@@ -919,15 +947,18 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   }
   // Spaces declared "only I write here" (M2). The declaration sits beside the evidence: it never raises confidence,
   // and it lowers the severity by one level only if no exposed writer of that space was found in the configuration.
+  const taintedSure = new Set(sure?.graph.nodes.filter(n => n.tainted).map(n => n.id));
   if (!opts.inner) for (const x of findings) {
     const st = stores.find(s => s.declared?.only_me && (x.path.includes(s.id) || x.evidence.includes(s.id)));
     if (!st) continue;
-    const exposed = uniq(sorted.filter(e => e.type === 'writes' && e.to === st.id && origin.has(e.from) && !declaredSrc.has(e.from)).map(e => e.from));
+    // What an unknown component could write at worst does not contradict the declaration.
+    const [writes, taints] = sure && !x.worst_case ? [sure.graph.edges, taintedSure] : [sorted, origin];
+    const exposed = uniq(writes.filter(e => e.type === 'writes' && e.to === st.id && taints.has(e.from) && !declaredSrc.has(e.from)).map(e => e.from));
     x.declared = { store: st.id, effect: exposed.length ? 'contradicted' : 'lowered', writers: exposed };
     if (!exposed.length) x.severity = SEVERITY[Math.min(SEVERITY.indexOf(x.severity) + 1, SEVERITY.indexOf('low'))];
   }
   findings.sort((a, b) => SEVERITY.indexOf(a.severity) - SEVERITY.indexOf(b.severity) || cmp(a.rule, b.rule) || cmp(a.id, b.id));
-  const causes: Cause[] = [], causeOf = new Map<string, Cause>(), worst = new Set(findings.filter(f => f.worst_case?.length).map(f => f.id));
+  const causes: Cause[] = [], causeOf = new Map<string, Cause>(), worst = new Set(findings.filter(f => f.worst_case).map(f => f.id));
   for (const x of findings) {
     const k = `${x.rule}|${x.cause}`;
     let c = causeOf.get(k);

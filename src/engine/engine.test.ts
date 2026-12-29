@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { assess } from './engine.ts';
+import { assess, unknownIn } from './engine.ts';
 import { loadCatalog, loadRules, loadSnapshot, root } from './load.ts';
 import type { Snapshot } from './types.ts';
 
@@ -133,6 +133,26 @@ test('an unknown server is reported, not assumed safe: the worst case is assumed
   assert.ok(res.agents[0].items.find(i => i.name === 'mystery')!.worst_case);
   // Only what is read in the configuration: no worst case, so nothing beyond R5.
   assert.deepEqual(assess(s, catalog, rules, { strict: true, inner: true }).findings.map(f => f.rule), ['R5']);
+});
+
+test('an unknown server beside known tools: what holds without it stays certain, what only it could do is at worst (0.7)', () => {
+  const alone = base(), beside: Snapshot = { ...base({ mcp_servers: ['m'] }), mcp_servers: [{ id: 'm', name: 'mystery', client: 'cc' }] };
+  const before = run(alone), after = run(beside);
+  // Regression: up to 0.6.1 the unknown server in the evidence made the whole finding a guess.
+  for (const f of before.findings) assert.deepEqual(after.findings.find(x => x.id === f.id), f, `${f.rule}: the same finding, with the same evidence`);
+  assert.deepEqual(after.findings.filter(f => !before.findings.some(x => x.id === f.id)).map(f => f.rule), ['R5']);
+  assert.deepEqual(unknownIn(after), ['mystery'], 'still named as unknown');
+  // Regression: an unknown component on the folder of the instructions of another platform was counted, because no tool is in the evidence of R6.
+  const vault: Snapshot = { ...base({ instructions: ['i'], builtin_tools: ['Read'] }), stores: [{ id: 'vault', kind: 'folder', location: '~/vault' }],
+    instructions: [{ id: 'i', client: 'cc', path: '~/vault/CLAUDE.md', store: 'vault' }], mcp_servers: [{ id: 'm', name: 'mystery', client: 'cd', allowed_paths: ['~/vault'] }] };
+  vault.clients.push({ id: 'cd', kind: 'claude-desktop', mcp_servers: ['m'] });
+  const r6 = run(vault).findings.find(f => f.rule === 'R6')!;
+  assert.deepEqual([r6.worst_case, r6.confidence], [['mystery'], 'uncertain']);
+  // The rule that allows it without asking does not touch the confirmation of the other tools.
+  const allowed = base({ mcp_servers: ['m'], permissions: { mode: 'ask', allow: ['mcp__mystery'], evidence: [{ file: 's', key: 'permissions.defaultMode', value: 'default' }, { file: 's', key: 'permissions.allow', value: 'mcp__mystery' }] } });
+  const cc = run({ ...allowed, mcp_servers: beside.mcp_servers }).agents[0];
+  assert.deepEqual([cc.approval.out, cc.known?.approval.out], ['partial', 'yes']);
+  assert.equal(before.agents[0].known, undefined, 'nothing unknown, nothing to say');
 });
 
 test('a draft entry: what it assigns counts, what it leaves out stays at the worst case (decided 2026-12-12)', () => {

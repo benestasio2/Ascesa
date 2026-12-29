@@ -7,10 +7,17 @@ Reliable results: the level follows what the configuration really allows. **Leve
 computer**; every difference comes from one of the points below. Summary: `RELEASE-NOTES.md`.
 
 Collector 0.14.0, engine 0.19.0, rules 0.18.0, report 0.27.0, snapshot schema 0.2.0 (0.1.0 still read), result,
-history and previous schemas 1.3.0, assessment schema 1.6.0. Conformance cases: 150 (123 in 0.6.1), and 43 reference
+history and previous schemas 1.3.0, assessment schema 1.6.0. Conformance cases: 153 (123 in 0.6.1), and 44 reference
 levels.
 
 ### Changed results
+- **A component ASCESA does not know no longer hides the certain risks** (0.4.0 to 0.6.1). One unknown server or
+  connector was enough to turn into a guess every finding that named it in the evidence, also when the other tools were
+  enough on their own: those risks were left out and the level could go from high to low. The result is now computed
+  without the unknown components and with them at their worst: what holds without them keeps its values and counts; what
+  only they could do is listed apart, also where it was counted by mistake (R6, R7, R13, R28). The register says the
+  level a risk would reach at worst and why. New `known` on the agents, `worst_path` on the findings,
+  `worst_case_level` and `worst_case_causes` on the risks.
 - **Allow rules are read for what they let through**, not for how they are written (`src/engine/permissions.ts`): send
   data out, act without return, both or neither. A wider rule never weighs less than a narrow one (checked on more than
   a thousand pairs). `deny` and `ask` win over `allow`; a rule for one tool of a server counts for that tool.
@@ -28,6 +35,8 @@ levels.
   says what could make it higher. New `analysis.assessed`, `assessable: false` in history and summary.
 - **R11** (package without a fixed version) is a risk of its own and no longer raises the other risks of the platform.
 - **Sub-agents** get their own mode and lose the tools of `disallowedTools`.
+- **A weakness of a platform counts also when its only scenario comes from an experimental rule**: it was left out with it.
+- The number of risks from experimental rules no longer includes the ones from unknown components.
 
 ### Collector
 - **Start commands** (`src/collect/launcher.ts`): npx, pnpm and yarn dlx, npm exec, bunx, uvx, `uv run --with`, pipx,

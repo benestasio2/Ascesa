@@ -1,0 +1,321 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-expected/1.1.0",
+  "rules_version": "0.18.0",
+  "catalog_hash": "83b9b4ce394e5250620fa2aa938b40f7a9d570e1d202b499ed1c0b34fcba94ef",
+  "findings": [
+    {
+      "rule": "R1",
+      "agent": "cd",
+      "severity": "critical",
+      "basis": "detected",
+      "confidence": "uncertain"
+    },
+    {
+      "rule": "R3",
+      "agent": "cd",
+      "severity": "high",
+      "basis": "detected",
+      "confidence": "uncertain"
+    },
+    {
+      "rule": "R6",
+      "agent": "cc",
+      "severity": "high",
+      "basis": "detected",
+      "confidence": "uncertain"
+    },
+    {
+      "rule": "R5",
+      "agent": "cd",
+      "severity": "review",
+      "basis": "detected",
+      "confidence": "confirmed"
+    }
+  ],
+  "causes": {
+    "R1": 1,
+    "R3": 1,
+    "R6": 1,
+    "R5": 1
+  },
+  "controls": [
+    {
+      "rule": "R1",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R1",
+      "subject": "cd",
+      "outcome": "failed"
+    },
+    {
+      "rule": "R2",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R2",
+      "subject": "cd",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R3",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R3",
+      "subject": "cd",
+      "outcome": "failed"
+    },
+    {
+      "rule": "R4",
+      "subject": "cc",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R4",
+      "subject": "cd",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R5",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R5",
+      "subject": "cd",
+      "outcome": "failed"
+    },
+    {
+      "rule": "R6",
+      "subject": "cc",
+      "outcome": "failed"
+    },
+    {
+      "rule": "R6",
+      "subject": "cd",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R7",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R8",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R9",
+      "subject": "cc",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R9",
+      "subject": "cd",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R10",
+      "subject": "cc",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R10",
+      "subject": "cd",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R11",
+      "subject": "srv-x",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R12",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R12",
+      "subject": "cd",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R13",
+      "subject": "cc",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R13",
+      "subject": "cd",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R14",
+      "subject": "cc",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R14",
+      "subject": "cd",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R15",
+      "subject": "cc",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R15",
+      "subject": "cd",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R15",
+      "subject": "vault",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R16",
+      "subject": "srv-x",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R17",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R17",
+      "subject": "cd",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R18",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R19",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R20",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R20",
+      "subject": "cd",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R21",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R22",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R23",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R24",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R25",
+      "subject": "srv-x",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R26",
+      "subject": "cc",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R26",
+      "subject": "cd",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R27",
+      "subject": "cc",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R27",
+      "subject": "cd",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R28",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R29",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R30",
+      "subject": "-",
+      "outcome": "not-applicable"
+    }
+  ],
+  "risks": [
+    {
+      "id": "RK-integrity|cd",
+      "kind": "integrity",
+      "likelihood": 3,
+      "consequence": 3,
+      "score": 9,
+      "level": "high",
+      "above": true,
+      "worst_case": true
+    },
+    {
+      "id": "RK-leak|cd",
+      "kind": "leak",
+      "likelihood": 3,
+      "consequence": 3,
+      "score": 9,
+      "level": "high",
+      "above": true,
+      "worst_case": true
+    },
+    {
+      "id": "RK-instructions|cc",
+      "kind": "instructions",
+      "likelihood": 2,
+      "consequence": 2,
+      "score": 4,
+      "level": "medium",
+      "above": false,
+      "worst_case": true
+    },
+    {
+      "id": "RK-unknown|cd",
+      "kind": "unknown",
+      "likelihood": 1,
+      "consequence": 2,
+      "score": 2,
+      "level": "low",
+      "above": false
+    }
+  ],
+  "level": "low",
+  "worst_case_level": "high"
+}

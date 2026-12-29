@@ -245,6 +245,12 @@ levels:
     files: { "{user}/Claude/claude_desktop_config.json": { mcpServers: { files: { command: npx, args: ["-y", "@modelcontextprotocol/server-filesystem@2026.1.14", "~/work"] }, web: { command: uvx, args: ["mcp-server-fetch==2026.1.14"] } } } }
     level: high
     why: "One server reads pages and can send data in the address, the other reads the files."
+  - id: cc-unknown-server
+    title: "Claude Code asks before each action, with a server nobody has described, allowed without asking"
+    os: [windows, macos]
+    files: { .claude/settings.json: { permissions: { defaultMode: default, allow: [mcp__mine] } }, .claude.json: { mcpServers: { mine: { command: npx, args: ["-y", "@fictitious/unknown-server@1.0.0"] } } } }
+    level: high
+    why: "The same level as without it: what its own tools can do stays certain. What the server could add at worst is listed apart."
   - id: desktop-unknown-server
     title: "Claude Desktop with a server nobody has described"
     os: [windows]

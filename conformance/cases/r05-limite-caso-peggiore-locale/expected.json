@@ -190,7 +190,8 @@
       "consequence": 3,
       "score": 9,
       "level": "high",
-      "above": true
+      "above": true,
+      "worst_case": true
     },
     {
       "id": "RK-leak|cc",
@@ -199,7 +200,8 @@
       "consequence": 3,
       "score": 9,
       "level": "high",
-      "above": true
+      "above": true,
+      "worst_case": true
     },
     {
       "id": "RK-unknown|cc",
@@ -211,5 +213,6 @@
       "above": false
     }
   ],
-  "level": "low"
+  "level": "low",
+  "worst_case_level": "high"
 }

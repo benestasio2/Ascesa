@@ -192,22 +192,24 @@
   ],
   "risks": [
     {
-      "id": "RK-integrity|cc",
-      "kind": "integrity",
-      "likelihood": 3,
-      "consequence": 3,
-      "score": 9,
-      "level": "high",
-      "above": true
-    },
-    {
       "id": "RK-leak|cc",
       "kind": "leak",
       "likelihood": 3,
       "consequence": 3,
       "score": 9,
       "level": "high",
-      "above": true
+      "above": true,
+      "worst_case": true
+    },
+    {
+      "id": "RK-integrity|cc",
+      "kind": "integrity",
+      "likelihood": 1,
+      "consequence": 2,
+      "score": 2,
+      "level": "low",
+      "above": false,
+      "worst_case_level": "high"
     },
     {
       "id": "RK-unknown|cc",
@@ -219,5 +221,6 @@
       "above": false
     }
   ],
-  "level": "high"
+  "level": "low",
+  "worst_case_level": "high"
 }

@@ -17,8 +17,11 @@ export interface Expect {
   causes?: Record<string, number>;
   /* false: part of the environment was not seen, so finding no risk is not a result. */
   assessable?: boolean;
-  /* Risks: id with likelihood, consequence and level. */
-  risks?: { id: string; likelihood: number; consequence: number; level: string }[];
+  /* Risks: id with likelihood, consequence and level; worst_case: whether it exists only in the worst case of an
+     unknown component. */
+  risks?: { id: string; likelihood: number; consequence: number; level: string; worst_case?: boolean }[];
+  /* The level of the report, and the one the unknown components could bring it to (null: no higher). */
+  level?: string; worst_case_level?: string | null;
 }
 export interface Case { id: string; title: string; rule: string; kind: Kind; snapshot: Snapshot; answers?: Answers; advisories?: Advisories; malicious?: Malicious; expect: Expect }
 
@@ -143,13 +146,24 @@ export const CASES: Case[] = [
     snapshot: snap([cc('cc', ['Read', 'FancyTool'])]), expect: { present: [{ rule: 'R5', agent: 'cc' }], absent: ['R1', 'R3'] } },
   { id: 'r05-limite-caso-peggiore-locale', title: 'Server locale sconosciuto: si assume il caso peggiore (contenuti di altri, dati privati, invio, azioni irreversibili)', rule: 'R5', kind: 'boundary',
     snapshot: snap([cc('cc', [], { mcp_servers: ['srv-x'] })], { mcp_servers: [mcp('srv-x', 'cc', 'mystery-mcp')] as never }),
-    expect: { present: [{ rule: 'R5', agent: 'cc', severity: 'review' }, { rule: 'R1', agent: 'cc', severity: 'critical' }, { rule: 'R3', agent: 'cc' }] } },
+    expect: { present: [{ rule: 'R5', agent: 'cc', severity: 'review' }, { rule: 'R1', agent: 'cc', severity: 'critical' }, { rule: 'R3', agent: 'cc' }], level: 'low', worst_case_level: 'high' } },
   { id: 'r05-limite-caso-peggiore-remoto', title: 'Server remoto sconosciuto: caso peggiore di rete (contenuti di altri e invio), nessuna azione irreversibile assunta', rule: 'R5', kind: 'boundary',
     snapshot: snap([cc('cc', ['Read'], { mcp_servers: ['srv-r'] })], { mcp_servers: [{ id: 'srv-r', name: 'srv-r', client: 'cc', scope: 'user', transport: 'http', url_host: 'mcp.example.net' }] as never }),
     expect: { present: [{ rule: 'R5', agent: 'cc' }, { rule: 'R1', agent: 'cc' }], absent: ['R3'] } },
   { id: 'r05-limite-caso-peggiore-connettore', title: 'Connettore sconosciuto: si assume che legga contenuti di altri e dati dell’account e possa inviare', rule: 'R5', kind: 'boundary',
     snapshot: snap([cc('cc', [], { account_connectors: [{ name: 'claude.ai Mystery', evidence: 'observed' }] })]),
-    expect: { present: [{ rule: 'R5', agent: 'cc' }, { rule: 'R1', agent: 'cc' }], absent: ['R3'] } },
+    expect: { present: [{ rule: 'R5', agent: 'cc' }, { rule: 'R1', agent: 'cc' }], absent: ['R3'], level: 'low', worst_case_level: 'medium' } },
+  // An unknown component neither hides what holds without it nor adds to it (0.7).
+  { id: 'r05-limite-sconosciuto-accanto', title: 'Server sconosciuto accanto a strumenti che bastano da soli: il rischio resta certo e conta nel livello', rule: 'R5', kind: 'boundary',
+    snapshot: snap([cc('cc', ALL, { permissions: ASK, mcp_servers: ['srv-x'] })], { mcp_servers: [mcp('srv-x', 'cc', 'mystery-mcp')] as never }, 'macos'),
+    expect: { present: [{ rule: 'R5', agent: 'cc' }, { rule: 'R1', agent: 'cc', severity: 'high' }, { rule: 'R3', agent: 'cc' }],
+      risks: [{ id: 'RK-leak|cc', likelihood: 3, consequence: 3, level: 'high', worst_case: false }], level: 'high' } },
+  { id: 'r05-limite-sconosciuto-consentito', title: 'Server sconosciuto consentito senza conferma: quello che potrebbe fare è un rischio a parte, gli altri non salgono', rule: 'R5', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read', 'WebFetch'], { permissions: allowed('mcp__srv-x'), mcp_servers: ['srv-x'] })], { mcp_servers: [mcp('srv-x', 'cc', 'mystery-mcp')] as never }, 'macos'),
+    expect: { risks: [{ id: 'RK-leak|cc', likelihood: 2, consequence: 2, level: 'medium', worst_case: false }, { id: 'RK-integrity|cc', likelihood: 3, consequence: 3, level: 'high', worst_case: true }], level: 'medium', worst_case_level: 'high' } },
+  { id: 'r05-limite-sconosciuto-istruzioni', title: 'Server sconosciuto sulla cartella delle istruzioni di un’altra piattaforma: potrebbe riscriverle, elencato e non contato', rule: 'R5', kind: 'boundary',
+    snapshot: withVault({ clients: [cc('cc', ['Read'], { instructions: ['ins'] }), desktop('cd', { mcp_servers: ['srv-x'] })], mcp_servers: [mcp('srv-x', 'cd', 'mystery-mcp', { allowed_paths: ['~/vault'] })] as never }),
+    expect: { present: [{ rule: 'R6', agent: 'cc' }], risks: [{ id: 'RK-instructions|cc', likelihood: 2, consequence: 2, level: 'medium', worst_case: true }], level: 'low' } },
 
   // R6 contaminable instructions
   { id: 'r06-positivo', title: 'Una routine nel cloud può scrivere nella cartella delle istruzioni', rule: 'R6', kind: 'positive',

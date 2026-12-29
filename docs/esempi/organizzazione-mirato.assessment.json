@@ -321,7 +321,20 @@
               "unknown"
             ]
           }
-        ]
+        ],
+        "known": {
+          "caps": [],
+          "ingress": "none",
+          "taint_path": [],
+          "indirect_path": [],
+          "reads": [],
+          "approval": {
+            "status": "unverified",
+            "out": "unverified",
+            "act": "unverified",
+            "evidence": []
+          }
+        }
       },
       {
         "id": "ag-shop-reviewer",
@@ -10063,7 +10076,6 @@
         "level": "high",
         "above": true,
         "tentative": true,
-        "worst_case": true,
         "confidence": {
           "level": "low",
           "reasons": [
@@ -10071,7 +10083,8 @@
             "worst-case",
             "approval-unverified"
           ]
-        }
+        },
+        "worst_case": true
       },
       {
         "id": "RK-leak|vscode",
@@ -10106,7 +10119,6 @@
         "level": "high",
         "above": true,
         "tentative": true,
-        "worst_case": true,
         "confidence": {
           "level": "low",
           "reasons": [
@@ -10117,7 +10129,8 @@
         },
         "channels": [
           "unknown"
-        ]
+        ],
+        "worst_case": true
       },
       {
         "id": "RK-instructions|ag-shop-reviewer",
@@ -10346,7 +10359,7 @@
           "share"
         ]
       },
-      "experimental": 2,
+      "experimental": 0,
       "worst_case": 2,
       "worst_case_level": null
     },

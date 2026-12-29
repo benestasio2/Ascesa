@@ -26,9 +26,13 @@ export interface Risk {
   tentative: boolean;
   /* Rests only on causes of experimental rules: listed, not counted in the level of the report. */
   experimental?: true;
-  /* Rests only on findings that assume the worst case for components not in the catalog: listed with its level, not
+  /* It would not exist without the worst case assumed for components not in the catalog: listed with its level, not
      counted in the level of the report; the report says what the level would be in the worst case. */
   worst_case?: true;
+  /* A risk that exists anyway, and what the unknown components could change at worst: the level it would reach, when
+     higher, and the causes they would add. Its values do not count them. */
+  worst_case_level?: RiskLevel;
+  worst_case_causes?: string[];
   /* How much the risk can be relied on (4): low when it rests only on uncertain causes, on the worst case of unknown
      components or on experimental rules; medium when part of it rests on answers, on catalog entries not verified, on
      uncertain elements or on an approval that no file sets; high otherwise. Reasons as codes, explained in the report. */
@@ -67,7 +71,35 @@ export const sandboxable = (catalog: CatalogEntry[]) => new Set(catalog.filter(e
   || (e.kind === 'builtin-tool' && (e.tools ?? []).some(t => t.capabilities.includes('E') && t.names.some(n => SHELLS.includes(n))))).map(e => e.id));
 /* The same risk has the same id in every scan. Two long names that start in the same way stay two risks. */
 export const riskId = (key: string) => { const k = key.replace(/[^\w|.-]/g, ''); return `RK-${k.length > 60 ? `${k.slice(0, 51)}-${fnv(key).slice(0, 8)}` : k}`; };
-export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel; storeData?: Record<string, string[]>; open?: string[]; catalog?: CatalogEntry[] } = {}): Risk[] {
+interface RiskOptions { threshold?: RiskLevel; storeData?: Record<string, string[]>; open?: string[]; catalog?: CatalogEntry[] }
+type Picture = Pick<Result, 'agents' | 'findings' | 'causes' | 'graph'>;
+/* The two pictures of a result with components ASCESA does not know. sure: what holds without them. most: with them at
+   their worst. */
+const sureOf = (res: Picture): Picture => {
+  const findings = res.findings.filter(f => !f.worst_case), ids = new Set(findings.map(f => f.id));
+  return { graph: res.graph, findings, causes: res.causes.filter(c => !c.worst_case).map(c => ({ ...c, findings: c.findings.filter(id => ids.has(id)) })),
+    agents: res.agents.map(a => ({ ...a, ...(a.known ? { confined: undefined, ...a.known } : {}), items: a.items.filter(it => !it.worst_case) })) };
+};
+const mostOf = (res: Picture): Picture => ({ ...res, findings: res.findings.map(f => (f.worst_path ? { ...f, path: f.worst_path } : f)) });
+/* The register. A risk that exists without the unknown components keeps the values it has without them (0.7): up to
+   0.6.1 one unknown component was enough to take a certain risk out of the level. What they could add at worst is said
+   beside it, or is a risk of its own that does not count. */
+export function risks(snap: Snapshot, res: Result, opts: RiskOptions = {}): Risk[] {
+  if (!res.findings.some(f => f.worst_case) && !res.agents.some(a => a.known)) return register(snap, res, opts);
+  const sure = register(snap, sureOf(res), opts), most = register(snap, mostOf(res), opts), at = (l: RiskLevel) => LEVELS.indexOf(l);
+  const has = new Set(sure.map(r => r.id));
+  return [...sure.map(r => {
+    const w = most.find(x => x.id === r.id), more = w?.causes.filter(id => !r.causes.includes(id)) ?? [];
+    // A risk that does not count, because only an experimental rule sees it, would count with a cause that is not.
+    const higher = w && !w.experimental && (r.experimental || at(w.level) > at(r.level));
+    return { ...r, ...(higher ? { worst_case_level: w.level } : {}), ...(more.length ? { worst_case_causes: more } : {}) };
+  }), ...most.filter(r => !has.has(r.id)).map(r => {
+    const first = r.confidence.reasons.filter(x => x === 'tentative'), rest = r.confidence.reasons.filter(x => x !== 'tentative');
+    return { ...r, worst_case: true as const, confidence: { level: 'low' as const, reasons: [...first, 'worst-case' as const, ...rest] } };
+  })].sort(byScore);
+}
+const byScore = (x: Risk, y: Risk) => y.score - x.score || (x.id < y.id ? -1 : 1);
+function register(snap: Snapshot, res: Picture, opts: RiskOptions): Risk[] {
   const boxed = opts.catalog ? sandboxable(opts.catalog) : undefined;
   const threshold = opts.threshold ?? 'medium';
   const open = new Set(opts.open ?? res.causes.map(c => c.id));
@@ -104,8 +136,9 @@ export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel
     // A package without a fixed version is a risk of its own: it makes no other scenario of the platform more likely.
     if (causes.find(c => c.id === cid)!.rule === 'R11') { add(`supply|${cl}`, { kind: 'supply', agent: cl, client: cl, subject: cl ?? '-' }, cid); continue; }
     const mine = [...groups.entries()].filter(([, g]) => g.client === cl && ['leak', 'integrity', 'instructions'].includes(g.kind));
-    if (mine.length) mine.forEach(([k, g]) => add(k, g, cid));
-    else { const kind = causes.find(c => c.id === cid)!.rule === 'R16' ? 'supply' as const : 'weakness' as const; add(`${kind}|${cl}`, { kind, agent: cl, client: cl, subject: cl ?? '-' }, cid); }
+    mine.forEach(([k, g]) => add(k, g, cid));
+    // On its own when no scenario of the platform counts: an experimental rule does not hide a certain weakness.
+    if (!mine.some(([, g]) => g.causes.some(id => { const c = causes.find(x => x.id === id)!; return SCENARIO[c.rule] && !c.experimental; }))) { const kind = causes.find(c => c.id === cid)!.rule === 'R16' ? 'supply' as const : 'weakness' as const; add(`${kind}|${cl}`, { kind, agent: cl, client: cl, subject: cl ?? '-' }, cid); }
   }
 
   // 2. Analysis: likelihood from exposure and settings, consequence from data and actions.
@@ -172,9 +205,9 @@ export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel
     const score = value * consequence, level = levelOfScore(score);
     // How sure the risk is depends on the scenario, not on the settings that make it more likely: a confirmed weakness does
     // not confirm what an unknown component could do, nor what an experimental rule read in a text.
-    const base0 = cs.filter(c => SCENARIO[c.rule]), scenario = base0.length ? base0 : cs, sf = scenario.flatMap(c => fOf(c.id));
-    const tentative = scenario.every(c => c.confidence === 'uncertain'), experimental = scenario.every(c => c.experimental), worst = sf.length > 0 && sf.every(f => f.worst_case?.length);
-    const low: ConfidenceReason[] = [...(tentative ? ['tentative' as const] : []), ...(worst ? ['worst-case' as const] : []), ...(experimental ? ['experimental' as const] : [])];
+    const base0 = cs.filter(c => SCENARIO[c.rule]), scenario = base0.length ? base0 : cs;
+    const tentative = scenario.every(c => c.confidence === 'uncertain'), experimental = scenario.every(c => c.experimental);
+    const low: ConfidenceReason[] = [...(tentative ? ['tentative' as const] : []), ...(experimental ? ['experimental' as const] : [])];
     const mid: ConfidenceReason[] = [...(!tentative && cs.some(c => c.confidence === 'uncertain') ? ['partly-uncertain' as const] : []), ...(cs.some(c => c.basis === 'declared') ? ['declared' as const] : []),
       ...(fs.some(f => f.unverified?.length) ? ['unverified-catalog' as const] : []), ...(factors.some(x => x.code === 'approval-unverified') || (acting && approval?.source === 'default') ? ['approval-unverified' as const] : [])];
     const above = LEVELS.indexOf(level) > LEVELS.indexOf(threshold);
@@ -182,24 +215,26 @@ export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel
     out.push({ id: riskId(key), kind: g.kind, agent: g.agent, client: g.client, subject: g.subject, causes: g.causes, assets,
       likelihood: { points, value, factors, ...(cap ? { cap } : {}) }, consequence: { value: consequence, data, irreversible },
       score, level, above,
-      tentative, ...(experimental ? { experimental: true as const } : {}), ...(worst ? { worst_case: true as const } : {}),
+      tentative, ...(experimental ? { experimental: true as const } : {}),
       confidence: { level: low.length ? 'low' : mid.length ? 'medium' : 'high', reasons: [...low, ...mid] },
       ...(ch.size ? { channels: CHANNELS.filter(x => ch.has(x)) } : {}) });
   }
-  return out.sort((x, y) => y.score - x.score || (x.id < y.id ? -1 : 1));
+  return out.sort(byScore);
 }
 
 /* Level of the report from the risks (4.5): the worst risk; "to be confirmed" when it rests on uncertain causes only
    and a confirmed risk would set a lower level. Risks of experimental rules only are left out of the level and of the
-   count above the threshold, and counted apart (experimental). So are the risks resting only on the worst case assumed
-   for unknown components (decided 2026-12-11): counted apart (worst_case), with the level the report would reach if
-   they were real (worst_case_level), so that an unknown neither raises the level nor goes unseen. */
+   count above the threshold, and counted apart (experimental). So are the risks that exist only in the worst case
+   assumed for unknown components (decided 2026-12-11): counted apart (worst_case). worst_case_level: the level the
+   report would reach if the unknown components did their worst, with their own risks and the ones they would raise. So
+   an unknown component neither changes the level nor goes unseen. */
 export function riskLevel(all: Risk[]) {
   const rs = all.filter(r => !r.experimental && !r.worst_case), wc = all.filter(r => !r.experimental && r.worst_case);
-  const worst = rs[0] ?? null;
+  const worst = rs[0] ?? null, at = (l: RiskLevel | null | undefined) => (l ? LEVELS.indexOf(l) : -1);
+  const most = Math.max(-1, ...wc.map(r => at(r.level)), ...all.map(r => at(r.worst_case_level)));
   const confirmed = rs.find(r => !r.tentative) ?? null;
   return { level: worst?.level ?? null, tentative: !!worst && worst.tentative && (!confirmed || confirmed.level !== worst.level),
-    confirmed: confirmed?.level ?? null, above: rs.filter(r => r.above).length, cause: worst, experimental: all.length - rs.length,
-    worst_case: wc.length, worst_case_level: wc[0] && (!worst || LEVELS.indexOf(wc[0].level) > LEVELS.indexOf(worst.level)) ? wc[0].level : null };
+    confirmed: confirmed?.level ?? null, above: rs.filter(r => r.above).length, cause: worst, experimental: all.filter(r => r.experimental).length,
+    worst_case: wc.length, worst_case_level: most > at(worst?.level) ? LEVELS[most] : null };
 }
 export type { Severity };

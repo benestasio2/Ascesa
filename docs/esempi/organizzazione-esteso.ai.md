@@ -35,7 +35,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 
 ## Rischio generale
 
-**critico**. Rischi sopra la soglia (medio): 7 su 12. 2 rischi vengono solo da regole sperimentali (interpretano testi o nomi): sono elencati ma non contano nel livello; trattali come segnalazioni da verificare. 2 rischi vengono da componenti che ASCESA non conosce, calcolati nel caso peggiore: sono elencati ma non contano nel livello. Il primo passo è verificare cosa fanno quei componenti.
+**critico**. Rischi sopra la soglia (medio): 7 su 12. Componenti che ASCESA non conosce: mcp-internal-nomeb3e52a. Quello che potrebbero fare è calcolato nel caso peggiore: è elencato ma non conta nel livello. Anche nel caso peggiore il livello non cambierebbe. Il primo passo è verificare cosa fanno.
 
 Il livello può essere più alto: ASCESA di nome518415 nomededc47 vede solo i server MCP, non gli strumenti propri, i permessi e la sandbox.
 
@@ -1925,7 +1925,7 @@ Valutazione del rischio secondo la ISO 31000: contesto (questionario), identific
 
 **Affidabilità** di ogni rischio, nel registro: **alta** se tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate; **media** se una parte poggia su risposte al questionario, su voci del catalogo non verificate, su elementi non letti o su un’approvazione che non si legge in un file; **bassa** se poggia solo su elementi non letti, solo su regole sperimentali o su un componente sconosciuto supposto nel caso peggiore. Non cambia il livello: dice quanto verificarlo prima di agire.
 
-**In questo report:** Critico perché il rischio più alto è “Uscita di dati da nome518415 nomef723bd”: probabilità critica, impatto critico. 7 rischi sono sopra la soglia di accettazione (medio). 2 rischi vengono da regole sperimentali: sono elencati ma non contano nel livello finché lo studio pilota non ne misura la precisione. **1 componente da verificare** (mcp-internal-nomeb3e52a): ASCESA non sa con certezza cosa fa, quindi il suo rischio è calcolato nel caso peggiore e non conta nel livello. Anche nel caso peggiore il livello non cambierebbe. Verifica cosa fa per avere un livello completo. Il livello può essere più alto: ASCESA di nome518415 nomededc47 vede solo i server MCP, non gli strumenti propri, i permessi e la sandbox.
+**In questo report:** Critico perché il rischio più alto è “Uscita di dati da nome518415 nomef723bd”: probabilità critica, impatto critico. 7 rischi sono sopra la soglia di accettazione (medio). **1 componente da verificare** (mcp-internal-nomeb3e52a): ASCESA non sa con certezza cosa fa, quindi il suo rischio è calcolato nel caso peggiore e non conta nel livello. Anche nel caso peggiore il livello non cambierebbe. Verifica cosa fa per avere un livello completo. Il livello può essere più alto: ASCESA di nome518415 nomededc47 vede solo i server MCP, non gli strumenti propri, i permessi e la sandbox.
 
 #### Glossario
 

@@ -21,7 +21,7 @@ const base = (over: Partial<Snapshot['clients'][0]> = {}): Snapshot => ({
 test('4.8: every risk has at least one cause, and every open cause belongs to a risk', () => {
   const s = mock(), res = assess(s, catalog, rules), rs = risks(s, res);
   assert.ok(rs.length > 0 && rs.every(r => r.causes.length >= 1));
-  const covered = new Set(rs.flatMap(r => r.causes));
+  const covered = new Set(rs.flatMap(r => [...r.causes, ...(r.worst_case_causes ?? [])]));
   for (const c of res.causes) assert.ok(covered.has(c.id), `${c.id} has no risk`);
 });
 
@@ -95,6 +95,32 @@ test('experimental rules: their causes stay listed but do not set the level, and
   const st = assess(s, catalog, as('stable'));
   assert.ok(st.causes.every(c => !c.experimental));
   assert.notEqual(riskLevel(risks(s, st)).level, null);
+});
+
+test('an experimental rule does not hide a certain weakness of its platform (0.7)', () => {
+  // A hook that reaches the network (R27, experimental) joins the integrity risk; the sandbox turned off (R10) is certain.
+  const s = base({ builtin_tools: ['Read'], sandbox: { present: true, enabled: false }, hooks: [{ event: 'PreToolUse', command: 'curl', origin: 'user', signals: ['network'] }] } as never);
+  const rs = risks(s, assess(s, catalog, rules)), rule = (id: string) => id.split('-')[0];
+  assert.deepEqual(rs.filter(r => r.experimental).map(r => r.causes.map(rule).sort()), [['R10', 'R27']]);
+  assert.deepEqual(rs.filter(r => !r.experimental).map(r => [r.kind, r.causes.map(rule)]), [['weakness', ['R10']]]);
+  assert.equal(riskLevel(rs).level, rs.find(r => r.kind === 'weakness')!.level);
+});
+
+test('unknown components: what they could add to a risk is said beside it, and only their own risks are counted apart (0.7)', () => {
+  // The web reads, an unknown server could send and act: the leak exists only with it.
+  const mystery = (over: Partial<Snapshot['clients'][0]>): Snapshot => ({ ...base({ mcp_servers: ['m'], ...over }), mcp_servers: [{ id: 'm', name: 'mystery', client: 'cc' }] });
+  const of = (s: Snapshot) => { const res = assess(s, catalog, rules), rs = risks(s, res); return { res, rs, lv: riskLevel(rs) }; };
+  const only = of(mystery({ builtin_tools: ['Read'] }));
+  assert.ok(only.rs.filter(r => ['leak', 'integrity'].includes(r.kind)).every(r => r.worst_case && r.confidence.reasons.includes('worst-case')));
+  assert.equal(only.lv.worst_case, 2);
+  assert.equal(only.lv.experimental, 0, 'an unknown component is not an experimental rule');
+  // Approval of each action, and the unknown server allowed: the known tools still ask.
+  const ask = { mode: 'ask' as const, allow: ['mcp__mystery'], evidence: [{ file: 's', key: 'permissions.defaultMode', value: 'default' }, { file: 's', key: 'permissions.allow', value: 'mcp__mystery' }] };
+  const both = of(mystery({ permissions: ask })), alone = of(base({ permissions: { ...ask, allow: [], evidence: ask.evidence.slice(0, 1) } }));
+  assert.equal(both.lv.level, alone.lv.level);
+  for (const r of alone.rs) { const n = both.rs.find(x => x.id === r.id)!; assert.deepEqual([n.score, n.worst_case, n.likelihood], [r.score, undefined, r.likelihood], r.id); }
+  assert.equal(both.rs.find(r => r.kind === 'leak')!.worst_case_level, 'critical');
+  assert.equal(both.lv.worst_case_level, 'critical');
 });
 
 test('catalog entries: verified only when reviewed on a declared source in the last 183 days at the time of the scan', () => {

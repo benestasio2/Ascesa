@@ -9,10 +9,12 @@ npx ascesa@latest
 ## What to do
 
 1. Run the new version in the same folder. The comparison with the previous scan says which changes come from your computer and which from the new version.
-2. If you shared a report made with `--redact`, or the anonymous document for an assistant, look inside it: up to 0.6.1 it could still show names of agents, servers, connectors and addresses. The new ones do not.
+2. **If your report named a component ASCESA does not know, do not rely on its level.** From 0.4.0 to 0.6.1 one server or connector out of the catalog could hide risks that were certain without it, and the level came out too low (low instead of high in our tests).
+3. If you shared a report made with `--redact`, or the anonymous document for an assistant, look inside it: up to 0.6.1 it could still show names of agents, servers, connectors and addresses. The new ones do not.
 
 ## What changed
 
+- **A component ASCESA does not know changes nothing of what is certain.** The level comes from what holds without it; next to it the report says how high it could go if that component did its worst, and which risks it would add.
 - **Permissions are read for what they let through.** `Bash(git push:*)` lets data out, `Bash(rm:*)` deletes, `Bash(ls:*)` does neither; and a wider rule never lowers a risk, as it could before.
 - **Nothing written in the settings is not "unknown" any more.** ASCESA uses the default of that platform and version (recent versions of Claude Code start in `auto`), and says so.
 - **"Non valutabile" instead of a green "no risk"** when there is nothing to assess, or a file could not be read. Next to a level, the report says what could make it higher.

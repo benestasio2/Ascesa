@@ -8,6 +8,7 @@ import type { Answers } from '../engine/answers.ts';
 import type { Analysis, Knowledge, Quadrant } from '../engine/analysis.ts';
 import type { Risk } from '../engine/risk.ts';
 import type { Contribution } from '../engine/contribution.ts';
+import { unknownIn } from '../engine/engine.ts';
 import { LEVELS, levelOfScore } from '../engine/risk.ts';
 import { CAP, causeAction, dateOf, detailIt, GLOSSARY, GRANTEE_IT, inputKind, LEVEL, NOT_COVERED_IT, OWASP_ASI, OWASP_UNCOVERED, prepA, REMEDY_SAYS, SCALE, SEV_LABEL, SEV_PLURAL, STORE_IT, TOOL_NOTE, groupNotes } from './glossary.ts';
 import { basisOf, basisParts, NOT_PROVEN, toConfirm } from './basis.ts';
@@ -152,7 +153,7 @@ export function render(snap: Snap, res: Result, rules: RuleSet,
   const expN = an ? (an.risk.experimental ?? 0) : OPEN.length - COUNTED.length;
   const expNote = expN ? ` ${an ? plural(expN, 'rischio viene', 'rischi vengono') : plural(expN, 'causa viene', 'cause vengono')} da regole sperimentali: ${expN === 1 ? 'è elencato' : 'sono elencati'} ma non ${expN === 1 ? 'conta' : 'contano'} nel livello finché lo studio pilota non ne misura la precisione.` : '';
   // Unknown components: their worst-case risks do not set the level; the level they would reach is said next to it.
-  const worstNames = [...new Set(f.flatMap(x => x.worst_case ?? []))].sort();
+  const worstNames = unknownIn(res);
   const wcLevel = an?.risk.worst_case_level ?? (!an && OPEN.some(c => c.worst_case && SEV.indexOf(c.severity) < SEV.indexOf(worstAll ?? 'review')) ? 'higher' : null);
   const one = worstNames.length === 1;
   const worstNote = worstNames.length ? ` <b>${one ? '1 componente da verificare' : `${worstNames.length} componenti da verificare`}</b> (${esc(list(worstNames.slice(0, 4)))}${worstNames.length > 4 ? ' e altri' : ''}): ASCESA non sa con certezza cosa ${one ? 'fa' : 'fanno'}, quindi ${one ? 'il suo rischio è calcolato' : 'il loro rischio è calcolato'} nel caso peggiore e non conta nel livello. ${wcLevel ? `Nel caso peggiore il livello sarebbe ${wcLevel === 'higher' ? 'più alto' : RL_IT[wcLevel].toLowerCase()}.` : 'Anche nel caso peggiore il livello non cambierebbe.'} Verifica cosa ${one ? 'fa' : 'fanno'} per avere un livello completo.` : '';
@@ -543,14 +544,15 @@ ${deducedOn.length ? `<p class="small basis deduced-note">Le capacità di ${esc(
   const rnum = new Map(rskSorted.map((r, i) => [r.id, i + 1]));
   const dotMx = `<div class="dotmx" role="img" aria-label="Matrice dei rischi: ${esc(rskSorted.map(r => `${rnum.get(r.id)} ${riskTitle(r)}, probabilità ${PL_IT[r.likelihood.value]}, impatto ${IL_IT[r.consequence.value]}`).join('; '))}">${[4, 3, 2, 1].map(pv => `<span class="ax">${cap1(PL_IT[pv])}</span>${[1, 2, 3, 4].map(cv => { const lv = levelOfScore(pv * cv), here = rskSorted.filter(r => r.likelihood.value === pv && r.consequence.value === cv);
     return `<span class="cell ${RL_CLASS[lv]}" title="Probabilità ${PL_IT[pv]}, impatto ${IL_IT[cv]}: livello ${RL_IT[lv].toLowerCase()}">${here.map(r => `<a class="dotr ${RL_CLASS[r.level]}" href="#rischio-${esc(r.id)}" data-scroll="rischio-${esc(r.id)}" title="${rnum.get(r.id)}. ${esc(riskTitle(r))}">${rnum.get(r.id)}</a>`).join('')}</span>`; }).join('')}`).join('')}<span></span>${[1, 2, 3, 4].map(cv => `<span class="ax">${cap1(IL_IT[cv])}</span>`).join('')}</div><div class="axl"><span>↑ probabilità</span><span>impatto →</span></div>`;
+  const ruleLinks = (ids: string[]) => ids.map(id => goto('causa-' + id, 'dettagli', esc(C.find(c => c.id === id)!.rule))).join(', ');
   const regRow = (r: Risk) => `<tr id="rischio-${esc(r.id)}"><td class="num">${rnum.get(r.id)}</td><td><b>${esc(riskTitle(r))}</b>${pathsOfCauses(r.causes).length ? `<div class="small">${seeGraph(pathsOfCauses(r.causes))}</div>` : ''}${r.assets.length ? `<div class="small">Beni: ${esc(list(r.assets.map(name)))}</div>` : ''}${r.channels?.length ? `<div class="small">Da dove escono i dati: ${esc(list(r.channels.map(x => EXIT_IT[x])))}</div>` : ''}${an!.blindRisks.includes(r.id) ? '<div><span class="chip deduced">angolo cieco o convinzione errata su questo componente</span></div>' : ''}
 <details class="plain why"><summary>Perché</summary><div class="small"><p>${esc(riskStory(r))}</p>
 <p><b>Probabilità ${PL_IT[r.likelihood.value]}</b>: ${r.likelihood.factors.map(x => `${esc(FACT_IT[x.code] ?? x.code)} ${pts(x.points)}`).join('; ')}${r.likelihood.cap && r.likelihood.points > r.likelihood.cap ? ` (al massimo ${r.likelihood.cap}: esposizione indiretta)` : ''}</p>
 <p><b>Impatto ${IL_IT[r.consequence.value]}</b>: ${r.consequence.data.length ? esc(list(r.consequence.data.map(d => DATA_IT[d] ?? d))) : r.kind === 'credential' ? 'credenziale' : 'dati non dichiarati'}${r.consequence.irreversible ? ', azioni irreversibili possibili' : ''}</p>
 <p><b>Affidabilità ${CONF_IT[r.confidence.level][0].toLowerCase()}</b>: ${esc(confWhy(r))}</p>
-<p>Cause: ${r.causes.map(id => goto('causa-' + id, 'dettagli', esc(C.find(c => c.id === id)!.rule))).join(', ')}</p></div></details></td>
+<p>Cause: ${ruleLinks(r.causes)}${r.worst_case_causes ? `; nel caso peggiore di un componente sconosciuto anche ${ruleLinks(r.worst_case_causes)}` : ''}</p></div></details></td>
 <td>${esc(name(r.agent ?? r.client ?? r.subject))}</td><td class="nowrap">${r.likelihood.value}×${r.consequence.value} = <b>${r.score}</b></td>
-<td><span class="sev ${RL_CLASS[r.level]}">${RL_IT[r.level]}</span><div class="small">${r.above ? 'sopra la soglia' : 'entro la soglia'}</div>${r.tentative ? '<span class="chip deduced">da confermare</span>' : ''}${r.experimental ? '<span class="chip deduced" title="Regola sperimentale: elencato, non conta nel livello">sperimentale</span>' : ''}${r.worst_case ? '<span class="chip deduced" title="Componente che ASCESA non conosce: livello calcolato nel caso peggiore, non conta nel livello del report">componente sconosciuto</span>' : ''}${!sameCh && d?.byRisk[r.id] && RISK_CH[d.byRisk[r.id]] ? `<div class="small">${esc(RISK_CH[d.byRisk[r.id]])}</div>` : ''}</td>
+<td><span class="sev ${RL_CLASS[r.level]}">${RL_IT[r.level]}</span><div class="small">${r.above ? 'sopra la soglia' : 'entro la soglia'}</div>${r.worst_case_level ? `<div class="small" title="Se il componente che ASCESA non conosce facesse il peggio: non conta nel livello del report">nel caso peggiore: ${RL_IT[r.worst_case_level].toLowerCase()}</div>` : ''}${r.tentative ? '<span class="chip deduced">da confermare</span>' : ''}${r.experimental ? '<span class="chip deduced" title="Regola sperimentale: elencato, non conta nel livello">sperimentale</span>' : ''}${r.worst_case ? '<span class="chip deduced" title="Componente che ASCESA non conosce: livello calcolato nel caso peggiore, non conta nel livello del report">componente sconosciuto</span>' : ''}${!sameCh && d?.byRisk[r.id] && RISK_CH[d.byRisk[r.id]] ? `<div class="small">${esc(RISK_CH[d.byRisk[r.id]])}</div>` : ''}</td>
 <td><span class="conf-lv ${CONF_IT[r.confidence.level][1]}" title="${esc(confWhy(r))}" tabindex="0">${CONF_IT[r.confidence.level][0]}</span></td></tr>`;
   const rischi = !an ? '' : `
 <section class="card"><p class="small">Rischi possibili, ciascuno con i rilievi che lo causano, analizzati e confrontati con la tua soglia di accettazione. La gestione del rischio resta a te: la prossima scansione mostrerà se si è ridotto.${d ? ` ${sameCh === 'new' ? 'Tutti i rischi sono nuovi rispetto alla scansione precedente.' : sameCh === 'persistent' ? 'Tutti i rischi sono presenti come nella scansione precedente, con gli stessi valori.' : 'Rispetto alla scansione precedente sono segnati solo i rischi nuovi o con valori cambiati; gli altri sono presenti come prima.'}` : ''}</p>
@@ -769,9 +771,9 @@ ${own.map(it => `<tr><td>${esc(it.name)}</td><td>${it.entry ? `<code>${esc(it.en
   // One line on why, from the evidence of the first finding, for the row of the cause (the full text is inside).
   const shortWhy = (x: Finding) => { const s = evidenceIt(x).replace(/<br>/g, ' · ').replace(/<[^>]+>/g, ''); return s.length > 160 ? s.slice(0, s.lastIndexOf(' ', 157)).replace(/&[a-z#0-9]*$/i, '') + '…' : s; };
   // Severity of the rule against the level of the risk it causes: different when likelihood or impact move it.
-  const riskOf = (cid: string) => (an?.risks ?? []).filter(r => r.causes.includes(cid)).sort((a, b) => LEVELS.indexOf(b.level) - LEVELS.indexOf(a.level))[0];
-  const levelNote = (c: typeof res.causes[0]) => { const r = riskOf(c.id);
-    return r && r.level !== c.severity ? `<span class="small risklv" title="Gravità: quanto è seria in sé questa combinazione. Rischio: quanto è probabile qui e quanto danno farebbe, ed è ciò che conta nel livello del report">rischio ${esc(RL_IT[r.level].toLowerCase())}</span>` : ''; };
+  const riskOf = (cid: string) => (an?.risks ?? []).flatMap(r => (r.causes.includes(cid) ? [r.level] : r.worst_case_causes?.includes(cid) ? [r.worst_case_level ?? r.level] : [])).sort((a, b) => LEVELS.indexOf(b) - LEVELS.indexOf(a))[0];
+  const levelNote = (c: typeof res.causes[0]) => { const level = riskOf(c.id);
+    return level && level !== c.severity ? `<span class="small risklv" title="Gravità: quanto è seria in sé questa combinazione. Rischio: quanto è probabile qui e quanto danno farebbe, ed è ciò che conta nel livello del report">rischio ${esc(RL_IT[level].toLowerCase())}</span>` : ''; };
   const findings = res.causes.map(c => {
     const fs = f.filter(x => c.findings.includes(x.id));
     const asm = groupNotes([...new Set(fs.flatMap(x => x.assumptions))]);

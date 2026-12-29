@@ -182,7 +182,8 @@
       "consequence": 2,
       "score": 6,
       "level": "medium",
-      "above": false
+      "above": false,
+      "worst_case": true
     },
     {
       "id": "RK-unknown|cc",
@@ -194,5 +195,6 @@
       "above": false
     }
   ],
-  "level": "low"
+  "level": "low",
+  "worst_case_level": "medium"
 }

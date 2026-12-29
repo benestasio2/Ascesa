@@ -20,6 +20,8 @@
         "rule": "R3",
         "agent": "cc"
       }
-    ]
+    ],
+    "level": "low",
+    "worst_case_level": "high"
   }
 }

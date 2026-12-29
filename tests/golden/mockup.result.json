@@ -298,7 +298,20 @@
             "unknown"
           ]
         }
-      ]
+      ],
+      "known": {
+        "caps": [],
+        "ingress": "none",
+        "taint_path": [],
+        "indirect_path": [],
+        "reads": [],
+        "approval": {
+          "status": "unverified",
+          "out": "unverified",
+          "act": "unverified",
+          "evidence": []
+        }
+      }
     },
     {
       "id": "ag-shop-reviewer",

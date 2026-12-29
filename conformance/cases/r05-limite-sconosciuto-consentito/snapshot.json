@@ -1,0 +1,66 @@
+{
+  "schema_version": "0.1.0",
+  "collector": {
+    "name": "ascesa-conformance",
+    "version": "1.0.0"
+  },
+  "collected_at": "2026-11-01T09:00:00Z",
+  "host": {
+    "os": "macos"
+  },
+  "clients": [
+    {
+      "id": "cc",
+      "kind": "claude-code",
+      "config_files": [
+        "~/.claude/settings.json"
+      ],
+      "working_folders": [
+        "~/work"
+      ],
+      "builtin_tools": [
+        "Read",
+        "WebFetch"
+      ],
+      "permissions": {
+        "mode": "ask",
+        "allow": [
+          "mcp__srv-x"
+        ],
+        "evidence": [
+          {
+            "file": "~/.claude/settings.json",
+            "key": "permissions.defaultMode",
+            "value": "default"
+          },
+          {
+            "file": "~/.claude/settings.json",
+            "key": "permissions.allow",
+            "value": "mcp__srv-x"
+          }
+        ]
+      },
+      "sandbox": {
+        "present": false,
+        "enabled": null
+      },
+      "mcp_servers": [
+        "srv-x"
+      ]
+    }
+  ],
+  "coverage": {
+    "searched": [],
+    "not_covered": []
+  },
+  "mcp_servers": [
+    {
+      "id": "srv-x",
+      "name": "srv-x",
+      "client": "cc",
+      "scope": "user",
+      "transport": "stdio",
+      "package": "mystery-mcp"
+    }
+  ]
+}

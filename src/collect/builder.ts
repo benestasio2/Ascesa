@@ -1,8 +1,10 @@
 /* Accumulates the snapshot sections while client modules read their files. */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Coverage, Ids, argSecrets, isAbsolute, isDir, obj, probableSecret, strs, tilde, untilde } from './util.ts';
+import { Coverage, Ids, argSecrets, isAbsolute, isDir, isFile, obj, probableSecret, strs, tilde, untilde } from './util.ts';
 import type { Env } from './util.ts';
+import { launched } from './launcher.ts';
+import { MASK, optionHolds, ruleSecrets, safeHost, safeProgram, startCommand, tokenShaped } from './safe.ts';
 
 type Rec = Record<string, unknown>;
 
@@ -15,6 +17,9 @@ export class Builder {
   stores: Rec[] = []; grants: Rec[] = []; secrets: Rec[] = []; identities: Rec[] = []; credential_stores: Rec[] = [];
   /* Variables in a client's settings that choose a cloud identity (AWS_PROFILE, KUBECONFIG...), by client. */
   clientSelectors = new Map<string, { name: string; value: string }[]>();
+  /* Values of the credentials met while reading, in memory only: the last pass of collect() removes them from every text
+     of the snapshot, wherever they ended up. Never written, never logged. */
+  secretValues = new Set<string>();
   /* Salted fingerprint of an account identifier (see collect.ts). */
   fp: (value: string) => string;
   constructor(env: Env, fp: (value: string) => string) { this.env = env; this.cov = new Coverage(env); this.fp = fp; }
@@ -45,23 +50,19 @@ export class Builder {
   /* An MCP server entry as found in any client file. Values of args, env and headers are never kept. */
   mcp(client: string, name: string, raw: unknown, scope: 'user' | 'project' | 'managed' | 'extension', file: string): string {
     const r = obj(raw);
-    const args = strs(r.args);
-    const cmd = typeof r.command === 'string' ? r.command : undefined;
-    const url = typeof r.url === 'string' ? r.url : typeof r.serverUrl === 'string' ? r.serverUrl : undefined;
+    const { args, base, url, host } = startOf(r);
+    const cmd = base;
     const type = typeof r.type === 'string' ? r.type : undefined;
     const transport = type === 'http' || type === 'streamable-http' ? 'http' : type === 'sse' ? 'sse' : cmd ? 'stdio' : url ? 'http' : 'unknown';
-    const base = cmd ? cmd.replace(/\\/g, '/').split('/').pop()!.replace(/\.(exe|cmd|bat)$/i, '') : undefined;
-    const pkg = base ? packageOf(base, args) : undefined;
-    const paths = args.filter(a => /^([A-Za-z]:[\\/]|~[\\/]|\/|\.{1,2}[\\/])/.test(a) && !a.startsWith('//')).map(a => tilde(this.env, a));
+    const run = base ? launched(base, args) : undefined;
+    // Folders given to the server. The value of a credential option can start with a slash too: it is not a folder.
+    const paths = args.filter((a, i) => /^([A-Za-z]:[\\/]|~[\\/]|\/|\.{1,2}[\\/])/.test(a) && !a.startsWith('//') && !(args[i - 1]?.startsWith('-') && optionHolds(args[i - 1], a))).map(a => tilde(this.env, a));
     const env = Object.keys(obj(r.env)).sort(), headers = Object.keys(obj(r.headers)).sort();
-    let host: string | undefined;
-    try { host = url ? new URL(url).host : undefined; } catch { host = undefined; }
     const id = this.ids.make('srv', `${client}-${name}`);
-    const ver = base ? versionOf(base, args) : undefined;
     const sel = selectorsOf(this.env, obj(r.env));
     const flags = flagsOf(args, obj(r.env), obj(r.headers), url);
-    this.mcp_servers.push({ id, name, client, scope, transport, ...(base ? { command: base } : {}), ...(pkg ? { package: pkg } : {}),
-      ...(ver?.version ? { version: ver.version } : {}), ...(ver ? { pinned: ver.pinned } : {}),
+    this.mcp_servers.push({ id, name, client, scope, transport, ...(base ? { command: base } : {}), ...(run ? { package: run.name } : {}),
+      ...(run?.version ? { version: run.version } : {}), ...(run ? { pinned: run.pinned } : {}),
       args_count: args.length, ...(host ? { url_host: host } : {}), ...(paths.length ? { allowed_paths: paths } : {}),
       ...(env.length ? { env_names: env } : {}), ...(headers.length ? { header_names: headers } : {}), ...(sel.length ? { credential_selectors: sel } : {}), ...(flags.length ? { flags } : {}) });
     this.serverSecrets(client, name, r, file, id);
@@ -73,13 +74,18 @@ export class Builder {
      is probably a credential (by name or by shape); references to the environment and identifiers do not. The value is
      looked at here and never kept. */
   serverSecrets(client: string, name: string, r: Record<string, unknown>, file: string, id?: string) {
-    const args = strs(r.args), url = typeof r.url === 'string' ? r.url : typeof r.serverUrl === 'string' ? r.serverUrl : undefined;
+    const { args, url } = startOf(r);
     const envVals = obj(r.env), headVals = obj(r.headers), ref = id ? { mcp_server: id } : {};
-    for (const n of Object.keys(envVals).sort().filter(n => probableSecret(n, envVals[n])))
+    const seen = (v: unknown) => { if (typeof v === 'string') this.secretValues.add(v.trim().replace(/^(?:Bearer|Basic|token)\s+/i, '')); };
+    for (const n of Object.keys(envVals).sort().filter(n => probableSecret(n, envVals[n]))) {
+      seen(envVals[n]);
       this.secrets.push({ id: this.ids.make('sec', n), name: n, kind: 'env', client, ...ref, file: tilde(this.env, file) });
-    for (const n of Object.keys(headVals).sort().filter(n => probableSecret(n, headVals[n])))
+    }
+    for (const n of Object.keys(headVals).sort().filter(n => probableSecret(n, headVals[n]))) {
+      seen(headVals[n]);
       this.secrets.push({ id: this.ids.make('sec', n), name: n, kind: 'header', client, ...ref, file: tilde(this.env, file) });
-    for (const n of argSecrets(args, url))
+    }
+    for (const n of argSecrets(args, url, seen))
       this.secrets.push({ id: this.ids.make('sec', `${name}-${n}`), name: n, kind: 'arg', client, ...ref, file: tilde(this.env, file) });
     // A browser profile given to a server (a variable or an argument pointing to it) holds the signed-in sessions and
     // cookies of the person: it counts as a credential store the server can use, even if it never reads a password.
@@ -91,24 +97,44 @@ export class Builder {
   /* A server configured but not approved: it does not run, so it is not assessed as active; its credentials are still
      written in the file (often inside a repository) and count. Returns what the report shows about it. */
   pending(client: string, name: string, raw: unknown, file: string): Rec {
-    const r = obj(raw), args = strs(r.args);
-    const cmd = typeof r.command === 'string' ? r.command : undefined;
-    const base = cmd ? cmd.replace(/\\/g, '/').split('/').pop()!.replace(/\.(exe|cmd|bat)$/i, '') : undefined;
-    const pkg = base ? packageOf(base, args) : undefined;
-    const url = typeof r.url === 'string' ? r.url : undefined;
-    let host: string | undefined;
-    try { host = url ? new URL(url).host : undefined; } catch { host = undefined; }
+    const r = obj(raw), { args, base, host } = startOf(r);
+    const run = base ? launched(base, args) : undefined;
     this.serverSecrets(client, name, r, file);
-    return { name, file: tilde(this.env, file), ...(pkg ? { package: pkg } : {}), ...(host ? { url_host: host } : {}) };
+    return { name, file: tilde(this.env, file), ...(run ? { package: run.name } : {}), ...(host ? { url_host: host } : {}) };
   }
 
   settingsSecrets(client: string, env: unknown, file: string) {
     const vals = obj(env);
     const sel = selectorsOf(this.env, vals);
     if (sel.length) this.clientSelectors.set(client, [...(this.clientSelectors.get(client) ?? []), ...sel]);
-    for (const n of Object.keys(vals).sort().filter(n => probableSecret(n, vals[n])))
+    for (const n of Object.keys(vals).sort().filter(n => probableSecret(n, vals[n]))) {
+      this.secretValues.add(vals[n] as string);
       this.secrets.push({ id: this.ids.make('sec', n), name: n, kind: 'settings-env', client, file: tilde(this.env, file) });
+    }
   }
+
+  /* Credentials written inside a permission rule: a client saves the command as it was approved, with whatever it holds.
+     One entry per name and file, with the list (allow, deny, ask) it was found in. */
+  permissionSecrets(client: string, key: string, rules: string[], file: string) {
+    const loc = tilde(this.env, file);
+    for (const n of [...new Set(rules.flatMap(ruleSecrets))].sort()) {
+      const name = `${n} (${key})`;
+      if (this.secrets.some(s => s.client === client && s.file === loc && s.name === name)) continue;
+      this.secrets.push({ id: this.ids.make('sec', `${client}-${n}`), name, kind: 'permission-rule', client, file: loc });
+    }
+  }
+}
+
+/* What a server entry starts or calls: program (base name), arguments, address and its host. "command" may hold the whole
+   line (env KEY=value npx -y package): it is split first. A host label that looks generated is hidden. */
+function startOf(r: Record<string, unknown>): { base?: string; args: string[]; url?: string; host?: string } {
+  const own = strs(r.args);
+  const url = typeof r.url === 'string' ? r.url : typeof r.serverUrl === 'string' ? r.serverUrl : undefined;
+  let host: string | undefined;
+  try { host = url ? safeHost(new URL(url).host) : undefined; } catch { host = undefined; }
+  if (typeof r.command !== 'string' || !r.command.trim()) return { args: own, ...(url ? { url } : {}), ...(host ? { host } : {}) };
+  const s = startCommand(r.command, own, isFile);
+  return { base: safeProgram(s.program), args: s.args, ...(url ? { url } : {}), ...(host ? { host } : {}) };
 }
 
 /* Variables that choose which cloud or cluster identity a process uses. Their values are names of profiles, contexts
@@ -119,7 +145,6 @@ export function selectorsOf(env: Env, vals: Record<string, unknown>): { name: st
     .map(n => ({ name: n, value: isAbsolute(vals[n] as string) ? tilde(env, vals[n] as string) : (vals[n] as string) }));
 }
 
-/* Package launched by a runner (npx, uvx, docker...), without version. */
 /* Known flags that turn off tools, from a closed list: only that the flag is there is kept, never the other arguments,
    the values of variables or headers, or the address. read-only: the --read-only (or --readonly) argument, a
    variable *_READ_ONLY set to 1 or true (GITHUB_READ_ONLY), the X-MCP-Readonly header set to true, or an address
@@ -135,36 +160,14 @@ function flagsOf(args: string[], env: Record<string, unknown>, headers: Record<s
   return ro ? ['read-only'] : [];
 }
 
-function packageOf(cmd: string, args: string[]): string | undefined {
-  const runners = ['npx', 'uvx', 'bunx', 'pnpx', 'pipx'];
-  let cand: string | undefined;
-  if (runners.includes(cmd)) cand = args.find(a => !a.startsWith('-') && a !== 'run');
-  else if ((cmd === 'pnpm' || cmd === 'yarn') && args[0] === 'dlx') cand = args.slice(1).find(a => !a.startsWith('-'));
-  else if (cmd === 'docker' || cmd === 'podman') cand = args.filter(a => !a.startsWith('-') && /[a-z0-9]\/|^[a-z0-9-]+(:[\w.-]+)?$/.test(a) && a !== 'run' && !a.includes('=')).pop();
-  if (!cand) return undefined;
-  return cand.replace(/(.)@[^/@]+$/, '$1').replace(/==.*$/, '').replace(/:[\w.-]+$/, '');
-}
-
-/* Version fixed in the start command (2.2): pkg@1.2.3, pkg==1.2.3, image:1.2.3, image@sha256:... A tag such as
-   "latest" or a dist-tag fixes nothing. Undefined when the command is not a runner with a package. */
-function versionOf(cmd: string, args: string[]): { version?: string; pinned: boolean } | undefined {
-  if (!packageOf(cmd, args)) return undefined;
-  const raw = args.filter(a => !a.startsWith('-') && a !== 'run' && a !== 'dlx' && !a.includes('=') || /==/.test(a));
-  for (const a of raw) {
-    if (/@sha256:[0-9a-f]{16,}/.test(a)) return { pinned: true };
-    const m = /(?:.@|==|:)v?(\d+\.\d+(?:\.\d+)?[\w.+-]*)$/.exec(a);
-    if (m) return { version: m[1], pinned: true };
-  }
-  return { pinned: false };
-}
-
-/* Remotes from .git/config: host and path only, credentials removed. */
+/* Remotes from .git/config: host and path only, user, password and query removed. */
 function gitRemotes(dir: string): string[] | undefined {
   const cfg = join(dir, '.git', 'config');
   if (!isDir(join(dir, '.git')) || !existsSync(cfg)) return undefined;
   try {
     return [...readFileSync(cfg, 'utf8').matchAll(/^\s*url\s*=\s*(\S+)/gm)].map(m => m[1])
-      .map(u => u.replace(/^[a-z+]+:\/\/([^@/]*@)?/i, '').replace(/^[^@]+@([^:]+):/, '$1/').replace(/\.git$/, ''))
+      .map(u => u.replace(/^[a-z+]+:\/\/(?:[^/]*@)?/i, '').replace(/^[^@/]+@([^:/]+):/, '$1/').replace(/[?#].*$/, '').replace(/\.git$/, ''))
+      .map(u => u.split('/').map(p => (tokenShaped(p) ? MASK : p)).join('/'))
       .filter(u => !isAbsolute(u)).sort();
   } catch { return []; }
 }

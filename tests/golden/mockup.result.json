@@ -1,10 +1,10 @@
 {
   "meta": {
-    "engine_version": "0.18.0",
-    "rules_version": "0.17.0",
+    "engine_version": "0.18.1",
+    "rules_version": "0.17.1",
     "snapshot_hash": "0d5ba37c5690cb8e663dfbcb4126d1c6c3a8b142d96c066d4503019ca349ff08",
     "catalog_hash": "83b9b4ce394e5250620fa2aa938b40f7a9d570e1d202b499ed1c0b34fcba94ef",
-    "rules_hash": "9fe19c6abea63fe02ed178efbd0472ccb356bc99c857179f81297f68fb92a7b0"
+    "rules_hash": "504e760a1efb0727d534ff8f7017d00979bba4a4ee66b722dc46b17efa0f7713"
   },
   "agents": [
     {
@@ -893,7 +893,7 @@
         "~/.claude.json"
       ],
       "detail": "GITHUB_PERSONAL_ACCESS_TOKEN (env) in ~/.claude.json",
-      "remediation": "Move the value to a credential manager or to a system environment variable and leave only the reference in the file.",
+      "remediation": "Move the value to a credential manager or to a system environment variable and leave only the reference in the file; when it is inside a permission rule, delete the rule. Then change the credential.",
       "refs": [
         "OWASP ASI03",
         "NIST PR.AA-01"

@@ -13,6 +13,7 @@ import { sarif } from '../report/sarif.ts';
 import { userInfo } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { localSalt } from '../collect/collect.ts';
+import { cleanSnapshot } from '../collect/clean.ts';
 import { loadSnapshot } from '../engine/load.ts';
 import { aiDocument, buildReport, readAnswers, readJsonIf } from '../report/build.ts';
 import { historyEntries, withSchema } from '../report/export.ts';
@@ -29,9 +30,11 @@ const redact = args.includes('--redact') ? { salt: localSalt(dirname(resolve(out
 const salt = localSalt(dirname(resolve(out)));
 // Documents for an AI assistant, also embedded in the page: real names (not with --redact) and anonymous.
 const actx = { prev, history: historyEntries<HistoryEntry>(readJsonIf<unknown>(opt('--history'))) };
-const ai = redact ? undefined : aiDocument(loadSnapshot(file), answersFile ? readAnswers(answersFile) : undefined, null, actx);
-const aiAnon = aiDocument(loadSnapshot(file), answersFile ? readAnswers(answersFile) : undefined, { salt, username: userInfo().username }, actx);
-const built = buildReport(loadSnapshot(file), answersFile ? readAnswers(answersFile) : undefined, redact, actx, { ai, aiAnon, env: createHash('sha256').update(salt + ':environment').digest('hex').slice(0, 12) });
+// A snapshot saved by an earlier version may hold credentials in its rules and commands: the safe forms of today.
+const snap = cleanSnapshot(loadSnapshot(file));
+const ai = redact ? undefined : aiDocument(snap, answersFile ? readAnswers(answersFile) : undefined, null, actx);
+const aiAnon = aiDocument(snap, answersFile ? readAnswers(answersFile) : undefined, { salt, username: userInfo().username }, actx);
+const built = buildReport(snap, answersFile ? readAnswers(answersFile) : undefined, redact, actx, { ai, aiAnon, env: createHash('sha256').update(salt + ':environment').digest('hex').slice(0, 12) });
 writeFileSync(out, built.html);
 if (ai) writeFileSync(out.replace(/\.html?$/i, '') + '.ai.md', ai);
 writeFileSync(out.replace(/\.html?$/i, '') + '.ai-anonimo.md', aiAnon);

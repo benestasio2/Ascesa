@@ -208,6 +208,9 @@ export const CASES: Case[] = [
   { id: 'r12-limite-stesso-file', title: 'Due credenziali nello stesso file: una causa', rule: 'R12', kind: 'boundary',
     snapshot: snap([cc('cc', ['Read'])], { secrets: [{ id: 'sec-1', name: 'A_TOKEN', kind: 'env', client: 'cc', file: '~/.claude.json' }, { id: 'sec-2', name: 'B_TOKEN', kind: 'header', client: 'cc', file: '~/.claude.json' }] as never }),
     expect: { present: [{ rule: 'R12', agent: 'cc' }], causes: { R12: 1 } } },
+  { id: 'r12-regola-di-permesso', title: 'Credenziale dentro un comando salvato tra i permessi', rule: 'R12', kind: 'positive',
+    snapshot: snap([cc('cc', ['Read'], { permissions: { mode: 'ask', allow: ['Bash(PGPASSWORD=… psql:*)'] } })], { secrets: [{ id: 'sec-1', name: 'PGPASSWORD (permissions.allow)', kind: 'permission-rule', client: 'cc', file: '~/.claude/settings.json' }] as never }),
+    expect: { present: [{ rule: 'R12', agent: 'cc', severity: 'medium' }] } },
 
   // R13 no approval
   { id: 'r13-positivo', title: 'Modalità bypass impostata nel file', rule: 'R13', kind: 'positive',

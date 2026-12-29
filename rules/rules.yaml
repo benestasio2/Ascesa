@@ -1,7 +1,7 @@
 # ASCESA rules. License: CC BY-SA 4.0.
 # Each rule names a check from the closed list implemented by the engine (src/engine/engine.ts).
 # A check not implemented yet is reported as not evaluated, never as passed.
-version: 0.17.0
+version: 0.17.1
 rules:
   - id: R1
     check: direct-trifecta
@@ -390,22 +390,22 @@ rules:
     title: Credential written in a configuration file
     severity: medium
     summary: The file holds the value of a credential. Whoever reads the file, a backup or a synced copy gets it, whatever the exposure of the platform. ASCESA keeps only its name.
-    remediation: Move the value to a credential manager or to a system environment variable and leave only the reference in the file.
+    remediation: Move the value to a credential manager or to a system environment variable and leave only the reference in the file; when it is inside a permission rule, delete the rule. Then change the credential.
     refs: [OWASP ASI03, NIST PR.AA-01]
     spec:
-      condition: "A credential is written in plain text in a configuration file: an environment variable of a server, a header, a variable in the settings or the start command of a server (a password inside an address, an option with its value). What counts is a value written in the file that is a credential by name or by form: a reference to the environment (${VAR}) or an identifier (workspace ID, region, port) does not count."
+      condition: "A credential is written in plain text in a configuration file: an environment variable of a server, a header, a variable in the settings, the start command of a server (a password inside an address, an option with its value) or a command saved among the permission rules of a client. What counts is a value written in the file that is a credential by name or by form: a reference to the environment (${VAR}) or an identifier (workspace ID, region, port) does not count."
       evidence: "The name of the credential and the file, never the value."
       exceptions: "One finding per file and platform, even with several credentials. High severity if the file is inside a git repository: it can end up in a commit and a push."
       rationale: "Anyone or anything that reads the file reads the credential."
     it:
       title: "Credenziale scritta in chiaro in un file di configurazione"
       summary: "Il file contiene il valore di una credenziale: chi legge il file, un backup o una copia sincronizzata la ottiene, qualunque sia l’esposizione della piattaforma. ASCESA ne registra solo il nome."
-      remediation: "Sposta il valore in un gestore di credenziali o in una variabile d’ambiente del sistema e lascia nel file solo il riferimento."
+      remediation: "Sposta il valore in un gestore di credenziali o in una variabile d’ambiente del sistema e lascia nel file solo il riferimento; se è dentro una regola di permesso, cancella la regola. Poi cambia la credenziale."
       fix: "Togli le credenziali dai file di configurazione"
       effort: medium
       check: "Il file non contiene più il valore della credenziale."
       fixes:
-        - note: "Togli il valore dal file indicato e fallo leggere dall’ambiente o da un gestore di credenziali."
+        - note: "Togli il valore dal file indicato e fallo leggere dall’ambiente o da un gestore di credenziali; se è dentro una regola di permesso, cancella la regola. Poi cambia la credenziale."
           patch: { remove_secret: true }
   - id: R13
     check: no-approval

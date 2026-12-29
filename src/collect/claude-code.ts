@@ -2,8 +2,9 @@
    account email as fingerprint), instruction files, sub-agents and skills, user level and per project. */
 import { readFileSync } from 'node:fs';
 import { agentsInInstructions } from './agents-in-instructions.ts';
-import { commandFieldsFrom, enabledPlugins, hooksFrom, plugins } from './plugins.ts';
+import { commandFieldsFrom, enabledPlugins, hooksFrom, plugins, toolList } from './plugins.ts';
 import type { Builder } from './builder.ts';
+import { safeHost, safeRule } from './safe.ts';
 import { claimsReadOnly, fileSize, frontmatter, installedVersion, instructionSignals, isDir, isFile, join, list, mentionedFolders, obj, readJson, readText, strs, SYNC_NAME, tilde, untilde } from './util.ts';
 
 import { IRREV_ALLOW, mcpAllowed, NET_ALLOW } from '../engine/engine.ts';
@@ -37,14 +38,18 @@ export function claudeCode(b: Builder) {
      for it only when every project listed has them; allows and modes of any project count everywhere (conservative). */
   const projectRules: { file: string; deny: string[]; ask: string[] }[] = [];
   const addPerms = (p: Record<string, unknown>, file: string, project?: string) => {
-    allow.push(...strs(p.allow));
-    if (project) { const r = projectRules.find(x => x.file === project) ?? (projectRules.push({ file: project, deny: [], ask: [] }), projectRules[projectRules.length - 1]); r.deny.push(...strs(p.deny)); r.ask.push(...strs(p.ask)); }
-    else { deny.push(...strs(p.deny)); ask.push(...strs(p.ask)); }
+    // A rule holds the command as it was approved, with any password in it: its credentials are named (R12), and only its
+    // safe form (program, subcommand, options, host, path, wildcard) is kept.
+    for (const k of ['allow', 'deny', 'ask']) b.permissionSecrets(id, `permissions.${k}`, strs(p[k]), file);
+    const rules = { allow: strs(p.allow).map(safeRule), deny: strs(p.deny).map(safeRule), ask: strs(p.ask).map(safeRule) };
+    allow.push(...rules.allow);
+    if (project) { const r = projectRules.find(x => x.file === project) ?? (projectRules.push({ file: project, deny: [], ask: [] }), projectRules[projectRules.length - 1]); r.deny.push(...rules.deny); r.ask.push(...rules.ask); }
+    else { deny.push(...rules.deny); ask.push(...rules.ask); }
     if (typeof p.defaultMode === 'string') { modes.push(MODES[p.defaultMode] ?? 'unknown'); permEvidence.push({ file: tilde(env, file), key: 'permissions.defaultMode', value: p.defaultMode }); }
     // Broad shell allows, and allows of a network command with any argument (Bash(curl *)): both cancel the approval.
-    for (const a of strs(p.allow).filter(a => /^(Bash|PowerShell)(\(\*\))?$/.test(a) || NET_ALLOW.test(a) || IRREV_ALLOW.test(a) || mcpAllowed(a) !== null)) permEvidence.push({ file: tilde(env, file), key: 'permissions.allow', value: a });
+    for (const a of [...new Set(rules.allow)].filter(a => /^(Bash|PowerShell)(\(\*\))?$/.test(a) || NET_ALLOW.test(a) || IRREV_ALLOW.test(a) || mcpAllowed(a) !== null)) permEvidence.push({ file: tilde(env, file), key: 'permissions.allow', value: a });
     // MCP tools allowed without asking (2.4): a whole server (mcp__name) or every tool of one (mcp__name__*).
-    for (const a of strs(p.allow).filter(a => /^mcp__[^_].*?(__\*)?$/.test(a) && (!/__/.test(a.slice(5)) || a.endsWith('__*')))) autoMcp.push({ file: tilde(env, file), key: 'permissions.allow', value: a });
+    for (const a of rules.allow.filter(a => /^mcp__[^_].*?(__\*)?$/.test(a) && (!/__/.test(a.slice(5)) || a.endsWith('__*')))) autoMcp.push({ file: tilde(env, file), key: 'permissions.allow', value: a });
   };
   const autoAll = (s: Record<string, unknown>, file: string) => { if (s.enableAllProjectMcpServers === true) autoMcp.push({ file: tilde(env, file), key: 'enableAllProjectMcpServers', value: 'true' }); };
   [managed, local, user].forEach((s, i) => { if (s) { addPerms(obj(s.permissions), files[i]); autoAll(s, files[i]); } });
@@ -92,7 +97,7 @@ export function claudeCode(b: Builder) {
       const file = join(folder, f);
       let fm: Record<string, string> = {}, body = '';
       try { body = readFileSync(file, 'utf8'); fm = frontmatter(body); cov.log(SRC, file, 'found'); } catch { cov.log(SRC, file, 'unreadable'); continue; }
-      const tools = fm.tools ? fm.tools.split(',').map(t => t.trim()).filter(Boolean) : undefined;
+      const tools = fm.tools ? toolList(fm.tools) : undefined;
       const signals = instructionSignals(body);
       b.agents.push({ id: b.ids.make('ag', fm.name || f.replace(/\.md$/, '')), client: id, name: fm.name || f.replace(/\.md$/, ''),
         defined_by: 'subagent-file', origin, path: tilde(env, file), ...(store ? { store } : {}), ...(tools ? { tools } : {}),
@@ -126,9 +131,11 @@ export function claudeCode(b: Builder) {
     working.push(tilde(env, p));
     const store = b.store(p);
     for (const [n, raw] of Object.entries(obj(proj.mcpServers)).sort()) servers.push(b.mcp(id, n, raw, 'project', statePath));
-    const projSettings = [readJson(cov, SRC, join(p, '.claude', 'settings.json')), readJson(cov, SRC, join(p, '.claude', 'settings.local.json'))].filter((x): x is Record<string, unknown> => !!x);
+    // Each value keeps the file it was read from: settings.json is shared with the repository, settings.local.json is not.
+    const projFiles = ['settings.json', 'settings.local.json'].map(f => join(p, '.claude', f)).map(file => ({ file, s: readJson(cov, SRC, file) })).filter((x): x is { file: string; s: Record<string, unknown> } => !!x.s);
+    const projSettings = projFiles.map(x => x.s);
     if (!projectRules.some(x => x.file === p)) projectRules.push({ file: p, deny: [], ask: [] });
-    projSettings.forEach(s => { addPerms(obj(s.permissions), join(p, '.claude', 'settings.json'), p); autoAll(s, join(p, '.claude', 'settings.json')); b.settingsSecrets(id, s.env, join(p, '.claude', 'settings.json')); });
+    projFiles.forEach(({ file, s }) => { addPerms(obj(s.permissions), file, p); autoAll(s, file); b.settingsSecrets(id, s.env, file); });
     projSettings.forEach(s => hooks.push(...hooksFrom(b, s, 'project', { CLAUDE_PROJECT_DIR: p }), ...commandFieldsFrom(b, s, 'project', { CLAUDE_PROJECT_DIR: p })));
     allSettings.push(...projSettings);
     // Project servers in .mcp.json run only once approved: configured is not enabled.
@@ -206,7 +213,7 @@ export function claudeCode(b: Builder) {
       } } : {}),
       // Commands can leave the sandbox unless allowUnsandboxedCommands is false: only then is the network a boundary.
       network: { restricted: enabled ? (sb.allowUnsandboxedCommands === false ? true : null) : false,
-        ...(strs(sbNet.allowedDomains).length ? { allowed_domains: strs(sbNet.allowedDomains) } : {}) },
+        ...(strs(sbNet.allowedDomains).length ? { allowed_domains: strs(sbNet.allowedDomains).map(safeHost) } : {}) },
     },
     ...(servers.length ? { mcp_servers: servers } : {}),
     ...(instr.length ? { instructions: instr } : {}),

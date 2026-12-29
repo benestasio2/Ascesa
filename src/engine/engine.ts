@@ -6,7 +6,7 @@
 import type { Cap, CatalogEntry, Channel, Check, Client, Malicious, MaliciousEntry, Predicate, Rule, RuleSet, Severity, Snapshot, Store } from './types.ts';
 import { sha256 } from './sha256.ts';
 
-export const ENGINE_VERSION = '0.18.0';
+export const ENGINE_VERSION = '0.18.1';
 /* Egress channels in a fixed order; unknown: a component not in the catalog, or an entry without channels. */
 export type ExitChannel = Channel | 'unknown';
 export const CHANNELS: ExitChannel[] = ['web', 'message', 'share', 'unknown'];
@@ -185,11 +185,21 @@ export const entryState = (e: CatalogEntry, at?: string): EntryState => {
   return age > REVIEW_DAYS ? 'expired' : 'verified';
 };
 
+/* A path as it is compared: forward slashes, no final one, lower case where the system does not tell cases apart. The
+   plan runs the engine hundreds of times on the same few paths, so each one is normalised once. */
+const pathKeys = [new Map<string, string>(), new Map<string, string>()];
+const pathKey = (p: string, caseless: boolean): string => {
+  const m = pathKeys[caseless ? 1 : 0];
+  let k = m.get(p);
+  if (k === undefined) { const s = p.replace(/\\/g, '/').replace(/\/+$/, ''); k = caseless ? s.toLowerCase() : s; if (m.size > 20000) m.clear(); m.set(p, k); }
+  return k;
+};
+
 /* opts.strict: only what was read in the configuration (no deduced, trace or declared elements); used to tell
    confirmed findings from uncertain ones. opts.inner: a re-run inside assess, which does not re-run again. */
 export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, opts: { strict?: boolean; inner?: boolean } = {}): Result {
   const caseless = snap.host.os !== 'linux';
-  const key = (p: string) => { const s = p.replace(/\\/g, '/').replace(/\/+$/, ''); return caseless ? lc(s) : s; };
+  const key = (p: string) => pathKey(p, caseless);
   const overlaps = (a: string, b: string) => { const x = key(a), y = key(b); return x === y || x.startsWith(y + '/') || y.startsWith(x + '/'); };
   const within = (inner: string, outer: string) => { const x = key(inner), y = key(outer); return x === y || x.startsWith(y + '/'); };
   const clients = new Map(snap.clients.map(c => [c.id, c]));
@@ -197,8 +207,18 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   /* Stores a path reaches: the ones at or under it. A path inside a larger store reaches only its own part: a server
      limited to one database or sub-folder does not write the rest of the folder around it, nor the instructions kept
      there. Only when no store sits at or under the path (a hand-written snapshot) the stores around it stand in. */
-  const storesUnder = (paths: string[]) => stores.filter(s => paths.some(p => within(s.location, p)
-    || (!stores.some(t => within(t.location, p)) && overlaps(p, s.location))));
+  const under = new Map<string, Store[]>();
+  const storesUnder = (paths: string[]): Store[] => {
+    if (!paths.length) return [];
+    const id = paths.join('\n');
+    let r = under.get(id);
+    if (!r) {
+      const holds = paths.map(p => stores.some(t => within(t.location, p)));
+      r = stores.filter(s => paths.some((p, i) => within(s.location, p) || (!holds[i] && overlaps(p, s.location))));
+      under.set(id, r);
+    }
+    return r;
+  };
   // Synced cloud folders (and what is inside them): people the folder is shared with write there.
   const synced = (s: Store) => stores.some(c => c.kind === 'cloud-drive' && within(s.location, c.location));
   const entries = new Map(catalog.map(e => [e.id, e]));
@@ -269,8 +289,9 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   const writeReach = (it: Item) => reach(it).filter(s => !writeBlocked(it, s));
   const grants = [...(snap.grants ?? [])].filter(g => !opts.strict || g.grantee.kind !== 'other').sort((a, b) => cmp(a.id, b.id));
   const granteeId = (g: { id: string }) => `grant:${g.id}`;
-  const touchers = (s: Store) => uniq([...items.filter(it => reach(it).includes(s)).map(it => it.client), ...grants.filter(g => storesUnder(g.folders).includes(s)).map(granteeId)]);
-  const writersOf = (s: Store) => uniq([...items.filter(it => canWrite(it) && writeReach(it).includes(s)).map(it => it.client), ...grants.filter(g => storesUnder(g.folders).includes(s)).map(granteeId)]);
+  const once = <T>(f: (s: Store) => T) => { const m = new Map<Store, T>(); return (s: Store): T => { if (!m.has(s)) m.set(s, f(s)); return m.get(s)!; }; };
+  const touchers = once((s: Store) => uniq([...items.filter(it => reach(it).includes(s)).map(it => it.client), ...grants.filter(g => storesUnder(g.folders).includes(s)).map(granteeId)]));
+  const writersOf = once((s: Store) => uniq([...items.filter(it => canWrite(it) && writeReach(it).includes(s)).map(it => it.client), ...grants.filter(g => storesUnder(g.folders).includes(s)).map(granteeId)]));
 
   // 3. Capabilities: entry or tool level, then the closed list of predicates.
   const pred: Record<Predicate, (it: Item) => boolean> = {
@@ -554,7 +575,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     'unpinned-package': () => servers.filter(m => m.pinned === false)
       .map(m => ({ agent: m.client, path: [m.client, m.id], evidence: [m.id], detail: `package ${m.package} run without a fixed version` })),
     // 2.4: a credential written in a configuration file, whoever can reach it.
-    'plaintext-credential': () => (snap.secrets ?? []).filter(x => ['env', 'header', 'settings-env', 'arg'].includes(x.kind)).sort((a, b) => cmp(a.id, b.id))
+    'plaintext-credential': () => (snap.secrets ?? []).filter(x => ['env', 'header', 'settings-env', 'arg', 'permission-rule'].includes(x.kind)).sort((a, b) => cmp(a.id, b.id))
       // Inside a git repository the file can be committed and pushed with the credential: high.
       .map(x => { const repo = !!x.file && stores.some(s => s.kind === 'git-repo' && key(x.file!).startsWith(key(s.location) + '/'));
         return { agent: x.client, path: [x.client, x.id], evidence: [x.id, x.file ?? ''], detail: `${x.name} (${x.kind}) in ${x.file ?? 'a configuration file'}${repo ? ', inside a git repository' : ''}`, ...(repo ? { severity: 'high' as Severity } : {}) }; }),

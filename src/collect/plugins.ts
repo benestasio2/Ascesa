@@ -5,7 +5,8 @@
    catalogue: what counts is what is enabled. Each plugin may bring agents, skills, MCP servers and hooks. */
 import { readFileSync } from 'node:fs';
 import type { Builder } from './builder.ts';
-import { basename, commandSignals, frontmatter, isDir, isFile, join, list, obj, readJson, strs } from './util.ts';
+import { safeMatcher, safeProgram, safeRule } from './safe.ts';
+import { commandSignals, frontmatter, isDir, isFile, join, list, obj, readJson, strs } from './util.ts';
 
 const SRC = 'claude-code';
 const SCRIPT = /\.(js|mjs|cjs|ts|py|sh|bash|ps1|bat|cmd|rb|pl)$/i;
@@ -15,6 +16,9 @@ function tokens(cmd: string, vars: Record<string, string>): string[] {
   const out = (cmd.match(/"[^"]*"|'[^']*'|\S+/g) ?? []).map(t => t.replace(/^["']|["']$/g, ''));
   return out.map(t => t.replace(/\$\{?(\w+)\}?/g, (m, v) => vars[v] ?? m).replace(/^~(?=[\\/])/, vars.HOME ?? '~'));
 }
+
+/* The tools a definition lists (Read, Bash(git log:*)), each in its safe form. Commas inside brackets do not split. */
+export const toolList = (tools: string) => (tools.match(/(?:\([^)]*\)|[^,(])+/g) ?? []).map(t => t.trim()).filter(Boolean).map(safeRule);
 
 export function hooksFrom(b: Builder, settings: Record<string, unknown> | undefined, origin: 'user' | 'project' | 'plugin' | 'managed', vars: Record<string, string>, provenance?: string) {
   const out: Record<string, unknown>[] = [];
@@ -40,7 +44,9 @@ function hookEntry(b: Builder, event: string, matcher: string | undefined, cmd: 
   let body = '';
   if (script) try { body = readFileSync(script, 'utf8'); } catch { /* unreadable: the command alone */ }
   const signals = [...new Set([...commandSignals(cmd), ...commandSignals(body)])].sort();
-  return { event, ...(matcher ? { matcher } : {}), command: basename(t[0].replace(/\\/g, '/')).replace(/\.(exe|cmd|bat)$/i, ''),
+  // Variables written before the program (KEY=value node hook.js) are not the program.
+  const program = t.find(x => !/^[A-Za-z_]\w*=/.test(x) && x !== 'env') ?? '';
+  return { event, ...(matcher ? { matcher: safeMatcher(matcher) } : {}), command: safeProgram(program),
     ...(script ? { script: b.tildePath(script) } : {}), origin, ...(provenance ? { provenance } : {}), ...(signals.length ? { signals } : {}) };
 }
 
@@ -95,7 +101,7 @@ export function plugins(b: Builder, client: string, enabled: string[]) {
     for (const f of list(join(root, 'agents')).filter(f => f.endsWith('.md'))) {
       let fm: Record<string, string> = {};
       try { fm = frontmatter(readFileSync(join(root, 'agents', f), 'utf8')); } catch { continue; }
-      const tools = fm.tools ? fm.tools.split(',').map(t => t.trim()).filter(Boolean) : undefined;
+      const tools = fm.tools ? toolList(fm.tools) : undefined;
       const n = fm.name || f.replace(/\.md$/, '');
       b.agents.push({ id: b.ids.make('ag', `${name}-${n}`), client, name: n, defined_by: 'subagent-file', origin: 'plugin', provenance: key,
         path: b.tildePath(join(root, 'agents', f)), ...(tools ? { tools } : {}) });

@@ -1,4 +1,4 @@
-# Rules 0.17.0
+# Rules 0.17.1
 
 Normative text of the rules. Page generated from `rules/rules.yaml` with `npm run spec-doc`: do not edit it by hand. License CC BY-SA 4.0.
 
@@ -155,14 +155,14 @@ Check: `unpinned-package`
 
 Check: `plaintext-credential`
 
-- **Condition.** A credential is written in plain text in a configuration file: an environment variable of a server, a header, a variable in the settings or the start command of a server (a password inside an address, an option with its value). What counts is a value written in the file that is a credential by name or by form: a reference to the environment (${VAR}) or an identifier (workspace ID, region, port) does not count.
+- **Condition.** A credential is written in plain text in a configuration file: an environment variable of a server, a header, a variable in the settings, the start command of a server (a password inside an address, an option with its value) or a command saved among the permission rules of a client. What counts is a value written in the file that is a credential by name or by form: a reference to the environment (${VAR}) or an identifier (workspace ID, region, port) does not count.
 - **Evidence required.** The name of the credential and the file, never the value.
 - **Severity.** Medium.
 - **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
 - **Exceptions.** One finding per file and platform, even with several credentials. High severity if the file is inside a git repository: it can end up in a commit and a push.
 - **Rationale.** Anyone or anything that reads the file reads the credential.
 - **Sources.** OWASP ASI03, NIST PR.AA-01
-- **Remedy.** Move the value to a credential manager or to a system environment variable and leave only the reference in the file.
+- **Remedy.** Move the value to a credential manager or to a system environment variable and leave only the reference in the file; when it is inside a permission rule, delete the rule. Then change the credential.
 
 ## R13 · Actions run without approval
 

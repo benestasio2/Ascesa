@@ -10,10 +10,11 @@ import { claudeCode } from './claude-code.ts';
 import { claudeDesktop, codexCli, plainMcpClients, vscode } from './desktop-and-others.ts';
 import { isDir, isFile, list, obj, readJson, SYNC_NAME, tilde, untilde } from './util.ts';
 import { credentialStores, gitTrust, projectsAround } from './credentials.ts';
+import { sweeper } from './safe.ts';
 import type { Env } from './util.ts';
 import { root } from '../engine/load.ts';
 
-export const COLLECTOR_VERSION = '0.13.0';
+export const COLLECTOR_VERSION = '0.13.1';
 
 export function currentEnv(): Env {
   const home = homedir();
@@ -77,8 +78,10 @@ export function collect(env: Env, salt: string, now: Date): Record<string, unkno
   const nonEmpty = (k: string, v: unknown[]) => (v.length ? { [k]: v } : {});
   // Last pass on every text: the home folder in any form a client writes it (permission rules, encoded project
   // folders) becomes ~, so the snapshot never holds the user name. It also leaves plain objects, not the read trackers.
-  const scrub = (v: unknown): unknown => typeof v === 'string' ? b.cov.clean(v)
-    : Array.isArray(v) ? v.map(scrub) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [b.cov.clean(k), scrub(x)])) : v;
+  // Then the second barrier against secrets: known credential shapes and the values met in the files, wherever they are.
+  const sweep = sweeper(b.secretValues), clean = (t: string) => sweep(b.cov.clean(t));
+  const scrub = (v: unknown): unknown => typeof v === 'string' ? (b.ids.has(v) ? v : clean(v))
+    : Array.isArray(v) ? v.map(scrub) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [clean(k), scrub(x)])) : v;
   return scrub({
     schema_version: '0.1.0',
     collector: { name: 'ascesa', version: COLLECTOR_VERSION },

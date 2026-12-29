@@ -15,7 +15,7 @@ import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
 import { riskSplit, SCOPE_NORMS, SCOPE_NOT } from './scope.ts';
 
-export const REPORT_VERSION = '0.26.0';
+export const REPORT_VERSION = '0.26.1';
 /* Exit channels (2026-12-14), as the graph names them. */
 const EXIT_ORDER = ['web', 'message', 'share', 'unknown'];
 const EXIT_IT: Record<string, string> = { web: 'Web', message: 'Messaggi a persone', share: 'Condivisione e pubblicazione', unknown: 'canale non noto' };
@@ -673,7 +673,7 @@ ${cmpl.norms.filter(n => n.applies !== 'no').map(normSection).join('')}`;
         const s = x.evidence[0], hop = x.path[x.path.indexOf(s) - 1], sync = hop && edgeOf(hop, s)?.type === 'syncs';
         return `${esc(name(s))} <code>${esc(storeOf(s)?.location ?? '')}</code> dà istruzioni ${esc(prepA(list(who ?? [name(x.agent)])))} e ci può scrivere ${writers(x.evidence.slice(1))}${sync ? ` (attraverso ${esc(name(hop))}, sincronizzata con lo stesso repository remoto)` : ''}.`;
       }
-      case 'R7': { const s = (snap.secrets ?? []).find(y => y.id === x.evidence[0]) as { name: string; kind: string; file?: string } | undefined; return s ? `Credenziale <code>${esc(s.name)}</code>${s.file ? ` in <code>${esc(s.file)}</code>` : ''}, valore non letto.` : esc(x.detail); }
+      case 'R7': { const s = (snap.secrets ?? []).find(y => y.id === x.evidence[0]) as { name: string; kind: string; file?: string } | undefined; return s ? `Credenziale <code>${esc(s.name)}</code>${s.file ? ` in <code>${esc(s.file)}</code>` : ''}, valore non conservato.` : esc(x.detail); }
       case 'R8': return `${plural(x.path.length - 1, 'piattaforma usa', 'piattaforme usano')} lo stesso account: ${esc(name(x.path[0]))}.`;
       case 'R9': {
         const gs = x.evidence.map(id => grants.get(id)!).filter(Boolean), g = gs[0], cl = clients.get(x.agent ?? '');
@@ -683,7 +683,7 @@ ${cmpl.norms.filter(n => n.applies !== 'no').map(normSection).join('')}`;
       }
       case 'R10': { const n = Object.values(c?.sandbox?.filesystem ?? {}).flat().length; return `<code>${esc(c?.config_files?.[0] ?? '')}</code> → <code>sandbox.enabled</code> = <code>false</code>${n ? `, con ${n} regole sui file scritte` : ''}.`; }
       case 'R11': { const m = (snap.mcp_servers ?? []).find(y => y.id === x.evidence[0]); return `Il server <code>${esc(m?.name ?? '')}</code> avvia il pacchetto <code>${esc(m?.package ?? '')}</code> senza una versione fissata.`; }
-      case 'R12': { const sec = (snap.secrets ?? []).find(y => y.id === x.evidence[0]); return `Credenziale <code>${esc(sec?.name ?? '')}</code> scritta in <code>${esc(x.evidence[1] || 'un file di configurazione')}</code>; il valore non è stato letto.`; }
+      case 'R12': { const sec = (snap.secrets ?? []).find(y => y.id === x.evidence[0]); return `Credenziale <code>${esc(sec?.name ?? '')}</code> scritta in <code>${esc(x.evidence[1] || 'un file di configurazione')}</code>; il valore non viene conservato.${sec?.kind === 'permission-rule' ? ' È dentro un comando salvato tra i permessi.' : ''}`; }
       case 'R13': return (a?.approval.evidence ?? []).map(e => `<code>${esc(e.file)}</code> → <code>${esc(e.key)}</code> = <code>${esc(e.value)}</code>`).join('; ') || esc(x.detail);
       case 'R14': return (c?.auto_approved_mcp ?? []).map(e => `<code>${esc(e.file)}</code> → <code>${esc(e.key)}</code> = <code>${esc(e.value)}</code>`).join('; ') || esc(x.detail);
       case 'R15': return `${esc(name(x.path[0]))}: nessun responsabile dichiarato nel questionario.`;

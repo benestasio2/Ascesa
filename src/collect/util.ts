@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
+import { hideShapes, holdsCredential, NOT_RECORDED, opaque, optionHolds, reference, safeValue, tokenShaped } from './safe.ts';
 import { parseToml } from './toml.ts';
 
 export type Status = 'found' | 'absent' | 'unreadable' | 'unparsable' | 'skipped' | 'unsupported';
@@ -60,7 +61,8 @@ export function parseJsonc(text: string): unknown {
 }
 
 // Commands, arguments and addresses can carry secrets too: the collector keeps only parts of them, the appendix none.
-const SECRET = /(env|header|token|secret|password|passwd|api[_-]?key|authorization|cookie|credential|email|account|command|args|url|hooks)/i;
+// Names of devices and organisations identify the person: not kept either.
+const SECRET = /(env|header|token|secret|password|passwd|api[_-]?key|authorization|cookie|credential|email|account|device|organi[sz]ation|command|args|url|hooks)/i;
 const MAX_KEYS = 40;
 const proof = (e: Searched, file: string, text: string) => {
   e.sha256 = createHash('sha256').update(text).digest('hex');
@@ -73,8 +75,9 @@ function track<T>(v: T, e: Searched, path: string, cov: Coverage): T {
     const keys = (e.keys ??= []);
     key = cov.clean(key);
     if (keys.length >= MAX_KEYS || keys.some(k => k.key === key)) return;
-    const text = cov.clean(Array.isArray(value) ? JSON.stringify(value) : String(value));
-    keys.push({ key, value: SECRET.test(key) || /@/.test(text) ? '(non registrato)' : text.length > 120 ? text.slice(0, 119) + '…' : text });
+    // Only values of a known harmless shape: a rule or a list can hold a credential in the middle of its text.
+    const text = SECRET.test(key) ? NOT_RECORDED : cov.clean(safeValue(key, value));
+    keys.push({ key, value: /@/.test(text) ? NOT_RECORDED : text.length > 120 ? text.slice(0, 119) + '…' : text });
   };
   return new Proxy(v as object, {
     get(t, k, rcv) {
@@ -145,8 +148,9 @@ export const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): 
 /* Unique ids that satisfy the snapshot pattern. */
 export class Ids {
   private used = new Set<string>();
+  has(id: string) { return this.used.has(id); }
   make(prefix: string, name: string): string {
-    const base = `${prefix}-${name.toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'x'}`;
+    const base = `${prefix}-${hideShapes(name).toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'x'}`;
     let id = base, i = 2;
     while (this.used.has(id)) id = `${base}-${i++}`;
     this.used.add(id);
@@ -154,46 +158,32 @@ export class Ids {
   }
 }
 
-/* Names of variables whose value is probably a secret. Values are never read into the snapshot. KEY and PAT count as
-   whole words (API_KEY, GITHUB_PAT), not inside other words (KEYBOARD, PATH). */
-export const SECRET_NAME = /(TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|AUTH|COOKIE|(^|[_-])(API[_-]?)?KEY([_-]|$)|(^|[_-])PAT([_-]|$)|PRIVATE[_-]?KEY|ACCESS[_-]?KEY)/i;
-
-/* A value written in the file, not a reference to the environment (${VAR}, $VAR, %VAR%, $env:VAR, {env:VAR}). */
-export const literalValue = (v: unknown): v is string =>
-  typeof v === 'string' && v.trim() !== '' && !/^\s*(\$\{[^}]+\}|\$[A-Za-z_]\w*|%[^%\s]+%|\$env:\w+|\{env:[^}]+\})\s*$/i.test(v);
-
-/* Shapes of well-known credentials (GitHub, Slack, OpenAI and similar, AWS, Google, GitLab, Hugging Face, JWT). The
-   value is looked at in memory only, to tell a credential from an identifier; it is never kept. */
-const TOKEN_SHAPE = /^(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|xox[abprs]-[\w-]{10,}|sk-[\w-]{16,}|sk_(live|test)_\w{16,}|rk_(live|test)_\w{16,}|AKIA[0-9A-Z]{16}|AIza[\w-]{30,}|glpat-[\w-]{20,}|hf_[A-Za-z0-9]{20,}|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,})$/;
-export const tokenShaped = (v: string) => TOKEN_SHAPE.test(v.trim().replace(/^Bearer\s+/i, ''));
-
-/* A variable or header written in a file holds a credential when its value is literal and either its name says so
-   or the value has the shape of a known credential. Identifiers (SLACK_TEAM_ID, a region, a port) do not count. */
-export const probableSecret = (name: string, value: unknown) => literalValue(value) && (SECRET_NAME.test(name) || tokenShaped(value));
+/* A variable or header written in a file holds a credential when its value is written out and either its name says so or
+   the value has the shape of a known credential. Identifiers (SLACK_TEAM_ID, a region, a port) do not count. Values are
+   never read into the snapshot. */
+export const probableSecret = (name: string, value: unknown): value is string => typeof value === 'string' && holdsCredential(name, value);
 
 /* Credentials written in the start command of a server: a password inside an address (scheme://user:password@host),
    a credential flag with its value (--api-key=…, --token …), NAME=value pairs (docker -e) and bare well-known tokens.
-   Returns one name per credential, never the value. */
-export function argSecrets(args: string[], url?: string): string[] {
+   Returns one name per credential, never the value; seen receives each value, kept in memory for the last pass that
+   removes them from every text of the snapshot. */
+export function argSecrets(args: string[], url?: string, seen: (value: string) => void = () => {}): string[] {
   const out: string[] = [];
-  const inUrl = (s: string) => /^[a-z][a-z0-9+.-]*:\/\/[^\s/@:]+:[^\s/@]+@/i.test(s);
-  const flag = /^--?([\w-]*(token|secret|password|passwd|api[-_]?key|auth|credential)[\w-]*)(=(.*))?$/i;
+  const inUrl = (s: string) => { const m = /^[a-z][a-z0-9+.-]*:\/\/[^\s/@:]*:([^\s/]+)@/i.exec(s); if (!m || reference(m[1])) return false; seen(m[1]); return true; };
+  const flag = /^--?([A-Za-z][\w-]*)(?:=([\s\S]*))?$/;
   args.forEach((a, i) => {
     const f = flag.exec(a);
     if (inUrl(a)) out.push(`arg ${i + 1} (password in address)`);
     else if (f) {
-      // --token-file /path names where the credential is, not the credential.
-      const v = f[3] ? f[4] : args[i + 1];
-      const pathLike = (s: string) => /^([A-Za-z]:[\\/]|~[\\/]|\/|\.{1,2}[\\/])/.test(s);
-      if (literalValue(v) && !/(file|path|dir|type|method|mode|header)$/i.test(f[1]) && !pathLike(v) && (f[3] || !v.startsWith('-')))
-        out.push(`--${f[1].replace(/^-+/, '')}`);
+      const v = f[2] ?? args[i + 1] ?? '';
+      if ((f[2] !== undefined || !v.startsWith('-')) && optionHolds(f[1], v)) { seen(v); out.push(`--${f[1]}`); }
     }
-    else { const kv = /^([A-Za-z_][A-Za-z0-9_]*)=(.+)$/.exec(a); if (kv && probableSecret(kv[1], kv[2])) out.push(kv[1]);
-      else if (tokenShaped(a)) out.push(`arg ${i + 1}`); }
+    else { const kv = /^([A-Za-z_][A-Za-z0-9_]*)=(.+)$/.exec(a); if (kv && probableSecret(kv[1], kv[2])) { seen(kv[2]); out.push(kv[1]); }
+      else if (tokenShaped(a)) { seen(a); out.push(`arg ${i + 1}`); } }
   });
   if (url) {
     if (inUrl(url)) out.push('url (password in address)');
-    try { for (const [k, v] of new URL(url).searchParams) if (probableSecret(k, v)) out.push(`url ?${k}`); } catch { /* not a URL */ }
+    try { for (const [k, v] of new URL(url).searchParams) if (probableSecret(k, v)) { seen(v); out.push(`url ?${opaque(k) ? '…' : k}`); } } catch { /* not a URL */ }
   }
   return [...new Set(out)];
 }
@@ -244,7 +234,7 @@ export function frontmatter(text: string): Record<string, string> {
   return out;
 }
 
-export { basename, dirname, isAbsolute, join };
+export { basename, dirname, isAbsolute, join, tokenShaped };
 
 /* Generic signals in an instruction or skill text (kept as signals, never the text). download-run: the text tells the
    agent to run code it downloads, piped (curl … | bash, iwr … | iex, bash <(curl …), eval "$(wget …)") or saved and

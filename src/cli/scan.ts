@@ -22,6 +22,7 @@ import { summaryOf } from '../engine/summary.ts';
 import { REPORT_VERSION } from '../report/render.ts';
 import { historyEntries, historyFile, withSchema } from '../report/export.ts';
 
+const newer = (a: string, b: string) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 const args = process.argv.slice(2);
 const out = resolve(args.includes('--out') ? args[args.indexOf('--out') + 1] : 'ascesa-report');
 const env = currentEnv();
@@ -71,6 +72,8 @@ const envId = createHash('sha256').update(salt + ':environment').digest('hex').s
 const { html, res, an, doc } = buildReport(snap as unknown as Snapshot, answers, redact, { ...ctx, history }, { ai, aiAnon, env: envId });
 const hist = an.history;
 mkdirSync(out, { recursive: true });
+// The folder describes this computer (names of folders, accounts, credentials): it must not end up in a repository.
+if (!existsSync(join(out, '.gitignore'))) writeFileSync(join(out, '.gitignore'), '# Written by ASCESA: this folder describes your computer, keep it out of version control.\n*\n');
 writeFileSync(join(out, 'snapshot.json'), JSON.stringify(snap, null, 2) + '\n');
 writeFileSync(join(out, 'result.json'), JSON.stringify(withSchema('result', res), null, 2) + '\n');
 // Everything the report shows, with versions and fingerprints (7.5, 7.10).
@@ -92,6 +95,10 @@ if (picked) console.log(`Questionnaire answers taken from ${picked} and copied t
 if (!answers) console.log(`No questionnaire answers yet: fill in the questionnaire in the report, download answers.json and run the scan again (it is picked up from the downloads folder, or pass --answers <file>).`);
 console.log(Object.entries(res.summary).map(([k, v]) => `${k}: ${v}`).join('  '));
 for (const f of res.findings) console.log(`${f.severity.padEnd(8)} ${f.title} (${f.agent ?? '-'})\n         ${f.path.join(' > ')}`);
+// Files written until 0.6.0 (engine 0.18.0) could hold the credentials of rules and start commands: say it once, to who has them.
+const old = ctx.prev && !(ctx.prev.versions && newer(ctx.prev.versions.engine, '0.18.0'));
+const exposed = ((snap as unknown as Snapshot).secrets ?? []).filter(x => ['arg', 'permission-rule'].includes(x.kind)).map(x => `${x.name} in ${x.file}`);
+if (old && exposed.length) console.log(`\nIMPORTANT: the files written here by ASCESA 0.6.0 or earlier could contain these credentials in clear:\n- ${[...new Set(exposed)].join('\n- ')}\nThis scan has replaced them. If you shared a report or snapshot.json made before, change those credentials.`);
 console.log(`\nReport: ${report}`);
 if (!args.includes('--no-open')) {
   const [cmd, a] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '""', report]] : [process.platform === 'darwin' ? 'open' : 'xdg-open', [report]];

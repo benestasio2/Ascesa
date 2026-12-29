@@ -20,7 +20,10 @@ function quiet<T>(f: () => T): T {
   try { return f(); } finally { process.emitWarning = emit; }
 }
 
-export function browserModules(): string {
+/* The same text for every page of a run: built once. */
+let built: string | undefined;
+export const browserModules = (): string => (built ??= build());
+function build(): string {
   const parts = MODULES.map(([name, file]) => {
     let js = quiet(() => stripTypeScriptTypes(readFileSync(join(root, file), 'utf8')));
     const exported = [...js.matchAll(/^export\s+(?:const|function|let|class)\s+([A-Za-z_$][\w$]*)/gm)].map(m => m[1]);

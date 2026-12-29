@@ -15,12 +15,22 @@ const walk = (dir: string): string[] => readdirSync(dir).sort().flatMap(f => {
   return statSync(p).isDirectory() ? walk(p) : [p];
 });
 
-export const loadCatalog = (dir = join(root, 'catalog')): CatalogEntry[] =>
-  walk(dir).filter(f => /\.ya?ml$/.test(f)).map(f => parse(readFileSync(f, 'utf8')) as CatalogEntry);
+/* The files of the package are parsed once: a scan builds several documents from the same catalog and rules. What is
+   shared is frozen, so nobody can change what the others read. Files outside the package are read every time. */
+const loaded = new Map<string, unknown>();
+const freeze = <T>(v: T): T => { if (v && typeof v === 'object' && !Object.isFrozen(v)) { Object.freeze(v); Object.values(v).forEach(freeze); } return v; };
+const once = <T>(paths: string[], make: () => T): T => {
+  if (!paths.every(p => p.startsWith(root))) return make();
+  const k = paths.join('|');
+  if (!loaded.has(k)) loaded.set(k, freeze(make()));
+  return loaded.get(k) as T;
+};
+const yaml = <T>(file: string): T => parse(readFileSync(file, 'utf8')) as T;
+
+export const loadCatalog = (dir = join(root, 'catalog')): CatalogEntry[] => once([dir], () => walk(dir).filter(f => /\.ya?ml$/.test(f)).map(f => yaml<CatalogEntry>(f)));
 /* The rules travel with the archive of known vulnerabilities, so every run of the engine (page included) has it. */
 export const loadRules = (file = join(root, 'rules', 'rules.yaml'), adv = join(root, 'advisories', 'advisories.yaml'), mal = join(root, 'advisories', 'malicious.txt.gz')): RuleSet =>
-  ({ ...(parse(readFileSync(file, 'utf8')) as RuleSet), ...(existsSync(adv) ? { advisories: parse(readFileSync(adv, 'utf8')) as Advisories } : {}),
-    ...(existsSync(mal) ? { malicious: loadMalicious(mal) } : {}) });
+  once([file, adv, mal], () => ({ ...yaml<RuleSet>(file), ...(existsSync(adv) ? { advisories: yaml<Advisories>(adv) } : {}), ...(existsSync(mal) ? { malicious: loadMalicious(mal) } : {}) }));
 /* The list of known malicious packages (advisories/malicious.txt.gz, written by npm run malicious:update). */
 /* Read once per file: the list is large (hundreds of thousands of names) and the engine treats it as read-only. */
 const malCache = new Map<string, Malicious>();
@@ -37,11 +47,11 @@ export const loadMalicious = (file: string): Malicious => {
   return mal;
 };
 export const loadSnapshot = (file: string): Snapshot => JSON.parse(readFileSync(file, 'utf8')) as Snapshot;
-export const loadQuestions = (file = join(root, 'questions', 'triggers.yaml')): QuestionTable => parse(readFileSync(file, 'utf8')) as QuestionTable;
+export const loadQuestions = (file = join(root, 'questions', 'triggers.yaml')): QuestionTable => once([file], () => yaml<QuestionTable>(file));
 /* Common controls, norms and review sheets (Tappa 5). */
-export const loadControls = (dir = join(root, 'controls')): ControlSet => {
-  const c = parse(readFileSync(join(dir, 'controls.yaml'), 'utf8')) as { version: string; controls: ControlSet['controls'] };
-  const n = parse(readFileSync(join(dir, 'norms.yaml'), 'utf8')) as { norms: ControlSet['norms'] };
-  const reviews = readdirSync(join(dir, 'reviews')).filter(f => f.endsWith('.yaml')).sort().map(f => parse(readFileSync(join(dir, 'reviews', f), 'utf8')) as Review);
+export const loadControls = (dir = join(root, 'controls')): ControlSet => once([dir], () => {
+  const c = yaml<{ version: string; controls: ControlSet['controls'] }>(join(dir, 'controls.yaml'));
+  const n = yaml<{ norms: ControlSet['norms'] }>(join(dir, 'norms.yaml'));
+  const reviews = readdirSync(join(dir, 'reviews')).filter(f => f.endsWith('.yaml')).sort().map(f => yaml<Review>(join(dir, 'reviews', f)));
   return { version: c.version, controls: c.controls, norms: n.norms, reviews };
-};
+});

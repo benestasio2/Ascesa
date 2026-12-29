@@ -1,0 +1,61 @@
+# Every push to main and every pull request: types, data, tests and conformance on the systems ASCESA scans, and the
+# report page in a real browser. Read only: no token beyond reading the code, no secret, nothing published.
+# Actions are pinned to a commit (the tag in the comment) and no cache is used, as in publish.yml.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: ${{ matrix.os }}, Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+        node: ['22.18']
+        include:
+          - os: ubuntu-latest
+            node: '24'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          package-manager-cache: false
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      - run: npm run check
+      - run: npm run validate
+      - run: npm test
+      - run: npm run conformance
+
+  page:
+    name: Report page in a browser
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          package-manager-cache: false
+          node-version: '22.18'
+      - run: npm ci
+      # The examples as this version writes them, answered from start to end as a person would.
+      - run: npm run examples -- --out examples-now
+      - run: npm run page-check -- examples-now/personale-mirato.html
+      - run: npm run page-check -- examples-now/organizzazione-esteso.html

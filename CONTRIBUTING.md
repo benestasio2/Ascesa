@@ -45,6 +45,8 @@ Describe it with a **fictitious** environment that reproduces it (never your rea
 npm run check && npm run validate && npm test && npm run conformance
 ```
 
+GitHub runs the same checks for every pull request on Windows, Linux and macOS, and opens the report page in a real browser (`.github/workflows/checks.yml`).
+
 ## Sign-off (DCO)
 
 Every commit must carry a `Signed-off-by: Name <email>` line (`git commit -s`): with it you certify the

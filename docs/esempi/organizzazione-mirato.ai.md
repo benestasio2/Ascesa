@@ -30,7 +30,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-11 09:00 UTC, sistema macOS.
 - Profilo: organizzazione; questionario: mirato.
 - Piattaforme: Assistente codice, Triage supporto, Assistente vendite, Report automatici; agenti costruiti dentro: 1; spazi (cartelle, repository, database): 3.
-- Versioni: motore 0.17.0, regole 0.17.0, report 0.25.0.
+- Versioni: motore 0.18.1, regole 0.17.1, report 0.26.1.
 
 ## Rischio generale
 
@@ -167,8 +167,8 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 - Assistente codice: gravità media, confermata dalla configurazione; poggia su evidenza: GITHUB_PERSONAL_ACCESS_TOKEN; il rimedio chiude la causa (verificato dal motore).
 - Percorso: Assistente codice → GITHUB_PERSONAL_ACCESS_TOKEN
 - Perché conta: Il file contiene il valore di una credenziale: chi legge il file, un backup o una copia sincronizzata la ottiene, qualunque sia l’esposizione della piattaforma. ASCESA ne registra solo il nome.
-- Cosa fare: Sposta il valore in un gestore di credenziali o in una variabile d’ambiente del sistema e lascia nel file solo il riferimento.
-  - Togli il valore dal file indicato e fallo leggere dall’ambiente o da un gestore di credenziali.
+- Cosa fare: Sposta il valore in un gestore di credenziali o in una variabile d’ambiente del sistema e lascia nel file solo il riferimento; se è dentro una regola di permesso, cancella la regola. Poi cambia la credenziale.
+  - Togli il valore dal file indicato e fallo leggere dall’ambiente o da un gestore di credenziali; se è dentro una regola di permesso, cancella la regola. Poi cambia la credenziale.
 
 ### 8. Permessi più ampi del necessario (R4)
 
@@ -387,14 +387,14 @@ Mostra:
 
 | # | Azione | Descrizione | Cosa chiude | Cosa perdi | Gestione |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Togli webhook da Assistente vendite | Evita il rischio: toglie uno strumento Vedi nel grafo | Critica da sola: R1 · Assistente vendite R2 · Assistente vendite R2 · Triage supporto | Assistente vendite non avrà più webhook e quello che permette di fare. | Da decidere |
-| 2 | Togli github da Assistente codice | Evita il rischio: toglie uno strumento Vedi nel grafo (2 percorsi) | Critica insieme alle azioni 1, 5, 7, 8 e 11: R1 · Assistente codice R3 · Assistente codice R7 · Assistente codice | Assistente codice non avrà più github e quello che permette di fare. | Da decidere |
-| 3 | Scollega Gmail da Triage supporto | Da confermare prima (elemento non letto) Evita il rischio: toglie uno strumento Vedi nel grafo | Critica da sola: R1 · Triage supporto insieme alle azioni 1, 2, 5, 7, 8 e 11: R3 · Triage supporto R3 · Assistente vendite | Triage supporto non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. | Da decidere |
+| 1 | Togli webhook da Assistente vendite | Evita il rischio: toglie uno strumento Chiude l’uscita: Web Vedi nel grafo | Critica da sola: R1 · Assistente vendite R2 · Assistente vendite R2 · Triage supporto | Assistente vendite non avrà più webhook e quello che permette di fare. | Da decidere |
+| 2 | Togli github da Assistente codice | Evita il rischio: toglie uno strumento Chiude l’uscita: Messaggi a persone e Condivisione e pubblicazione Vedi nel grafo (2 percorsi) | Critica insieme alle azioni 1, 5, 7, 8 e 11: R1 · Assistente codice R3 · Assistente codice R7 · Assistente codice | Assistente codice non avrà più github e quello che permette di fare. | Da decidere |
+| 3 | Scollega Gmail da Triage supporto | Da confermare prima (elemento non letto) Evita il rischio: toglie uno strumento Chiude l’uscita: Messaggi a persone Vedi nel grafo | Critica da sola: R1 · Triage supporto insieme alle azioni 1, 2, 5, 7, 8 e 11: R3 · Triage supporto R3 · Assistente vendite | Triage supporto non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. | Da decidere |
 | 4 | Sandbox con rete limitata, o separa web e dati (Report automatici) | Da confermare prima (elemento non letto) Vedi nel grafo | Critica R1 · Report automatici | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
 | 5 | repository-468ec7 in sola lettura per Assistente codice: permissions.deny Edit(~/cartella-63f0f8/cartella-67bdee/**) | Vedi nel grafo | Alta insieme alle azioni 7, 8 e 11: R6 · code-reviewer | Assistente codice non potrà più modificare repository-468ec7: quelle note le aggiorni tu. | Da decidere |
 | 6 | Conferma prima delle azioni irreversibili (Report automatici) | Da confermare prima (elemento non letto) | Alta R3 · Report automatici | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
-| 7 | Togli Claude Code web tools da Assistente codice: hai indicato che non serve | — | Media da sola: R4 · Assistente codice | Assistente codice non avrà più Claude Code web tools e quello che permette di fare. | Da decidere |
-| 8 | Sandbox attiva con rete limitata su Assistente codice | — | Media da sola: R10 · Assistente codice | I comandi di Assistente codice girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi. | Da decidere |
+| 7 | Togli Claude Code web tools da Assistente codice: hai indicato che non serve | Chiude l’uscita: Web | Media da sola: R4 · Assistente codice | Assistente codice non avrà più Claude Code web tools e quello che permette di fare. | Da decidere |
+| 8 | Sandbox attiva con rete limitata su Assistente codice | Chiude l’uscita: Web | Media da sola: R10 · Assistente codice | I comandi di Assistente codice girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi. | Da decidere |
 | 9 | Togli le credenziali dai file di configurazione (Assistente codice) | — | Media R12 · Assistente codice | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
 | 10 | Indica un responsabile per ogni elemento | — | Info R15 · Elemento senza responsabile dichiarato | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
 | 11 | Conferma di ogni azione su Assistente codice (permissions.defaultMode = default) | Vedi nel grafo | Info abbassa la gravità dei rilievi, non chiude cause | Assistente codice si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento. | Da decidere |
@@ -448,15 +448,15 @@ Da dove entra un contenuto manipolato a dove fa danno. Quelli tratteggiati non c
 
 - Critico Legge contenuti non fidati, vede dati privati e può inviarli all’esterno Report automatici → Internet non conta: componente sconosciuto, caso peggiore Vedi la causa
 
-- Critico Legge contenuti non fidati, vede dati privati e può inviarli all’esterno Assistente codice → Internet Vedi la causa
+- Critico Legge contenuti non fidati, vede dati privati e può inviarli all’esterno Assistente codice → Web, Messaggi a persone e Condivisione e pubblicazione Vedi la causa
 
-- Critico Legge contenuti non fidati, vede dati privati e può inviarli all’esterno Triage supporto → Internet Vedi la causa
+- Critico Legge contenuti non fidati, vede dati privati e può inviarli all’esterno Triage supporto → Messaggi a persone Vedi la causa
 
-- Critico Legge contenuti non fidati, vede dati privati e può inviarli all’esterno Assistente vendite → Internet Vedi la causa
+- Critico Legge contenuti non fidati, vede dati privati e può inviarli all’esterno Assistente vendite → Web Vedi la causa
 
-- Critico Contenuti non fidati arrivano attraverso un altro componente Assistente vendite → cartella-f7407c → Triage supporto → Internet Vedi la causa
+- Critico Contenuti non fidati arrivano attraverso un altro componente Assistente vendite → cartella-f7407c → Triage supporto → Messaggi a persone Vedi la causa
 
-- Critico Contenuti non fidati arrivano attraverso un altro componente Triage supporto → cartella-f7407c → Assistente vendite → Internet Vedi la causa
+- Critico Contenuti non fidati arrivano attraverso un altro componente Triage supporto → cartella-f7407c → Assistente vendite → Web Vedi la causa
 
 - Alto Istruzioni modificabili da un componente esposto Assistente codice → repository-468ec7 → code-reviewer Vedi la causa
 
@@ -637,7 +637,7 @@ Account usati e credenziali raggiungibili (solo il nome).
 | --- | --- | --- |
 | Local user | Utente locale (nome non registrato) | rilevato |
 | Support mailbox account | account web (impronta, non l’indirizzo) | rilevato |
-| GITHUB_PERSONAL_ACCESS_TOKEN | credenziale di un server MCP · ~/.claude.json · valore non letto | rilevato |
+| GITHUB_PERSONAL_ACCESS_TOKEN | credenziale di un server MCP · ~/.claude.json · valore non conservato | rilevato |
 
 ### Configurato ma non attivo
 
@@ -671,7 +671,7 @@ Gravità Rilievo Componente Perché Certezza
 
 - **Cosa significa**: Un’istruzione nascosta in un contenuto non fidato, per esempio una pagina web o un’email, può spingere il componente a inviare all’esterno i dati privati che vede. È ciò che la configurazione consente, non qualcosa che è stato osservato.
 
-- **Percorso**: Assistente codice → Internet Vedi nel grafo
+- **Percorso**: Assistente codice → Web, Messaggi a persone e Condivisione e pubblicazione Vedi nel grafo
 
 - **Come potrebbe succedere**: Un contenuto scritto da altri (l’output di un comando, una pagina web e una issue o una pull request) arriva ad Assistente codice attraverso Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools e github. Il contenuto contiene un’istruzione nascosta: Assistente codice la legge come se fosse tua. Assistente codice legge dati privati con Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor) e github. Li invia all’esterno con Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools e github. ▶ Guarda nel grafo
 
@@ -694,9 +694,9 @@ Componenti: claude-code internet
 
 - **Cosa significa**: Come per R1 (Assistente codice).
 
-- **Percorso**: Triage supporto → Internet Vedi nel grafo
+- **Percorso**: Triage supporto → Messaggi a persone Vedi nel grafo
 
-- **Perché**: Triage supporto legge contenuti non fidati con Gmail. Triage supporto può inviare dati all’esterno con Gmail.
+- **Perché**: Triage supporto legge contenuti non fidati con Gmail. Triage supporto può inviare dati all’esterno (messaggi a persone) con Gmail.
 
 - **Su cosa poggia**: Evidenza: tickets; Dichiarato: Gmail
 
@@ -713,9 +713,9 @@ Componenti: claude-desktop internet
 
 - **Cosa significa**: Come per R1 (Assistente codice).
 
-- **Percorso**: Assistente vendite → Internet Vedi nel grafo
+- **Percorso**: Assistente vendite → Web Vedi nel grafo
 
-- **Perché**: Assistente vendite legge contenuti non fidati con webhook. Assistente vendite può inviare dati all’esterno con webhook.
+- **Perché**: Assistente vendite legge contenuti non fidati con webhook. Assistente vendite può inviare dati all’esterno (web) con webhook.
 
 - **Su cosa poggia**: Evidenza: webhook, crm, tickets
 
@@ -736,7 +736,7 @@ Componenti: cursor internet
 
 - **Percorso**: Report automatici → Internet Vedi nel grafo
 
-- **Perché**: Report automatici legge contenuti non fidati con mcp-internal-reporting. Report automatici può inviare dati all’esterno con mcp-internal-reporting.
+- **Perché**: Report automatici legge contenuti non fidati con mcp-internal-reporting. Report automatici può inviare dati all’esterno (canale non noto) con mcp-internal-reporting.
 
 - **Su cosa poggia**: Evidenza: mcp-internal-reporting
 
@@ -757,7 +757,7 @@ Componenti: vscode internet
 
 - **Cosa significa**: Non li legge direttamente: arrivano da uno spazio condiviso, da un altro agente o da una delega. In più vede dati privati e può inviarli all’esterno. Togliere i suoi ingressi diretti non chiude questo percorso.
 
-- **Percorso**: Triage supporto → cartella-f7407c → Assistente vendite → Internet Vedi nel grafo
+- **Percorso**: Triage supporto → cartella-f7407c → Assistente vendite → Web Vedi nel grafo
 
 - **Come potrebbe succedere**: Triage supporto legge contenuti non fidati (strumenti elencati sopra). cartella-f7407c è raggiungibile perché Triage supporto ci può scrivere. Assistente vendite legge cartella-f7407c. Assistente vendite legge dati privati con tickets e crm e può inviarli all’esterno con webhook. ▶ Guarda nel grafo
 
@@ -782,9 +782,9 @@ Componenti: cursor claude-desktop st-58b42c internet
 
 - **Cosa significa**: Come per R2 (Assistente vendite).
 
-- **Percorso**: Assistente vendite → cartella-f7407c → Triage supporto → Internet Vedi nel grafo
+- **Percorso**: Assistente vendite → cartella-f7407c → Triage supporto → Messaggi a persone Vedi nel grafo
 
-- **Perché**: Assistente vendite legge contenuti non fidati (strumenti elencati sopra). cartella-f7407c è raggiungibile perché Assistente vendite ci può scrivere. Triage supporto legge cartella-f7407c. Triage supporto può inviare dati all’esterno (strumenti elencati sopra).
+- **Perché**: Assistente vendite legge contenuti non fidati (strumenti elencati sopra). cartella-f7407c è raggiungibile perché Assistente vendite ci può scrivere. Triage supporto legge cartella-f7407c. Triage supporto può inviare dati all’esterno (messaggi a persone) (strumenti elencati sopra).
 
 - **Su cosa poggia**: Evidenza: cartella-f7407c, tickets; Dichiarato: Gmail
 
@@ -916,7 +916,7 @@ Componenti: vscode
 Causa R6-dc2ba5 · regola R6 · rilievi R6-3411215a
 Componenti: ag-shop-reviewer claude-code st-0dcedc
 
-**Alta; rischio critico R7 Credenziale raggiungibile da un componente esposto Assistente codice Credenziale GITHUB_PERSONAL_ACCESS_TOKEN in ~/.claude.json, valore non letto. confermato; persistente; impatto alto: dati sensibili**
+**Alta; rischio critico R7 Credenziale raggiungibile da un componente esposto Assistente codice Credenziale GITHUB_PERSONAL_ACCESS_TOKEN in ~/.claude.json, valore non conservato. confermato; persistente; impatto alto: dati sensibili**
 
 - **Cosa significa**: Un componente che riceve contenuti non fidati può usare o leggere una credenziale (token, chiave).
 
@@ -926,7 +926,7 @@ Componenti: ag-shop-reviewer claude-code st-0dcedc
 
 - **Su cosa poggia**: Evidenza: GITHUB_PERSONAL_ACCESS_TOKEN
 
-- **Dalla scansione**: Credenziale GITHUB_PERSONAL_ACCESS_TOKEN in ~/.claude.json, valore non letto.
+- **Dalla scansione**: Credenziale GITHUB_PERSONAL_ACCESS_TOKEN in ~/.claude.json, valore non conservato.
 
 - **Cosa fare**: rimedio verificato: chiude la causa Dai la credenziale solo a un componente senza contenuti non fidati, riducine i permessi o spostala in un gestore di credenziali. File ~/.claude/settings.json · chiave permissions.deny (verificata sulla documentazione il 2026-11-14); Oppure sposta la credenziale in un gestore di credenziali. { "permissions": { "deny": ["Read( )"] } }
 
@@ -962,7 +962,7 @@ Componenti: claude-code sec-github-pat
 Causa R10-86b104 · regola R10 · rilievi R10-5bd54e6a
 Componenti: claude-code
 
-**Media R12 Credenziale scritta in chiaro in un file di configurazione Assistente codice Credenziale GITHUB_PERSONAL_ACCESS_TOKEN scritta in ~/.claude.json; il valore non è stato letto. confermato; nuova; impatto alto: dati sensibili**
+**Media R12 Credenziale scritta in chiaro in un file di configurazione Assistente codice Credenziale GITHUB_PERSONAL_ACCESS_TOKEN scritta in ~/.claude.json; il valore non viene conservato. confermato; nuova; impatto alto: dati sensibili**
 
 - **Cosa significa**: Il file contiene il valore di una credenziale: chi legge il file, un backup o una copia sincronizzata la ottiene, qualunque sia l’esposizione della piattaforma. ASCESA ne registra solo il nome.
 
@@ -972,9 +972,9 @@ Componenti: claude-code
 
 - **Su cosa poggia**: Gli stessi elementi della causa sopra.
 
-- **Dalla scansione**: Credenziale GITHUB_PERSONAL_ACCESS_TOKEN scritta in ~/.claude.json; il valore non è stato letto.
+- **Dalla scansione**: Credenziale GITHUB_PERSONAL_ACCESS_TOKEN scritta in ~/.claude.json; il valore non viene conservato.
 
-- **Cosa fare**: rimedio verificato: chiude la causa Sposta il valore in un gestore di credenziali o in una variabile d’ambiente del sistema e lascia nel file solo il riferimento. Togli il valore dal file indicato e fallo leggere dall’ambiente o da un gestore di credenziali.
+- **Cosa fare**: rimedio verificato: chiude la causa Sposta il valore in un gestore di credenziali o in una variabile d’ambiente del sistema e lascia nel file solo il riferimento; se è dentro una regola di permesso, cancella la regola. Poi cambia la credenziale. Togli il valore dal file indicato e fallo leggere dall’ambiente o da un gestore di credenziali; se è dentro una regola di permesso, cancella la regola. Poi cambia la credenziale.
 
 - **Quando non è più presente**: Il file non contiene più il valore della credenziale.
 
@@ -1117,14 +1117,14 @@ Critica 1 Alta 7 8 2 3 4 5 6 Media 9 Bassa 12 11 10 Basso Medio Alto Critico
 
 | # | Rischio | Su | P×I | Livello | Affidabilità |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Uscita di dati da Assistente codice Vedi nel grafo (2 percorsi) Beni: repository-468ec7 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità critica: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5; invio all’esterno senza sandbox di rete +1 Impatto critico: credenziali, azioni irreversibili possibili Affidabilità media: Una parte poggia sulle risposte al questionario; la modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R1, R7, R10, R4 | Assistente codice | 4×4 = 16 | Critico sopra la soglia | Media |
+| 1 | Uscita di dati da Assistente codice Vedi nel grafo (2 percorsi) Beni: repository-468ec7 Da dove escono i dati: Web, Messaggi a persone e Condivisione e pubblicazione angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità critica: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5; invio all’esterno senza sandbox di rete +1 Impatto critico: credenziali, azioni irreversibili possibili Affidabilità media: Una parte poggia sulle risposte al questionario; la modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R1, R7, R10, R4 | Assistente codice | 4×4 = 16 | Critico sopra la soglia | Media |
 | 2 | Azioni irreversibili guidate da contenuti non fidati su Assistente codice Beni: repository-468ec7 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5 Impatto critico: credenziali, azioni irreversibili possibili Affidabilità media: Una parte poggia sulle risposte al questionario; la modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R3, R10, R4 | Assistente codice | 3×4 = 12 | Critico sopra la soglia | Media |
 | 3 | Azioni irreversibili guidate da contenuti non fidati su Triage supporto Beni: cartella-f7407c angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5 Impatto critico: dati personali di altre persone, azioni irreversibili possibili Affidabilità media: La modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R3 | Triage supporto | 3×4 = 12 | Critico sopra la soglia | Media |
 | 4 | Azioni irreversibili guidate da contenuti non fidati su Assistente vendite Beni: cartella-f7407c e cartella-8f6dcb angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5 Impatto critico: dati economici e dati personali di altre persone, azioni irreversibili possibili Affidabilità media: La modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R3 | Assistente vendite | 3×4 = 12 | Critico sopra la soglia | Media |
-| 5 | Uscita di dati da Triage supporto Vedi nel grafo (2 percorsi) Beni: cartella-f7407c angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5 Impatto critico: dati personali di altre persone, azioni irreversibili possibili Affidabilità bassa: Poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte); la modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R1, R2 | Triage supporto | 3×4 = 12 | Critico sopra la soglia da confermare | Bassa |
-| 6 | Uscita di dati da Assistente vendite Vedi nel grafo (2 percorsi) Beni: cartella-f7407c e cartella-8f6dcb angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5 Impatto critico: dati economici e dati personali di altre persone, azioni irreversibili possibili Affidabilità media: Una parte delle cause poggia su elementi non letti nella configurazione; la modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R1, R2 | Assistente vendite | 3×4 = 12 | Critico sopra la soglia | Media |
+| 5 | Uscita di dati da Triage supporto Vedi nel grafo (2 percorsi) Beni: cartella-f7407c Da dove escono i dati: Messaggi a persone angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5 Impatto critico: dati personali di altre persone, azioni irreversibili possibili Affidabilità bassa: Poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte); la modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R1, R2 | Triage supporto | 3×4 = 12 | Critico sopra la soglia da confermare | Bassa |
+| 6 | Uscita di dati da Assistente vendite Vedi nel grafo (2 percorsi) Beni: cartella-f7407c e cartella-8f6dcb Da dove escono i dati: Web angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5 Impatto critico: dati economici e dati personali di altre persone, azioni irreversibili possibili Affidabilità media: Una parte delle cause poggia su elementi non letti nella configurazione; la modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R1, R2 | Assistente vendite | 3×4 = 12 | Critico sopra la soglia | Media |
 | 7 | Azioni irreversibili guidate da contenuti non fidati su Report automatici Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità bassa: Poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte); viene da un componente sconosciuto, con le capacità supposte nel caso peggiore; la modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R3 | Report automatici | 3×3 = 9 | Alto sopra la soglia da confermare componente sconosciuto | Bassa |
-| 8 | Uscita di dati da Report automatici Vedi nel grafo Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità bassa: Poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte); viene da un componente sconosciuto, con le capacità supposte nel caso peggiore; la modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R1 | Report automatici | 3×3 = 9 | Alto sopra la soglia da confermare componente sconosciuto | Bassa |
+| 8 | Uscita di dati da Report automatici Vedi nel grafo Da dove escono i dati: canale non noto Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; nessuna conferma obbligatoria per ogni azione +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità bassa: Poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte); viene da un componente sconosciuto, con le capacità supposte nel caso peggiore; la modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R1 | Report automatici | 3×3 = 9 | Alto sopra la soglia da confermare componente sconosciuto | Bassa |
 | 9 | Istruzioni alterate per code-reviewer Vedi nel grafo Beni: repository-468ec7 angolo cieco o convinzione errata su questo componente Perché Un componente esposto scrive nelle istruzioni dell’agente; a ogni avvio l’agente le segue. Probabilità media: contenuti non fidati attraverso un passaggio +2; nessuna conferma obbligatoria per ogni azione +0,5 Impatto critico: credenziali Affidabilità media: Una parte poggia sulle risposte al questionario; la modalità di approvazione non è impostata in un file: la probabilità è stimata. Cause: R6, R10, R4 | code-reviewer | 2×4 = 8 | Alto sopra la soglia | Media |
 | 10 | Credenziale leggibile in ~/.claude.json Beni: repository-468ec7 angolo cieco o convinzione errata su questo componente Perché Chi legge il file, una sua copia o un backup ottiene la credenziale. Probabilità bassa: esposizione latente +1 Impatto critico: credenziali Affidabilità alta: Tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate. Cause: R12 | Assistente codice | 1×4 = 4 | Medio entro la soglia | Alta |
 | 11 | Strumento sconosciuto su Report automatici Perché Uno strumento di cui non si conoscono le capacità agisce senza che nessuno lo abbia valutato. Probabilità bassa: esposizione latente +1 Impatto medio: dati non dichiarati Affidabilità alta: Tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate. Cause: R5 | Report automatici | 1×2 = 2 | Basso entro la soglia | Alta |
@@ -2015,6 +2015,8 @@ I codici e i simboli che compaiono nelle schede.
 
 - **Lettere sul nodo**: Le capacità della piattaforma o dell’agente, con le lettere qui sopra.
 
+- **Dove esce**: Le uscite dei dati, secondo il catalogo: Web (richieste a qualsiasi indirizzo: browser, fetch, comandi), Messaggi a persone (email, chat, commenti, inviti), Condivisione e pubblicazione (permessi, link pubblici, siti e repository pubblicati). Internet quando il canale non è noto: componente sconosciuto o voce senza canale.
+
 ### Copertura
 
 Ogni posizione controllata e il suo esito.
@@ -2086,9 +2088,9 @@ Per ogni file letto: impronta SHA-256, data di modifica e le sole chiavi usate c
 | ~/cartella-e16091/cartella-cff577: dati contenuti | dati personali di altre persone, dati economici |
 | ~/cartella-e16091/cartella-921891/file-2bfdbb.db: dati contenuti | dati personali di altre persone |
 
-- **Versioni**: motore 0.17.0 · regole 0.17.0 · controlli 0.5.0 · report 0.25.0 · collettore 0.0.1-example
+- **Versioni**: motore 0.18.1 · regole 0.17.1 · controlli 0.5.0 · report 0.26.1 · collettore 0.0.1-example
 
-- **Impronte SHA-256**: snapshot raccolto 0d5ba37c5690cb8e… · catalogo 7e68ce5a9baac4b3… · regole 9fe19c6abea63fe0… · archivio vulnerabilità 8f4b4ab4d5c9c38c… · controlli 396f3e662136b7be… · domande 3621182317d83655… · risposte 04a05cd934d13ed3… · file letti con impronta: 6, elencati nell’appendice delle evidenze. Impronte complete in assessment.json.
+- **Impronte SHA-256**: snapshot raccolto 0d5ba37c5690cb8e… · catalogo 83b9b4ce394e5250… · regole 504e760a1efb0727… · archivio vulnerabilità 8f4b4ab4d5c9c38c… · controlli 396f3e662136b7be… · domande 3621182317d83655… · risposte 04a05cd934d13ed3… · file letti con impronta: 6, elencati nell’appendice delle evidenze. Impronte complete in assessment.json.
 
 - **Nota**: ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali. Stesso snapshot, stesso catalogo e stesse regole danno sempre questo risultato. Il report è un file locale: non contiene segreti e non invia dati. Identificatori personali oscurati (nomi di cartelle e repository, sessioni, percorsi) con segnaposto stabili.
 

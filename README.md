@@ -37,7 +37,7 @@ npx ascesa
 
 The report opens in your browser after a few seconds. Nothing is installed permanently and nothing on the computer is changed: to run it again, use the same command.
 
-`npx` downloads the [npm package](https://www.npmjs.com/package/ascesa) and runs it; `npx ascesa@0.6.0` runs a given version. From 0.2.2 every version is built from this repository by a GitHub workflow, with a provenance statement that says so (`npm audit signatures` checks it), and goes public only after the maintainer approves it with two-factor authentication. From a clone: `npm install`, then `npm run scan`.
+`npx` downloads the [npm package](https://www.npmjs.com/package/ascesa) and runs it; `npx ascesa@0.6.1` runs a given version. From 0.2.2 every version is built from this repository by a GitHub workflow, with a provenance statement that says so (`npm audit signatures` checks it), and goes public only after the maintainer approves it with two-factor authentication. From a clone: `npm install`, then `npm run scan`.
 
 The report opens in your browser. Files are written to `./ascesa-report`:
 
@@ -45,13 +45,15 @@ The report opens in your browser. Files are written to `./ascesa-report`:
 |---|---|
 | `report.html` | the report; a local file, it loads nothing from the network |
 | `snapshot.json` | what was read, in a documented format (`schemas/snapshot.schema.json`); open it to see exactly what ASCESA kept |
-| `per-assistente-ai.md` | the assessment in Markdown, always redacted, written to be given to an AI assistant ("is this fine? what do I do first?"): it tells the assistant what it may and may not conclude, summarises, then holds the whole report tab by tab |
+| `per-assistente-ai.md` | the assessment in Markdown, written to be given to an AI assistant ("is this fine? what do I do first?"): it tells the assistant what it may and may not conclude, summarises, then holds the whole report tab by tab. It has the real names of folders and projects; `per-assistente-ai-anonimo.md` replaces them with placeholders |
 | `assessment.json` | everything the report shows, with versions and SHA-256 fingerprints of every input (`schemas/assessment.schema.json`) |
 | `result.json` | the result of the engine (`schemas/result.schema.json`) |
 | `findings.sarif` | the findings in SARIF 2.1.0, for other tools |
 | `summary.json` | only with `--summary`: an anonymous summary (scores, counts, dates, profile; no names or paths) that `ascesa aggregate` joins with others |
 | `answers.json` | your questionnaire answers and your decisions on the remediation plan: download them from the report and run the scan again, it takes the newest `answers.json` from your downloads folder and copies it here (or pass `--answers <file>`) |
 | `prev.json`, `history.json` | causes, risks and knowledge of the last scan, and one line per scan: the next report shows what is present again, new or gone, and the trend |
+
+These files describe your computer: which agents you use, with which permissions, on which folders. The folder has a `.gitignore` so that it stays out of repositories; look inside a file before you share it.
 
 Options: `--out <folder>`, `--no-open`, `--redact` (the report hides user name, folder and repository names, session ids and personal paths behind stable placeholders). `npx ascesa report <snapshot.json> [<out.html>]` builds a report from a saved snapshot, with `--answers`, `--prev`, `--history` and `--redact`. `--help` for the rest.
 
@@ -63,6 +65,7 @@ It reads the configuration files of the agent clients it knows (MCP servers, per
 |---|---|
 | values of tokens, keys, passwords | their names and where they are |
 | arguments of commands | the program name and the script it runs |
+| text of permission rules | the program, its subcommand, the names of the options, hosts, paths and wildcards; the rest is `…` |
 | contents of files and instructions | the folders they point to |
 | email addresses, account ids | a fingerprint salted with a random value kept in the output folder (`.salt`) |
 | your user name, computer name | paths start with `~` |
@@ -87,7 +90,7 @@ ASCESA writes only in its output folder; the rest of the computer is only read. 
   - MCP servers only: Cursor, Windsurf, Gemini CLI, LM Studio;
   - recognised but not read: Continue, and agent extensions of VS Code (Cline, Roo Code and others), reported as such.
 - **What it reads**: MCP servers, permissions, sandbox, hooks, plugins and extensions, instruction files and skills, sub-agents, folders granted to cloud sessions and routines, credentials by name and place, git repositories and their remotes, traces of account connectors.
-- **What it gives**: 24 rules, a risk register, a remediation plan with your decisions, ISO/IEC 27001 and 42001, GDPR and AI Act as indicators, a document for an AI assistant, an anonymous contribution.
+- **What it gives**: 30 rules (6 experimental), a risk register, a remediation plan with your decisions, ISO/IEC 27001 and 42001, GDPR and AI Act as indicators, a document for an AI assistant, an anonymous contribution.
 - **Limits**:
   - it reads configuration, not behaviour: what agents actually do needs red teaming;
   - agents running in the cloud (scheduled routines, skills of web chats, connectors of the account) are seen only through what the local configuration says about them; the questionnaire can add the rest, marked as declared;
@@ -105,7 +108,7 @@ Behaviour at runtime, agents written in code, features for organisations, legal 
 ## Specification, conformance, signatures
 
 - `spec/`: the rules in normative form, the method (risk, level, knowledge index) with worked examples, the threat model and limits, the file formats, what is out of 1.0, version policy and how to cite.
-- `conformance/`: 89 synthetic cases with intent and expected result, to check this or another implementation (`npm run conformance`).
+- `conformance/`: 123 synthetic cases with intent and expected result, to check this or another implementation (`npm run conformance`).
 - `ascesa sign keygen|manifest|sign|verify`: optional Ed25519 signatures of a report or of the release manifest.
 
 ## Examples

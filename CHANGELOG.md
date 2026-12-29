@@ -2,9 +2,40 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
-## Unreleased
-Engine 0.18.0, report 0.26.0, assessment schema 1.5.0, catalog entry schema 0.3.0. Rules, findings, risks and levels
-unchanged: the conformance cases differ only in the hash of the catalog.
+## Package 0.6.1 (2026-12-29)
+Security fix: credentials written in permission rules, start commands and other free text were copied into the files
+ASCESA writes. Summary and what to do: `RELEASE-NOTES.md`.
+
+Collector 0.13.1, engine 0.18.1, rules 0.17.1, report 0.26.1, assessment schema 1.5.0, catalog entry schema 0.3.0. The
+snapshot schema stays 0.1.0 (one more kind of credential). Findings, risks and levels of the conformance cases do not
+change.
+
+### Fixed
+- **Credentials in clear in the output (all versions up to 0.6.0).** The collector copied some texts as they were in the
+  files, so a password written inside them ended up in `snapshot.json`, in the report, also with `--redact`, in the
+  documents for an AI assistant and in the other exports: permission rules (`Bash(PGPASSWORD=… psql:*)`), tools of a
+  sub-agent, the argument after the image of a `docker run` read as the name of the package, the token in the address of
+  `uvx --from git+https://…`, a whole command line written in `command`, a variable before the program of a hook or of
+  the status line, hook matchers, git remotes with an `@` in the password, the name of the device in Claude Desktop, the
+  appendix of the keys read. Now nothing is copied: a text keeps only the parts with a known harmless shape (program,
+  subcommand, option names, host, path, wildcard) and the rest becomes `…` (`src/collect/safe.ts`). A last pass on the
+  whole snapshot removes known credential shapes and the values met in the files.
+- **A report built from a saved snapshot** (`ascesa report`) applies the same forms, so an old `snapshot.json` no longer
+  brings its credentials into a new page.
+- **The scan warns once**, by name and file, about the credentials that files written by an earlier version may contain.
+- **The output folder has a `.gitignore`**, so that it does not enter a repository.
+- **R12** also reports a credential inside a permission rule, with the name of the variable or option and the file.
+- **Package of a start command** read by position (`src/collect/launcher.ts`): the arguments of the server are no longer
+  taken for the package or its version.
+- **Names of credentials** are recognised by words: `MAX_THINKING_TOKENS`, `GIT_AUTHOR_NAME` or `Bearer ${TOKEN}` are no
+  longer reported as credentials; `MYSQL_PWD` is.
+- **Project `settings.local.json`** is cited as such, no longer as `settings.json`.
+
+### Changed
+- The analysis is about three times faster on large configurations: catalog, rules and paths are read once.
+
+### Added
+Engine 0.18.0, report 0.26.0. Rules, findings, risks and levels unchanged.
 - **Exit channels.** Every tool that can send data out says how, in the catalog: web (requests to any address),
   messages to people (email, chat, comments, invitations), sharing and publishing (permissions, public links, sites and
   repositories). 34 entries, every E covered; `npm run validate` fails on an E without channels. Unknown components

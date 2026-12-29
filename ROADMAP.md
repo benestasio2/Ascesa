@@ -40,7 +40,9 @@ Phases, in order:
 
 ## Next
 
-- **Cloud configuration by guided import** (next technical goal, decided 2026-12-12): what the local files do not show (scheduled routines and their instructions, skills and connectors active in the account, tool approvals given inside the apps, sharing of Drive folders, visibility and collaborators of GitHub repositories), from files the user exports and ASCESA reads offline. No network, no access to the accounts: the scan stays local and read-only, the import is optional and declared in the coverage.
+- **0.7, reliable results** (decided 2026-12-29): a level that never goes down when a permission is widened, checked on a table of reference configurations; "not assessable" instead of green when nothing or too little was read; every common way of starting a server understood, or declared as not evaluated; the instruction files not read today; names of people, servers and companies replaced in the redacted report; checks on every push; a faster scan.
+- **0.8, a report that reads at first glance**: level, three actions, then the numbers; one wording for approval; every question with an effect on the result; documents and numbers aligned.
+- **`ascesa-cloud` skill** (after 0.7, decided 2026-12-14, replaces the guided import of exported files): a Claude Code skill, published in this repository, that collects the cloud state with the official tools of Claude (routines with `RemoteTrigger`, the account connectors active in the session, cloud sessions with `ListAgents` when available) and writes their output, unjudged, to a `cloud.json` of fixed format. The engine reads it offline: what the cloud confirms is certain, what only local files show is a dated trace, what disappears from the cloud is remediated at the next scan. Without `cloud.json`, cloud items seen in local files are traces (to be confirmed, not setting the level) with the date of the file. Known gap: no official tool says whether a remote session with access to local folders is still active; the report says it cannot be verified from the computer.
 - Graph in the report, phase 7: pilot validation. Phases 1-6 done in 0.5.0 (paths and choke points as data; graph panel with paths and simulated choke points (the preview in Sintesi was removed in 0.5.3); plan, risks and causes linked to the graph; accessibility, print, routing of long lines; credentials, shared accounts and unattended agents in the graph).
 - VS Code: the names of the other permission levels in `chat.defaultConfiguration` (only `assisted` is documented by name) and the agent sandbox settings (`chat.agent.sandbox.enabled`, network allowed by default): read them once documented. Codex approval and VS Code `assisted` are aligned (collector 0.10.5).
 - Deprecated tools and packages in the remediation plan.
@@ -61,8 +63,8 @@ Phases, in order:
   documented by Anthropic, its integrity (an HMAC chain) is not confirmed by any source, and the session folders were
   moved and changed in 2026. ASCESA reads only official formats: resume when the format is documented.
 
-Done after 0.6.0 (unreleased): separate exits in the graph (web, messages to people, sharing and publishing), from a
-`channels` field of the catalog.
+Done in 0.6.1: no text of the configuration copied as it is (credentials inside rules and commands); separate exits in the
+graph (web, messages to people, sharing and publishing), from a `channels` field of the catalog.
 
 Done in 0.6.0 (removed from Next): a confidence level for each risk in the register; Claude Code transcripts reachable
 by other agents or in synced folders, and their retention (R28-R30).

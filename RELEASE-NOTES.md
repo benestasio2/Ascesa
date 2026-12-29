@@ -1,3 +1,28 @@
+# ASCESA 0.6.1: release notes
+
+```
+npx ascesa@latest
+```
+
+**Security fix: update, and scan again.** Every version up to 0.6.0 could copy a credential into the files it writes. If a password or a token was inside a permission rule (`Bash(PGPASSWORD=… psql:*)`), in the arguments of a server started with Docker, in the address of a package or in a command written on one line, it ended up in clear in `snapshot.json`, in the report (also with `--redact`) and in the documents for an AI assistant. Nothing was ever sent anywhere: the files stay on your computer unless you share them.
+
+## What to do
+
+1. Run the new version in the same folder: it rewrites the files without those values and lists, by name and file, the credentials the old ones may contain.
+2. Delete the copies made with earlier versions (reports, `snapshot.json`, documents for an assistant), also from chats, mails and repositories.
+3. If you shared one of those files, change the credentials it contained.
+
+## What changed
+
+- **Nothing is copied from the configuration as it is.** Of a rule or a command ASCESA keeps the program, the subcommand, the names of the options, hosts, paths and wildcards; everything else becomes `…`. Tested with a fake secret in 60 different places of a fictitious computer, on every file written.
+- **A credential inside a permission rule is now reported** (R12), with its name and file, never the value.
+- **The output folder has a `.gitignore`**, so the report of your computer does not end up in a repository.
+- **Fewer false alarms**: settings such as `MAX_THINKING_TOKENS` or a reference to a variable are no longer taken for credentials.
+- **Where data goes out** (prepared after 0.6.0): the graph shows one exit per channel (web, messages to people, sharing and publishing) instead of one Internet node, and each leak risk says from which tools the data goes out.
+- **Faster** on large configurations.
+
+Files written by earlier versions still load. Collector 0.13.1, engine 0.18.1, rules 0.17.1, report 0.26.1, assessment schema 1.5.0. Details in `CHANGELOG.md`.
+
 # ASCESA 0.6.0: release notes
 
 ```

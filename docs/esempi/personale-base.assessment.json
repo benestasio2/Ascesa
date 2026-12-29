@@ -1,19 +1,19 @@
 {
-  "$schema": "https://ascesa.dev/schemas/assessment/1.4.0",
-  "schema_version": "1.4.0",
+  "$schema": "https://ascesa.dev/schemas/assessment/1.5.0",
+  "schema_version": "1.5.0",
   "versions": {
-    "engine": "0.17.0",
-    "rules": "0.17.0",
+    "engine": "0.18.1",
+    "rules": "0.17.1",
     "controls": "0.5.0",
     "questions": "0.2.1",
-    "report": "0.25.0",
+    "report": "0.26.1",
     "collector": "0.5.0"
   },
   "integrity": {
     "algorithm": "sha256",
     "snapshot": "3c5bc02f5f28698e7445fea5448d865ac8568d95bf5c679e1dfe09aacfc7f43d",
-    "catalog": "7e68ce5a9baac4b366ad5722e733ab9b2b0e087d397e2543388619cd865df6f1",
-    "rules": "9fe19c6abea63fe02ed178efbd0472ccb356bc99c857179f81297f68fb92a7b0",
+    "catalog": "83b9b4ce394e5250620fa2aa938b40f7a9d570e1d202b499ed1c0b34fcba94ef",
+    "rules": "504e760a1efb0727d534ff8f7017d00979bba4a4ee66b722dc46b17efa0f7713",
     "advisories": "8f4b4ab4d5c9c38ce8d6819590d60d04c859fed5eb8efcf5f717324703c88326",
     "controls": "396f3e662136b7be1088a1df321331579dd7a920444cfaed8451c42cc394b203",
     "questions": "3621182317d83655f8a3580cd5bbc8e8ec1884c0bca0aeb0935e7066cec07e47",
@@ -23,11 +23,11 @@
   "redacted": false,
   "result": {
     "meta": {
-      "engine_version": "0.17.0",
-      "rules_version": "0.17.0",
+      "engine_version": "0.18.1",
+      "rules_version": "0.17.1",
       "snapshot_hash": "3c5bc02f5f28698e7445fea5448d865ac8568d95bf5c679e1dfe09aacfc7f43d",
-      "catalog_hash": "7e68ce5a9baac4b366ad5722e733ab9b2b0e087d397e2543388619cd865df6f1",
-      "rules_hash": "9fe19c6abea63fe02ed178efbd0472ccb356bc99c857179f81297f68fb92a7b0"
+      "catalog_hash": "83b9b4ce394e5250620fa2aa938b40f7a9d570e1d202b499ed1c0b34fcba94ef",
+      "rules_hash": "504e760a1efb0727d534ff8f7017d00979bba4a4ee66b722dc46b17efa0f7713"
     },
     "agents": [
       {
@@ -101,7 +101,10 @@
               "W",
               "A"
             ],
-            "source": "config"
+            "source": "config",
+            "channels": [
+              "web"
+            ]
           },
           {
             "id": "claude-code:claude-code-web",
@@ -111,7 +114,10 @@
               "U",
               "E"
             ],
-            "source": "config"
+            "source": "config",
+            "channels": [
+              "web"
+            ]
           },
           {
             "id": "claude-code:mcp-github",
@@ -124,7 +130,11 @@
               "W",
               "A"
             ],
-            "source": "config"
+            "source": "config",
+            "channels": [
+              "message",
+              "share"
+            ]
           }
         ]
       },
@@ -187,7 +197,10 @@
               "W",
               "A"
             ],
-            "source": "trace"
+            "source": "trace",
+            "channels": [
+              "message"
+            ]
           },
           {
             "id": "claude-desktop:mcp-filesystem",
@@ -597,7 +610,7 @@
           "~/.claude.json"
         ],
         "detail": "GITHUB_PERSONAL_ACCESS_TOKEN (env) in ~/.claude.json",
-        "remediation": "Move the value to a credential manager or to a system environment variable and leave only the reference in the file.",
+        "remediation": "Move the value to a credential manager or to a system environment variable and leave only the reference in the file; when it is inside a permission rule, delete the rule. Then change the credential.",
         "refs": [
           "OWASP ASI03",
           "NIST PR.AA-01"
@@ -7663,7 +7676,12 @@
           "reasons": [
             "approval-unverified"
           ]
-        }
+        },
+        "channels": [
+          "web",
+          "message",
+          "share"
+        ]
       },
       {
         "id": "RK-instructions|claude-code",
@@ -7799,7 +7817,10 @@
             "tentative",
             "approval-unverified"
           ]
-        }
+        },
+        "channels": [
+          "message"
+        ]
       },
       {
         "id": "RK-credential|.claude.json",

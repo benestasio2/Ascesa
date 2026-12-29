@@ -45,6 +45,8 @@ Describe it with a **fictitious** environment that reproduces it (never your rea
 npm run check && npm run validate && npm test && npm run conformance
 ```
 
+If you add a folder or a file the program reads, also `npm run package-check`: it runs the program from the package as npm publishes it.
+
 GitHub runs the same checks for every pull request on Windows, Linux and macOS, and opens the report page in a real browser (`.github/workflows/checks.yml`).
 
 ## Sign-off (DCO)

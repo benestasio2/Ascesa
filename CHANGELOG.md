@@ -2,6 +2,78 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Package 0.8.0 (2026-12-29)
+A report that reads at first glance. On the same computer the level is the one of 0.7, unless a server starts from a
+Docker image the catalog did not know; the plan and the common controls can change. Summary: `RELEASE-NOTES.md`.
+
+Collector 0.14.1, engine 0.20.0, rules 0.18.1, report 0.28.0, questions 0.2.2, assessment schema 1.7.0. Conformance
+cases: 154.
+
+### Changed results
+- **The situation after the decisions was too good** when an action closes a cause only together with others: it was
+  taken as closed with that action alone (also in 0.7). On the fictional example of an organization, three actions said
+  "medium" where the engine, run again with those three changes in place, gives "critical". Now the two always agree
+  (new property, checked on every conformance case).
+- **The remediation plan aims at the risks that hold the level.** It looked for a combination of changes only for the most
+  severe cause, which could belong to a risk that does not set the level. Now it looks for one for each cause that opens
+  a risk of that level, first of all the one that sets it.
+- **The plan opens with the actions that together lower the level the most**, at most three; at the same result, the ones
+  that take away fewer tools. On the fictional personal example 9 actions become 6, and after the first three the level
+  goes from high to medium instead of staying high.
+- **What counts in the level comes first in the plan.** With a component ASCESA does not know, the first actions were about
+  what it could do at worst; now the first one is to find out what it does, by name, and the page says that the level
+  depends on it.
+- **A row says everything its remedies close**, computed on the copy, and causes closed together no longer have a row
+  each: on the largest test 58 rows become 23. A change that lowers a cause without closing it says which one and stands
+  where that cause is: the confirmation of each action was at the bottom, as "Info".
+- **What the simulation says of a remedy** was wrong in three cases: "already in place" when it left only what an unknown
+  component could do, "not enough" when one of the remedies cannot be simulated (R6), and R3 on VS Code did not list the
+  setting that asks for confirmation. A folder in read-only for Claude Code now names `denyWrite` also when the sandbox
+  is still off: turning it on alone would leave the folder writable by the commands.
+- **A deviation on a common control, and a gap on a norm, is only a finding that counts in the level.** What rests on an
+  experimental rule, or on what an unknown component could do, is listed as to be verified (`to_verify`); the check of
+  that rule is "not evaluated", no longer "failed".
+- **Docker images**: 44 images of MCP servers are in the catalog (`catalog/images/`), as drafts. `docker.io/mcp/time` and
+  `mcp/time` are the same image.
+
+### Report
+- **Sintesi in three steps**: the level with the sentence that explains it and what is at stake; the first three actions,
+  with the level if they were all applied (new `analysis.start`, computed on a copy of the configuration); the numbers,
+  and for each component its risks by name. Matrix, rules and causes by severity are in their own tabs; which norms are
+  touched is said once the use is known.
+- **How reliable each risk is** stands beside its level in the register.
+- **The method in About** takes the points of each factor from the engine: some of the ones written there were wrong (a
+  limited network does not take a point away, a package without a fixed version does not add one to every risk).
+- **Previous scans without risks** (files written before 0.5): the comparison says that risks cannot be compared, no
+  longer that they are all new.
+- Products are called by their name also in the inventory. No table is cut at 1280 pixels; text has the contrast WCAG
+  asks for in both themes; on a phone the long tabs open one section at a time; the five colours of the capabilities
+  stay apart for colour-blind readers.
+
+### Questionnaire
+- **Every answer has an effect, or the page says it is only a note.** Cloud access no longer needed: its revocation opens
+  the plan; still needed: marked as wanted. Connector no longer linked: the trace stays, since the computer cannot tell,
+  and the plan says to check the account. Repository public or private: a note in the inventory. Provider of AI systems:
+  a note on the AI Act.
+- The question on personal data of other people is asked only to who uses the agents for work.
+
+### Catalog
+- **Reviews due in groups**: the 63 entries reviewed on the same day are due on four dates, from March to June 2027
+  (`npm run review-due`, checked twice a month on GitHub; `docs/revisione-catalogo.md`).
+- Private packages and images are only counted in the anonymous contribution when the catalog has nothing of who
+  publishes them. The draft script asks how data leaves for every E.
+
+### Package, code and checks
+- **The npm package holds only what runs**: the tools for who develops ASCESA, two of which download data, and the
+  conformance cases are left out. `npm run package-check` runs the program from the package as npm publishes it, on
+  Windows, Linux and macOS.
+- The same copy of the configuration is analysed once: the plan tries more changes than before, and on the largest test
+  the whole scan takes about a tenth less.
+- The page is split into one file per tab (`src/report/*-view.ts`); names of products, factors and points are in one
+  table each; the compiler reports what is not used.
+- Tests compare the numbers, lists and versions written in the documents with the files, and the factors of the risk
+  with method and schema. The page check looks at cut tables, contrast and the width on a phone.
+
 ## Package 0.7.0 (2026-12-29)
 Reliable results: the level follows what the configuration really allows. **Levels can differ from 0.6 on the same
 computer**; every difference comes from one of the points below. Summary: `RELEASE-NOTES.md`.

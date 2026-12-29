@@ -6,7 +6,7 @@ An evidence-based exposure self-assessment for AI agents. ASCESA reads how the A
 
 It is read-only and offline: it starts nothing, changes nothing, sends nothing.
 
-> Version 0.7 ([npm](https://www.npmjs.com/package/ascesa)). Windows is tested; macOS and Linux paths are in place and checked on simulated homes, not yet on a real machine. Release notes: [`RELEASE-NOTES.md`](RELEASE-NOTES.md); full history: [`CHANGELOG.md`](CHANGELOG.md).
+> Version 0.8 ([npm](https://www.npmjs.com/package/ascesa)). Windows is tested on a real computer; on macOS and Linux the tests run on GitHub with simulated homes, not yet on the computer of a person. Release notes: [`RELEASE-NOTES.md`](RELEASE-NOTES.md); full history: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## What you get
 
@@ -15,12 +15,12 @@ A single HTML report, opened in your browser:
 | Tab | For whom | What |
 |---|---|---|
 | Questionario | you | optional questions, built from what the scan found (base, targeted, extended level); every answer recomputes the report |
-| Sintesi | whoever decides | overall risk (and the level with confirmed risks only), six key numbers drawn as small bars, where the risks are, what is at stake with the current configuration, the probability × impact matrix, what to do first |
+| Sintesi | whoever decides | three steps, without codes: how high the risk is, why and what is at stake; the first three things to do and the level after them; the numbers, with where the risks are |
 | Piano di rimedio | you, whoever decides | one row for every open cause, from the most severe: the changes simulated by the engine (mitigations first; removing a tool only when nothing else closes the cause), each with what you give up; for each one you mark remediated, accepted or not applicable, and see the risk left after your decisions (accepted risks stay listed) |
 | Stato attuale | anyone | platforms and agents, the graph from where untrusted content enters to where data goes out (**Play** follows one agent), the attack paths and the choke points (one change, simulated, that closes several paths), the inventory |
 | Rilievi | whoever fixes things | findings grouped by cause with path, evidence and remedy; every check run |
-| Rischi | risk, GRC | the register: scenarios with likelihood, impact and level, above or below your threshold; comparison with the previous scan (the method is in About) |
-| Controlli e norme | compliance | 24 common controls (deviations found, declarations), ISO/IEC 42001 (reference norm) and ISO/IEC 27001 in full, each with its gap analysis, indicators for GDPR, AI Act, DORA, NIS2, PCI DSS (not legal advice) |
+| Rischi | risk, GRC | the register: scenarios with likelihood, impact, level and how reliable it is, above or below your threshold; comparison with the previous scan (the method is in About) |
+| Compliance | compliance | 24 common controls (deviations found, declarations), ISO/IEC 42001 (reference norm) and ISO/IEC 27001 in full, each with its gap analysis, indicators for GDPR, AI Act, DORA, NIS2, PCI DSS (not legal advice) |
 | Conoscenza | you | what you knew against what the scan saw, and the trend |
 | Contribuisci | anyone | thanks and the anonymous summary of the scan you can send to improve ASCESA (only in reports of a real scan) |
 | About | anyone | method, what the report is not, the method of risk, the legend of rules, capabilities and graph symbols, what was not seen, coverage with the notes of the scan, the files read with their SHA-256, versions and fingerprints of the inputs |
@@ -37,7 +37,7 @@ npx ascesa
 
 The report opens in your browser after a few seconds. Nothing is installed permanently and nothing on the computer is changed: to run it again, use the same command.
 
-`npx` downloads the [npm package](https://www.npmjs.com/package/ascesa) and runs it; `npx ascesa@0.7.0` runs a given version. From 0.2.2 every version is built from this repository by a GitHub workflow, with a provenance statement that says so (`npm audit signatures` checks it), and goes public only after the maintainer approves it with two-factor authentication. From a clone: `npm install`, then `npm run scan`.
+`npx` downloads the [npm package](https://www.npmjs.com/package/ascesa) and runs it; `npx ascesa@0.8.0` runs a given version. From 0.2.2 every version is built from this repository by a GitHub workflow, with a provenance statement that says so (`npm audit signatures` checks it), and goes public only after the maintainer approves it with two-factor authentication. From a clone: `npm install`, then `npm run scan`.
 
 The report opens in your browser. Files are written to `./ascesa-report`:
 
@@ -109,7 +109,7 @@ Behaviour at runtime, agents written in code, features for organisations, legal 
 ## Specification, conformance, signatures
 
 - `spec/`: the rules in normative form, the method (risk, level, knowledge index) with worked examples, the threat model and limits, the file formats, what is out of 1.0, version policy and how to cite.
-- `conformance/`: 153 synthetic cases with intent and expected result, to check this or another implementation (`npm run conformance`).
+- `conformance/`: 154 synthetic cases with intent and expected result, to check this or another implementation (`npm run conformance`).
 - `ascesa sign keygen|manifest|sign|verify`: optional Ed25519 signatures of a report or of the release manifest.
 
 ## Examples

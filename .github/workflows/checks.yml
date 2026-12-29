@@ -41,6 +41,8 @@ jobs:
       - run: npm run validate
       - run: npm test
       - run: npm run conformance
+      # The package as npm publishes it, run from an empty folder.
+      - run: npm run package-check
 
   page:
     name: Report page in a browser

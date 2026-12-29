@@ -1,3 +1,27 @@
+# ASCESA 0.8.0: release notes
+
+```
+npx ascesa@latest
+```
+
+**The report now says in three steps how much you risk, what to do first, and the numbers behind it.** On the same computer the level is the one of 0.7, unless one of your MCP servers starts from a Docker image that ASCESA did not know.
+
+Run it in the same folder as before: your answers and the previous scan are picked up.
+
+## What changed
+
+- **The first actions are the ones that together lower your risk the most**, at most three. Under them you read the level you would get by doing all of them, computed on a copy of your configuration.
+- **The plan is shorter**: one action for everything the same change closes. In our fictional example of personal use it goes from nine actions to six, and the first three are enough to go from high to medium.
+- **The situation after your decisions no longer promises too much.** When an action closes a risk only together with others, marking it as done alone does not close it any more. If you made decisions in the plan with 0.7, read that part again.
+- **If a component is unknown, the first action is to find out what it does**, by name. The risks it could bring stay listed, after the certain ones.
+- **Every answer to the questionnaire does something**, or the page says that it stays as a note. If you say that a cloud access is no longer needed, revoking it becomes the first action.
+- **A gap on a norm is only something certain.** What rests on an experimental rule, or on a component ASCESA does not know, is listed as to be verified.
+- **44 Docker images of MCP servers are recognised.** They are drafts: what they assign counts as not verified, what they leave out stays at the worst case until a person reviews them.
+- **Easier to read**: no table cut on a common screen, enough contrast in the light and dark themes, one section at a time on a phone, colours that stay apart for colour-blind readers.
+- **A smaller package**: the tools for who develops ASCESA, two of which download data, are no longer in it.
+
+Files written by earlier versions still load. Collector 0.14.1, engine 0.20.0, rules 0.18.1, report 0.28.0, questions 0.2.2, assessment schema 1.7.0. Details in `CHANGELOG.md`.
+
 # ASCESA 0.7.0: release notes
 
 ```

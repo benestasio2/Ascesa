@@ -84,11 +84,12 @@ ASCESA writes only in its output folder; the rest of the computer is only read. 
 
 ### Covered today
 
-- **Systems**: Windows, tested. macOS and Linux: the paths are in place and checked on simulated homes, not yet on a real machine.
+- **Systems**: Windows, tested. macOS and Linux: the tests run on both, on simulated homes; not yet tried on a person's own computer.
 - **Clients**, by depth of reading (details in [`docs/clients.md`](docs/clients.md)):
   - permissions, sandbox and MCP servers: Claude Code (user, project and managed settings), Codex CLI;
   - MCP servers and app settings: Claude Desktop (also the Microsoft Store build), VS Code (user and project folders);
-  - MCP servers only: Cursor, Windsurf, Gemini CLI, LM Studio;
+  - MCP servers and instruction files: Cursor, Windsurf, Gemini CLI;
+  - MCP servers only: LM Studio;
   - recognised but not read: Continue, and agent extensions of VS Code (Cline, Roo Code and others), reported as such.
 - **What it reads**: MCP servers, permissions, sandbox, hooks, plugins and extensions, instruction files and skills, sub-agents, folders granted to cloud sessions and routines, credentials by name and place, git repositories and their remotes, traces of account connectors.
 - **What it gives**: 30 rules (6 experimental), a risk register, a remediation plan with your decisions, ISO/IEC 27001 and 42001, GDPR and AI Act as indicators, a document for an AI assistant, an anonymous contribution.

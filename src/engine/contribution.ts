@@ -34,21 +34,22 @@ export interface Contribution {
   plan?: { decided: number; undecided: number; by_rule: { rule: string; remediated: number; accepted: number; not_applicable: number }[] };
 }
 
-/* Registries whose images are public by default; any other registry host may name a private organisation. */
-const PUBLIC_REGISTRIES = ['docker.io', 'ghcr.io', 'mcr.microsoft.com', 'quay.io', 'public.ecr.aws'];
 const RUNNERS = ['npx', 'uvx', 'bunx', 'pnpx', 'pipx', 'pnpm', 'yarn', 'docker', 'podman'];
-/* A package name that is safe to show: npm, PyPI or an image of a public registry. A scope (@owner/…) names who publishes,
-   and the private packages of a company have one: shown only when the catalog already has packages of that owner. The
-   placeholder of a redacted report says nothing. */
-const publicPackage = (cmd: string, pkg: string, scopes: Set<string>) => {
-  if (/(?:^|[^a-z0-9])nome[0-9a-f]{6,}/i.test(pkg) || (pkg.startsWith('@') && !scopes.has(pkg.split('/')[0].toLowerCase()))) return false;
-  if (cmd === 'docker' || cmd === 'podman') { const host = pkg.includes('/') && pkg.split('/')[0].includes('.') ? pkg.split('/')[0] : 'docker.io'; return PUBLIC_REGISTRIES.includes(host) && /^[a-z0-9][a-z0-9._/-]*$/.test(pkg); }
+/* Who publishes a package, when its name says it: the scope of npm (@owner), the path of an image before its name. */
+const ownerOf = (pkg: string) => pkg.slice(0, Math.max(0, pkg.startsWith('@') ? pkg.indexOf('/') : pkg.lastIndexOf('/'))).toLowerCase();
+/* A package name that is safe to show. The private packages and images of a company carry its name as the owner, and an
+   image without an owner can be one built on this computer: both are shown only when the catalog already has something
+   of that owner. The placeholder of a redacted report says nothing. */
+const publicPackage = (cmd: string, pkg: string, owners: Set<string>) => {
+  const image = cmd === 'docker' || cmd === 'podman';
+  if (/(?:^|[^a-z0-9])nome[0-9a-f]{6,}/i.test(pkg) || ((image || pkg.startsWith('@')) && !owners.has(ownerOf(pkg)))) return false;
+  if (image) return /^[a-z0-9][a-z0-9._/-]*$/.test(pkg);
   return /^(@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/i.test(pkg) && pkg.length <= 80;
 };
 const count = <T extends string>(xs: T[]) => Object.fromEntries([...new Set(xs)].sort().map(x => [x, xs.filter(y => y === x).length]));
 
 export function contributionOf(snap: Snapshot, res: Result, an: Analysis, answers: Answers | undefined, env: string, versions: { ascesa: string; report: string }, catalog: CatalogEntry[] = []): Contribution {
-  const scopes = new Set(catalog.flatMap(e => e.match.packages ?? []).filter(p => p.startsWith('@')).map(p => p.split('/')[0].toLowerCase()));
+  const owners = new Set(catalog.flatMap(e => e.match.packages ?? []).map(ownerOf).filter(Boolean));
   type Srv = { id: string; command?: string; package?: string; transport?: string; url_host?: string };
   // Items are named after the server (engine: <component>:<lower-case name>), so servers are found by name.
   const servers = new Map(((snap.mcp_servers ?? []) as (Srv & { name: string })[]).map(s => [s.name.toLowerCase(), s]));
@@ -58,7 +59,7 @@ export function contributionOf(snap: Snapshot, res: Result, an: Analysis, answer
   const other: string[] = [];
   for (const it of items) {
     const s = servers.get(it.name.toLowerCase());
-    if (s?.package && s.command && RUNNERS.includes(s.command) && publicPackage(s.command, s.package, scopes)) {
+    if (s?.package && s.command && RUNNERS.includes(s.command) && publicPackage(s.command, s.package, owners)) {
       const k = `${s.command}|${s.package}`; const e = pk.get(k) ?? { name: s.package, runner: s.command, count: 0 }; e.count++; pk.set(k, e);
     } else other.push(!s ? 'tool-or-connector' : s.url_host || s.transport === 'http' || s.transport === 'sse' ? 'remote-server' : s.command === 'docker' || s.command === 'podman' ? 'container' : s.package ? 'private-package' : 'local-command');
   }

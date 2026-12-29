@@ -1,0 +1,20 @@
+id: mcp-image-redis
+kind: mcp-server
+title: Redis (official) MCP server (Docker image)
+match:
+  packages: [mcp/redis]
+capabilities: [P, A]
+conditions:
+  - when: writes-shared-store
+    add: [W]
+notes: The official server of Redis, not the reference one of mcp-redis.
+criteria:
+  P: Reads the database.
+  W: "Writes the database: shared when another agent uses it."
+  A: Deletes data.
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/redis
+  version: commit 53df2bc, image of 2026-06-24

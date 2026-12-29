@@ -1,0 +1,20 @@
+id: mcp-image-gdrive
+kind: mcp-server
+title: Google Drive MCP server (Docker image)
+match:
+  packages: [mcp/gdrive]
+capabilities: [P]
+conditions:
+  - when: reads-shared-store
+    add: [U]
+    note: Files shared with you carry content written by others.
+notes: "Same server as mcp-gdrive: the same tools have the same capabilities."
+criteria:
+  U: Files shared with you carry content written by others.
+  P: Reads the files of the account.
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/gdrive
+  version: image of 2025-04-01

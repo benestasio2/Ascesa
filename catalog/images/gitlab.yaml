@@ -1,0 +1,25 @@
+id: mcp-image-gitlab
+kind: mcp-server
+title: GitLab MCP server (Docker image)
+match:
+  packages: [mcp/gitlab]
+capabilities: [U, P]
+tools:
+  - names: [get_file_contents, search_repositories]
+    capabilities: [U, P]
+  - names: [create_issue, create_merge_request, create_or_update_file, push_files, create_repository, fork_repository, create_branch]
+    capabilities: [E, W]
+    channels: [message, share]
+notes: "Same server as mcp-gitlab: the same tools have the same capabilities."
+criteria:
+  U: Projects are written by others.
+  P: With the token it reads private projects too.
+  E: What it writes is read by others.
+  W: Writes in projects others read.
+refs: [OWASP ASI01]
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/gitlab
+  version: commit b4ee623, image of 2025-06-16

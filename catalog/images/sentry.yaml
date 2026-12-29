@@ -1,0 +1,16 @@
+id: mcp-image-sentry
+kind: mcp-server
+title: Sentry (reference server) MCP server (Docker image)
+match:
+  packages: [mcp/sentry]
+capabilities: [U, P]
+notes: "Same server as mcp-sentry: the same tools have the same capabilities."
+criteria:
+  U: Error reports hold data sent by the users of the monitored application.
+  P: The issues of the organisation are not public.
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/sentry
+  version: commit b4ee623, image of 2025-06-16

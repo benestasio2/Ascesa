@@ -1,0 +1,24 @@
+id: mcp-image-chroma
+kind: mcp-server
+title: Chroma vector database MCP server (Docker image)
+match:
+  packages: [mcp/chroma]
+capabilities: [P]
+tools:
+  - names: [chroma_delete_collection, chroma_delete_documents]
+    capabilities: [P, A]
+conditions:
+  - when: writes-shared-store
+    add: [W]
+notes: "Often the memory of an agent: what it stores is read back later."
+criteria:
+  P: Reads the documents of the database.
+  W: "Writes the database: shared when another agent uses it."
+  A: Deletes a whole collection.
+refs: [OWASP ASI06]
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/chroma
+  version: commit 98ff675, image of 2025-09-18

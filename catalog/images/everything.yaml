@@ -1,0 +1,13 @@
+id: mcp-image-everything
+kind: mcp-server
+title: Everything (test) MCP server (Docker image)
+match:
+  packages: [mcp/everything]
+capabilities: []
+notes: "Same server as mcp-everything: the same tools have the same capabilities. Test server for MCP clients; it should not be configured in daily use. printEnv shows the variables of the container."
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/everything
+  version: image of 2025-05-02

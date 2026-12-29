@@ -1,0 +1,15 @@
+id: mcp-image-aws-kb-retrieval-server
+kind: mcp-server
+title: AWS Knowledge Base retrieval MCP server (Docker image)
+match:
+  packages: [mcp/aws-kb-retrieval-server]
+capabilities: [P]
+notes: "Same server as mcp-aws-kb: the same tools have the same capabilities."
+criteria:
+  P: The knowledge base of the account is not public.
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/aws-kb-retrieval-server
+  version: commit b4ee623, image of 2025-06-16

@@ -1,0 +1,28 @@
+id: mcp-image-git
+kind: mcp-server
+title: Git MCP server (Docker image)
+match:
+  packages: [mcp/git]
+capabilities: [P]
+tools:
+  - names: [git_status, git_diff, git_diff_staged, git_diff_unstaged, git_log, git_show]
+    capabilities: [P]
+  - names: [git_add, git_commit, git_create_branch, git_checkout, git_init]
+    capabilities: [P]
+  - names: [git_reset]
+    capabilities: [P, A]
+conditions:
+  - when: writes-shared-store
+    add: [W]
+    tools: [git_add, git_commit, git_create_branch, git_checkout, git_reset, git_init]
+notes: "Same server as mcp-git: the same tools have the same capabilities. The server sees only the folders mounted in the container."
+criteria:
+  P: Reads the contents of a repository.
+  W: "Writes in the repository: shared when another agent reads it."
+  A: "As in the reviewed entry of the same server: it undoes what was prepared."
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/git
+  version: commit b4ee623, image of 2025-06-16

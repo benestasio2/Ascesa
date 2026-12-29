@@ -1,0 +1,15 @@
+id: mcp-image-google-maps
+kind: mcp-server
+title: Google Maps MCP server (Docker image)
+match:
+  packages: [mcp/google-maps]
+capabilities: [U]
+notes: "Same server as mcp-google-maps: the same tools have the same capabilities."
+criteria:
+  U: Places and reviews are written by anyone.
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/google-maps
+  version: commit 8206456, image of 2025-06-16

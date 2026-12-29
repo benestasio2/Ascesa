@@ -13,7 +13,7 @@ const inp = { kind: 'mcp-server' as const, match: { packages: ['@example/acme-no
 const opts = { date: '2026-12-12', source: { kind: 'documentation' as const, name: 'README of @example/acme-notes-mcp', version: '1.0.0' }, catalog: loadCatalog() };
 const good = {
   id: 'mcp-acme-notes', title: 'Acme Notes MCP server', capabilities: ['U', 'P'],
-  tools: [{ names: ['share_note'], capabilities: ['P', 'E'] }, { names: ['delete_note'], capabilities: ['A'] }],
+  tools: [{ names: ['share_note'], capabilities: ['P', 'E'], channels: ['share'] }, { names: ['delete_note'], capabilities: ['A'] }],
   evidence: [
     { cap: 'U', quote: 'Notes can be edited by every member of the workspace.', why: 'Others write the notes.' },
     { cap: 'P', quote: 'reads notes from your private Acme Notes workspace', why: 'Private notes.' },
@@ -57,6 +57,15 @@ test('a capability without evidence, an unknown tool, a predicate outside the li
   assert.ok(has('schema: /conditions/0/when'));
   assert.ok(has('id already in the catalog: mcp-filesystem'));
   assert.ok(has('already matched by mcp-filesystem'));
+});
+
+test('every E says how data leaves, on the group of tools or on the entry', () => {
+  const quiet = { ...good, tools: [{ names: ['share_note'], capabilities: ['P', 'E'] }] } as Parameters<typeof importAnswer>[1];
+  assert.deepEqual(importAnswer(inp, quiet, opts).problems, ['E without channels (tools share_note)']);
+  const whole = { ...good, capabilities: ['U', 'P', 'E'], evidence: good.evidence!.map(e => (e.cap === 'E' ? { ...e, tools: undefined } : e)) } as Parameters<typeof importAnswer>[1];
+  assert.deepEqual(importAnswer(inp, whole, opts).problems, ['E without channels (entry)']);
+  assert.match(importAnswer(inp, { ...whole, channels: ['share'] } as Parameters<typeof importAnswer>[1], opts).yaml!, /^channels: \[share\]$/m);
+  assert.match(promptFor(inp), /Every E says how data leaves/);
 });
 
 test('the answer may come inside a code fence; quotes match across spacing and typographic quotes', () => {

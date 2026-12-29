@@ -53,6 +53,16 @@ test('contribution: no personal name, path or answer, only public package names 
   assert.equal(c.env, ENV);
 });
 
+test('contribution: an image is named only when its owner is already in the catalog', () => {
+  const s = personal() as unknown as Record<string, any>;
+  const add = (id: string, image: string) => { s.clients[0].mcp_servers.push(id); s.mcp_servers.push({ id, name: id, client: s.clients[0].id, scope: 'user', transport: 'stdio', command: 'docker', package: image, args_count: 3 }); };
+  // Unknown to the catalog, all of them: one of Docker's own space, one of a company on a public registry, one built here.
+  add('a', 'mcp/not-in-the-catalog'); add('b', 'ghcr.io/bianchi-srl/crm-mcp'); add('c', 'crm-interno');
+  const c = JSON.parse(buildReport(s as unknown as Snapshot, undefined, undefined, {}, { env: ENV }).html.match(/<script type="application\/json" id="contrib-data">(.*?)<\/script>/)![1]) as Contribution;
+  assert.deepEqual(c.unclassified.packages.filter(p => p.runner === 'docker').map(p => p.name), ['mcp/not-in-the-catalog']);
+  assert.equal(c.unclassified.other.container, 3);
+});
+
 test('contribution: valid for its schema in every example, shown in the report, never written by the scan', async () => {
   const { Ajv2020 } = await import('ajv/dist/2020.js');
   const ok = new Ajv2020({ allErrors: true, strict: true }).compile(JSON.parse(readFileSync(join(root, 'schemas', 'contribution.schema.json'), 'utf8')));

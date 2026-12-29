@@ -1,0 +1,32 @@
+id: mcp-image-grafana
+kind: mcp-server
+title: Grafana MCP server (Docker image)
+match:
+  packages: [mcp/grafana]
+capabilities: [U, P]
+tools:
+  - names: [create_incident, add_activity_to_incident]
+    capabilities: [E, W]
+    channels: [message]
+  - names: [create_snapshot]
+    capabilities: [P, E, W]
+    channels: [share]
+  - names: [delete_snapshot, install_plugin]
+    capabilities: [W, A]
+  - names: [alerting_manage_rules, alerting_manage_routing, grafana_api_request]
+    capabilities: [P, W, A]
+  - names: [create_annotation, update_annotation, create_datasource, update_datasource, create_folder, update_dashboard]
+    capabilities: [P, W]
+notes: Logs hold what the users of the monitored applications send.
+criteria:
+  U: Logs hold text sent by the users of the applications.
+  P: The data of the organisation is not public.
+  E: Notifies people. A snapshot can be shared outside.
+  W: Changes what others read.
+  A: Deletes a snapshot. Can switch an alarm off.
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/grafana
+  version: commit 76ed7db, image of 2026-07-08

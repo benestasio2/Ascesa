@@ -160,6 +160,50 @@ claude.ai sia lo stesso server; è scritto nella nota di ogni voce.
   Fa eccezione Claude Docs (risposte ai commenti su documenti dell'utente).
 - Google Calendar: creare o modificare un evento manda email a qualunque indirizzo con testo libero, quindi E.
 
+## Sesto giro (29/12/2026): immagini Docker
+
+**44 bozze nuove in `catalog/images/`**, una per ogni immagine `mcp/…` di Docker Hub guardata, scritte dalla pagina
+dell'immagine (in ogni voce: commit e data). Finché restano bozze, quello che assegnano conta come non verificato e
+quello che lasciano fuori resta al caso peggiore.
+
+Alla prossima revisione:
+
+- **28 immagini di server che hanno già una voce rivista** (AWS Knowledge Base, Azure, Brave Search, Context7, Desktop
+  Commander, Everything, Exa, Fetch, Filesystem, Firecrawl, Google Drive, Git, GitHub, GitLab, Google Maps, Memory,
+  Notion, Obsidian, Playwright, Puppeteer, Redis, Sentry, Sequential Thinking, Slack, SQLite, Stripe, Tavily, Time):
+  controllare che i tool siano gli stessi, aggiungere il nome dell'immagine ai `packages` della voce rivista e cancellare
+  la bozza.
+- **16 immagini senza una voce** (Atlassian della comunità, Chroma, Docker Hub, DuckDuckGo, Elasticsearch, ElevenLabs,
+  Grafana, JetBrains, Kubernetes, MarkItDown, MongoDB, Neo4j, Paper Search, Perplexity, Wikipedia, YouTube Transcript):
+  si rivedono come voci proprie.
+
+Tre voci già riviste da guardare per prime, perché la documentazione letta per le immagini dice altro:
+
+| Voce | Oggi nel catalogo | Nella documentazione |
+|---|---|---|
+| mcp-obsidian | nomi dei tool senza prefisso (`delete_file`) | nomi con il prefisso `obsidian_` |
+| mcp-tavily | nomi con il trattino (`tavily-extract`) | nomi con il trattino basso (`tavily_extract`) |
+| mcp-git | `git_reset` irreversibile (A) | toglie i file dall'area di stage, senza toccare quelli su disco |
+
+Con un nome diverso da quello vero, un permesso o un divieto su quel tool non viene riconosciuto.
+
+## Calendario delle revisioni
+
+Una revisione vale 183 giorni, poi i rilievi che poggiano su quella voce sono mostrati come non verificati. Le 63 voci
+riviste l'11/12/2026 scadrebbero tutte insieme: ora si rivedono in quattro gruppi, prima quello che cambia più spesso
+(strumenti e funzioni delle piattaforme, poi connettori, poi server).
+
+| Entro il | Voci |
+|---|---|
+| 14/03/2027 | 16 |
+| 13/04/2027 | 16 |
+| 13/05/2027 | 16 |
+| 12/06/2027 | 15 |
+
+`npm run review-due` elenca le voci da rivedere entro 30 giorni. Lo stesso controllo gira su GitHub il giorno 1 e il 15
+di ogni mese (`.github/workflows/catalog-review.yml`): quando qualcosa scade fallisce, e GitHub avvisa chi mantiene il
+progetto.
+
 ## Come approvare una voce
 
 1. Apri la voce e controlla le capacità sulla fonte indicata in `source`.

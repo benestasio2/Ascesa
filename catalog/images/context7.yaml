@@ -1,0 +1,15 @@
+id: mcp-image-context7
+kind: mcp-server
+title: Context7 documentation MCP server (Docker image)
+match:
+  packages: [mcp/context7]
+capabilities: [U]
+notes: "Same server as mcp-context7: the same tools have the same capabilities."
+criteria:
+  U: Library documentation is written by third parties.
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/context7
+  version: image of 2025-06-16

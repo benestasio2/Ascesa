@@ -1,0 +1,23 @@
+id: mcp-image-exa
+kind: mcp-server
+title: Exa search MCP server (Docker image)
+match:
+  packages: [mcp/exa]
+capabilities: [U]
+tools:
+  - names: [web_search_exa]
+    capabilities: [U]
+  - names: [web_fetch_exa]
+    capabilities: [U, E]
+    channels: [web]
+notes: Same server as mcp-exa.
+criteria:
+  U: Results are written by anyone.
+  E: "Reads the address it is given: data can leave in the address itself."
+refs: [OWASP ASI01]
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/exa
+  version: commit 9c69a3b, image of 2026-07-08

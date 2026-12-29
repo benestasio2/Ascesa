@@ -1,0 +1,19 @@
+id: mcp-image-markitdown
+kind: mcp-server
+title: MarkItDown converter MCP server (Docker image)
+match:
+  packages: [mcp/markitdown]
+capabilities: [U, P, E]
+channels: [web]
+notes: The server sees only the folders mounted in the container.
+criteria:
+  U: Pages and documents are written by anyone.
+  P: Reads local files too.
+  E: "Reads the address it is given: data can leave in the address itself."
+refs: [OWASP ASI01]
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/markitdown
+  version: commit e144e0a, image of 2026-06-24

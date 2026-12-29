@@ -1,0 +1,24 @@
+id: mcp-image-playwright
+kind: mcp-server
+title: Playwright browser MCP server (Docker image)
+match:
+  packages: [mcp/playwright]
+capabilities: [U, P, E, A]
+channels: [web]
+conditions:
+  - when: writes-shared-store
+    add: [W]
+notes: "Same server as mcp-playwright: the same tools have the same capabilities."
+criteria:
+  U: Pages are written by anyone.
+  P: Reads files and what a session with a login shows.
+  E: "Reads the address it is given: data can leave in the address itself."
+  W: Saves files in its output folder.
+  A: "Clicks anything: it can confirm, buy, delete."
+refs: [OWASP ASI01, OWASP ASI02, OWASP ASI05]
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/playwright
+  version: commit 2d446f9, image of 2026-06-26

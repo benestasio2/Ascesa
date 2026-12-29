@@ -1,0 +1,23 @@
+id: mcp-image-azure
+kind: mcp-server
+title: Azure MCP server (Docker image)
+match:
+  packages: [mcp/azure]
+capabilities: [P]
+tools:
+  - names: [azmcp-extension-az, azmcp-extension-azd]
+    capabilities: [P, E, A]
+    channels: [share]
+  - names: [azmcp-appconfig-kv-delete, azmcp-appconfig-kv-set]
+    capabilities: [P, A]
+notes: An older version of the server of mcp-azure, with fewer tools.
+criteria:
+  P: Reads the data of the subscription.
+  E: The Azure command line can upload and publish data.
+  A: Deletes a setting. Provisions and deploys infrastructure.
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/azure
+  version: image of 2025-06-16

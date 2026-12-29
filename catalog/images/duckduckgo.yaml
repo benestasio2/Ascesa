@@ -1,0 +1,20 @@
+id: mcp-image-duckduckgo
+kind: mcp-server
+title: DuckDuckGo search MCP server (Docker image)
+match:
+  packages: [mcp/duckduckgo]
+capabilities: [U]
+tools:
+  - names: [fetch_content]
+    capabilities: [U, E]
+    channels: [web]
+criteria:
+  U: Results are written by anyone.
+  E: "Reads the address it is given: data can leave in the address itself."
+refs: [OWASP ASI01]
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/duckduckgo
+  version: commit 8992977, image of 2026-07-02

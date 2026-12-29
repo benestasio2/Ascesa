@@ -1,0 +1,28 @@
+id: mcp-image-sqlite
+kind: mcp-server
+title: SQLite MCP server (Docker image)
+match:
+  packages: [mcp/sqlite]
+capabilities: [P]
+tools:
+  - names: [read_query, list_tables, describe_table]
+    capabilities: [P]
+  - names: [write_query, create_table]
+    capabilities: [P, A]
+  - names: [append_insight]
+    capabilities: [P]
+conditions:
+  - when: writes-shared-store
+    add: [W]
+    tools: [write_query, create_table]
+notes: "Same server as mcp-sqlite: the same tools have the same capabilities. The server sees only the folders mounted in the container."
+criteria:
+  P: Reads the database.
+  W: "Writes the database: shared when another agent uses the same file."
+  A: Changes and deletes rows.
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/sqlite
+  version: commit b4ee623, image of 2025-06-16

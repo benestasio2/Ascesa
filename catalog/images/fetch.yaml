@@ -1,0 +1,18 @@
+id: mcp-image-fetch
+kind: mcp-server
+title: Fetch MCP server (Docker image)
+match:
+  packages: [mcp/fetch]
+capabilities: [U, E]
+channels: [web]
+notes: "Same server as mcp-fetch: the same tools have the same capabilities."
+criteria:
+  U: Pages are written by anyone.
+  E: "Reads the address it is given: data can leave in the address itself."
+refs: [OWASP ASI01]
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/fetch
+  version: commit d31124c, image of 2026-07-07

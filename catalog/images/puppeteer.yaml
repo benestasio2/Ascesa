@@ -1,0 +1,20 @@
+id: mcp-image-puppeteer
+kind: mcp-server
+title: Puppeteer browser MCP server (Docker image)
+match:
+  packages: [mcp/puppeteer]
+capabilities: [U, P, E, A]
+channels: [web]
+notes: "Same server as mcp-puppeteer: the same tools have the same capabilities."
+criteria:
+  U: Pages are written by anyone.
+  P: Reads everything on the page, also in a session with a login.
+  E: "Reads the address it is given: data can leave in the address itself."
+  A: "Clicks anything: it can confirm, buy, delete."
+refs: [OWASP ASI01, OWASP ASI02]
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/puppeteer
+  version: commit b4ee623, image of 2025-05-27

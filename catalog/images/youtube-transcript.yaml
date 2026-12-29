@@ -1,0 +1,15 @@
+id: mcp-image-youtube-transcript
+kind: mcp-server
+title: YouTube transcripts MCP server (Docker image)
+match:
+  packages: [mcp/youtube-transcript]
+capabilities: [U]
+criteria:
+  U: Videos are published by anyone.
+refs: [OWASP ASI01]
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/youtube-transcript
+  version: commit 0a42884, image of 2026-07-08

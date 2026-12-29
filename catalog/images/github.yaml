@@ -1,0 +1,30 @@
+id: mcp-image-github
+kind: mcp-server
+title: GitHub (reference server) MCP server (Docker image)
+match:
+  packages: [mcp/github]
+capabilities: [U, P]
+tools:
+  - names: [get_issue, list_issues, search_issues, get_pull_request, list_pull_requests]
+    capabilities: [U]
+  - names: [get_file_contents, search_code, list_commits]
+    capabilities: [U, P]
+  - names: [create_issue, add_issue_comment, create_pull_request, create_or_update_file, push_files, create_branch, create_repository, fork_repository, update_issue, update_pull_request_branch, create_pull_request_review]
+    capabilities: [E, W]
+    channels: [message, share]
+  - names: [merge_pull_request]
+    capabilities: [A, W]
+notes: "Same server as mcp-github: the same tools have the same capabilities. The older reference server; the image of the current one is ghcr.io/github/github-mcp-server."
+criteria:
+  U: Issues are written by anyone who can open one.
+  P: With the token it reads private repositories too.
+  E: What it writes is read by others.
+  W: Writes in repositories others and other agents read.
+  A: A merge is not simply undone.
+refs: [OWASP ASI01, OWASP ASI02]
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/github
+  version: commit b4ee623, image of 2025-06-16

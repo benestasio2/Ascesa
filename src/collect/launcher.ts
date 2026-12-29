@@ -20,7 +20,8 @@ function parse(spec: string, eco: Eco): Launched | undefined {
   const s = spec.trim();
   if (!s || tokenShaped(s) || s.length > 200) return undefined;
   if (eco === 'image') {
-    const m = /^((?:[a-z0-9][a-z0-9.-]*(?::\d+)?\/)?[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)*)(?::(\w[\w.-]{0,127}))?(?:@(sha256:[0-9a-f]{16,64}))?$/.exec(s);
+    // docker.io is where a name without a registry is looked for: written or not, the image is the same.
+    const m = /^(?:(?:index\.)?docker\.io\/(?:library\/)?)?((?:[a-z0-9][a-z0-9.-]*(?::\d+)?\/)?[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)*)(?::(\w[\w.-]{0,127}))?(?:@(sha256:[0-9a-f]{16,64}))?$/.exec(s);
     if (!m) return undefined;
     const v = /^v?(\d+\.\d+(?:\.\d+)?[\w.+-]*)$/.exec(m[2] ?? '');
     return { name: m[1], ...(v ? { version: v[1] } : {}), pinned: !!v || !!m[3] };

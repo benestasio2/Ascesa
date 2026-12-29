@@ -1,0 +1,26 @@
+id: mcp-image-kubernetes
+kind: mcp-server
+title: Kubernetes MCP server (Docker image)
+match:
+  packages: [mcp/kubernetes]
+capabilities: [P]
+tools:
+  - names: [kubectl_logs]
+    capabilities: [U, P]
+  - names: [exec_in_pod, kubectl_generic]
+    capabilities: [P, E, A]
+    channels: [web]
+  - names: [kubectl_apply, kubectl_create, kubectl_delete, kubectl_patch, kubectl_rollout, kubectl_scale, node_management, cleanup, install_helm_chart, upgrade_helm_chart, uninstall_helm_chart]
+    capabilities: [P, A]
+criteria:
+  U: Logs hold text sent by the users of the applications.
+  P: Reads the resources of the cluster, also its secrets.
+  E: A command in a container can send data to any address.
+  A: A command can delete and change anything it reaches. Deletes resources of the cluster.
+refs: [OWASP ASI02, OWASP ASI05]
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/kubernetes
+  version: commit 662a191, image of 2026-07-07

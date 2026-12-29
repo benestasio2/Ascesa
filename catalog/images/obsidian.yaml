@@ -1,0 +1,26 @@
+id: mcp-image-obsidian
+kind: mcp-server
+title: Obsidian vault MCP server (Docker image)
+match:
+  packages: [mcp/obsidian]
+capabilities: [P]
+tools:
+  - names: [obsidian_append_content, obsidian_patch_content]
+    capabilities: [P]
+  - names: [obsidian_delete_file]
+    capabilities: [P, A]
+conditions:
+  - when: writes-shared-store
+    add: [W]
+    tools: [obsidian_append_content, obsidian_patch_content, obsidian_delete_file]
+notes: Same server as mcp-obsidian; it reaches the vault through the Local REST API plugin.
+criteria:
+  P: Reads the notes of the vault.
+  W: "Writes notes: shared when another agent reads the vault."
+  A: Deletes notes and folders.
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/obsidian
+  version: commit b20ad46, image of 2025-06-16

@@ -48,6 +48,7 @@ export function promptFor(inp: DraftInput): string {
     '# Capabilities',
     ...CAPS.map(c => `- ${c} ${MEANING[c]}`),
     'Assign capabilities per tool when tools differ ("tools"); the entry-level "capabilities" apply to tools not listed.',
+    'Every E says how data leaves, in "channels": on each group of tools with E, and on the entry for the E of the entry level or of a condition. web: requests to any address (browsers, fetch, shell); message: content delivered to people (email, chat, comments, calls); share: content made readable by others (public links, permissions, publishing).',
     '',
     '# Conditions (closed list)',
     `Capabilities that depend on configuration use "conditions" with "when" taken only from: ${p.names.join(', ')}.`,
@@ -60,8 +61,8 @@ export function promptFor(inp: DraftInput): string {
     '',
     '# Answer',
     'Answer with one JSON object and nothing else:',
-    '{"id": "lowercase-id", "title": "...", "capabilities": [...], "tools": [{"names": [...], "capabilities": [...]}], "conditions": [{"when": "...", "add": [...], "remove": [...], "tools": [...], "note": "..."}], "notes": "...", "refs": ["OWASP ASI.."], "evidence": [{"cap": "E", "tools": [...], "quote": "...", "why": "..."}], "uncertain": ["..."]}',
-    'Omit "tools", "conditions" and "refs" when not needed. "kind" and "match" are set by the tool.',
+    '{"id": "lowercase-id", "title": "...", "capabilities": [...], "channels": [...], "tools": [{"names": [...], "capabilities": [...], "channels": [...]}], "conditions": [{"when": "...", "add": [...], "remove": [...], "tools": [...], "note": "..."}], "notes": "...", "refs": ["OWASP ASI.."], "evidence": [{"cap": "E", "tools": [...], "quote": "...", "why": "..."}], "uncertain": ["..."]}',
+    'Omit "channels", "tools", "conditions" and "refs" when not needed. "kind" and "match" are set by the tool.',
     '',
     '# Examples of reviewed entries (YAML)',
     ...ex.flatMap(e => ['```yaml', e, '```']),
@@ -106,6 +107,10 @@ export function importAnswer(inp: DraftInput, ans: Answer, opts: { date: string;
     const ok = ev.some((e, i) => found[i] && e.cap === a.cap && (!a.tools.length || !e.tools?.length || e.tools.some(t => a.tools.includes(t))));
     if (!ok) problems.push(`no verified quote for ${a.cap} (${a.where})`);
   }
+  // Every E says how data leaves.
+  const exits = (caps?: string[]) => (caps ?? []).includes('E');
+  (ans.tools ?? []).filter(t => exits(t.capabilities) && !t.channels?.length).forEach(t => problems.push(`E without channels (tools ${t.names.join(', ')})`));
+  if ((exits(ans.capabilities) || (ans.conditions ?? []).some(k => exits(k.add))) && !ans.channels?.length) problems.push('E without channels (entry)');
   // Tool names must exist in the tool list, when one is given.
   if (inp.tools?.length) {
     const named = [...(ans.tools ?? []).flatMap(t => t.names), ...(ans.conditions ?? []).flatMap(k => k.tools ?? [])];
@@ -120,6 +125,7 @@ export function importAnswer(inp: DraftInput, ans: Answer, opts: { date: string;
   const entry = {
     id: ans.id ?? '', kind: inp.kind, title: ans.title ?? '', match: inp.match,
     capabilities: ans.capabilities ?? [],
+    ...(ans.channels?.length ? { channels: ans.channels } : {}),
     ...(ans.tools?.length ? { tools: ans.tools } : {}),
     ...(ans.conditions?.length ? { conditions: ans.conditions } : {}),
     ...(ans.notes ? { notes: ans.notes } : {}),

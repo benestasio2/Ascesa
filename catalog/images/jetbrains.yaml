@@ -1,0 +1,29 @@
+id: mcp-image-jetbrains
+kind: mcp-server
+title: JetBrains IDEs MCP server (Docker image)
+match:
+  packages: [mcp/jetbrains]
+capabilities: [P]
+tools:
+  - names: [execute_terminal_command]
+    capabilities: [P, E, A]
+    channels: [web]
+  - names: [execute_action_by_id, run_configuration]
+    capabilities: [P, A]
+conditions:
+  - when: writes-shared-store
+    add: [W]
+    tools: [create_new_file_with_text, replace_current_file_text, replace_file_text_by_path, replace_selected_text, replace_specific_text]
+notes: Works in the IDE open on the computer, outside the container.
+criteria:
+  P: Reads the files of the project.
+  E: A command can send data to any address.
+  W: "Writes the project: shared when another agent reads it."
+  A: A command can delete and change anything it reaches. Runs any action of the IDE.
+refs: [OWASP ASI02, OWASP ASI05]
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/jetbrains
+  version: commit cd2dcb7, image of 2025-06-16

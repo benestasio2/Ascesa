@@ -1,0 +1,16 @@
+id: mcp-image-perplexity-ask
+kind: mcp-server
+title: Perplexity MCP server (Docker image)
+match:
+  packages: [mcp/perplexity-ask]
+capabilities: [U]
+notes: Answers come from web pages; the question itself leaves the machine.
+criteria:
+  U: Answers come from pages written by anyone.
+refs: [OWASP ASI01]
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/perplexity-ask
+  version: commit f0a927c, image of 2025-06-16

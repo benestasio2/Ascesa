@@ -1,0 +1,24 @@
+id: mcp-image-desktop-commander
+kind: mcp-server
+title: Desktop Commander (terminal and files) MCP server (Docker image)
+match:
+  packages: [mcp/desktop-commander]
+capabilities: [U, P, E, A]
+channels: [web]
+conditions:
+  - when: writes-shared-store
+    add: [W]
+notes: "Same server as mcp-desktop-commander: the same tools have the same capabilities. The server sees only the folders mounted in the container."
+criteria:
+  U: "Reads an address too: pages are written by anyone."
+  P: Reads the files of the folders it is given.
+  E: A command can send data to any address.
+  W: "Writes files: in a folder another agent reads, it writes a shared space."
+  A: A command can delete and change anything it reaches.
+refs: [OWASP ASI02, OWASP ASI05]
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/desktop-commander
+  version: commit 0ad919b, image of 2026-07-02

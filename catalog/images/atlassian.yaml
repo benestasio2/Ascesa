@@ -1,0 +1,26 @@
+id: mcp-image-atlassian
+kind: mcp-server
+title: Atlassian (Jira and Confluence, community) MCP server (Docker image)
+match:
+  packages: [mcp/atlassian]
+capabilities: [U, P]
+tools:
+  - names: [confluence_add_comment, confluence_add_inline_comment, confluence_add_label, confluence_create_page, confluence_move_page, confluence_reply_to_comment, confluence_update_page, confluence_update_page_section, confluence_upload_attachment, confluence_upload_attachments, jira_add_comment, jira_add_issues_to_sprint, jira_add_watcher, jira_add_worklog, jira_assign_issue, jira_batch_create_issues, jira_batch_create_versions, jira_create_issue, jira_create_issue_link, jira_create_remote_issue_link, jira_create_sprint, jira_create_version, jira_edit_comment, jira_link_to_epic, jira_remove_watcher, jira_transition_issue, jira_update_issue, jira_update_proforma_form_answers, jira_update_sprint, jira_update_version]
+    capabilities: [E, W]
+    channels: [message, share]
+  - names: [confluence_delete_attachment, confluence_delete_page, jira_delete_issue, jira_remove_issue_link]
+    capabilities: [W, A]
+notes: Tickets and pages are written by colleagues and, for service desks, by customers.
+criteria:
+  U: Tickets are written by others.
+  P: The pages of the workspace are not public.
+  E: A comment is delivered to the people who follow the ticket.
+  W: Writes where others and other agents read. Changes what others read.
+  A: Deletes a page.
+refs: [OWASP ASI01]
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/atlassian
+  version: commit 35b1da0, image of 2026-07-08

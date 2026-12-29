@@ -1,0 +1,30 @@
+id: mcp-image-elevenlabs
+kind: mcp-server
+title: ElevenLabs voice MCP server (Docker image)
+match:
+  packages: [mcp/elevenlabs]
+capabilities: [P]
+tools:
+  - names: [make_outbound_call]
+    capabilities: [P, E, A]
+    channels: [message]
+  - names: [get_conversation, list_conversations]
+    capabilities: [U, P]
+  - names: [create_agent, add_knowledge_base_to_agent]
+    capabilities: [P, W]
+conditions:
+  - when: writes-shared-store
+    add: [W]
+    tools: [text_to_speech, speech_to_speech, speech_to_text, text_to_sound_effects, compose_music, video_to_music, isolate_audio, text_to_voice]
+criteria:
+  U: The transcript holds what the caller says.
+  P: Reads audio files.
+  E: Speaks to a person on the phone.
+  W: Writes what another agent answers from. Saves files in its output folder.
+  A: A call cannot be undone and has a cost.
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/elevenlabs
+  version: commit afc2235, image of 2026-07-07

@@ -16,7 +16,7 @@ import type { Env } from './util.ts';
 import { shortName } from '../engine/engine.ts';
 import { root } from '../engine/load.ts';
 
-export const COLLECTOR_VERSION = '0.14.0';
+export const COLLECTOR_VERSION = '0.14.1';
 
 export function currentEnv(): Env {
   const home = homedir();

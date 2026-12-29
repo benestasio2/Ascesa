@@ -1,0 +1,15 @@
+id: mcp-image-elasticsearch
+kind: mcp-server
+title: Elasticsearch MCP server (Docker image)
+match:
+  packages: [mcp/elasticsearch]
+capabilities: [P]
+notes: Search and read only. When the indices hold logs or messages, their content is written by others.
+criteria:
+  P: Reads the indices.
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/elasticsearch
+  version: commit b2912b2, image of 2025-07-07

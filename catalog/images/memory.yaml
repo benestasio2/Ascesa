@@ -1,0 +1,20 @@
+id: mcp-image-memory
+kind: mcp-server
+title: Memory (knowledge graph) MCP server (Docker image)
+match:
+  packages: [mcp/memory]
+capabilities: [P]
+conditions:
+  - when: writes-shared-store
+    add: [W]
+notes: "Same server as mcp-memory: the same tools have the same capabilities. What it stores is read back in later sessions."
+criteria:
+  P: Reads everything it was told to remember.
+  W: "Writes the memory: shared when another agent uses the same file."
+refs: [OWASP ASI06]
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/memory
+  version: commit b4ee623, image of 2025-05-02

@@ -1,0 +1,25 @@
+id: mcp-image-slack
+kind: mcp-server
+title: Slack MCP server (Docker image)
+match:
+  packages: [mcp/slack]
+capabilities: [U, P]
+tools:
+  - names: [slack_list_channels, slack_get_channel_history, slack_get_thread_replies, slack_get_users, slack_get_user_profile]
+    capabilities: [U, P]
+  - names: [slack_post_message, slack_reply_to_thread, slack_add_reaction]
+    capabilities: [E, W]
+    channels: [message]
+notes: "Same server as mcp-slack: the same tools have the same capabilities."
+criteria:
+  U: Messages are written by others.
+  P: Conversations are not public.
+  E: Delivers text to people.
+  W: Writes where others and other agents read.
+refs: [OWASP ASI01]
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/slack
+  version: commit b4ee623, image of 2025-06-17

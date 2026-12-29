@@ -1,0 +1,23 @@
+id: mcp-image-neo4j-cypher
+kind: mcp-server
+title: Neo4j (Cypher queries) MCP server (Docker image)
+match:
+  packages: [mcp/neo4j-cypher]
+capabilities: [P]
+tools:
+  - names: [write_neo4j_cypher]
+    capabilities: [P, A]
+conditions:
+  - when: writes-shared-store
+    add: [W]
+    tools: [write_neo4j_cypher]
+criteria:
+  P: Reads the database.
+  W: "Writes the database: shared when another agent uses it."
+  A: Changes and deletes data.
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/neo4j-cypher
+  version: commit dbc01ba, image of 2026-04-11

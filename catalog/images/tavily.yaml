@@ -1,0 +1,23 @@
+id: mcp-image-tavily
+kind: mcp-server
+title: Tavily search MCP server (Docker image)
+match:
+  packages: [mcp/tavily]
+capabilities: [U]
+tools:
+  - names: [tavily_search, tavily_map, tavily_research]
+    capabilities: [U]
+  - names: [tavily_extract, tavily_crawl]
+    capabilities: [U, E]
+    channels: [web]
+notes: Same server as mcp-tavily.
+criteria:
+  U: Results are written by anyone.
+  E: "Reads the address it is given: data can leave in the address itself."
+refs: [OWASP ASI01]
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/tavily
+  version: commit 8c02eed, image of 2026-07-07

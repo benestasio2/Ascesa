@@ -152,7 +152,7 @@ test('the package of a server is read whatever starts it, and what cannot be rea
     'uv run --with server-b==1.0.0 --with other python -m server_b': ['server-b', '1.0.0', true], 'uv run --python 3.12 --with mcp server.py': [null, null, null], 'uv --directory /srv/app run app': [null, null, null], 'pipx run server-b': ['server-b', null, false],
     'python -m mcp_server_fetch': ['mcp-server-fetch', null, null], 'python3.12 -u -m mcp_server_git --repository x': ['mcp-server-git', null, null], 'py -3 -m mcp_server_time': ['mcp-server-time', null, null], 'python -m server': [null, null, null], 'python server.py': [null, null, null],
     'node C:/srv/node_modules/@scope/server-a/dist/index.js --x': ['@scope/server-a', null, null], 'node /srv/a/node_modules/x/node_modules/server-a/index.js': ['server-a', null, null], 'node node_modules/server-a/index.js': ['server-a', null, null], 'node ./index.js': [null, null, null],
-    'docker run -i --rm mcp/time': ['mcp/time', null, false], 'docker container run mcp/time:1.0.0': ['mcp/time', '1.0.0', true], 'podman run -i mcp/time': ['mcp/time', null, false],
+    'docker run -i --rm mcp/time': ['mcp/time', null, false], 'docker run -i docker.io/mcp/time:latest': ['mcp/time', null, false], 'docker container run mcp/time:1.0.0': ['mcp/time', '1.0.0', true], 'podman run -i mcp/time': ['mcp/time', null, false],
   };
   for (const [line, want] of Object.entries(table)) assert.deepEqual(read(line), want, line);
   assert.equal(launched('sh', ['-c', 'npx -y server-a@1.0.0 --flag "a b"'])?.version, '1.0.0');

@@ -1,0 +1,23 @@
+id: mcp-image-mongodb
+kind: mcp-server
+title: MongoDB (official) MCP server (Docker image)
+match:
+  packages: [mcp/mongodb]
+capabilities: [P]
+tools:
+  - names: [delete-many, drop-collection, drop-database, drop-index, update-many]
+    capabilities: [P, A]
+conditions:
+  - when: writes-shared-store
+    add: [W]
+    tools: [insert-many, create-collection, create-index, rename-collection, update-many, delete-many, drop-collection, drop-database, drop-index, export]
+criteria:
+  P: Reads the database.
+  W: "Writes the database: shared when another agent uses it."
+  A: Deletes data.
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/mongodb
+  version: commit e99ccd0, image of 2026-07-08

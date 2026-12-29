@@ -1,0 +1,13 @@
+id: mcp-image-time
+kind: mcp-server
+title: Time MCP server (Docker image)
+match:
+  packages: [mcp/time]
+capabilities: []
+notes: "Same server as mcp-time: the same tools have the same capabilities."
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/time
+  version: commit b4ee623, image of 2025-06-17

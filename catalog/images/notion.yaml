@@ -1,0 +1,18 @@
+id: mcp-image-notion
+kind: mcp-server
+title: Notion MCP server (Docker image)
+match:
+  packages: [mcp/notion]
+capabilities: [U, P, W, A]
+notes: "Same server as mcp-notion: the same tools have the same capabilities."
+criteria:
+  U: Comments and pages are written by others too.
+  P: The pages of the workspace are not public.
+  W: Writes where others and other agents read.
+  A: Deletes content.
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/notion
+  version: commit d7e3bbd, image of 2026-06-24

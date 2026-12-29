@@ -1,0 +1,20 @@
+id: mcp-image-paper-search
+kind: mcp-server
+title: Paper search MCP server (Docker image)
+match:
+  packages: [mcp/paper-search]
+capabilities: [U]
+conditions:
+  - when: writes-shared-store
+    add: [W]
+    note: Papers are saved in the folder it is given.
+criteria:
+  U: Papers are written by anyone.
+  W: "Saves files: in a folder another agent reads, it writes a shared space."
+refs: [OWASP ASI01]
+reviewed: 2026-12-29
+status: draft
+source:
+  kind: documentation
+  name: Docker Hub overview of mcp/paper-search
+  version: commit c8b6421, image of 2026-07-02

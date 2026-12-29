@@ -9,7 +9,7 @@
    ASCESA assesses risk (identification, analysis, evaluation); it does not manage it: no treatment, owner, review
    date or residual. Whoever uses it manages the risk, and the next scan shows the effect.
    Pure and deterministic. */
-import type { ApprovalState, ExitChannel, Finding, Result } from './engine.ts';
+import type { ExitChannel, Finding, Result } from './engine.ts';
 import { CHANNELS, fnv, networkRestricted } from './engine.ts';
 import type { CatalogEntry, Severity, Snapshot } from './types.ts';
 
@@ -46,8 +46,9 @@ export const LEVELS: RiskLevel[] = ['low', 'medium', 'high', 'critical'];
 export const levelOfScore = (s: number): RiskLevel => (s >= 12 ? 'critical' : s >= 8 ? 'high' : s >= 4 ? 'medium' : 'low');
 const SENS4 = ['credentials', 'third'], SENS3 = ['economic', 'personal'];
 
-/* Which risk a cause belongs to. Weaknesses of a platform (settings) are contributing causes of its risks. */
-const SCENARIO: Record<string, RiskKind> = { R1: 'leak', R2: 'leak', R7: 'leak', R3: 'integrity', R6: 'instructions', R9: 'cloud', R12: 'credential',
+/* Which risk a cause belongs to. The rules not listed are weaknesses of a platform (settings): contributing causes of its
+   risks. The same table is in spec/method.md, and a test compares the two. */
+export const SCENARIO: Record<string, RiskKind> = { R1: 'leak', R2: 'leak', R7: 'leak', R3: 'integrity', R6: 'instructions', R9: 'cloud', R12: 'credential',
   R8: 'accountability', R5: 'unknown', R15: 'governance', R17: 'integrity',
   // A known malicious package runs its code whenever the server starts: a risk of its own, not a weakness.
   R25: 'supply',
@@ -58,10 +59,11 @@ const SCENARIO: Record<string, RiskKind> = { R1: 'leak', R2: 'leak', R7: 'leak',
   R26: 'instructions', R27: 'integrity',
   // Session transcripts another exposed platform can read: one more way for what the sessions saw to leave.
   R28: 'leak' };
-const WEAKNESS = ['R4', 'R10', 'R11', 'R13', 'R14', 'R16', 'R18', 'R19', 'R24', 'R29', 'R30'];
-/* What the approval adds to the likelihood: from nothing asked to every action confirmed. */
-const APPROVAL: Record<ApprovalState, Factor> = { no: { code: 'approval-no', points: 1 }, partial: { code: 'approval-partial', points: 0.5 }, unverified: { code: 'approval-unverified', points: 0.5 },
-  filtered: { code: 'approval-filtered', points: -0.5 }, yes: { code: 'approval-yes', points: -1 } };
+/* Every factor of the likelihood and its points: the exposure, then the settings (approval-*: from nothing asked to every
+   action confirmed). The register and the method in the page read this table; a test compares it with spec/method.md and
+   with the schema of the export. */
+export const FACTORS: Record<string, number> = { 'exposure-direct': 3, 'exposure-indirect-1': 2, 'exposure-indirect-2': 1, 'exposure-cloud': 2, 'exposure-latent': 1, 'known-malicious': 3,
+  'approval-no': 1, 'approval-partial': 0.5, 'approval-unverified': 0.5, 'approval-filtered': -0.5, 'approval-yes': -1, 'sandbox-confined': -1, 'no-network-sandbox': 1, 'auto-mcp': 1, supply: 1 };
 
 /* Entries with a shell that sends data out: only without a network sandbox (Claude Code, Codex), or always (VS Code). They
    are the only ones a network sandbox limits: MCP servers run as processes of their own, account connectors send from
@@ -149,32 +151,32 @@ function register(snap: Snapshot, res: Picture, opts: RiskOptions): Risk[] {
     const rules = new Set(cs.map(c => c.rule));
     const a = agentOf(g.agent);
     const cl = snap.clients.find(c => c.id === g.client);
-    const factors: Factor[] = [];
+    const factors: Factor[] = [], add = (code: string) => { factors.push({ code, points: FACTORS[code] }); };
     // Exposure: direct trifecta 3; indirect by number of intermediate steps (one: 2, more: 1).
     const hops = (p: string[]) => Math.max(1, p.length - 2);
     let cap: number | undefined;
     if (g.kind === 'leak' || g.kind === 'integrity') {
       const direct = rules.has('R1') || (a?.ingress === 'direct' && (rules.has('R3') || rules.has('R7') || rules.has('R28')));
-      if (direct) factors.push({ code: 'exposure-direct', points: 3 });
+      if (direct) add('exposure-direct');
       else if (a && a.ingress !== 'none') {
         const p = rules.has('R2') ? a.indirect_path : a.taint_path;
         const h = hops(p);
-        factors.push({ code: h === 1 ? 'exposure-indirect-1' : 'exposure-indirect-2', points: h === 1 ? 2 : 1 }); cap = 3;
+        add(h === 1 ? 'exposure-indirect-1' : 'exposure-indirect-2'); cap = 3;
       }
     } else if (g.kind === 'instructions') {
       const h = hops(fs[0].path.slice(0, -1));
-      factors.push({ code: h <= 1 ? 'exposure-indirect-1' : 'exposure-indirect-2', points: h <= 1 ? 2 : 1 }); cap = 3;
-    } else if (g.kind === 'cloud') { factors.push({ code: 'exposure-cloud', points: 2 }); cap = 3; }
+      add(h <= 1 ? 'exposure-indirect-1' : 'exposure-indirect-2'); cap = 3;
+    } else if (g.kind === 'cloud') { add('exposure-cloud'); cap = 3; }
     // Credentials of the home folder a platform uses (R21): as exposed as the platform that uses them.
-    else if (g.kind === 'credential' && rules.has('R21') && a && a.ingress !== 'none') factors.push(a.ingress === 'direct' ? { code: 'exposure-direct', points: 3 } : { code: 'exposure-indirect-1', points: 2 });
-    else factors.push({ code: 'exposure-latent', points: 1 });
-    if (rules.has('R25')) factors.push({ code: 'known-malicious', points: 3 });
+    else if (g.kind === 'credential' && rules.has('R21') && a && a.ingress !== 'none') add(a.ingress === 'direct' ? 'exposure-direct' : 'exposure-indirect-1');
+    else add('exposure-latent');
+    if (rules.has('R25')) add('known-malicious');
     // Settings of the platform.
     // The approval that counts: before data leave for a leak, before an irreversible action for the others.
     const approval = a?.approval ?? (cl ? res.agents.find(x => x.id === cl.id)?.approval : undefined), acting = ['leak', 'integrity', 'instructions'].includes(g.kind);
-    if (acting && approval) factors.push({ ...APPROVAL[g.kind === 'leak' ? approval.out : approval.act] });
+    if (acting && approval) add(`approval-${g.kind === 'leak' ? approval.out : approval.act}`);
     // Commands closed in the work folder, without network: what they can break stays there.
-    if (g.kind === 'integrity' && a?.confined) factors.push({ code: 'sandbox-confined', points: -1 });
+    if (g.kind === 'integrity' && a?.confined) add('sandbox-confined');
     // The network sandbox limits only the shell: MCP servers run as processes of their own, account connectors send
     // from the cloud. Without it, a shell that can send data out raises the likelihood; with it, the shell has no
     // egress left (the catalog removes it), so what still sends out is not limited by the sandbox and nothing is
@@ -182,13 +184,13 @@ function register(snap: Snapshot, res: Picture, opts: RiskOptions): Risk[] {
     if (g.kind === 'leak' && a?.caps.includes('E') && !networkRestricted(snap.host.os, cl)) {
       const cloud = new Set((cl?.account_connectors ?? []).map(x => x.name));
       const out = a.items.filter(it => it.caps.includes('E'));
-      if (out.some(it => boxed ? boxed.has(it.entry ?? '') : !cloud.has(it.name))) factors.push({ code: 'no-network-sandbox', points: 1 });
+      if (out.some(it => boxed ? boxed.has(it.entry ?? '') : !cloud.has(it.name))) add('no-network-sandbox');
     }
     const platformRules = new Set(res.findings.filter(f => clientOf(f.agent) === g.client && open.has(res.causes.find(c => c.findings.includes(f.id))!.id)).map(f => f.rule));
     // The servers of any project start by themselves. A rule that allows one server is already in the approval.
-    if (platformRules.has('R14') && cl?.auto_approved_mcp?.some(e => !e.value.startsWith('mcp__'))) factors.push({ code: 'auto-mcp', points: 1 });
+    if (platformRules.has('R14') && cl?.auto_approved_mcp?.some(e => !e.value.startsWith('mcp__'))) add('auto-mcp');
     // A known vulnerability weighs on what the platform does; a package without a fixed version only on its own risk.
-    if (platformRules.has('R16') || (g.kind === 'supply' && rules.has('R11'))) factors.push({ code: 'supply', points: 1 });
+    if (platformRules.has('R16') || (g.kind === 'supply' && rules.has('R11'))) add('supply');
     const points = factors.reduce((n, x) => n + x.points, 0);
     let value = points <= 1.5 ? 1 : points <= 2.5 ? 2 : points <= 3.5 ? 3 : 4;
     if (cap) value = Math.min(value, cap);

@@ -6,6 +6,8 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { parse } from 'yaml';
+import type { CatalogEntry } from '../engine/types.ts';
+import { dueSoon, WARN_DAYS } from './review.ts';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const readJson = (p: string): unknown => JSON.parse(readFileSync(join(root, p), 'utf8'));
@@ -147,5 +149,8 @@ for (const f of walk(join(root, 'examples')).filter(x => x.endsWith('.json') && 
 }
 
 console.log(`catalog entries: ${entries.length}, snapshots: ${snapshots.length}`);
+// Only a warning: an entry not reviewed in time stays valid, and the report shows its findings as not verified.
+const due = dueSoon(entries as unknown as CatalogEntry[], new Date().toISOString().slice(0, 10));
+if (due.length) console.log(`to review within ${WARN_DAYS} days: ${due.map(d => `${d.id} (${d.by})`).join(', ')}`);
 if (problems.length) { console.error(problems.map(p => '- ' + p).join('\n')); process.exit(1); }
 console.log('all valid');

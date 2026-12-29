@@ -11,7 +11,7 @@ import type { Snapshot } from './types.ts';
 
 const catalog = loadCatalog(), rules = loadRules(), set = loadControls();
 const mock = () => loadSnapshot(join(root, 'examples', 'mockup.snapshot.json'));
-const run = (s: Snapshot, a?: Answers) => { const snap = applyAnswers(s, a); return assessControls(snap, assess(snap, catalog, rules), set, a, contextOf(a, snap)); };
+const run = (s: Snapshot, a?: Answers) => { const snap = applyAnswers(s, a); return assessControls(snap, assess(snap, catalog, rules), set, rules, a, contextOf(a, snap)); };
 
 test('5.1: one set of controls, each mapped once; the whole ISO/IEC 42001 Annex A and clauses 4-10 covered', () => {
   const n42 = set.norms.find(n => n.id === 'iso42001')!;
@@ -34,6 +34,27 @@ test('5.2 and 5.3: evidence only with a positive proof; declaration only with an
   // The mockup has findings on the leak paths: deviation, never implemented.
   const m = run(mock()).controls.find(c => c.id === 'CC-07')!;
   assert.ok(m.deviation && (m.state === 'partial' || m.state === 'absent'));
+});
+
+test('a finding that does not count in the level is to be verified, not a deviation', () => {
+  const asks = { mode: 'ask' as const, evidence: [{ file: '~/.claude/settings.json', key: 'permissions.defaultMode', value: 'default' }] };
+  const base = (over: object, more: object = {}): Snapshot => ({ schema_version: '0.1.0', host: { os: 'macos' }, coverage: {},
+    clients: [{ id: 'cc', kind: 'claude-code', working_folders: ['~/work'], builtin_tools: ['Read'], permissions: asks, sandbox: { present: false, enabled: null }, ...over }], ...more }) as Snapshot;
+  const of = (s: Snapshot, id: string, a?: Answers) => run(s, a).controls.find(c => c.id === id)!;
+  // The only way to send data out is a server ASCESA does not know: what it could do is not a gap.
+  const unknown = base({ mcp_servers: ['srv-x'] }, { mcp_servers: [{ id: 'srv-x', client: 'cc', name: 'x', transport: 'stdio', command: 'npx', package: 'mystery-mcp', version: '1.0.0', pinned: true }] });
+  const leak = of(unknown, 'CC-07');
+  assert.deepEqual([leak.state, leak.deviation, leak.causes.length, leak.to_verify!.length, leak.subjects.failed], ['not-evaluated', false, 0, 1, 0]);
+  assert.equal(of(unknown, 'CC-07', { version: 2, declared_controls: { 'CC-07': 'yes' } }).contradiction, false);
+  // Beside tools that are enough on their own the deviation is there, and rests on them.
+  const sure = of(base({ builtin_tools: ['Read', 'WebFetch', 'Bash'], mcp_servers: ['srv-x'] }, { mcp_servers: unknown.mcp_servers }), 'CC-07');
+  assert.ok(sure.deviation && sure.causes.some(id => id.startsWith('R1-')));
+  // Hidden text in the instructions: an experimental rule.
+  const hidden = base({ instructions: ['ins'] }, { instructions: [{ id: 'ins', client: 'cc', path: '~/work/CLAUDE.md', signals: ['hidden-text'] }] });
+  const res = assess(hidden, catalog, rules);
+  assert.ok(res.causes.some(c => c.rule === 'R26' && c.experimental), res.causes.map(c => c.rule).join());
+  const instr = of(hidden, 'CC-05');
+  assert.ok(!instr.deviation && instr.to_verify!.length === 1 && instr.state !== 'absent', JSON.stringify(instr));
 });
 
 test('5.4: a declaration contradicted by the scan is shown, and the finding wins', () => {
@@ -73,7 +94,7 @@ test('5.7: a mapping without a filled review sheet is "not validated"; a filled 
   const filled = { ...set, reviews: set.reviews.map(r => (r.norm === 'iso27001' ? { ...r, reviewer: 'Revisore (esempio)', qualification: 'Lead Auditor', kind: 'auditor' as const,
     author_of_tool: true, date: '2026-11-17', outcome: 'approved' as const } : r)) };
   const s = mock(), res = assess(s, catalog, rules);
-  const n = assessControls(s, res, filled, undefined, {}).norms.find(x => x.id === 'iso27001')!;
+  const n = assessControls(s, res, filled, rules, undefined, {}).norms.find(x => x.id === 'iso27001')!;
   assert.equal(n.review.status, 'auditor');
   assert.equal(n.review.authorOfTool, true);
   assert.equal(n.review.second, false);

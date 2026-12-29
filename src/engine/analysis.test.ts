@@ -58,14 +58,14 @@ test('a connector declared not linked stays while a trace says it was (pilot 04-
   const spelled = k.name.replace(/[-_ ]/g, m => (m === '-' ? ' ' : '-')).toUpperCase();
   const yes = applyAnswers(snap, { version: 1, connectors: { [spelled]: 'yes' } });
   if (k.evidence === 'trace') assert.equal(yes.clients.flatMap(c => c.account_connectors ?? []).find(x => x.name === k.name)?.evidence, 'declared');
-  const c = assessControls(snap, res, loadControls(), undefined, contextOf({ version: 1, context: { use: 'personal' } }));
+  const c = assessControls(snap, res, loadControls(), rules, undefined, contextOf({ version: 1, context: { use: 'personal' } }));
   assert.equal(c.norms.find(f => f.id === 'gdpr')!.applies, 'no');
 });
 
 test('GDPR per space: with personal data of others declared in one space, only findings touching it count', () => {
   const a: Answers = { version: 1, context: { use: 'organisation' }, stores: { '~/Shared/crm': { data: ['third'] } } };
   const r = assess(applyAnswers(snap, a), catalog, rules);
-  const g = assessControls(snap, r, loadControls(), a, contextOf(a, snap)).norms.find(f => f.id === 'gdpr')!;
+  const g = assessControls(snap, r, loadControls(), rules, a, contextOf(a, snap)).norms.find(f => f.id === 'gdpr')!;
   assert.equal(g.applies, 'yes');
   assert.match(g.reason, /crm/i);
 });
@@ -87,6 +87,30 @@ test('1.1 regression: the cause that sets the level gets an action, alone or com
   assert.ok(p.levelCause);
   if (p.levelCovered) assert.ok(p.steps.some(s => s.closes.includes(p.levelCause!)));
   else assert.ok(!p.steps.some(s => s.closes.includes(p.levelCause!)));
+});
+
+test('the cause of the level is one of the risk that sets it, also when another cause is as serious', async () => {
+  const { CASES } = await import('../conformance/cases.ts');
+  // A malicious package beside a platform with a direct trifecta: the package is the highest risk.
+  const s = CASES.find(c => c.id === 'r28-limite-server-cartella-utente')!.snapshot, r = assess(s, catalog, rules), an = analyse(s, catalog, rules, r, undefined, {});
+  assert.ok(an.risk.cause!.causes.includes(an.plan.levelCause!), `${an.risk.cause!.id}: ${an.plan.levelCause}`);
+});
+
+test('a level cause that no combination closes does not stop the search on the other risks of that level', async () => {
+  const { references, scanFiles } = await import('../conformance/levels.ts');
+  // Claude Code as installed on Windows, where it has no sandbox, beside a Cursor that reads the web and writes on GitHub.
+  const base = scanFiles(references().find(r => r.id === 'cc-new')!.files, 'windows');
+  const on = (name: string, pkg: string) => ({ id: `cursor-${name}`, client: 'cursor', name, transport: 'stdio', command: 'npx', package: pkg, version: '1.0.0', pinned: true });
+  const s = { ...base, clients: [...base.clients, { id: 'cursor', kind: 'cursor', label: 'Cursor', builtin_tools: [], permissions: { mode: 'unknown' } }],
+    mcp_servers: [on('github', '@modelcontextprotocol/server-github'), on('browser', '@playwright/mcp')] } as unknown as typeof base;
+  const r = assess(s, catalog, rules), an = analyse(s, catalog, rules, r, undefined, {});
+  const where = (id: string) => r.causes.find(c => c.id === id)!.entities;
+  assert.equal(an.plan.levelCovered, false);
+  assert.deepEqual(where(an.plan.levelCause!), ['claude-code']);
+  const st = an.plan.steps.find(x => x.combined)!;
+  assert.deepEqual(st.ids, ['item:cursor|mcp-github', 'item:cursor|mcp-playwright']);
+  const high = an.risks.filter(x => x.agent === 'cursor' && x.level === an.risk.level);
+  assert.ok(high.length > 0 && high.every(x => x.causes.some(c => st.closes.includes(c))));
 });
 
 test('1.1 regression: when only several changes together close the level cause, the plan finds the combination', () => {

@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ascesa.dev/schemas/assessment/1.6.0",
+  "$id": "https://ascesa.dev/schemas/assessment/1.7.0",
   "title": "ASCESA assessment",
   "description": "Complete export of one assessment (assessment.json): everything the report shows. The result of the engine, the analysis (risks, common controls and norms, knowledge, plan, comparison with the previous scan, history, questionnaire), the versions and the SHA-256 fingerprints of every input. Deterministic: same inputs, same file. License: CC BY-SA 4.0.",
   "type": "object",
   "additionalProperties": false,
   "required": ["$schema", "schema_version", "versions", "integrity", "redacted", "result", "analysis"],
   "properties": {
-    "$schema": { "enum": ["https://ascesa.dev/schemas/assessment/1.0.0", "https://ascesa.dev/schemas/assessment/1.1.0", "https://ascesa.dev/schemas/assessment/1.2.0", "https://ascesa.dev/schemas/assessment/1.3.0", "https://ascesa.dev/schemas/assessment/1.4.0", "https://ascesa.dev/schemas/assessment/1.5.0", "https://ascesa.dev/schemas/assessment/1.6.0"] },
-    "schema_version": { "description": "1.1.0 adds optional fields (experimental rules), 1.2.0 the attack paths and choke points, 1.3.0 the choke points together, 1.4.0 the confidence of each risk, 1.5.0 the exit channels of leak risks, 1.6.0 more settings in the likelihood and the remedies already in place; files written with an earlier version stay valid.", "enum": ["1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0", "1.6.0"] },
+    "$schema": { "enum": ["https://ascesa.dev/schemas/assessment/1.0.0", "https://ascesa.dev/schemas/assessment/1.1.0", "https://ascesa.dev/schemas/assessment/1.2.0", "https://ascesa.dev/schemas/assessment/1.3.0", "https://ascesa.dev/schemas/assessment/1.4.0", "https://ascesa.dev/schemas/assessment/1.5.0", "https://ascesa.dev/schemas/assessment/1.6.0", "https://ascesa.dev/schemas/assessment/1.7.0"] },
+    "schema_version": { "description": "1.1.0 adds optional fields (experimental rules), 1.2.0 the attack paths and choke points, 1.3.0 the choke points together, 1.4.0 the confidence of each risk, 1.5.0 the exit channels of leak risks, 1.6.0 more settings in the likelihood and the remedies already in place, 1.7.0 the actions to begin with; files written with an earlier version stay valid.", "enum": ["1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0", "1.6.0", "1.7.0"] },
     "versions": {
       "type": "object", "additionalProperties": false, "required": ["engine", "rules", "controls", "questions", "report", "collector"],
       "properties": {
@@ -39,13 +39,14 @@
         "interventions": { "type": "array", "items": { "type": "object", "required": ["id", "label", "effort"], "properties": { "id": { "type": "string" }, "label": { "type": "string" }, "effort": { "$ref": "#/$defs/effort" }, "tentative": { "type": "boolean" }, "loss": { "type": "string" }, "avoid": { "type": "boolean" } }, "additionalProperties": false } },
         "plan": { "$ref": "#/$defs/plan" },
         "remediation": {
-          "description": "Rows of the remediation plan, most severe first: the simulated changes of the plan, then one row per open cause no change closes, with what the simulation says of its remedies (remedy, since 1.6.0).",
+          "description": "Rows of the remediation plan: the simulated changes of the plan and one row per open cause no change closes, with what the simulation says of its remedies (remedy, since 1.6.0). First the rows to begin with (start), then those that act on what counts in the level, most severe first, then the others.",
           "type": "array", "items": { "type": "object", "additionalProperties": false,
             "required": ["key", "kind", "ids", "cause", "label", "severity", "closes", "closesAlone", "closesWith", "after", "loss", "tentative", "avoid", "combined", "findings"],
             "properties": { "key": { "type": "string" }, "kind": { "enum": ["change", "cause"] }, "ids": { "type": "array", "items": { "type": "string" } }, "cause": { "type": ["string", "null"] },
               "label": { "type": "string" }, "severity": { "type": "string" }, "closes": { "type": "array", "items": { "type": "string" } }, "closesAlone": { "type": "array", "items": { "type": "string" } },
               "closesWith": { "type": "array", "items": { "type": "string" } }, "after": { "type": "array", "items": { "type": "string" } }, "loss": { "type": "array", "items": { "type": "string" } },
-              "tentative": { "type": "boolean" }, "avoid": { "type": "boolean" }, "combined": { "type": "boolean" }, "findings": { "type": "integer" }, "remedy": { "enum": ["closes", "partial", "none", "manual", "applied"] } } } },
+              "tentative": { "type": "boolean" }, "avoid": { "type": "boolean" }, "combined": { "type": "boolean" }, "findings": { "type": "integer" }, "counts": { "description": "It acts on what counts in the level; false: only on what an experimental rule read or an unknown component could do (since 1.7.0).", "type": "boolean" },
+              "lowers": { "description": "Causes it leaves open with a lower severity (since 1.7.0).", "type": "array", "items": { "type": "string" } }, "remedy": { "enum": ["closes", "partial", "none", "manual", "applied"] } } } },
         "treatment": {
           "description": "Remediation plan: decisions by step key, steps still to decide, the situation after the remediated actions without the accepted risks, and the accepted risks.",
           "type": "object", "additionalProperties": false, "required": ["decisions", "undecided", "after", "accepted"],
@@ -53,10 +54,17 @@
             "decisions": { "type": "object", "additionalProperties": { "enum": ["remediated", "accepted", "not-applicable"] } },
             "undecided": { "type": "integer" },
             "after": { "type": "object", "additionalProperties": false, "required": ["level", "tentative", "above", "count"],
-              "properties": { "level": { "type": ["string", "null"] }, "tentative": { "type": "boolean" }, "above": { "type": "integer" }, "count": { "type": "integer" } } },
+              "properties": { "level": { "type": ["string", "null"] }, "tentative": { "type": "boolean" }, "above": { "type": "integer" }, "count": { "type": "integer" }, "worst_case_level": { "description": "The higher level an unknown component still in place could lead to (since 1.7.0).", "type": "string" } } },
             "accepted": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "kind", "agent", "client", "subject", "causes", "level", "above"],
               "properties": { "id": { "type": "string" }, "kind": { "type": "string" }, "agent": { "type": ["string", "null"] }, "client": { "type": ["string", "null"] }, "subject": { "type": "string" }, "causes": { "type": "array", "items": { "type": "string" } }, "level": { "type": "string" }, "above": { "type": "boolean" } } } }
           }
+        },
+        "start": {
+          "description": "The actions to begin with, by step key (at most three rows of the remediation plan, which open it: the ones that together lower the level the most), and the situation if they were all applied (since 1.7.0).",
+          "type": "object", "additionalProperties": false, "required": ["keys", "after"],
+          "properties": { "keys": { "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 3 },
+            "after": { "type": "object", "additionalProperties": false, "required": ["level", "tentative", "above", "count"],
+              "properties": { "level": { "type": ["string", "null"] }, "tentative": { "type": "boolean" }, "above": { "type": "integer" }, "count": { "type": "integer" }, "worst_case_level": { "description": "The higher level an unknown component still in place could lead to (since 1.7.0).", "type": "string" } } } }
         },
         "impact": {
           "type": "object", "additionalProperties": false, "required": ["byFinding", "byCause", "data"],
@@ -186,7 +194,7 @@
           "properties": { "ids": { "type": "array", "items": { "type": "string" } }, "label": { "type": "string" }, "effort": { "$ref": "#/$defs/effort" },
             "tentative": { "type": "boolean" }, "combined": { "type": "boolean" }, "closes": { "type": "array", "items": { "type": "string" } },
             "closesAlone": { "type": "array", "items": { "type": "string" } }, "closesWith": { "type": "array", "items": { "type": "string" } },
-            "findings": { "type": "integer" }, "reduction": { "type": "number" }, "loss": { "type": "array", "items": { "type": "string" } }, "avoid": { "type": "boolean" } } } },
+            "findings": { "type": "integer" }, "reduction": { "type": "number" }, "loss": { "type": "array", "items": { "type": "string" } }, "avoid": { "type": "boolean" }, "counts": { "type": "boolean" }, "lowers": { "type": "array", "items": { "type": "string" } }, "needs": { "type": "array", "items": { "type": "string" } } } } },
         "levelCause": { "type": ["string", "null"] }, "levelCovered": { "type": "boolean" }
       }
     },
@@ -199,6 +207,7 @@
         "outcomes": { "type": "array", "items": { "type": "object", "required": ["cause", "outcome"], "properties": { "cause": { "type": "object" }, "outcome": { "enum": ["closed", "partial", "open"] } } } },
         "byRisk": { "type": "object", "additionalProperties": { "$ref": "#/$defs/change" } },
         "risksGone": { "type": "array" },
+        "risksUnknown": { "description": "The previous scan did not keep its risks (files written before ASCESA 0.5): byRisk and risksGone are empty and say nothing (since 1.7.0).", "const": true },
         "tool": { "description": "ASCESA between the two scans: same engine, rules and catalog, changed, or unknown.", "enum": ["same", "changed", "unknown"] },
         "components": { "description": "MCP servers in both scans whose package, version, command or address changed: only the fields, never the values.", "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "fields"], "properties": { "id": { "type": "string" }, "fields": { "type": "array", "items": { "enum": ["package", "version", "command", "address"] } } } } },
         "origin": { "description": "Where each change comes from: the configuration of a component it involves (environment), an update of ASCESA with nothing changed in those components (ascesa), or neither, for example the answers (other).", "type": "object", "additionalProperties": { "enum": ["environment", "ascesa", "other"] } }
@@ -215,9 +224,10 @@
           "properties": {
             "id": { "type": "string", "pattern": "^CC-[0-9]+$" }, "area": { "type": "string" }, "title": { "type": "string" },
             "state": { "$ref": "#/$defs/controlState" },
-            "deviation": { "description": "A finding on one of its rules: scostamento rilevato.", "type": "boolean" },
+            "deviation": { "description": "A finding on one of its rules that counts in the level: scostamento rilevato.", "type": "boolean" },
             "basis": { "enum": ["configuration", "declaration", "none"] },
             "causes": { "type": "array", "items": { "type": "string" } },
+            "to_verify": { "description": "Causes that do not count, as in the level of the report: of experimental rules, or only from what an unknown component could do. Not a deviation.", "type": "array", "items": { "type": "string" } },
             "subjects": { "type": "object", "additionalProperties": false, "required": ["passed", "failed", "notEvaluated", "notApplicable"],
               "properties": { "passed": { "type": "integer" }, "failed": { "type": "integer" }, "notEvaluated": { "type": "integer" }, "notApplicable": { "type": "integer" } } },
             "proof": { "enum": ["approval-each-action", "network-restricted", "packages-pinned"] }, "proofHolds": { "type": "boolean" },

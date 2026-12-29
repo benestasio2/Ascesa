@@ -16,7 +16,8 @@ export interface Client {
   permissions?: { mode: string; mode_source?: 'file' | 'default'; allow?: string[]; deny?: string[]; ask?: string[]; evidence?: { file: string; key: string; value: string }[] };
   sandbox?: { present: boolean; enabled: boolean | null; filesystem?: Record<string, string[]>; network?: { restricted: boolean | null; allowed_domains?: string[] }; excluded_commands?: string[] };
   features?: Record<string, boolean | null>;
-  account_connectors?: { name: string; evidence: string }[];
+  /* said_unlinked: from the questionnaire, the user says it is no longer linked. */
+  account_connectors?: { name: string; evidence: string; said_unlinked?: boolean }[];
   mcp_servers?: string[]; instructions?: string[]; skills?: string[];
   hooks?: { event: string; matcher?: string; command: string; script?: string; origin: string; provenance?: string; signals?: string[] }[];
   /* MCP tools approved without asking (2.4): where the configuration says so. */
@@ -25,8 +26,9 @@ export interface Client {
   /* Sessions kept by the client (5a, 5b): retention, counts and where they sit; never the content. */
   session_data?: { folder: string; retention_days: number; retention_set_in?: { file: string; key: string }; persist: boolean; persist_set_in?: { file: string; key: string };
     transcripts: number; bytes?: number; history?: boolean; file_history?: number; paste_cache?: number; synced?: string; git_repo?: string };
-  /* From the questionnaire: who answers for this platform (3.6); capabilities it really needs, by catalog entry (R4). */
-  owner?: string; declared_needs?: Record<string, 'yes' | 'no'>;
+  /* From the questionnaire: who answers for this platform (3.6); capabilities it really needs, by catalog entry (R4);
+     cloud accesses to a folder still needed, by folder. */
+  owner?: string; declared_needs?: Record<string, 'yes' | 'no'>; declared_grants?: Record<string, 'yes' | 'no'>;
   credential_selectors?: Selector[];
 }
 export interface Selector { name: string; value: string }
@@ -41,7 +43,7 @@ export interface SubAgent { id: string; client: string; name: string; defined_by
   declared?: { untrusted_input?: boolean; sources?: string[]; partial?: boolean; writes?: string[] } }
 export interface Store { id: string; kind: string; label?: string; location: string; remotes?: string[]; missing?: boolean; credential_files?: string[]; stale_days?: number;
   /* From the questionnaire (never from the collector): only the user writes here; kinds of data it holds. */
-  declared?: { only_me?: boolean; data?: string[]; owner?: string } }
+  declared?: { only_me?: boolean; data?: string[]; owner?: string; visibility?: 'public' | 'private' } }
 export interface Grant { id: string; client: string; grantee: { kind: string; ref: string }; folders: string[] }
 export interface Secret { id: string; name: string; kind: string; client: string; mcp_server?: string; file?: string }
 export interface Identity { id: string; kind: string; label?: string }

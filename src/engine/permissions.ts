@@ -142,7 +142,7 @@ function command(ts: string[], edits: boolean): RuleEffect {
   const p = Object.hasOwn(PROGRAMS, name) ? PROGRAMS[name] : undefined;
   if (p) {
     // The folder of git -C is not its subcommand; a hidden word can be any.
-    const ws = (name === 'git' ? rest.filter((t, k) => !/^-[Cc]$/.test(rest[k - 1] ?? '')) : rest).filter(t => !t.startsWith('-') && !isStar(t) && !t.startsWith('…'));
+    const ws = (name === 'git' ? rest.filter((_t, k) => !/^-[Cc]$/.test(rest[k - 1] ?? '')) : rest).filter(t => !t.startsWith('-') && !isStar(t) && !t.startsWith('…'));
     if (!ws.length) return free && !options.some(o => /^--?(?:version|help|info|v|h)$/i.test(o)) ? ANY : NONE;
     const one = ws[0].replace(/\*+$/, ''), two = ws.length > 1 ? `${one}.${ws[1].replace(/\*+$/, '')}` : one;
     const has = (x?: Set<string>) => !!x && (x.has(two) || x.has(one));

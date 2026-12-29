@@ -8,7 +8,7 @@ import { freeEdits, openSite, ruleEffect, ruleParts } from './permissions.ts';
 import type { RuleEffect } from './permissions.ts';
 import { sha256 } from './sha256.ts';
 
-export const ENGINE_VERSION = '0.19.0';
+export const ENGINE_VERSION = '0.20.0';
 /* Egress channels in a fixed order; unknown: a component not in the catalog, or an entry without channels. */
 export type ExitChannel = Channel | 'unknown';
 export const CHANNELS: ExitChannel[] = ['web', 'message', 'share', 'unknown'];
@@ -60,8 +60,19 @@ export const preApproves = (rule: string, items: RuleItem[], entries: Map<string
 /* What an allow rule lets these items do without asking: a rule on a server by its catalog entry, the others by themselves. */
 export const allowEffect = (rule: string, items: RuleItem[], entries: Map<string, CatalogEntry>, edits: boolean): RuleEffect => mcpRule(rule)
   ? { out: preApproves(rule, items, entries, 'E') ? 1 : 0, act: preApproves(rule, items, entries, 'A') ? 1 : 0 } : ruleEffect(rule, edits);
-/* The catalog entry of an element. All given match criteria must hold. */
-const entryFor = (catalog: CatalogEntry[], kind: CatalogEntry['kind'], client: string, name: string, pkg?: string, host?: string) =>
+/* The catalog entry of an element. All given match criteria must hold. The plan asks for the same elements hundreds of
+   times: each answer is kept with its catalog, which is never changed in place. */
+const entryMemo = new WeakMap<object, Map<string, CatalogEntry | null>>();
+const entryFor = (catalog: CatalogEntry[], kind: CatalogEntry['kind'], client: string, name: string, pkg?: string, host?: string): CatalogEntry | null => {
+  let memo = entryMemo.get(catalog);
+  if (!memo) entryMemo.set(catalog, memo = new Map());
+  const k = JSON.stringify([kind, client, name, pkg, host]), have = memo.get(k);
+  if (have !== undefined) return have;
+  const found = findEntry(catalog, kind, client, name, pkg, host);
+  memo.set(k, found);
+  return found;
+};
+const findEntry = (catalog: CatalogEntry[], kind: CatalogEntry['kind'], client: string, name: string, pkg?: string, host?: string) =>
   catalog.find(e => e.kind === kind
     && (!e.match.client_kinds || e.match.client_kinds.includes(client))
     && (!e.match.names || e.match.names.some(n => kind === 'account-connector' ? connectorKey(n) === connectorKey(name) : lc(n) === lc(name)))
@@ -202,6 +213,9 @@ export interface Cause {
 }
 /* The components whose capabilities are assumed at the worst: not in the catalog, or left out by a draft. */
 export const unknownIn = (res: Pick<Result, 'agents'>): string[] => uniq(res.agents.flatMap(a => a.items.filter(it => it.worst_case).map(it => it.name)));
+/* The components a cause of R5 is about: what to do is to find out what they do, so the action names them. */
+export const unknownOf = (res: Pick<Result, 'agents' | 'findings'>, c: Pick<Cause, 'rule' | 'findings'>): string[] => { if (c.rule !== 'R5') return [];
+  const ids = new Set(res.findings.filter(f => c.findings.includes(f.id)).flatMap(f => f.evidence)); return uniq(res.agents.flatMap(a => a.items.filter(it => ids.has(it.id)).map(it => it.name))); };
 export interface Result {
   meta: { engine_version: string; rules_version: string; snapshot_hash: string; catalog_hash: string; rules_hash: string };
   agents: AgentResult[];
@@ -889,13 +903,17 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     : rule.check === 'shared-identity' || rule.check === 'no-owner' ? h.path[0] : h.agent ?? h.path[0]);
   const controls: Control[] = [];
   for (const r of rules.rules as Rule[]) {
-    const failed = new Set(findings.filter(x => x.rule === r.id).map(x => failedOn(r, x)));
+    const hits = findings.filter(x => x.rule === r.id), failed = new Set(hits.filter(x => !x.worst_case).map(x => failedOn(r, x)));
+    // Only what an unknown component could do gives the finding: neither passed nor failed (0.8).
+    const open = new Set(hits.map(x => failedOn(r, x)).filter(s => !failed.has(s))), note = 'dipende da cosa fa un componente che ASCESA non conosce';
     for (const sub of subjects[r.check]()) {
-      controls.push({ rule: r.id, subject: sub.subject, outcome: failed.has(sub.subject) ? 'failed' : sub.state === 'ok' ? 'passed' : sub.state === 'na' ? 'not-applicable' : 'not-evaluated', ...(sub.note && !failed.has(sub.subject) ? { note: sub.note } : {}) });
-      failed.delete(sub.subject);
+      controls.push({ rule: r.id, subject: sub.subject, ...(failed.has(sub.subject) ? { outcome: 'failed' } : open.has(sub.subject) ? { outcome: 'not-evaluated', note }
+        : { outcome: sub.state === 'ok' ? 'passed' : sub.state === 'na' ? 'not-applicable' : 'not-evaluated', ...(sub.note ? { note: sub.note } : {}) }) });
+      failed.delete(sub.subject); open.delete(sub.subject);
     }
     // A failure on a subject outside the list (a folder, a tool) is still a check that was run.
     for (const sub of [...failed].sort(cmp)) controls.push({ rule: r.id, subject: sub, outcome: 'failed' });
+    for (const sub of [...open].sort(cmp)) controls.push({ rule: r.id, subject: sub, outcome: 'not-evaluated', note });
   }
   findings.sort((a, b) => SEVERITY.indexOf(a.severity) - SEVERITY.indexOf(b.severity) || cmp(a.rule, b.rule) || cmp(a.id, b.id));
   // Known, not detected: a finding that would not exist without the questionnaire answers.

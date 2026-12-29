@@ -61,7 +61,7 @@ export function contextOf(a?: Answers, snap?: Snapshot): Context {
   const c = a?.context ?? {};
   const third = (snap?.stores ?? []).filter(s => a?.stores?.[s.location]?.data?.includes('third')).map(s => s.id);
   return { ...(c.use ? { use: c.use } : {}), ...(third.length ? { personal_stores: third } : {}), ...(c.sector ? { sector: c.sector } : {}), ...(c.size ? { size: c.size } : {}), ...(tri(c.personal_data) !== undefined ? { personal_data: tri(c.personal_data) } : {}),
-    ...(tri(c.card_data) !== undefined ? { card_data: tri(c.card_data) } : {}), ...(tri(c.high_risk_area) !== undefined ? { high_risk_area: tri(c.high_risk_area) } : {}) };
+    ...(c.ai_role && c.ai_role !== 'unknown' ? { ai_role: c.ai_role } : {}), ...(tri(c.card_data) !== undefined ? { card_data: tri(c.card_data) } : {}), ...(tri(c.high_risk_area) !== undefined ? { high_risk_area: tri(c.high_risk_area) } : {}) };
 }
 
 export function applyAnswers(snap: Snapshot, a?: Answers): Snapshot {
@@ -75,7 +75,8 @@ export function applyAnswers(snap: Snapshot, a?: Answers): Snapshot {
     if (who.length && owner) (s.grants ??= []).push({ id: `declared-${st.id}`, client: owner, grantee: { kind: 'other', ref: `declared: ${who.join(', ')}` }, folders: [st.location] });
     const onlyMe = !!ans?.other_writers?.length && ans.other_writers.every(w => w === 'none');
     const data = (ans?.data ?? []).filter(d => d !== 'unknown');
-    if (onlyMe || data.length) st.declared = { ...(onlyMe ? { only_me: true } : {}), ...(data.length ? { data } : {}) };
+    const seen = ans?.visibility === 'public' || ans?.visibility === 'private' ? ans.visibility : undefined;
+    if (onlyMe || data.length || seen) st.declared = { ...(onlyMe ? { only_me: true } : {}), ...(data.length ? { data } : {}), ...(seen ? { visibility: seen } : {}) };
   }
   for (const ag of s.agents ?? []) {
     const ans = a.agents?.[ag.name];
@@ -93,16 +94,19 @@ export function applyAnswers(snap: Snapshot, a?: Answers): Snapshot {
     if (own[c.id]) c.owner = own[c.id];
     const nd = a.needs?.[c.id];
     if (nd) c.declared_needs = Object.fromEntries(Object.entries(nd).filter(([, v]) => v === 'yes' || v === 'no')) as Record<string, 'yes' | 'no'>;
+    // Cloud access to a folder still needed or not, by folder.
+    const gn = Object.entries(a.grants_needed ?? {}).filter(([k, v]) => k.startsWith(`${c.id}|`) && (v === 'yes' || v === 'no')).map(([k, v]) => [k.slice(c.id.length + 1), v]);
+    if (gn.length) c.declared_grants = Object.fromEntries(gn) as Record<string, 'yes' | 'no'>;
   }
   for (const ag of s.agents ?? []) if (own[ag.id]) ag.owner = own[ag.id];
   for (const st of s.stores ?? []) if (own[st.id]) st.declared = { ...(st.declared ?? {}), owner: own[st.id] };
   // Connectors: the answer is matched whatever the spelling (google-drive, Google Drive). A "yes" makes a trace a
   // declared connector; a "no" does not remove it: a trace on the machine is not disproved by a declaration, it stays
-  // as an uncertain element and the report asks to check the web account.
+  // as an uncertain element and the plan asks to check the web account.
   const said = (n: string) => Object.entries(a.connectors ?? {}).find(([k]) => connectorKey(k) === connectorKey(n))?.[1];
   for (const c of s.clients) {
     if (!c.account_connectors) continue;
-    c.account_connectors = c.account_connectors.map(k => (said(k.name) === 'yes' ? { ...k, evidence: 'declared' } : k));
+    c.account_connectors = c.account_connectors.map(k => (said(k.name) === 'yes' ? { ...k, evidence: 'declared' } : said(k.name) === 'no' ? { ...k, said_unlinked: true } : k));
   }
   return s;
 }

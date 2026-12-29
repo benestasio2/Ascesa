@@ -145,5 +145,77 @@
         "claude-desktop"
       ]
     }
+  ],
+  "risks": [
+    {
+      "id": "RK-leak|claude-code",
+      "kind": "leak",
+      "agent": "claude-code",
+      "subject": "claude-code",
+      "score": 16,
+      "level": "critical",
+      "likelihood": 4,
+      "consequence": 4
+    },
+    {
+      "id": "RK-integrity|claude-code",
+      "kind": "integrity",
+      "agent": "claude-code",
+      "subject": "claude-code",
+      "score": 12,
+      "level": "critical",
+      "likelihood": 3,
+      "consequence": 4
+    },
+    {
+      "id": "RK-integrity|claude-desktop",
+      "kind": "integrity",
+      "agent": "claude-desktop",
+      "subject": "claude-desktop",
+      "score": 12,
+      "level": "critical",
+      "likelihood": 3,
+      "consequence": 4
+    },
+    {
+      "id": "RK-integrity|cursor",
+      "kind": "integrity",
+      "agent": "cursor",
+      "subject": "cursor",
+      "score": 12,
+      "level": "critical",
+      "likelihood": 3,
+      "consequence": 4
+    },
+    {
+      "id": "RK-leak|claude-desktop",
+      "kind": "leak",
+      "agent": "claude-desktop",
+      "subject": "claude-desktop",
+      "score": 12,
+      "level": "critical",
+      "likelihood": 3,
+      "consequence": 4
+    },
+    {
+      "id": "RK-leak|cursor",
+      "kind": "leak",
+      "agent": "cursor",
+      "subject": "cursor",
+      "score": 12,
+      "level": "critical",
+      "likelihood": 3,
+      "consequence": 4
+    },
+    {
+      "id": "RK-instructions|ag-shop-reviewer",
+      "kind": "instructions",
+      "agent": "ag-shop-reviewer",
+      "subject": "ag-shop-reviewer",
+      "score": 8,
+      "level": "high",
+      "likelihood": 2,
+      "consequence": 4
+    }
   ]
 }

@@ -164,6 +164,9 @@ export const CASES: Case[] = [
   { id: 'r05-limite-sconosciuto-istruzioni', title: 'Server sconosciuto sulla cartella delle istruzioni di un’altra piattaforma: potrebbe riscriverle, elencato e non contato', rule: 'R5', kind: 'boundary',
     snapshot: withVault({ clients: [cc('cc', ['Read'], { instructions: ['ins'] }), desktop('cd', { mcp_servers: ['srv-x'] })], mcp_servers: [mcp('srv-x', 'cd', 'mystery-mcp', { allowed_paths: ['~/vault'] })] as never }),
     expect: { present: [{ rule: 'R6', agent: 'cc' }], risks: [{ id: 'RK-instructions|cc', likelihood: 2, consequence: 2, level: 'medium', worst_case: true }], level: 'low' } },
+  { id: 'r05-limite-immagine-bozza', title: 'Un’immagine che il catalogo conosce solo come bozza è classificata: quello che la bozza assegna conta', rule: 'R5', kind: 'boundary',
+    snapshot: snap([cc('cc', [], { permissions: ASK, mcp_servers: ['srv-i'] })], { mcp_servers: [mcp('srv-i', 'cc', 'mcp/markitdown', { command: 'docker', pinned: false })] as never }),
+    expect: { absent: ['R5'], present: [{ rule: 'R1', agent: 'cc', severity: 'high' }], risks: [{ id: 'RK-leak|cc', likelihood: 2, consequence: 2, level: 'medium' }] } },
 
   // R6 contaminable instructions
   { id: 'r06-positivo', title: 'Una routine nel cloud può scrivere nella cartella delle istruzioni', rule: 'R6', kind: 'positive',

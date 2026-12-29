@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { applyRemedy, knowledge, remedyChecks } from '../engine/analysis.ts';
+import { analyse, applyInterventions, applyRemedy, knowledge, levelOf, remedyChecks, treatment } from '../engine/analysis.ts';
 import type { CalQuestion } from '../engine/analysis.ts';
 import { applyAnswers } from '../engine/answers.ts';
 import { assess } from '../engine/engine.ts';
@@ -132,6 +132,14 @@ test('7.7 monotonicity: a wider permission never lowers a risk or the level', ()
   assert.ok(checked > 1000, `${checked} pairs checked`);
 });
 
+test('7.7 levels: a cause that counts is in a risk that counts, so there is a level', () => {
+  for (const { id, snap } of inputs()) {
+    const { res, rs } = light(snap), inside = new Set(rs.filter(r => !r.worst_case && !r.experimental).flatMap(r => r.causes));
+    for (const c of res.causes) if (!c.experimental && !c.worst_case) assert.ok(inside.has(c.id), `${id}: ${c.id} is in no risk`);
+    assert.equal(riskLevel(rs).level !== null, inside.size > 0, id);
+  }
+});
+
 test('7.7 remedies: every remedy that the analysis says closes its cause does close it when applied', () => {
   for (const { id, snap } of inputs()) {
     const { res } = light(snap);
@@ -145,9 +153,32 @@ test('7.7 remedies: every remedy that the analysis says closes its cause does cl
       const after = applyRemedy(snap, snap, catalog, rules, res, c);
       assert.ok(after, `${id}: ${c.id} has no applicable remedy`);
       const again = assess(after!, catalog, rules);
-      assert.ok(!again.causes.some(x => x.rule === c.rule && x.key === c.key), `${id}: the remedy of ${c.id} does not close it`);
+      // What an unknown component could still do may stay: it is not the certain cause any more.
+      assert.ok(!again.causes.some(x => x.rule === c.rule && x.key === c.key && (c.worst_case || !x.worst_case)), `${id}: the remedy of ${c.id} does not close it`);
     }
   }
+});
+
+test('7.7 prediction: the situation promised after some actions is the one the engine gives with those changes in place', () => {
+  let checked = 0;
+  const personal = { id: 'personale', snap: loadSnapshot(join(root, 'examples', 'personale.snapshot.json')) };
+  for (const { id, snap } of [...inputs(), personal]) {
+    const res = assess(snap, catalog, rules), an = analyse(snap, catalog, rules, res, undefined), rows = an.remediation;
+    const storeData = Object.fromEntries((snap.stores ?? []).filter(x => x.declared?.data?.length).map(x => [x.id, x.declared!.data!]));
+    // The actions to begin with, on every input; on the two examples also each action alone and every pair.
+    const sets = [rows.filter(r => an.start?.keys.includes(r.key)), ...(id === 'mockup' || id === 'personale' ? rows.flatMap((a, i) => [[a], ...rows.slice(i + 1).map(b => [a, b])]) : [])];
+    for (const set of sets) {
+      // A remedy that cannot be simulated is trusted: there is nothing to compare.
+      if (!set.length || set.some(r => r.remedy === 'manual')) continue;
+      const said = treatment(snap, catalog, rules, rows, an.risks, Object.fromEntries(set.map(r => [r.key, 'remediated'])), { threshold: an.threshold, storeData }, res).after;
+      const done = set.filter(r => r.cause).reduce((s, r) => applyRemedy(s, snap, catalog, rules, res, res.causes.find(c => c.id === r.cause)!) ?? s, applyInterventions(snap, set.flatMap(r => r.ids), catalog));
+      const again = assess(done, catalog, rules), { level, above } = riskLevel(risks(done, again, { threshold: an.threshold, storeData, open: levelOf(again).open.map(c => c.id), catalog }));
+      assert.deepEqual([said.level, said.above], [level, above], `${id}: ${set.map(r => r.key).join(' and ')}`);
+      if (set === sets[0]) assert.deepEqual(an.start!.after, said, id);
+      checked++;
+    }
+  }
+  assert.ok(checked > 120, `${checked} predictions checked`);
 });
 
 test('7.7 coherence: every number in the summary of the report is the one in assessment.json', () => {

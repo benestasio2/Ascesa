@@ -38,9 +38,9 @@ test('declared other writers of a repository are a source, not a client grant', 
 
 test('context answers decide which laws apply', () => {
   const res = run();
-  const personal = assessControls(snap, res, loadControls(), undefined, contextOf({ version: 1, context: { use: 'personal' } }));
+  const personal = assessControls(snap, res, loadControls(), loadRules(), undefined, contextOf({ version: 1, context: { use: 'personal' } }));
   assert.equal(personal.norms.find(f => f.id === 'gdpr')!.applies, 'no');
-  const work = assessControls(snap, res, loadControls(), undefined, contextOf({ version: 1, context: { use: 'organisation', personal_data: 'yes', card_data: 'no' } }));
+  const work = assessControls(snap, res, loadControls(), loadRules(), undefined, contextOf({ version: 1, context: { use: 'organisation', personal_data: 'yes', card_data: 'no' } }));
   assert.deepEqual(work.norms.filter(f => f.id === 'gdpr' || f.id === 'pci').map(f => f.applies), ['yes', 'no']);
 });
 

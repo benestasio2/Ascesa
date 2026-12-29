@@ -2,11 +2,12 @@
    each mapped once on every norm (controls/norms.yaml). A control is never "implemented" for lack of evidence:
    implemented with evidence needs a positive proof read in the configuration; implemented by declaration needs an
    answer; findings on its rules are a deviation ("scostamento rilevato"), and a declaration contradicted by a
-   finding is shown as such. Pure and deterministic. */
+   finding is shown as such. A finding that does not count in the level (experimental rule, unknown component at its
+   worst) is not a deviation: it is to be verified. Pure and deterministic. */
 import type { Answers } from './answers.ts';
 import type { Result } from './engine.ts';
 import { networkRestricted } from './engine.ts';
-import type { Snapshot } from './types.ts';
+import type { RuleSet, Snapshot } from './types.ts';
 
 export type Proof = 'approval-each-action' | 'network-restricted' | 'packages-pinned';
 export interface NormRef { ref: string; title: string; area?: string; scope?: 'organisation' | 'high-risk' }
@@ -27,7 +28,10 @@ export interface ControlView {
   id: string; area: string; title: string; state: CState;
   /* A finding on one of its rules: "scostamento rilevato". */
   deviation: boolean; basis: 'configuration' | 'declaration' | 'none';
-  causes: string[]; subjects: { passed: number; failed: number; notEvaluated: number; notApplicable: number };
+  causes: string[];
+  /* Causes that do not count, as in the level: of experimental rules, or only from what an unknown component could do. */
+  to_verify?: string[];
+  subjects: { passed: number; failed: number; notEvaluated: number; notApplicable: number };
   proof?: Proof; proofHolds?: boolean; declared?: string;
   /* Declared implemented, but the scan shows a deviation (5.4). */
   contradiction: boolean;
@@ -46,11 +50,11 @@ export interface NormView {
 }
 /* Context from the questionnaire, as the norms need it. */
 export interface Context { use?: 'personal' | 'organisation'; personal_data?: boolean; card_data?: boolean; high_risk_area?: boolean; personal_stores?: string[];
-  sector?: string; size?: string }
+  sector?: string; size?: string; ai_role?: 'deployer' | 'provider' | 'both' }
 
 const ORDER: CState[] = ['absent', 'partial', 'not-evaluated', 'declared', 'evidence', 'not-applicable'];
 
-export function assessControls(snap: Snapshot, res: Result, set: ControlSet, answers: Answers | undefined, ctx: Context): { version: string; controls: ControlView[]; norms: NormView[] } {
+export function assessControls(snap: Snapshot, res: Result, set: ControlSet, rules: RuleSet, answers: Answers | undefined, ctx: Context): { version: string; controls: ControlView[]; norms: NormView[] } {
   const visible = res.agents.filter(a => !a.parent && a.items.some(i => i.entry !== 'declared'));
   const proofs: Record<Proof, () => boolean> = {
     'approval-each-action': () => visible.length > 0 && visible.every(a => a.approval.status === 'yes' && a.approval.evidence.length > 0),
@@ -73,11 +77,13 @@ export function assessControls(snap: Snapshot, res: Result, set: ControlSet, ans
     }
     return null;
   };
+  const experimental = new Set(rules.rules.filter(r => r.status === 'experimental').map(r => r.id));
   const controls: ControlView[] = set.controls.map(cc => {
-    const ctl = res.controls.filter(k => cc.rules.includes(k.rule));
+    // A deviation is a finding that counts in the level too: the others are to be verified (0.8).
+    const ctl = res.controls.filter(k => cc.rules.includes(k.rule) && !experimental.has(k.rule));
     const subjects = { passed: ctl.filter(k => k.outcome === 'passed').length, failed: ctl.filter(k => k.outcome === 'failed').length,
       notEvaluated: ctl.filter(k => k.outcome === 'not-evaluated').length, notApplicable: ctl.filter(k => k.outcome === 'not-applicable').length };
-    const causes = res.causes.filter(c => cc.rules.includes(c.rule)).map(c => c.id);
+    const found = res.causes.filter(c => cc.rules.includes(c.rule)), causes = found.filter(c => !c.experimental && !c.worst_case).map(c => c.id), toVerify = found.map(c => c.id).filter(id => !causes.includes(id));
     const proofHolds = cc.proof ? proofs[cc.proof]() : undefined;
     const dec = answers?.declared_controls?.[cc.id];
     const fromAnswers = declaredFrom(cc.declared_from);
@@ -90,15 +96,16 @@ export function assessControls(snap: Snapshot, res: Result, set: ControlSet, ans
     else if (dec === 'yes') { state = 'declared'; basis = 'declaration'; }
     else if (dec === 'partial') { state = 'partial'; basis = 'declaration'; }
     else if (dec === 'no') { state = 'absent'; basis = 'declaration'; }
-    else if (fromAnswers === 'not-applicable' || (cc.rules.length && ctl.length && ctl.every(k => k.outcome === 'not-applicable'))) { state = 'not-applicable'; basis = 'none'; }
+    else if (!toVerify.length && (fromAnswers === 'not-applicable' || (cc.rules.length && ctl.length && ctl.every(k => k.outcome === 'not-applicable')))) { state = 'not-applicable'; basis = 'none'; }
     else { state = 'not-evaluated'; basis = 'none'; }
-    return { id: cc.id, area: cc.area, title: cc.title, state, deviation, basis, causes, subjects, ...(cc.proof ? { proof: cc.proof, proofHolds } : {}),
+    return { id: cc.id, area: cc.area, title: cc.title, state, deviation, basis, causes, ...(toVerify.length ? { to_verify: toVerify } : {}), subjects, ...(cc.proof ? { proof: cc.proof, proofHolds } : {}),
       ...(dec ? { declared: dec } : {}), contradiction: deviation && (dec === 'yes' || fromAnswers === 'declared'), declarationOnly, refs: cc.maps };
   });
 
   // Applicability of each norm from the gates (5.6).
   const org = ctx.use === 'organisation', personal = ctx.use === 'personal';
   const label = (id: string) => res.graph.nodes.find(n => n.id === id)?.label ?? id;
+  const role = ctx.ai_role === 'provider' || ctx.ai_role === 'both' ? ' Hai indicato che l’organizzazione è anche fornitore: gli obblighi di chi sviluppa o mette sul mercato un sistema AI sono altri, e ASCESA non li guarda.' : '';
   const applies = (n: Norm): [Applies, string] => {
     switch (n.id) {
       case 'gdpr':
@@ -109,8 +116,9 @@ export function assessControls(snap: Snapshot, res: Result, set: ControlSet, ans
         return ['unknown', 'Dipende da cosa trattano gli agenti: si applica se toccano dati di altre persone per lavoro.'];
       case 'aiact':
         if (personal) return ['no', 'Dichiarato uso personale e non professionale: gli obblighi dell’utilizzatore non si applicano.'];
-        if (org && ctx.high_risk_area === true) return ['yes', 'Dichiarato: uso in un’area ad alto rischio. Valgono anche gli obblighi dell’utilizzatore di un sistema ad alto rischio.'];
-        if (org) return ['limited', 'Uso professionale fuori dalle aree ad alto rischio: valgono alfabetizzazione e trasparenza, non gli obblighi dell’articolo 26.'];
+        // The role adds what ASCESA does not look at: the references mapped are the ones of who uses a system.
+        if (org && ctx.high_risk_area === true) return ['yes', 'Dichiarato: uso in un’area ad alto rischio. Valgono anche gli obblighi dell’utilizzatore di un sistema ad alto rischio.' + role];
+        if (org) return ['limited', 'Uso professionale fuori dalle aree ad alto rischio: valgono alfabetizzazione e trasparenza, non gli obblighi dell’articolo 26.' + role];
         return ['unknown', 'Dipende dall’uso: personale, professionale, o in un’area ad alto rischio.'];
       case 'dora':
         if (org && ctx.sector === 'finance') return ['yes', 'Dichiarato: organizzazione del settore finanziario.'];

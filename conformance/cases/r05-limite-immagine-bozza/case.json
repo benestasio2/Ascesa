@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
+  "id": "r05-limite-immagine-bozza",
+  "title": "Un’immagine che il catalogo conosce solo come bozza è classificata: quello che la bozza assegna conta",
+  "rule": "R5",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R5"
+    ],
+    "present": [
+      {
+        "rule": "R1",
+        "agent": "cc",
+        "severity": "high"
+      }
+    ],
+    "risks": [
+      {
+        "id": "RK-leak|cc",
+        "likelihood": 2,
+        "consequence": 2,
+        "level": "medium"
+      }
+    ]
+  }
+}

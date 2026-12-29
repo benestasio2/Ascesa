@@ -105,7 +105,7 @@ if (!answers) console.log(`No questionnaire answers yet: fill in the questionnai
 const gaps = missing(an.assessed);
 console.log(`\nLevel: ${an.risk.level ?? (an.assessed.complete ? 'no risk found' : 'cannot be assessed')}${an.risk.tentative ? ' (to be confirmed)' : ''}`);
 if (!an.assessed.platforms) console.log('No agent platform found on this computer: nothing to assess.');
-if (gaps.length) console.log(`${an.risk.level ? 'It may be higher: not seen' : 'No risk found, but not seen'}:\n- ${gaps.join('\n- ')}`);
+if (gaps.length) console.log(`${!an.risk.level ? 'No risk found, but not seen' : an.risk.level === 'critical' ? 'There may be more risks: not seen' : 'It may be higher: not seen'}:\n- ${gaps.join('\n- ')}`);
 console.log(Object.entries(res.summary).map(([k, v]) => `${k}: ${v}`).join('  '));
 for (const f of res.findings) console.log(`${f.severity.padEnd(8)} ${f.title} (${f.agent ?? '-'})\n         ${f.path.join(' > ')}`);
 // Files written until 0.6.0 (engine 0.18.0) could hold the credentials of rules and start commands: say it once, to who has them.

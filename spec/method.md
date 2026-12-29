@@ -13,15 +13,18 @@ A **finding** is a condition that holds on the configuration (see `rules.md`). A
 | Scenario (`kind`) | Causes that open it | Subject |
 |---|---|---|
 | `leak` data leak | R1, R2, R7, R28 | the component |
-| `integrity` irreversible action | R3 | the component |
-| `instructions` altered instructions | R6 | the component that reads them |
+| `integrity` irreversible action | R3, R17, R22, R27 | the component |
+| `instructions` altered instructions | R6, R20, R26 | the component that reads them |
 | `cloud` folder open to the cloud | R9 | the folder |
-| `credential` plain-text credential | R12 | the file |
+| `credential` credential within reach | R12, R21, R23 | the file (R12), the folder (R23), the component with the credentials it can use (R21) |
+| `supply` known malicious package | R25 | the component that starts it |
 | `accountability` actions that cannot be attributed | R8 | the identity |
 | `unknown` unclassified item | R5 | the component |
 | `governance` items without an owner | R15 | single: `owners` |
 
-Setting **weaknesses** (R4, R10, R11, R13, R14, R16, R29, R30) do not open a scenario of their own: they are added as causes to the `leak`, `integrity` and `instructions` risks of the same platform. If the platform has none, they form a `supply` risk (R11, R16) or a `weakness` risk (the others).
+Setting **weaknesses** (R4, R10, R11, R13, R14, R16, R18, R19, R24, R29, R30) do not open a scenario of their own: they are added as causes to the `leak`, `integrity` and `instructions` risks of the same platform. If the platform has none, they form a `supply` risk (R16) or a `weakness` risk (the others). R11 always forms a `supply` risk of its own.
+
+R17, R18, R20, R22, R26 and R27 are experimental (section 4).
 
 Identifier: `RK-<kind>|<subject>`, stable between scans of the same environment.
 
@@ -33,13 +36,16 @@ Exposure points (one per risk):
 
 | Code | Points | When |
 |---|---|---|
-| `exposure-direct` | 3 | direct trifecta (R1), or R3/R7/R28 on a component with direct input |
-| `exposure-indirect-1` | 2 | contamination with a single intermediate step |
+| `exposure-direct` | 3 | direct trifecta (R1), or R3/R7/R28 on a component with direct input; credentials that such a component can use (R21) |
+| `exposure-indirect-1` | 2 | contamination with a single intermediate step; R17, R22 or R27 alone on a component with direct input; credentials that a component contaminated in any number of steps can use (R21) |
 | `exposure-indirect-2` | 1 | two or more intermediate steps |
 | `exposure-cloud` | 2 | folder granted to the cloud (R9) |
 | `exposure-latent` | 1 | all the other scenarios |
+| (none) | 0 | R17, R22 or R27 alone on a component no untrusted content reaches |
 
 Intermediate steps = length of the contamination path minus 2, at least 1.
+
+A known malicious package (R25) adds `known-malicious`, 3 points.
 
 Settings, for `leak`, `integrity` and `instructions`:
 
@@ -102,7 +108,7 @@ From the data types declared for the spaces the risk touches (those on the path 
 
 | Value | When |
 |---|---|
-| 4 | credentials or personal data of other people; always for `credential` |
+| 4 | credentials or personal data of other people; always for `credential` and for a known malicious package (R25) |
 | 3 | own financial or personal data |
 | 2 | data not declared (cautious value) |
 | 1 | all spaces declared without sensitive data; always for `governance` |
@@ -135,6 +141,8 @@ A risk is **worst case** when it would not exist without a component that is not
 
 A risk that exists anyway says beside its level the one it would reach at worst (`worst_case_level`) and the causes the unknown components would add (`worst_case_causes`). Next to the report level the report names the unknown components and the level it would reach if they did their worst (`risk.worst_case_level`, null when it would not change). What the configuration says of the component itself is read, not assumed, and counts: a folder given to it, a package without a fixed version, a credential in its settings. In the result, `known` holds the values of a platform or agent without the unknown components, when they would change them. Unknown built-in tools and features get no capability (R5 only).
 
+**Common controls.** A deviation on a common control, and a gap on a norm, follow the same rule: only a cause that counts in the level is one. Causes of experimental rules, and causes that only an unknown component gives, are listed beside the control as to be verified (`to_verify`); without other evidence or an answer the control is not evaluated.
+
 **Confidence of each risk** (`confidence`, assessment schema 1.4.0) says how much a risk can be relied on; it does not change the level. **Low** when the risk is to be confirmed (all its causes uncertain), worst case or experimental. **Medium** when only part of it is uncertain: some cause is uncertain, some finding rests on questionnaire answers (basis declared) or on catalog entries not verified, or the approval is not read in a file: unknown, or the default of the platform (`approval-unverified`). **High** otherwise. The reasons are kept as codes (`tentative`, `worst-case`, `experimental`, `partly-uncertain`, `declared`, `unverified-catalog`, `approval-unverified`) and explained in the register.
 
 ## 5. Knowledge index (0-100)
@@ -160,10 +168,11 @@ Checked automatically (`src/conformance/properties.test.ts`):
 
 1. **Determinism.** The same snapshot, catalog, rules and answers give the same result, byte for byte, also when the order of the input items changes.
 2. **Monotonicity.** Removing a capability (a tool, a server, a connector) does not increase the findings or the score of any risk. A wider permission (one more allow rule, one deny rule less, a mode that asks less, a sandbox off) does not lower any.
-3. **Remedies.** Every catalog remedy marked as closing, applied to the snapshot, closes its cause.
-4. **Consistency.** Every number shown in the report matches the one in `assessment.json`.
-5. **Bounds.** Likelihood and impact in 1-4, score in 1-16, level consistent with the table; knowledge index in 0-100 or null.
-6. **Never passed for absence.** A control on a subject that cannot be seen is "not evaluated", never "passed".
+3. **Unknown components.** One more component that ASCESA does not know leaves every risk that exists without it as it was, and does not move the level; where there was no risk, the only one that counts is the component itself, low.
+4. **Remedies.** Every catalog remedy marked as closing, applied to the snapshot, closes its cause: at most what an unknown component could do is left. The situation the plan promises after some actions is the one the engine gives with those changes in place.
+5. **Consistency.** Every number shown in the report matches the one in `assessment.json`.
+6. **Bounds.** Likelihood and impact in 1-4, score in 1-16, level consistent with the table; a cause that counts is always in a risk that counts, so there is a level; knowledge index in 0-100 or null.
+7. **Never passed for absence, never failed for a guess.** A control on a subject that cannot be seen is "not evaluated", never "passed"; one that fails only if an unknown component does its worst is "not evaluated", never "failed".
 
 ## 7. Worked examples
 
@@ -186,17 +195,24 @@ Total = 6; index = round(100 × (4 − 1) / 6) = **50**.
 
 ## 8. Remediation plan
 
-Reference code: `remediationRows` and `treatment` in `src/engine/analysis.ts`.
+Reference code: `plan`, `remediesOf`, `remediationRows` and `treatment` in `src/engine/analysis.ts`.
 
-**Rows.** First the changes of the plan (at most 8): each one is applied to a copy of the snapshot and the engine runs again, so what a change closes is computed, not estimated. Then one row for each open cause that no change closes: its remedies are in the cause, they are not simulated and the next scan checks them.
+**Rows.** Two kinds, both computed on a copy of the snapshot where the engine runs again, not estimated.
+
+- **Changes.** The revocation of a cloud access the person said is no longer needed; then at most 8 changes, one at a time, each time the one that takes away the most exposure for its effort, looking first at what counts in the level and then at the rest; then, for each cause that opens a risk of the level of the report and is still open, the cheapest combination of two or three changes that closes it, when there is one (at most 300 are tried). A change says which causes it closes and which it leaves with a lower severity (`lowers`).
+- **Causes** that no change closes: the remedies listed in the cause are applied all together. A cause that the remedies of another row close too has no row of its own.
+
+**What the simulation says of the remedies of a cause** (`remedy`): `closes`, they close it, or leave only what an unknown component could do; `partial`, they lower or narrow it; `none`, it stays as it is; `applied`, they are already in place and the severity counts them; `manual`, the ones that could do it cannot be expressed as a change of the snapshot, so the next scan says it.
 
 **Mitigate before avoiding.** The changes proposed first are mitigations: sandbox, confirmation of each action where a file sets it and the next scan reads it back (the mode that asks, without the allow rules that skip the question; it lowers the severity of R1 and does not close the cause), revoking cloud access to folders, removing a tool the person declared not needed, giving the agents a separate identity with only the permissions they need or logging in to a credential only when needed, moving credential files out of folders the agents reach. Removing a tool the person may need avoids the risk instead of mitigating it: such a change is proposed only for causes no mitigation closes, only if it closes one, and is marked "evita il rischio". The shell and the file tools of a platform are never proposed for removal.
 
-**Order.** By the severity of the worst cause a row closes, critical first; at the same severity changes come before cause rows, then the rows that close more causes. No effort is shown: how hard a change is depends on how each environment is used, which the tool does not know.
+**Where to begin** (`start`). At most three rows, which open the plan, and the situation if all of them were done. They are the three that together lower the level the most, then the number of risks above the threshold; at the same result, the three that take away fewer tools, then the ones that leave fewer risks. Every group of three is tried among the first six rows that act on the risks of the level of the report or above the threshold, with the rows they need. An access no longer needed is always one of them. Left out: remedies already in place or that change nothing, and a row that adds nothing to the others, unless it is a mitigation. When nothing else is left, the decisions on the risk that remains.
+
+**Order.** After those, an access no longer needed, then the rows that act on what counts in the level (`counts`), before those that act only on what an experimental rule read or an unknown component could do. In each group, by the severity of the worst cause a row closes or lowers, critical first; at the same severity changes come before cause rows, then the rows that close more causes. No effort is shown: how hard a change is depends on how each environment is used, which the tool does not know.
 
 **Decisions.** For each row the person chooses: to decide (default), remediated, accepted, not applicable. Remediated is a declaration that the next scan checks; accepted and not applicable both accept the risk. Decisions are kept in `answers.json` (`treatment`, by row key) and last as long as the row is in the plan; a row declared remediated and still in the plan at the next scan says so.
 
-**Hypothetical situation.** The engine runs again on a copy with the remediated changes applied; the causes of remediated cause rows are taken as closed. A cause that the change leaves with another key (fewer components on its path) counts as the same cause when it has the same rule and a component in common. The risks whose causes are all accepted are left out of the level after the remedies but stay listed, with their level, and stay in the register.
+**Hypothetical situation.** The engine runs again on a copy with the remediated changes and the remedies of the remediated cause rows applied; where a remedy cannot be simulated, its cause is taken as closed. What a change closes only together with others (`closesWith`, `after`) is closed when those are remediated too. When an unknown component stays in place, the higher level it could lead to is said next to the result (`worst_case_level`). A cause that the change leaves with another key (fewer components on its path) counts as the same cause when it has the same rule and a component in common. The risks whose causes are all accepted are left out of the level after the remedies but stay listed, with their level, and stay in the register.
 
 ## 9. Comparison between scans
 
@@ -218,7 +234,7 @@ Reference code: `pathsOf`, `chokes`, `interventions` and `applyInterventions` in
 
 **Choke points.** Every change the plan can simulate is applied, one at a time, to a copy of the snapshot and the engine runs again. For each change it records the counted and uncounted paths that disappear (closed), the paths whose severity goes down (lowered), the edges of the graph that disappear (cut) and the level after the change. Only changes with an effect are kept. Order: closed counted paths, then closed paths, lowered paths, effort, mitigations before avoidances, id. Two changes exist only for this view:
 - **Unlink a copy** (`unsync`): a store that shares a git remote with another store on a path is unlinked from the remote, or deleted if not used. When only one of the two copies is a source of instructions, only the other one is proposed, since the copy the agents read is the one in use. The copy is applied by removing its remotes.
-- **Read-only for an agent** (`readonly`): for an instruction store under the home folder and a Claude Code agent that writes it, a `permissions.deny` rule `Edit(<folder>/**)`, plus `sandbox.filesystem.denyWrite` where the sandbox runs.
+- **Read-only for an agent** (`readonly`): for an instruction store under the home folder and a Claude Code agent that writes it, a `permissions.deny` rule `Edit(<folder>/**)`, plus `sandbox.filesystem.denyWrite` where the sandbox runs, or as soon as it is turned on: without it the commands could still write there.
 
 **Choke points together.** When two choke points or more are mitigations (not the removal of a tool), they are also applied all at once to one copy of the snapshot: the analysis records the paths closed and left, the level after them and the risks at that level (`analysis.chokes_all`, assessment schema 1.3.0). Other combinations are left to the plan: marking actions as remediated recomputes the risk left.
 

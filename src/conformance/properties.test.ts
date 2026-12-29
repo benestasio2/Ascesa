@@ -150,6 +150,11 @@ test('7.7 bounds: likelihood and impact in 1-4, score in 1-16, level from the ta
   }
 });
 
+test('the analysis only reads: the snapshot is the same before and after, whatever changes are tried on it', () => {
+  const freeze = <T>(x: T): T => { if (x && typeof x === 'object' && !Object.isFrozen(x)) { Object.freeze(x); Object.values(x).forEach(freeze); } return x; };
+  for (const { snap } of inputs()) { const s = freeze(structuredClone(snap)); buildReport(s); assert.deepEqual(s, snap); }
+});
+
 test('7.7 never passed by absence: a component not visible from the computer is not evaluated', () => {
   for (const { id, snap } of inputs()) {
     const res = assess(snap, catalog, rules);

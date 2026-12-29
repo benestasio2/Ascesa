@@ -45,3 +45,22 @@ test('6.4: aggregate compares the first session of each environment with its lat
     assert.ok(!/https?:\/\//.test(html.replace('http-equiv', '')), 'no network');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('6.4: a scan that could not tell the level does not enter the medians as if it had no risk', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ascesa-agg-'));
+  try {
+    const base = { schema_version: 1, profile: 'personal', questionnaire: 'targeted', counts: { platforms: 1, agents: 0, spaces: 0 }, findings: {}, knowledge: 50,
+      controls: { technical_evaluated: 1, technical_applicable: 2, common_deviations: 0 }, versions: { engine: 't', rules: 't', report: 't' } };
+    const blank = { level: null, above: 0, by_level: {}, assessable: false }, high = { level: 'high', above: 4, by_level: {} }, none = { level: null, above: 0, by_level: {} };
+    const files = ([['a', '2026-10-01', high], ['a', '2026-11-01', none], ['b', '2026-10-01', high], ['b', '2026-11-01', blank]] as const).map(([env, date, risk], i) => {
+      const f = join(dir, `s${i}.json`);
+      writeFileSync(f, JSON.stringify({ ...base, env, date, risk }));
+      return f;
+    });
+    const out = join(dir, 'agg.html');
+    execFileSync(process.execPath, ['--disable-warning=ExperimentalWarning', join(root, 'src', 'cli', 'aggregate.ts'), ...files, '--out', out]);
+    const html = readFileSync(out, 'utf8'), part = (t: string) => html.slice(html.indexOf(`<h2>${t}`), html.indexOf('</section>', html.indexOf(`<h2>${t}`)));
+    for (const t of ['Rischi sopra soglia', 'Livello di rischio']) assert.match(part(t), /Migliorati 1 ambienti su 1/, t);
+    assert.match(part('Controlli comuni'), /su 2/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

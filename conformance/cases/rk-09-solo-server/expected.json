@@ -1,0 +1,162 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-expected/1.1.0",
+  "rules_version": "0.18.0",
+  "catalog_hash": "83b9b4ce394e5250620fa2aa938b40f7a9d570e1d202b499ed1c0b34fcba94ef",
+  "findings": [],
+  "causes": {},
+  "controls": [
+    {
+      "rule": "R1",
+      "subject": "cursor",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R2",
+      "subject": "cursor",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R3",
+      "subject": "cursor",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R4",
+      "subject": "cursor",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R5",
+      "subject": "cursor",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R6",
+      "subject": "cursor",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R7",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R8",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R9",
+      "subject": "cursor",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R10",
+      "subject": "cursor",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R11",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R12",
+      "subject": "cursor",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R13",
+      "subject": "cursor",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R14",
+      "subject": "cursor",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R15",
+      "subject": "cursor",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R16",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R17",
+      "subject": "cursor",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R18",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R19",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R20",
+      "subject": "cursor",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R21",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R22",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R23",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R24",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R25",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R26",
+      "subject": "cursor",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R27",
+      "subject": "cursor",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R28",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R29",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R30",
+      "subject": "-",
+      "outcome": "not-applicable"
+    }
+  ],
+  "risks": [],
+  "level": null,
+  "assessable": false
+}

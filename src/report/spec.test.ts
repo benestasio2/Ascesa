@@ -134,7 +134,7 @@ test('references of the norms: all verified on the official texts; the report do
 });
 
 test('document for an AI assistant: redacted, with the rules for the assistant, the overall risk and every cause', async () => {
-  const { aiDocument } = await import('./build.ts');
+  const { aiDocument, evaluate } = await import('./build.ts');
   const snap = loadSnapshot(join(root, 'examples', 'mockup.snapshot.json')), answers = ex('mockup.answers.json');
   const md = aiDocument(snap, answers, { salt: 'test-salt', username: 'someone' });
   const { res, an } = buildReport(snap, answers);
@@ -157,7 +157,9 @@ test('document for an AI assistant: redacted, with the rules for the assistant, 
   // The paths and choke points under the graph are in the document too.
   assert.ok(an.paths.length && md.includes('## Percorsi di attacco') && md.includes(`Contano nel livello: ${an.paths.filter(x => x.counted).length} su ${an.paths.length}`));
   assert.equal(md.split('## Percorsi di attacco')[1].split('### Punti di strozzatura')[0].split('\n').filter(l => l.startsWith('- ')).length, an.paths.length);
-  assert.ok(an.chokes.length); for (const c of an.chokes) assert.ok(md.includes(`**${c.label}**`), c.id);
+  // The names given to the platforms are placeholders here: the labels are the ones of the redacted analysis.
+  const red = evaluate(snap, answers, { salt: 'test-salt', username: 'someone' }).an;
+  assert.ok(an.chokes.length && red.chokes.length === an.chokes.length); for (const c of red.chokes) assert.ok(md.includes(`**${c.label}**`), c.id);
 });
 
 test('document for an AI assistant: the same remediation plan as the report, rows, order and decisions', async () => {

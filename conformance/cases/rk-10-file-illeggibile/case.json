@@ -1,0 +1,10 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
+  "id": "rk-10-file-illeggibile",
+  "title": "Una piattaforma senza rischi e il file di un’altra non leggibile: il livello non si può dire",
+  "rule": "risk",
+  "kind": "risk",
+  "expect": {
+    "assessable": false
+  }
+}

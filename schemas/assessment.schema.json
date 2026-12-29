@@ -39,13 +39,13 @@
         "interventions": { "type": "array", "items": { "type": "object", "required": ["id", "label", "effort"], "properties": { "id": { "type": "string" }, "label": { "type": "string" }, "effort": { "$ref": "#/$defs/effort" }, "tentative": { "type": "boolean" }, "loss": { "type": "string" }, "avoid": { "type": "boolean" } }, "additionalProperties": false } },
         "plan": { "$ref": "#/$defs/plan" },
         "remediation": {
-          "description": "Rows of the remediation plan, most severe first: the simulated changes of the plan, then one row per open cause no change closes.",
+          "description": "Rows of the remediation plan, most severe first: the simulated changes of the plan, then one row per open cause no change closes, with what the simulation says of its remedies (remedy, since 1.6.0).",
           "type": "array", "items": { "type": "object", "additionalProperties": false,
             "required": ["key", "kind", "ids", "cause", "label", "severity", "closes", "closesAlone", "closesWith", "after", "loss", "tentative", "avoid", "combined", "findings"],
             "properties": { "key": { "type": "string" }, "kind": { "enum": ["change", "cause"] }, "ids": { "type": "array", "items": { "type": "string" } }, "cause": { "type": ["string", "null"] },
               "label": { "type": "string" }, "severity": { "type": "string" }, "closes": { "type": "array", "items": { "type": "string" } }, "closesAlone": { "type": "array", "items": { "type": "string" } },
               "closesWith": { "type": "array", "items": { "type": "string" } }, "after": { "type": "array", "items": { "type": "string" } }, "loss": { "type": "array", "items": { "type": "string" } },
-              "tentative": { "type": "boolean" }, "avoid": { "type": "boolean" }, "combined": { "type": "boolean" }, "findings": { "type": "integer" } } } },
+              "tentative": { "type": "boolean" }, "avoid": { "type": "boolean" }, "combined": { "type": "boolean" }, "findings": { "type": "integer" }, "remedy": { "enum": ["closes", "partial", "none", "manual", "applied"] } } } },
         "treatment": {
           "description": "Remediation plan: decisions by step key, steps still to decide, the situation after the remediated actions without the accepted risks, and the accepted risks.",
           "type": "object", "additionalProperties": false, "required": ["decisions", "undecided", "after", "accepted"],
@@ -72,6 +72,13 @@
           "description": "Worst open cause, by severity of the findings.",
           "type": "object", "required": ["severity", "confirmed", "tentative", "open"],
           "properties": { "severity": { "type": ["string", "null"] }, "confirmed": { "type": ["string", "null"] }, "tentative": { "type": "boolean" }, "open": { "type": "array" } }
+        },
+        "assessed": {
+          "description": "What the level leaves out (since 1.6.0): platforms of which only the MCP servers are read, connectors of a desktop account, tools of the cloud account, settings that could not be read. level null with complete false: not assessable.",
+          "type": "object", "additionalProperties": false, "required": ["complete", "platforms", "partial", "unread"],
+          "properties": { "complete": { "type": "boolean" }, "platforms": { "type": "integer", "minimum": 0 },
+            "partial": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["client", "gap"], "properties": { "client": { "type": "string" }, "gap": { "enum": ["servers-only", "connectors", "account"] } } } },
+            "unread": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["location", "status"], "properties": { "location": { "type": "string" }, "status": { "type": "string" } } } } }
         },
         "remedies": { "description": "By cause: does the remedy of the catalog close it when applied to the snapshot. applied: it is already in place, and the severity already counts it.", "type": "object", "additionalProperties": { "enum": ["closes", "partial", "none", "manual", "applied"] } },
         "questionnaire": { "description": "The questions of this scan, each with the trigger found in the environment.", "type": "object" },

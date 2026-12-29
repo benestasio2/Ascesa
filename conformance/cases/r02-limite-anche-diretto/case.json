@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
   "id": "r02-limite-anche-diretto",
   "title": "Chi riceve ha anche un ingresso diretto: il percorso indiretto resta",
   "rule": "R2",

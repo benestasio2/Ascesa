@@ -1,0 +1,29 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
+  "id": "r11-limite-avvio-non-letto",
+  "title": "Il comando di avvio non dice quale pacchetto è: non valutato, non superato",
+  "rule": "R11",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R11"
+    ],
+    "controls": [
+      {
+        "rule": "R11",
+        "subject": "srv-m",
+        "outcome": "not-evaluated"
+      },
+      {
+        "rule": "R16",
+        "subject": "srv-m",
+        "outcome": "not-evaluated"
+      },
+      {
+        "rule": "R25",
+        "subject": "srv-m",
+        "outcome": "not-evaluated"
+      }
+    ]
+  }
+}

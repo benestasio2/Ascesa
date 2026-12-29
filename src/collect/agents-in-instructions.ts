@@ -10,9 +10,8 @@
    - routine-mentioned: an instruction line names the agent together with a schedule or a routine id
    At least two independent signals, one of them specific to agents, make an agent; one signal makes a
    "possible agent", reported for confirmation and not assessed. Note contents stay in memory, never in the snapshot. */
-import { readFileSync } from 'node:fs';
 import type { Builder } from './builder.ts';
-import { basename, dirname, isAbsolute, isDir, isFile, join, list, slash } from './util.ts';
+import { basename, dirname, isAbsolute, isDir, isFile, join, list, read, slash } from './util.ts';
 
 interface Doc { file: string; text: string; dirs: string[] }
 const lc = (s: string) => s.toLowerCase();
@@ -36,7 +35,7 @@ const triggers = (name: string) => [
   new RegExp(`\\b(act as|agisci come|fai da|play)\\s+${rx(name)}\\b`, 'i'),
 ];
 
-function head(file: string): string { try { return readFileSync(file, 'utf8').slice(0, 4096); } catch { return ''; } }
+function head(file: string): string { try { return read(file).slice(0, 4096); } catch { return ''; } }
 function frontName(text: string): { name?: string; description?: boolean } {
   const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
   if (!m) return {};
@@ -44,7 +43,7 @@ function frontName(text: string): { name?: string; description?: boolean } {
 }
 function csvCells(file: string): string[][] {
   try {
-    return readFileSync(file, 'utf8').split(/\r?\n/).filter(Boolean)
+    return read(file).split(/\r?\n/).filter(Boolean)
       .map(l => (l.match(/("(?:[^"]|"")*"|[^,;\t]*)([,;\t]|$)/g) ?? []).slice(0, -1).map(c => c.replace(/[,;\t]$/, '').replace(/^"|"$/g, '').trim()));
   } catch { return []; }
 }

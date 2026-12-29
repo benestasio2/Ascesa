@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
   "id": "r22-positivo",
   "title": "Contesto corrente di produzione e amministratore; la piattaforma esegue comandi",
   "rule": "R22",

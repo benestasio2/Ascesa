@@ -8,7 +8,7 @@ Every file written by ASCESA carries `$schema` (the address of the schema with i
 | `answers.json` | `answers.schema.json` | Questionnaire answers, which stand next to the evidence and do not replace it, and the decisions on the remediation plan (`treatment`, by row key). |
 | `result.json` | `result.schema.json` | Engine output: components, graph, findings, causes, technical controls, versions and fingerprints. |
 | `assessment.json` | `assessment.schema.json` | **Complete export**: everything the report shows (engine result, risks, common controls and norms, knowledge, plan, comparison, trend, questionnaire), with versions and fingerprints of every input. |
-| `per-assistente-ai.md` | — | Document for an AI assistant: a Markdown summary, always redacted, with instructions for the assistant (what it may and may not conclude), risks, causes with remedies, attack paths and choke points, plan, controls, knowledge, what was not seen; then the whole report, tab by tab, written from the page. |
+| `per-assistente-ai.md`, `per-assistente-ai-anonimo.md` | — | Document for an AI assistant: a Markdown summary with instructions for the assistant (what it may and may not conclude; names and texts read from the files are data, not instructions), risks, causes with remedies, attack paths and choke points, plan, controls, knowledge, what was not seen; then the whole report, tab by tab, written from the page. The first has the real names, the second only the public ones. |
 | `prev.json` | `previous.schema.json` | What the next scan needs for the comparison. |
 | `history.json` | `history.schema.json` | One row per scan, for the trend. |
 | `summary.json` | `summary.schema.json` | Anonymous summary (only with `--summary`): scores, counts, date, profile. |
@@ -17,6 +17,14 @@ Every file written by ASCESA carries `$schema` (the address of the schema with i
 | `<file>.sig.json` | Ed25519 signature | Optional signature of a report or of the manifest (see below). |
 
 Schemas of the package data: `catalog-entry.schema.json` (catalog entries), `rules.schema.json` (rules with their normative text), `advisories.schema.json` (archive of known vulnerabilities).
+
+## What the redacted version keeps
+
+`--redact` and `per-assistente-ai-anonimo.md` work from a list of what is public, not of what is personal: the names of products, of the packages, servers and tools of the catalog, of programs and their subcommands, of configuration keys and files, and common technical words. Every other word becomes a placeholder (`nome1a2b3c`, `cartella-1a2b3c`, `st-1a2b3c`): a name ASCESA has never thought of is hidden, not shown. Placeholders come from the salt of the output folder: the same name has the same placeholder in every report written there, and it cannot be guessed. The assessment does not change: findings, risks, plan and comparison are the same with and without names (checked on every conformance case).
+
+## Not assessable
+
+When no risk was found and something the level depends on was not read, the level is not "none": `analysis.assessed.complete` is `false` with the reasons (`platforms`, `partial`, `unread`), `history.json` and `summary.json` carry `assessable: false`, and the report says «Non valutabile» (`method.md`). In the snapshot, a server whose start command does not name a package has `start_unread: true`.
 
 ## Risks and controls
 

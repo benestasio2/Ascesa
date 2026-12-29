@@ -205,6 +205,7 @@
         "package": { "description": "Package launched by npx, uvx or similar, when it can be read from the arguments.", "type": "string" },
         "version": { "description": "Version of the package fixed in the start command, when there is one.", "type": "string" },
         "pinned": { "description": "true: the start command fixes a version or a digest; false: the runner takes the latest at every start. Absent when the server is not a package run by a runner.", "type": "boolean" },
+        "start_unread": { "description": "The server is started through a runner or a shell, and which package it is cannot be read in the command (since 0.2.0).", "const": true },
         "args_count": { "type": "integer", "minimum": 0 },
         "url_host": { "type": "string" },
         "allowed_paths": { "type": "array", "items": { "$ref": "#/$defs/path" } },

@@ -17,12 +17,14 @@ const strings = (v: unknown): string[] => typeof v === 'string' ? [v] : Array.is
 function personal(): Snapshot {
   const s = loadSnapshot(join(root, 'examples', 'personale.snapshot.json')) as unknown as Record<string, any>;
   s.clients[0].label = 'Portatile di Mario Rossi';
-  s.clients[0].mcp_servers = [...s.clients[0].mcp_servers, 'srv-crm', 'srv-img', 'srv-weather', 'srv-remote'];
+  s.clients[0].mcp_servers = [...s.clients[0].mcp_servers, 'srv-crm', 'srv-img', 'srv-weather', 'srv-remote', 'srv-own', 'srv-known'];
   s.mcp_servers.push(
     { id: 'srv-crm', name: 'CRM Cliente Bianchi', client: s.clients[0].id, scope: 'user', transport: 'stdio', command: 'node', args_count: 1, allowed_paths: ['C:/Users/mario.rossi/Clienti/Bianchi Srl'] },
     { id: 'srv-img', name: 'immagini-rossi', client: s.clients[0].id, scope: 'user', transport: 'stdio', command: 'docker', package: 'registry.bianchi-srl.local/crm-mcp', args_count: 3 },
     { id: 'srv-weather', name: 'meteo di Mario', client: s.clients[0].id, scope: 'user', transport: 'stdio', command: 'npx', package: 'mystery-weather-mcp', args_count: 2 },
-    { id: 'srv-remote', name: 'server di Bianchi', client: s.clients[0].id, scope: 'user', transport: 'http', url_host: 'mcp.bianchi-srl.it' });
+    { id: 'srv-remote', name: 'server di Bianchi', client: s.clients[0].id, scope: 'user', transport: 'http', url_host: 'mcp.bianchi-srl.it' },
+    { id: 'srv-own', name: 'paghe', client: s.clients[0].id, scope: 'user', transport: 'stdio', command: 'npx', package: '@bianchi-srl/mcp-paghe', args_count: 2 },
+    { id: 'srv-known', name: 'nuovo', client: s.clients[0].id, scope: 'user', transport: 'stdio', command: 'npx', package: '@modelcontextprotocol/server-zeta', args_count: 2 });
   s.stores[0].label = 'Clienti Bianchi';
   s.stores[0].location = 'C:/Users/mario.rossi/Clienti';
   return s as unknown as Snapshot;
@@ -35,8 +37,12 @@ test('contribution: no personal name, path or answer, only public package names 
   const text = JSON.stringify(c);
   for (const bad of ['Mario', 'Rossi', 'mario.rossi', 'Bianchi', 'bianchi', 'Clienti', 'Portatile', 'meteo', 'immagini', 'C:/Users', '~/', 'Notes', 'Assistente'])
     assert.ok(!text.includes(bad), `contribution contains "${bad}"`);
-  // The unknown public package is named; the private image, the local command and the remote server are only counted.
-  assert.deepEqual(c.unclassified.packages, [{ name: 'mystery-weather-mcp', runner: 'npx', count: 1 }]);
+  // The unknown public packages are named; the private image, the local command and the remote server are only counted.
+  assert.deepEqual(c.unclassified.packages, [{ name: '@modelcontextprotocol/server-zeta', runner: 'npx', count: 1 }, { name: 'mystery-weather-mcp', runner: 'npx', count: 1 }]);
+  // The scope of an unknown owner can be the name of a company: counted, not named. The same for every name of a redacted page.
+  assert.equal(c.unclassified.other['private-package'], 1);
+  const red = JSON.parse(buildReport(snap, undefined, { salt: 's' }, {}, { env: ENV }).html.match(/<script type="application\/json" id="contrib-data">(.*?)<\/script>/)![1]) as Contribution;
+  assert.deepEqual([red.unclassified.packages, red.unclassified.other['private-package']], [[], 3]);
   assert.equal(c.unclassified.other['local-command'], 1);
   assert.equal(c.unclassified.other.container, 1);
   assert.equal(c.unclassified.other['remote-server'], 1);

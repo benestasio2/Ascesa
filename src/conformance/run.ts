@@ -11,7 +11,7 @@ import { assess } from '../engine/engine.ts';
 import type { Expect } from './cases.ts';
 import type { Advisories, CatalogEntry, Malicious, RuleSet, Snapshot } from '../engine/types.ts';
 
-export const EXPECTED_SCHEMA = 'https://ascesa.dev/schemas/conformance-expected/1.0.0';
+export const EXPECTED_SCHEMA = 'https://ascesa.dev/schemas/conformance-expected/1.1.0';
 
 export interface Expected {
   $schema: string; rules_version: string; catalog_hash: string;
@@ -19,7 +19,7 @@ export interface Expected {
   causes: Record<string, number>;
   controls: { rule: string; subject: string; outcome: string }[];
   risks: { id: string; kind: string; likelihood: number; consequence: number; score: number; level: string; above: boolean }[];
-  level: string | null;
+  level: string | null; assessable?: false;
 }
 
 export function runCase(snapshot: Snapshot, catalog: CatalogEntry[], rules: RuleSet, answers?: Answers, advisories?: Advisories, malicious?: Malicious): Expected {
@@ -36,7 +36,7 @@ export function runCase(snapshot: Snapshot, catalog: CatalogEntry[], rules: Rule
     causes,
     controls: res.controls.map(c => ({ rule: c.rule, subject: c.subject, outcome: c.outcome })),
     risks: an.risks.map(r => ({ id: r.id, kind: r.kind, likelihood: r.likelihood.value, consequence: r.consequence.value, score: r.score, level: r.level, above: r.above })),
-    level: an.risk.level,
+    level: an.risk.level, ...(!an.risk.level && !an.assessed.complete ? { assessable: false as const } : {}),
   };
 }
 
@@ -53,6 +53,7 @@ export function intentProblems(expect: Expect, got: Expected): string[] {
     if (g?.outcome !== c.outcome) out.push(`control ${c.rule} on ${c.subject}: ${g?.outcome ?? 'missing'} instead of ${c.outcome}`);
   }
   for (const [r, n] of Object.entries(expect.causes ?? {})) if ((got.causes[r] ?? 0) !== n) out.push(`causes of ${r}: ${got.causes[r] ?? 0} instead of ${n}`);
+  if (expect.assessable !== undefined && expect.assessable !== (got.assessable !== false)) out.push(expect.assessable ? 'not assessable, a level was expected' : 'a level, or no risk, where nothing can be said');
   for (const k of expect.risks ?? []) {
     const g = got.risks.find(x => x.id === k.id);
     if (!g) out.push(`missing risk ${k.id}`);

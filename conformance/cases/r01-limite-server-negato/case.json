@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
   "id": "r01-limite-server-negato",
   "title": "Server negato per intero in deny: i suoi strumenti non contano",
   "rule": "R1",

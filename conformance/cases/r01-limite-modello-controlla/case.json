@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
   "id": "r01-limite-modello-controlla",
   "title": "Modalità auto: un modello controlla le azioni e chiede a una persona solo per alcune: resta, ma alta",
   "rule": "R1",

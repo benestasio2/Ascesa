@@ -18,7 +18,7 @@ const json = (x: unknown) => JSON.stringify(x, null, 2) + '\n';
 /* The files of one case, as written on disk. */
 export function caseFiles(c: Case): Record<string, string> {
   return {
-    'case.json': json({ $schema: 'https://ascesa.dev/schemas/conformance-case/1.0.0', id: c.id, title: c.title, rule: c.rule, kind: c.kind, expect: c.expect }),
+    'case.json': json({ $schema: 'https://ascesa.dev/schemas/conformance-case/1.1.0', id: c.id, title: c.title, rule: c.rule, kind: c.kind, expect: c.expect }),
     'snapshot.json': json(c.snapshot),
     ...(c.answers ? { 'answers.json': json(c.answers) } : {}),
     ...(c.advisories ? { 'advisories.json': json(c.advisories) } : {}),

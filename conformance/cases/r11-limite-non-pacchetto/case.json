@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
   "id": "r11-limite-non-pacchetto",
   "title": "Server non avviato da un gestore di pacchetti: non applicabile",
   "rule": "R11",

@@ -28,8 +28,8 @@ const repeated = sessions.filter(ss => ss.length > 1);
 const RL: Record<string, number> = { low: 1, medium: 2, high: 3, critical: 4 };
 const measures: [string, (s: Summary) => number | null, boolean][] = [
   ['Indice di conoscenza', s => s.knowledge, false],
-  ['Rischi sopra soglia', s => s.risk.above, true],
-  ['Livello di rischio (1 basso … 4 critico)', s => (s.risk.level ? RL[s.risk.level] : 0), true],
+  ['Rischi sopra soglia', s => (s.risk.assessable === false ? null : s.risk.above), true],
+  ['Livello di rischio (1 basso … 4 critico)', s => (s.risk.level ? RL[s.risk.level] : s.risk.assessable === false ? null : 0), true],
   ['Controlli comuni con scostamento', s => s.controls.common_deviations, true],
 ];
 const median = (xs: number[]) => { if (!xs.length) return null; const a = [...xs].sort((x, y) => x - y), m = Math.floor(a.length / 2); return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };

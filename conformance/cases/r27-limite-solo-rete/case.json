@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
   "id": "r27-limite-solo-rete",
   "title": "La barra di stato chiama un indirizzo ma non esegue codice scaricato: media, e l’approvazione non la abbassa",
   "rule": "R27",

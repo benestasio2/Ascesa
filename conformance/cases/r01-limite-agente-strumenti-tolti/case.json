@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
   "id": "r01-limite-agente-strumenti-tolti",
   "title": "Un agente senza elenco di strumenti, con web e comandi tolti: non invia",
   "rule": "R1",

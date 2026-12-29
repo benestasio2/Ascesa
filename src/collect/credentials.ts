@@ -3,14 +3,13 @@
    without ever seeing a password. Read-only and minimal: only whether the file exists, whether it holds values or
    leaves them to a helper of the system, and the names of profiles, contexts or subscriptions (never keys, tokens or
    fingerprints of the files). The texts stay in memory. */
-import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import type { Builder } from './builder.ts';
-import { isDir, isFile, list, tilde } from './util.ts';
+import { changedAt, isDir, isFile, list, read, tilde, untilde } from './util.ts';
 
 const SRC = 'credentials';
-const text = (b: Builder, f: string) => { try { const t = readFileSync(f, 'utf8'); b.cov.log(SRC, f, 'found'); return t; } catch { return undefined; } };
+const text = (b: Builder, f: string) => { try { const t = read(f); b.cov.log(SRC, f, 'found'); return t; } catch { return undefined; } };
 /* INI sections and the keys under each one: names only. */
 function ini(t: string): Map<string, Set<string>> {
   const out = new Map<string, Set<string>>();
@@ -118,7 +117,7 @@ export function gitTrust(b: Builder): boolean {
   return false;
 }
 
-/* Inside the folders the agents reach, one level of subfolders: files that usually hold credentials (.env, Terraform
+/* Inside the folders the agents reach, in the home folder or elsewhere, one level of subfolders: files that usually hold credentials (.env, Terraform
    state), MCP configurations of projects no platform lists (read like the others: their servers do not run until the
    project is opened), and how long ago the folder was last changed. Names and dates only, never the contents. */
 const CRED_FILE = /^(\.env(\.[\w-]+)?|.+\.tfstate(\.backup)?)$/i, NOT_CRED = /\.(example|sample|template|dist|defaults?|test)$/i;
@@ -127,8 +126,8 @@ export function projectsAround(b: Builder, now: Date, readProject: (dir: string)
   const seen = new Set<string>();
   const roots = b.stores.filter(s => s.kind === 'folder' || s.kind === 'git-repo').map(s => String(s.location));
   for (const loc of roots) {
-    const dir = loc === '~' ? b.env.home : join(b.env.home, loc.replace(/^~[\\/]?/, ''));
-    if (!loc.startsWith('~') || !isDir(dir)) continue;
+    const dir = untilde(b.env, loc);
+    if (!b.cov.folder(SRC, dir)) continue;
     const subs = [dir, ...list(dir).filter(n => !SKIP.test(n)).map(n => join(dir, n)).filter(isDir)];
     for (const d of subs) {
       if (seen.has(d)) continue;
@@ -137,7 +136,7 @@ export function projectsAround(b: Builder, now: Date, readProject: (dir: string)
       const creds = names.filter(n => CRED_FILE.test(n) && !NOT_CRED.test(n) && isFile(join(d, n)));
       const hasMcp = [join(d, '.cursor', 'mcp.json'), join(d, '.mcp.json'), join(d, '.vscode', 'mcp.json')].some(isFile);
       if (!creds.length && !hasMcp) continue;
-      const newest = Math.max(0, ...names.map(n => { try { return statSync(join(d, n)).mtimeMs; } catch { return 0; } }));
+      const newest = Math.max(0, ...names.map(n => { try { return changedAt(join(d, n)).getTime(); } catch { return 0; } }));
       const id = b.store(d);
       const st = b.stores.find(s => s.id === id)!;
       if (creds.length) st.credential_files = creds.sort();
@@ -145,5 +144,5 @@ export function projectsAround(b: Builder, now: Date, readProject: (dir: string)
       if (hasMcp) readProject(d);
     }
   }
-  b.cov.not_covered.push({ area: 'Folders around the projects', reason: 'Inside the folders the agents reach only one level of subfolders is looked at, and only file names and dates: credentials in deeper folders are not seen.' });
+  b.cov.not_covered.push({ area: 'Folders around the projects', reason: 'Inside the folders the agents reach only one level of subfolders is looked at, and only file names and dates: credentials in deeper folders are not seen. Folders of other computers on the network are not looked into.' });
 }

@@ -923,3 +923,6 @@ figure.tchart svg{width:100%;height:auto;display:block;margin-top:4px}
 .stat b .tent{font-family:inherit}
 #decide .kpis .stat.hero small.conf b{font-size:inherit;margin:0;font-family:inherit;line-height:inherit}
 #decide .stat.hero .conf .lvtxt.crit{color:var(--s-crit)}#decide .stat.hero .conf .lvtxt.high{color:var(--s-high)}#decide .stat.hero .conf .lvtxt.med{color:#B07D00}#decide .stat.hero .conf .lvtxt.info{color:var(--s-low)}#decide .stat.hero .conf .lvtxt.ok{color:var(--s-ok)}
+/* Not assessable: neither good nor bad (0.7). */
+.kpis .stat.hero.na .ring{background:var(--s-none);color:var(--ink)!important}#decide .kpis .stat.hero .level.na{color:var(--ink);font-size:1.9rem}.hdr-risk.na{background:var(--s-none);color:var(--ink)!important}.resid .lv.na{color:var(--ink-2);font-size:1rem}
+#decide .gaps{margin:14px 0 0;background:var(--surface);color:var(--ink);border:1px solid var(--rule);max-width:none}

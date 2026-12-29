@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
+  "id": "rk-09-solo-server",
+  "title": "Cursor senza server: di Cursor si vedono solo i server, quindi il livello non si può dire",
+  "rule": "risk",
+  "kind": "risk",
+  "expect": {
+    "absent": [
+      "R1",
+      "R2",
+      "R3"
+    ],
+    "assessable": false
+  }
+}

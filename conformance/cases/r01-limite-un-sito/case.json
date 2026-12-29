@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
   "id": "r01-limite-un-sito",
   "title": "Approvazione di ogni azione con un solo sito consentito in allow: come chiedere sempre",
   "rule": "R1",

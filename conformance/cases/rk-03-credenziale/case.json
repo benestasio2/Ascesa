@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
   "id": "rk-03-credenziale",
   "title": "Esempio C: credenziale in chiaro e server approvati in automatico",
   "rule": "risk",

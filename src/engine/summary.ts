@@ -10,7 +10,7 @@ import type { Snapshot } from './types.ts';
 export interface Summary {
   $schema?: string; schema_version: 1; env: string; date: string; profile: 'personal' | 'organisation' | 'unknown'; questionnaire: 'none' | 'base' | 'targeted' | 'extended';
   counts: { platforms: number; agents: number; spaces: number };
-  risk: { level: string | null; above: number; by_level: Record<string, number> };
+  risk: { level: string | null; above: number; by_level: Record<string, number>; assessable?: false };
   findings: Record<string, number>;
   controls: { technical_evaluated: number; technical_applicable: number; common_deviations: number };
   knowledge: number | null;
@@ -26,7 +26,7 @@ export function summaryOf(snap: Snapshot, res: Result, an: Analysis, answers: An
     questionnaire: !answered ? 'none' : answers?.meta?.level ?? 'targeted',
     counts: { platforms: res.agents.filter(a => !a.parent).length, agents: res.agents.filter(a => a.parent).length, spaces: (snap.stores ?? []).length },
     risk: { level: an.risk.level, above: an.risks.filter(r => r.above).length,
-      by_level: Object.fromEntries(['critical', 'high', 'medium', 'low'].map(l => [l, an.risks.filter(r => r.level === l).length])) },
+      by_level: Object.fromEntries(['critical', 'high', 'medium', 'low'].map(l => [l, an.risks.filter(r => r.level === l).length])), ...(!an.risk.level && !an.assessed.complete ? { assessable: false as const } : {}) },
     findings: { ...res.summary },
     controls: { technical_evaluated: ctl.filter(c => c.outcome === 'passed' || c.outcome === 'failed').length, technical_applicable: ctl.filter(c => c.outcome !== 'not-applicable').length,
       common_deviations: an.compliance ? an.compliance.controls.filter(c => c.deviation).length : 0 },

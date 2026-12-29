@@ -51,7 +51,7 @@ test('--redact hides personal identifiers and keeps the findings', () => {
   assert.deepEqual(red.res.findings.map(f => f.rule).sort(), plain.res.findings.map(f => f.rule).sort());
   for (const s of ['session_ABC123', '~/code/shop', 'example-srl', 'tickets.db']) assert.ok(!red.html.includes(s), s);
   assert.ok(red.html.includes('oscurato'));
-  assert.ok(plain.html.includes('Contiene identificatori personali'));
+  assert.ok(plain.html.includes('Contiene i nomi reali'));
   // Stable: the same salt gives the same placeholders.
   assert.equal(buildReport(withGrant, undefined, { salt: 'test-salt' }).html, buildReport(withGrant, undefined, { salt: 'test-salt' }).html);
 });

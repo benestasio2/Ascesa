@@ -3,10 +3,9 @@
    name and the script path are kept, never the arguments (they can hold secrets).
    Plugins: enabled in settings "enabledPlugins" ("name@marketplace": true). A marketplace on disk is only a
    catalogue: what counts is what is enabled. Each plugin may bring agents, skills, MCP servers and hooks. */
-import { readFileSync } from 'node:fs';
 import type { Builder } from './builder.ts';
 import { safeMatcher, safeProgram, safeRule } from './safe.ts';
-import { claudeDir, commandSignals, frontmatter, isDir, isFile, join, list, obj, readJson, strs } from './util.ts';
+import { claudeDir, commandSignals, frontmatter, isDir, isFile, join, list, obj, read, readJson, strs } from './util.ts';
 
 const SRC = 'claude-code';
 const SCRIPT = /\.(js|mjs|cjs|ts|py|sh|bash|ps1|bat|cmd|rb|pl)$/i;
@@ -42,7 +41,7 @@ export function hooksFrom(b: Builder, settings: Record<string, unknown> | undefi
 function hookEntry(b: Builder, event: string, matcher: string | undefined, cmd: string, t: string[], origin: string, provenance?: string) {
   const script = [t[0], ...t.slice(1)].find(x => SCRIPT.test(x) && isFile(x));
   let body = '';
-  if (script) try { body = readFileSync(script, 'utf8'); } catch { /* unreadable: the command alone */ }
+  if (script) try { body = read(script); } catch { /* unreadable: the command alone */ }
   const signals = [...new Set([...commandSignals(cmd), ...commandSignals(body)])].sort();
   // Variables written before the program (KEY=value node hook.js) are not the program.
   const program = t.find(x => !/^[A-Za-z_]\w*=/.test(x) && x !== 'env') ?? '';
@@ -67,7 +66,7 @@ export function commandFieldsFrom(b: Builder, settings: Record<string, unknown> 
 /* Where an enabled plugin lives: the install record, the cache, or the marketplace folder. */
 function pluginRoot(dir: string, name: string, market: string): string | undefined {
   const key = `${name}@${market}`;
-  const installed = (() => { try { return JSON.parse(readFileSync(join(dir, 'installed_plugins.json'), 'utf8')); } catch { return undefined; } })();
+  const installed = (() => { try { return JSON.parse(read(join(dir, 'installed_plugins.json'))); } catch { return undefined; } })();
   const found: string[] = [];
   const walk = (v: unknown, k?: string) => {
     if (Array.isArray(v)) v.forEach(x => walk(x, k));
@@ -100,7 +99,7 @@ export function plugins(b: Builder, client: string, enabled: string[]) {
     const vars = { CLAUDE_PLUGIN_ROOT: root };
     for (const f of list(join(root, 'agents')).filter(f => f.endsWith('.md'))) {
       let fm: Record<string, string> = {};
-      try { fm = frontmatter(readFileSync(join(root, 'agents', f), 'utf8')); } catch { continue; }
+      try { fm = frontmatter(read(join(root, 'agents', f))); } catch { continue; }
       const tools = fm.tools ? toolList(fm.tools) : undefined, without = fm.disallowedTools ? toolList(fm.disallowedTools) : undefined;
       const n = fm.name || f.replace(/\.md$/, '');
       b.agents.push({ id: b.ids.make('ag', `${name}-${n}`), client, name: n, defined_by: 'subagent-file', origin: 'plugin', provenance: key,

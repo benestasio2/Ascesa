@@ -9,11 +9,11 @@ import type { Analysis, Knowledge, Quadrant } from '../engine/analysis.ts';
 import type { Risk } from '../engine/risk.ts';
 import type { Contribution } from '../engine/contribution.ts';
 import { LEVELS, levelOfScore } from '../engine/risk.ts';
-import { CAP, dateOf, detailIt, GLOSSARY, GRANTEE_IT, inputKind, LEVEL, NOT_COVERED_IT, OWASP_ASI, OWASP_UNCOVERED, prepA, SCALE, SEV_LABEL, SEV_PLURAL, STORE_IT, TOOL_NOTE, groupNotes } from './glossary.ts';
+import { CAP, causeAction, dateOf, detailIt, GLOSSARY, GRANTEE_IT, inputKind, LEVEL, NOT_COVERED_IT, OWASP_ASI, OWASP_UNCOVERED, prepA, REMEDY_SAYS, SCALE, SEV_LABEL, SEV_PLURAL, STORE_IT, TOOL_NOTE, groupNotes } from './glossary.ts';
 import { basisOf, basisParts, NOT_PROVEN, toConfirm } from './basis.ts';
 import { inventory } from './inventory.ts';
 import { questionnaire } from './questionnaire-view.ts';
-import { riskSplit, SCOPE_NORMS, SCOPE_NOT } from './scope.ts';
+import { gapNote, riskSplit, SCOPE_NORMS, SCOPE_NOT } from './scope.ts';
 
 export const REPORT_VERSION = '0.27.0';
 /* Exit channels (2026-12-14), as the graph names them. */
@@ -139,13 +139,15 @@ export function render(snap: Snap, res: Result, rules: RuleSet,
     weakness: 'Impostazioni non sicure rendono più facile qualunque abuso della piattaforma.' } as Record<string, string>)[r.kind];
   const rk = an?.risks.length ? an.risk : null;
   const THR_IT: Record<string, string> = { low: 'basso', medium: 'medio', high: 'alto' };
-  const levelClass = rk?.level ? RL_CLASS[rk.level] : worstAll ? SEV_CLASS[worstAll] : 'ok';
-  const levelLabel = !an ? levelText : rk?.level ? RL_IT[rk.level] + (rk.tentative ? ' (da confermare)' : '') : 'Nessun rischio';
+  // Nothing found and something not seen: not assessable, in a neutral colour (0.7).
+  const blank = !!an && !an.risk.level && !an.assessed.complete, NONE_IT = blank ? 'Non valutabile' : 'Nessun rischio';
+  const levelClass = rk?.level ? RL_CLASS[rk.level] : blank ? 'na' : worstAll ? SEV_CLASS[worstAll] : 'ok';
+  const levelLabel = !an ? levelText : rk?.level ? RL_IT[rk.level] + (rk.tentative ? ' (da confermare)' : '') : NONE_IT;
   // «da confermare» (2026-12-12): under the level, on a line of its own, where there is room; lighter and on the same
   // line in the badges (header, graph).
   const tentBelow = (tent: boolean) => (tent ? ' <span class="tent">da confermare</span>' : '');
   const tentInline = (tent: boolean) => (tent ? ' <small class="tent-i">da confermare</small>' : '');
-  const levelWord = !an ? levelText : rk?.level ? RL_IT[rk.level] : 'Nessun rischio', levelTent = !!an && !!rk?.level && !!rk?.tentative;
+  const levelWord = !an ? levelText : rk?.level ? RL_IT[rk.level] : NONE_IT, levelTent = !!an && !!rk?.level && !!rk?.tentative;
   // Experimental rules (shown, not counted): said next to the level so that nobody misses them.
   const expN = an ? (an.risk.experimental ?? 0) : OPEN.length - COUNTED.length;
   const expNote = expN ? ` ${an ? plural(expN, 'rischio viene', 'rischi vengono') : plural(expN, 'causa viene', 'cause vengono')} da regole sperimentali: ${expN === 1 ? 'è elencato' : 'sono elencati'} ma non ${expN === 1 ? 'conta' : 'contano'} nel livello finché lo studio pilota non ne misura la precisione.` : '';
@@ -154,9 +156,10 @@ export function render(snap: Snap, res: Result, rules: RuleSet,
   const wcLevel = an?.risk.worst_case_level ?? (!an && OPEN.some(c => c.worst_case && SEV.indexOf(c.severity) < SEV.indexOf(worstAll ?? 'review')) ? 'higher' : null);
   const one = worstNames.length === 1;
   const worstNote = worstNames.length ? ` <b>${one ? '1 componente da verificare' : `${worstNames.length} componenti da verificare`}</b> (${esc(list(worstNames.slice(0, 4)))}${worstNames.length > 4 ? ' e altri' : ''}): ASCESA non sa con certezza cosa ${one ? 'fa' : 'fanno'}, quindi ${one ? 'il suo rischio è calcolato' : 'il loro rischio è calcolato'} nel caso peggiore e non conta nel livello. ${wcLevel ? `Nel caso peggiore il livello sarebbe ${wcLevel === 'higher' ? 'più alto' : RL_IT[wcLevel].toLowerCase()}.` : 'Anche nel caso peggiore il livello non cambierebbe.'} Verifica cosa ${one ? 'fa' : 'fanno'} per avere un livello completo.` : '';
+  const gaps = an ? gapNote(an, name) : '';
   const levelReason = (rk?.cause
     ? `${RL_IT[rk.level!]} perché il rischio più alto è “${esc(riskTitle(rk.cause))}”: probabilità ${PL_IT[rk.cause.likelihood.value]}, impatto ${IL_IT[rk.cause.consequence.value]}. ${plural(rk.above, 'rischio è', 'rischi sono')} sopra la soglia di accettazione (${THR_IT[an!.threshold]}).${rk.tentative ? ` Il rischio più alto dipende da elementi incerti; con i soli confermati il livello sarebbe ${rk.confirmed ? RL_IT[rk.confirmed].toLowerCase() : 'nessun rischio'}.` : ''}`
-    : levelWhy) + expNote + worstNote;
+    : blank ? '' : levelWhy) + expNote + worstNote + (gaps ? ` ${esc(gaps)}` : '');
   // Capabilities deduced from the catalog instead of read in the configuration (C2).
   const deducedOn = platforms.filter(p => p.items.some(i => i.source === 'catalog'));
   // Agents of the cloud account: what they can do is not visible from this machine, so it is shown as unknown, not as "no".
@@ -286,7 +289,7 @@ ${K.items.some(i => i.change) ? `<p class="small">Cosa è cambiato: ${K.items.fi
   const changes = d ? `<section><h2>Cosa è cambiato</h2><p class="small">Rispetto alla scansione precedente: ${(['new', 'worse', 'better', 'persistent'] as const).map(k => plural(Object.values(d.byCause).filter(v => v === k).length, CH_PL[k][0], CH_PL[k][1])).join(' · ')} · ${plural(d.resolved.length, 'risolta', 'risolte')}.${d.origin ? originLine : esc(TOOL_NOTE[d.tool ?? 'same'])}</p>
 ${d.outcomes.length ? `<h3>Cause della scansione precedente</h3><ul class="outcomes">${[...d.outcomes].sort((a, b) => OUT_ORDER.indexOf(a.outcome) - OUT_ORDER.indexOf(b.outcome)).map(o => `<li>${chip(OUT_IT[o.outcome])} <b>${esc(o.cause.rule)} ${esc(t(o.cause.rule).title)}</b>${o.cause.entities?.length ? ` <span class="small">(${esc(list(o.cause.entities.map(name)))})</span>` : ''}${o.outcome === 'closed' && originOf(o.cause.id) && originOf(o.cause.id) !== 'environment' ? ` <span class="small">· ${esc(ORIG_IT[originOf(o.cause.id)!][0])}</span>` : ''}</li>`).join('')}</ul>` : ''}${d.components?.length ? `<h3>Componenti cambiati <span class="chip deduced" title="Controllo sperimentale">sperimentale</span></h3><p class="small">Server MCP con lo stesso nome che ora usano un altro pacchetto, un’altra versione, un altro comando o un altro indirizzo: lo stesso nome può far girare codice diverso. Se il cambiamento non l’hai fatto tu, controlla da dove arriva.</p><ul class="outcomes">${d.components.map(x => `<li><b>${esc(name(x.id))}</b> <span class="small">(${esc(list(x.fields.map(f => ({ package: 'pacchetto', version: 'versione', command: 'comando', address: 'indirizzo' } as Record<string, string>)[f])))})</span></li>`).join('')}</ul>` : ''}${d.risksGone.length ? `<h3>Rischi non più presenti</h3><ul class="outcomes">${d.risksGone.map(r => `<li>${esc(riskTitle(r as never))} <span class="small">(era ${esc(RL_IT[r.level] ?? r.level)}, ${r.score})</span></li>`).join('')}</ul>` : ''}</section>` : '';
   const hist = an?.history ?? [];
-  const trend = hist.length > 1 ? `<section><h2>Andamento</h2><div class="tablewrap"><table class="scale"><thead><tr><th>Scansione</th><th>Livello</th><th>Rischi sopra soglia</th><th>Cause aperte</th><th>Indice di conoscenza</th></tr></thead><tbody>${hist.map(h => `<tr><td>${esc(h.at.slice(0, 10))}</td><td>${esc(h.risk ? RL_IT[h.risk] : h.risk === null ? 'Nessun rischio' : h.severity ? LEVEL_IT[h.severity] + (h.tentative ? ' (da confermare)' : '') : h.severity === null ? 'Nessuna esposizione' : h.level ?? '—')}</td><td>${h.above ?? '—'}</td><td>${(['critical', 'high', 'medium'] as Severity[]).map(s => `${h.causes[s] ?? 0} ${SEV_PLURAL[s][(h.causes[s] ?? 0) === 1 ? 0 : 1]}`).join(', ')}</td><td>${h.knowledge ?? '—'}</td></tr>`).join('')}</tbody></table></div></section>` : '';
+  const trend = hist.length > 1 ? `<section><h2>Andamento</h2><div class="tablewrap"><table class="scale"><thead><tr><th>Scansione</th><th>Livello</th><th>Rischi sopra soglia</th><th>Cause aperte</th><th>Indice di conoscenza</th></tr></thead><tbody>${hist.map(h => `<tr><td>${esc(h.at.slice(0, 10))}</td><td>${esc(h.risk ? RL_IT[h.risk] : h.risk === null ? (h.assessable === false ? 'Non valutabile' : 'Nessun rischio') : h.severity ? LEVEL_IT[h.severity] + (h.tentative ? ' (da confermare)' : '') : h.severity === null ? 'Nessuna esposizione' : h.level ?? '—')}</td><td>${h.above ?? '—'}</td><td>${(['critical', 'high', 'medium'] as Severity[]).map(s => `${h.causes[s] ?? 0} ${SEV_PLURAL[s][(h.causes[s] ?? 0) === 1 ? 0 : 1]}`).join(', ')}</td><td>${h.knowledge ?? '—'}</td></tr>`).join('')}</tbody></table></div></section>` : '';
   // Trend (6.3, redrawn 2026-12-12): one point per day (the last scan of the day), values written only where they
   // change, a light grid, the level of risk as steps with its scale on the axis. The table keeps every scan.
   const RLV: Record<string, number> = { low: 1, medium: 2, high: 3, critical: 4 };
@@ -343,7 +346,7 @@ ${d.outcomes.length ? `<h3>Cause della scansione precedente</h3><ul class="outco
   const entry = uniqS(leakR.concat(integR).flatMap(r => byId.get(r.agent ?? '')?.items.filter(i => i.caps.includes('U')).map(i => inputKind(i.name)) ?? []));
   const what = dataOfRisks(leakR);
   const hasFactor = (rs: Risk[], code: string) => rs.some(r => r.likelihood.factors.some(x => x.code === code));
-  const stake = !above.length ? (an?.risks.length ? 'Con la configurazione attuale non ci sono rischi sopra la soglia di accettazione.' : 'Con la configurazione attuale non abbiamo rilevato rischi.')
+  const stake = !above.length ? (an?.risks.length ? 'Con la configurazione attuale non ci sono rischi sopra la soglia di accettazione.' : blank ? 'Nessun rischio in ciò che ASCESA ha potuto leggere.' : 'Con la configurazione attuale non abbiamo rilevato rischi.')
     : `Con la configurazione attuale, ${entry.length ? `un contenuto scritto da altri (${list(entry.slice(0, 3))})` : 'un contenuto scritto da altri'} può ${[leakR.length ? `far uscire ${what.length ? list(what.slice(0, 2)) : 'i dati che gli agenti vedono'}` : '', integR.length ? 'far compiere azioni che non si annullano' : '', instrR.length && !leakR.length && !integR.length ? 'alterare le istruzioni degli agenti' : ''].filter(Boolean).join(' e ')}${hasFactor(above, 'approval-no') ? ', senza che nessuno confermi' : hasFactor(above, 'approval-partial') ? ', e alcune azioni non chiedono conferma' : ''}.`;
   const lvN = (l: string) => (an?.risks ?? []).filter(r => r.level === l).length;
   const LV_PL: Record<string, [string, string]> = { high: ['alto', 'alti'], medium: ['medio', 'medi'], low: ['basso', 'bassi'] };
@@ -369,7 +372,7 @@ ${d.outcomes.length ? `<h3>Cause della scansione precedente</h3><ul class="outco
     ? (() => { const v = Object.values(rd.byRisk); return `Rispetto alla scansione precedente: ${plural(v.filter(x => x === 'new').length, 'rischio nuovo', 'rischi nuovi')} · ${v.filter(x => x !== 'new').length} presenti anche prima · ${plural(rd.risksGone.length, 'non più presente', 'non più presenti')}.`; })() : '';
   // «E quindi?»: the first rows of the plan (the most severe) and what they close, with the way to the plan.
   const remRows = an?.remediation ?? [];
-  const rowLabel = (r: Analysis['remediation'][0]) => r.kind === 'change' ? r.label : (() => { const c = C.find(x => x.id === r.cause)!; return `${t(c.rule).fix}${c.entities.length ? ` (${list(c.entities.map(name))})` : ''}`; })();
+  const rowLabel = (r: Analysis['remediation'][0]) => r.kind === 'change' ? r.label : (() => { const c = C.find(x => x.id === r.cause)!; return causeAction(t(c.rule).fix, list(c.entities.map(name)), r.remedy); })();
   const first = remRows.slice(0, 3), closedFirst = [...new Set(first.flatMap(p => p.closes))];
   const critFirst = closedFirst.filter(id => C.find(c => c.id === id)?.severity === 'critical').length;
   const nextSteps = !first.length ? '' : `<p class="small basis"><b>Cosa fare</b>: ${first.length === 1 ? 'la prima azione del piano' : `le prime ${first.length} azioni del piano`} ${closedFirst.length ? `${first.length === 1 ? 'riguarda' : 'riguardano'} ${plural(closedFirst.length, 'causa', 'cause')}${critFirst ? ` (${critFirst} ${critFirst === 1 ? 'critica' : 'critiche'})` : ''}` : `${first.length === 1 ? 'riduce' : 'riducono'} l’esposizione`}: ${esc(first.map(rowLabel).join('; '))}. Per ognuna decidi se rimediare o accettare il rischio: ${goto('raccomandazioni', 'piano', 'Piano di rimedio')}.</p>`;
@@ -390,7 +393,8 @@ ${d.outcomes.length ? `<h3>Cause della scansione precedente</h3><ul class="outco
 ${HSEV.filter(s => nOf(s) || s !== 'low').map(s => `<div class="sevrow"><span class="sev ${SEV_CLASS[s]}">${esc(SEV_IT[s])}</span><span class="sevtrack"><i class="${SEV_CLASS[s]}" style="flex:${nOf(s)}"></i><i style="flex:${sevMax - nOf(s)}"></i></span><b>${nOf(s)}</b></div>`).join('')}</section>`;
   // The risk that would remain after the decisions taken in the plan.
   const trS = an?.treatment, decided = trS ? Object.values(trS.decisions).filter(Boolean).length : 0;
-  const lvBox = (l: string | null, tent: boolean) => `<b class="lv ${l ? RL_CLASS[l] : 'ok'}">${l ? RL_IT[l] + tentBelow(tent) : 'Nessuno'}</b>`;
+  const seenAll = !!an?.assessed.complete;
+  const lvBox = (l: string | null, tent: boolean) => `<b class="lv ${l ? RL_CLASS[l] : seenAll ? 'ok' : 'na'}">${l ? RL_IT[l] + tentBelow(tent) : seenAll ? 'Nessuno' : 'Nessuno tra quelli visti'}</b>`;
   const residual = !an || !trS ? '' : `<section class="card"><h2>Rischio che resterebbe</h2><p class="small">Dopo le decisioni del piano; vale solo per ciò che la scansione ha letto.</p>
 <div class="resid"><div><span class="small">Oggi</span>${lvBox(an.risk.level, an.risk.tentative)}</div><span class="arr" aria-hidden="true">→</span><div><span class="small">Dopo il piano</span>${lvBox(trS.after.level, trS.after.tentative)}</div></div>
 <p class="small">${remRows.length ? `${decided} decise su ${remRows.length} azioni del piano` : 'Nessuna azione nel piano'}</p></section>`;
@@ -444,6 +448,7 @@ ${HSEV.filter(s => nOf(s) || s !== 'low').map(s => `<div class="sevrow"><span cl
   ${kpi(ctlEval === 1 ? 'Controllo con scostamento' : 'Controlli con scostamento', String(ctlEval), normsTouched.length ? `<span class="kchips">${normsTouched.map(n => `<span class="chip">${esc(n)}</span>`).join('')}</span>` : '', normsTouched.length ? '' : 'nessuna norma toccata', ctlEval ? 'high' : '')}
   ${kpi('Indice di conoscenza', K?.answered ? `${K.score ?? '—'}<small>/100</small>` : '—', K?.answered && K.score !== null && K.score !== undefined ? kring(K.score) : '', K?.answered ? plural(K.counts.contradicted, 'convinzione da correggere', 'convinzioni da correggere') : answers && Object.keys(answers).some(k => k !== 'version' && k !== 'meta') ? 'blocco «Quanto conosci i tuoi agenti» senza risposte' : 'questionario non compilato', 'kn')}
 </div>
+${gaps ? `<p class="note gaps">${esc(gaps)}</p>` : ''}
 <div class="dgrid wide">
   ${heat}
   <div class="dcol">${sevBars}${residual}</div>
@@ -465,7 +470,7 @@ ${subagents.length ? `<h3 class="grp">Agenti <span class="small">hanno istruzion
   // Short: rule and component, the full title on hover; the details are one click away.
   const shortLinks = (ids: string[]) => `<ul class="closes">${ids.map(id => { const c = C.find(x => x.id === id)!; return `<li>${goto('causa-' + id, 'dettagli', `<span title="${esc(causeTitle(id))}">${esc(c.rule)} · ${esc(list(c.entities.map(name)) || t(c.rule).title)}</span>`)}</li>`; }).join('')}</ul>`;
   const nums = (ks: string[]) => { const ns = ks.map(k => num.get(k)).filter((n): n is number => !!n).sort((x, y) => x - y); return ns.length === 1 ? `all’azione ${ns[0]}` : `alle azioni ${ns.slice(0, -1).join(', ')} e ${ns[ns.length - 1]}`; };
-  const closesText = (r: Analysis['remediation'][0]) => r.kind === 'cause' ? shortLinks(r.closes)
+  const closesText = (r: Analysis['remediation'][0]) => r.kind === 'cause' ? `${REMEDY_SAYS[r.remedy ?? 'manual']}:${shortLinks(r.closes)}`
     : r.closes.length ? [r.closesAlone.length ? `da sola:${shortLinks(r.closesAlone)}` : '', r.closesWith.length ? `insieme ${nums(r.after)}:${shortLinks(r.closesWith)}` : ''].filter(Boolean).join('')
     : r.findings > 0 ? `riduce l’esposizione (${plural(r.findings, 'rilievo', 'rilievi')} in meno), non chiude cause` : 'abbassa la gravità dei rilievi, non chiude cause';
   /* Exits a change closes (2026-12-14): removing a tool closes the channels it sends through; the network sandbox
@@ -494,7 +499,7 @@ ${subagents.length ? `<h3 class="grp">Agenti <span class="small">hanno istruzion
 <td><select data-treat="${esc(k)}" aria-label="Gestione del rischio per l’azione ${i + 1}">${TREAT.map(([v, l]) => `<option value="${v}"${cur === v ? ' selected' : ''}>${l}</option>`).join('')}</select></td></tr>`;
   };
   const riskLine = (r: Analysis['treatment']['accepted'][0]) => `<li><span class="sev ${RL_CLASS[r.level]}">${RL_IT[r.level]}</span> ${esc(riskTitle(r as Risk))}${r.above ? ' <span class="small">(sopra la soglia)</span>' : ''}</li>`;
-  const lvTxt = (l: string | null, tent: boolean) => (l ? esc(RL_IT[l]) + tentBelow(tent) : 'Nessun rischio');
+  const lvTxt = (l: string | null, tent: boolean) => (l ? esc(RL_IT[l]) + tentBelow(tent) : NONE_IT);
   const anyRem = !!tr && Object.values(tr.decisions).includes('remediated');
   const accN = tr ? Object.values(tr.decisions).filter(d => d !== 'remediated').length : 0;
   const situation = !an || !tr ? '' : `<section id="situazione"><h2>Situazione dopo le tue decisioni</h2>
@@ -976,7 +981,7 @@ ${trend}`;
   // Anonymous contribution: shown here, never written by the scan. A file exists only if the person downloads it.
   const contribute = assets.contribution ? `<section id="contribuisci" class="card"><h2>Invia un riepilogo anonimo</h2>
 <p class="lead">Dice dove ASCESA ha fatto fatica e se i suoi risultati sembrano tarati bene. Nessuna domanda: è preparato dalla scansione, dalle risposte che hai già dato e dalle decisioni prese nel piano.</p>
-<p class="small">Niente parte da solo: lo invii tu. Non contiene nomi di cartelle, file, account, connettori, progetti o agenti, né percorsi, contenuti, risposte o segreti. Gli unici nomi in chiaro sono quelli dei pacchetti pubblici che ASCESA non conosce. Il codice <code>env</code> è anonimo e serve solo a non contare due volte lo stesso computer.</p>
+<p class="small">Niente parte da solo: lo invii tu. Non contiene nomi di cartelle, file, account, connettori, progetti o agenti, né percorsi, contenuti, risposte o segreti. Gli unici nomi in chiaro sono quelli dei pacchetti pubblici che ASCESA non conosce; quelli di un editore sconosciuto (<code>@nome/…</code>) possono essere privati e sono solo contati. Il codice <code>env</code> è anonimo e serve solo a non contare due volte lo stesso computer.</p>
 <div class="contrib-actions"><button class="btn pri" type="button" data-contrib="issue">Apri una segnalazione su GitHub</button><button class="btn" type="button" data-contrib="copy">Copia il riepilogo</button><button class="btn" type="button" data-contrib="download">Scarica il file</button><span class="small" id="contrib-msg" role="status"></span></div>
 <p class="small">GitHub: serve un account, il modulo si apre già compilato e lo invii tu (se il riepilogo è troppo lungo, viene copiato e basta incollarlo). Copia: da incollare in una mail o in un messaggio. Scarica: <code>contributo.json</code> da allegare.</p></section>
 <details class="card contrib-what"><summary><b>Cosa invii</b> <span class="small">· apri per vedere ogni voce e il contenuto esatto</span></summary>
@@ -1001,8 +1006,8 @@ ${annex}`;
   }).replace(/</g, '\\u003c');
   // Personal identifiers (F2): said in the header and in the footer.
   const privacy = assets.redacted
-    ? 'Identificatori personali oscurati (nomi di cartelle e repository, sessioni, percorsi) con segnaposto stabili.'
-    : 'Contiene identificatori personali (nomi di cartelle e repository, ID di sessione, percorsi): condividilo con attenzione, oppure rigeneralo con l’opzione --redact.';
+    ? 'Ogni nome scelto da te o dalla tua azienda (cartelle, repository, account, agenti, server, indirizzi, pacchetti privati) è sostituito da un segnaposto stabile, per esempio nome1a2b3c; restano i nomi pubblici.'
+    : 'Contiene i nomi reali di cartelle, repository, account, agenti e server: condividilo con attenzione, oppure rigeneralo con l’opzione --redact.';
 
   // Panels are tab-<id> so that #<id> in the address selects a tab without scrolling to it.
   const ICON: Record<string, string> = { questionario: '✎', sintesi: '◉', piano: '☰', rischi: '⚠', rilievi: '⌕', stato: '▦', conoscenza: '✦', norme: '§', contribuisci: '♡', metodo: 'ⓘ' };
@@ -1010,7 +1015,7 @@ ${annex}`;
   const tab = (id: string, label: string) => `<button role="tab" type="button" data-tab="${id}" aria-controls="tab-${id}"><span class="ic" aria-hidden="true">${ICON[id] ?? ''}</span>${label}${COUNT[id] ? `<span class="n">${COUNT[id]}</span>` : ''}</button>`;
   const sep = (label: string) => `<span class="sep" role="presentation">${label}</span>`;
   // Overall risk in the header, next to the date: redrawn with the meta line when the answers change.
-  const hdrRisk = an ? ` · <span class="hdr-risk ${levelClass}">Rischio ${esc(lcFirst(levelWord))}${tentInline(levelTent)}</span>` : '';
+  const hdrRisk = an ? ` · <span class="hdr-risk ${levelClass}">${blank ? 'Rischio non valutabile' : an.risk.level ? `Rischio ${esc(lcFirst(levelWord))}` : 'Nessun rischio'}${tentInline(levelTent)}</span>` : '';
   return `<!DOCTYPE html>
 <html lang="it">
 <head>

@@ -16,7 +16,7 @@ export interface Answers {
   $schema?: string;
   version: 1 | 2;
   /* Who answered and when (3.6, 3.8); level chosen; locked: the knowledge block was closed before the targeted questions. */
-  meta?: { date?: string; responder?: string; level?: 'base' | 'targeted' | 'extended'; locked?: boolean };
+  meta?: { date?: string; responder?: string; level?: 'base' | 'targeted' | 'extended'; locked?: boolean; env?: string };
   context?: { use?: 'personal' | 'organisation'; personal_data?: Tri; card_data?: Tri; high_risk_area?: Tri;
     sector?: 'finance' | 'essential' | 'important' | 'other' | 'unknown'; size?: 'micro' | 'small' | 'medium' | 'large' | 'unknown'; ai_role?: 'deployer' | 'provider' | 'both' | 'unknown' };
   /* By store location. */

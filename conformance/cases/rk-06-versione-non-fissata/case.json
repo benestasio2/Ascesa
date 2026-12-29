@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
   "id": "rk-06-versione-non-fissata",
   "title": "Un pacchetto senza versione fissata è un rischio a sé: non rende più probabile l’uscita di dati",
   "rule": "risk",

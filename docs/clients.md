@@ -1,12 +1,14 @@
-# Client census (v0, 12/11/2026)
+# Client census (12/11/2026, checked again on 29/12/2026)
 
 Where each agent client keeps what ASCESA reads. **Read by ASCESA** = what the current collector reads (see Scope in the README). **Verified** = checked on a real Windows machine during the census; the other paths come from documentation and experience and must be checked before the collector relies on them.
-Nothing here is read from the network; nothing is executed; values of env, headers and tokens are never kept.
+Nothing here is read from the network; nothing is executed; values of env, headers and tokens are never kept. A folder of another computer (`\\server\share`) named in a file is recorded and never opened.
 
 ## What to read, for every client
 | Item | Why (capability, rule) |
 |---|---|
 | MCP servers: name, transport (command/url), command basename, number of args, env and header **names**; since collector 0.12.0 the flag `read-only` when the server is started read-only (`--read-only`/`--readonly`, env `*_READ_ONLY` = 1/true/yes, header `X-MCP-Readonly: true`, URL ending in `/readonly` or `read_only=true`) — the value itself is only compared, never kept | tools of the agent; secrets reachable (R7) |
+| How a server starts, since collector 0.14.0 | the package and its version, for R11, R16, R25. Read from npx, bunx, pnpm dlx, yarn dlx, npm exec, uvx, `uv tool run`, `uv run --with`, pipx, `python -m`, deno, a copy in `node_modules` or `site-packages` (with the version of its `package.json`), docker and podman images; also behind `cmd /c`, a shell with `-c`, `env` and programs that add variables (op, doppler, infisical, dotenv, aws-vault, direnv, mise). Any other start is marked `start_unread`: not evaluated, never taken as fine |
+| Folders given to a server | the ones among its own arguments, alone or as `--option=/path`; of a container, the folders of the computer it mounts. The script that starts the server is not a folder it works on |
 | Permissions: default mode, allow/deny/ask rules | human approval as compensating control; broad allows |
 | Sandbox: enabled, filesystem and network rules | whether Bash is P/E; **a sandbox configured but disabled protects nothing** |
 | Instruction files: user and project CLAUDE.md, AGENTS.md, rules | instruction stores (R6) |
@@ -58,7 +60,7 @@ Pages of `code.claude.com/docs/en`: permissions, permission-modes, auto-mode-con
 | Instructions | managed `CLAUDE.md`; `~/.claude/CLAUDE.md`, `~/.claude/rules/**/*.md`; in a project `CLAUDE.md`, `.claude/CLAUDE.md`, `CLAUDE.local.md`, `.claude/rules/**/*.md`; `AGENTS.md` when none of the project files exists, or imported with `@AGENTS.md` | read since collector 0.14.0 |
 | Automatic memory | on by default: `~/.claude/projects/<project>/memory/MEMORY.md`, written by Claude and read at every session. Off with `autoMemoryEnabled: false` or `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` | an instruction store the agent writes itself |
 | Sub-agents | no `tools` = all the tools; a name in `disallowedTools` removes the tool, with its brackets too; `permissionMode` counts unless the session is in bypass, acceptEdits or auto. `tools: ["*"]` and `Bash(git *)` in `tools`: not stated | the first as "all", the second as Bash |
-| MCP and connectors | `mcp__server` and `mcp__server__*` name the whole server. Connectors of the account are available unless `disableClaudeAiConnectors` is true, `ENABLE_CLAUDEAI_MCP_SERVERS` is false, or `disabledMcpServers` or `deniedMcpServers` names them | denied and disabled ones do not count |
+| MCP and connectors | `mcp__server` and `mcp__server__*` name the whole server; every sign of the name that is not a letter, a digit, `-` or `_` is written `_`, so the name can hold `__` too. Connectors of the account are available unless `disableClaudeAiConnectors` is true, `ENABLE_CLAUDEAI_MCP_SERVERS` is false, or `disabledMcpServers` or `deniedMcpServers` names them | denied and disabled ones do not count |
 | Folder | `CLAUDE_CONFIG_DIR` replaces `~/.claude`. Whether `~/.claude.json` moves: not stated | followed when the variable is set |
 
 ### Codex CLI

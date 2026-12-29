@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
   "id": "r04-positivo",
   "title": "Il web è dichiarato non necessario ma è configurato",
   "rule": "R4",

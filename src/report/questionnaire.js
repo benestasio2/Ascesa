@@ -11,7 +11,7 @@
   let answers = model.answers || { version: 2 };
   // The scan without the answers: the questions come from it, so answering never changes the questions being answered.
   const base = { snap: model.snap, res: A.assess(model.snap, model.catalog, model.rules) };
-  const ctx = () => ({ prev: model.prev, history: model.history, questions: model.questions, controls: model.controls, base });
+  const ctx = () => ({ prev: model.prev, prints: model.prints, history: model.history, questions: model.questions, controls: model.controls, base });
   const analyse = (snap, res) => A.analyse(snap, model.catalog, model.rules, res, answers, ctx());
   const download = (obj, file) => {
     const a = document.createElement('a');
@@ -19,6 +19,9 @@
     a.download = file; document.body.append(a); a.click(); a.remove();
   };
 
+  // Saved with the day and the anonymous id of the computer the report is about: the next scan takes from the downloads
+  // folder only the answers that carry its own.
+  const stamped = a => Object.assign({}, a, { meta: Object.assign({}, a.meta, { date: new Date().toISOString().slice(0, 10) }, model.env ? { env: model.env } : {}) });
   const inputs = () => [...document.querySelectorAll('#qtab input[data-k]')];
   function read() {
     const out = { version: 2, meta: Object.assign({}, answers.meta || {}) };
@@ -60,7 +63,7 @@
     /* The anonymous summary exists only when the scan made one (it holds the anonymous id of the computer). It is made
        again with the answers and plan decisions given in the page, so what is sent matches what the page shows. */
     const c = $('contrib-data'), old = c ? JSON.parse(c.textContent) : undefined;
-    const contribution = old ? A.contributionOf(snap, res, an, answers, old.env, { ascesa: old.versions.ascesa, report: old.versions.report }) : undefined;
+    const contribution = old ? A.contributionOf(snap, res, an, answers, old.env, { ascesa: old.versions.ascesa, report: old.versions.report }, model.catalog) : undefined;
     if (c && contribution) c.textContent = JSON.stringify(contribution);
     return new DOMParser().parseFromString(A.render(snap, res, model.rules, { css: '', js: '', redacted: !!model.redacted, prevTreatment: (model.answers || {}).treatment, ...(contribution ? { contribution } : {}) }, answers, an), 'text/html');
   }
@@ -79,8 +82,8 @@
   }
   function bind() {
     $('qsave').onclick = () => {
-      answers.meta = Object.assign({}, answers.meta, { date: new Date().toISOString().slice(0, 10) }); download(answers, 'answers.json');
-      const m = $('qsaved'); if (m) { m.hidden = false; m.textContent = 'Scaricato answers.json. Ora rilancia la scansione (npm run scan): lo prende dalla cartella dei download e il report e i confronti successivi useranno queste risposte.'; }
+      answers = stamped(answers); download(answers, 'answers.json');
+      const m = $('qsaved'); if (m) { m.hidden = false; m.textContent = 'Scaricato answers.json. Ora rilancia la scansione (npx ascesa): lo prende dalla cartella dei download e il report e i confronti successivi useranno queste risposte.'; }
     };
     $('qclear').onclick = () => { answers = { version: 2 }; inputs().forEach(i => { i.checked = false; if (i.dataset.text) i.value = ''; }); recompute(); };
     $('qskip').onclick = toReport;
@@ -111,7 +114,7 @@
     // Only decisions on actions still in the plan: the others belong to causes that are gone.
     const keys = new Set([...document.querySelectorAll('[data-treat]')].map(i => i.dataset.treat));
     const t = Object.fromEntries(Object.entries(answers.treatment || {}).filter(([k]) => keys.has(k)));
-    const out = Object.assign({}, answers, { meta: Object.assign({}, answers.meta, { date: new Date().toISOString().slice(0, 10) }) });
+    const out = stamped(answers);
     if (Object.keys(t).length) out.treatment = t; else delete out.treatment;
     download(out, 'answers.json');
     const m = $('treat-msg'); if (m) m.textContent = 'Scaricato answers.json, con le risposte al questionario e le decisioni. Rilancia la scansione: le decisioni restano finché le azioni sono nel piano.';

@@ -22,7 +22,8 @@
         "causes": { "description": "Open causes by severity.", "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
         "knowledge": { "description": "Knowledge index 0-100, null when not answered.", "type": ["integer", "null"] },
         "risk": { "description": "Level of the report from the risks.", "enum": ["low", "medium", "high", "critical", null] },
-        "above": { "description": "Risks above the threshold.", "type": "integer", "minimum": 0 }
+        "above": { "description": "Risks above the threshold.", "type": "integer", "minimum": 0 },
+        "assessable": { "description": "false: no risk was found, but something that could hold one was not seen (since 1.3.0).", "const": false }
       }
     }
   }

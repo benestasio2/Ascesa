@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
   "id": "r03-positivo",
   "title": "Contenuti non fidati e azioni irreversibili (Redis MCP)",
   "rule": "R3",

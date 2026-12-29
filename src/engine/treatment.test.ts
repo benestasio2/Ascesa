@@ -8,8 +8,9 @@ import { analyse, stepKey } from './analysis.ts';
 import type { Answers } from './answers.ts';
 import { assess } from './engine.ts';
 import { loadCatalog, loadRules, loadSnapshot, root } from './load.ts';
+import type { Snapshot } from './types.ts';
 import { buildReport } from '../report/build.ts';
-import { redactAnswers, redactSnapshot } from '../report/redact.ts';
+import { redaction } from '../report/redact.ts';
 
 const snap = loadSnapshot(join(root, 'examples', 'mockup.snapshot.json'));
 const catalog = loadCatalog(), rules = loadRules();
@@ -63,15 +64,15 @@ test('treatment in the report: its own tab, one decision per action, the note on
 
 test('treatment: folders in the keys of a redacted page are placeholders', () => {
   const t = { 'revoke:claude-code|C:/Users/mario.rossi/Clienti': 'accepted' as const, 'sandbox:cursor': 'remediated' as const };
-  const r = redactAnswers({ version: 2, treatment: t }, 'sale')!;
+  const r = redaction(loadSnapshot(join(root, 'examples', 'mockup.snapshot.json')), 'sale').answers({ version: 2, treatment: t })!;
   const keys = Object.keys(r.treatment!).join(' ');
   assert.ok(!keys.includes('mario') && !keys.includes('Clienti') && keys.includes('sandbox:cursor'));
 });
 
 test('treatment: unlinking a copy and read-only for an agent keep their decision in a redacted page', () => {
   const s = loadSnapshot(join(root, 'examples', 'mockup.snapshot.json')), st = s.stores![0];
-  const red = redactSnapshot(s, 'sale').stores![0].id;
-  const r = redactAnswers({ version: 2, treatment: { [`unsync:${st.id}`]: 'accepted', [`readonly:claude-code|${st.id}+sandbox:cursor`]: 'remediated' } }, 'sale')!;
+  const R = redaction(s, 'sale'), red = R.snapshot.stores![0].id;
+  const r = R.answers({ version: 2, treatment: { [`unsync:${st.id}`]: 'accepted', [`readonly:claude-code|${st.id}+sandbox:cursor`]: 'remediated' } })!;
   assert.deepEqual(Object.keys(r.treatment!).sort(), [`readonly:claude-code|${red}+sandbox:cursor`, `unsync:${red}`]);
 });
 
@@ -85,4 +86,24 @@ test('plan: mitigate before avoiding; credentials are protected, the shell is ne
   const first = a.plan.steps.findIndex(x => x.avoid);
   assert.ok(first < 0 || a.plan.steps.slice(first).every(x => x.avoid));
   for (const x of a.plan.steps) assert.equal(x.avoid, x.ids.some(id => a.interventions.find(i => i.id === id)?.avoid === true));
+});
+
+/* What a row that points to a cause may promise: only what the simulation of its remedies shows (0.7). */
+test('plan: a row that points to a cause says what its remedies do, and marking it done leaves what they leave', () => {
+  const box = (os: string, mode: string, more: object = {}): Snapshot => ({ ...snap, host: { os }, mcp_servers: [], agents: [], skills: [], instructions: [], stores: [], grants: [], secrets: [], credential_stores: [],
+    clients: [{ id: 'claude-code', kind: 'claude-code', label: 'Claude Code', permissions: { mode, mode_source: 'file', allow: [], deny: [], ask: [], evidence: [{ file: '~/.claude/settings.json', key: 'permissions.defaultMode', value: mode }] }, builtin_tools: ['Bash', 'Edit', 'PowerShell', 'Read', 'WebFetch', 'WebSearch', 'Write'], ...more }] }) as never;
+  const go = (s: Snapshot, t?: Answers['treatment']) => { const r = assess(s, catalog, rules); return analyse(s, catalog, rules, r, t ? { version: 2, treatment: t } : undefined, {}); };
+  // Windows: no sandbox runs there, so no change closes the leak; the remedies of the cause do, all together.
+  const win = go(box('windows', 'ask')), leak = win.remediation[0];
+  assert.deepEqual([leak.kind, leak.remedy], ['cause', 'closes']);
+  assert.ok(!win.remediation.some(r => r.ids.some(id => id.startsWith('sandbox:'))));
+  // Confirmation is already asked: the remedy is in place, and saying it is done changes nothing.
+  const act = win.remediation.find(r => r.remedy === 'applied')!;
+  assert.equal(act.kind, 'cause');
+  assert.equal(go(box('windows', 'ask'), { [act.key]: 'remediated' }).treatment.after.count, win.risks.length);
+  const both = go(box('windows', 'ask'), { [leak.key]: 'remediated' }).treatment.after;
+  assert.ok(both.count < win.risks.length);
+  assert.equal(go(box('windows', 'ask'), { [act.key]: 'accepted' }).treatment.accepted.length, 1, 'what is left can be accepted');
+  // macOS: the sandbox runs, the change is simulated and comes first.
+  assert.equal(go(box('macos', 'ask')).remediation[0].kind, 'change');
 });

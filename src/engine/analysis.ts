@@ -288,8 +288,10 @@ function withoutRules(s: Snapshot, c: Snapshot['clients'][0], catalog: CatalogEn
   if (c.kind === 'codex-cli' && c.sandbox?.excluded_commands) c.sandbox = { ...c.sandbox, excluded_commands: c.sandbox.excluded_commands.filter(x => !gone.has(`shell(${x})`)) };
 }
 
+/* A copy to change: platforms and agents are copied, since a change replaces their properties; the lists are replaced whole. */
+const copyOf = (snap: Snapshot): Snapshot => ({ ...snap, clients: snap.clients.map(c => ({ ...c })), ...(snap.agents ? { agents: snap.agents.map(a => ({ ...a })) } : {}) });
 export function applyInterventions(snap: Snapshot, ids: string[], catalog: CatalogEntry[]): Snapshot {
-  const s: Snapshot = JSON.parse(JSON.stringify(snap));
+  const s = copyOf(snap);
   const byEntry = new Map(catalog.map(e => [e.id, e]));
   for (const id of ids) {
     const [kind, rest] = [id.slice(0, id.indexOf(':')), id.slice(id.indexOf(':') + 1)];
@@ -335,6 +337,19 @@ export function applyInterventions(snap: Snapshot, ids: string[], catalog: Catal
   return s;
 }
 
+/* The changes tried on copies of the snapshot: the plan and the choke points try the same ones, so each is run once. */
+export type Simulate = (ids: string[]) => { snap: Snapshot; res: Result };
+export function simulator(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet): Simulate {
+  const done = new Map<string, ReturnType<Simulate>>();
+  return ids => {
+    const k = ids.join('\n'), have = done.get(k);
+    if (have) return have;
+    const s = applyInterventions(snap, ids, catalog), out = { snap: s, res: assess(s, catalog, rules, { inner: true }) };
+    done.set(k, out);
+    return out;
+  };
+}
+
 /* Exposure of a result: findings weighted by severity and by the impact of the data they touch. */
 const exposureOf = (res: Result, impactOf: (f: Finding) => number, skip: Set<string>) =>
   res.findings.filter(f => !skip.has(`${f.rule}|${f.cause}`)).reduce((n, f) => n + WEIGHT[f.severity] * impactOf(f), 0);
@@ -356,10 +371,10 @@ const keyOf = (c: { rule: string; key: string }) => `${c.rule}|${c.key}`;
    the previous ones; at equal worst severity closed, a change on a confirmed element comes before a tentative one.
    If the cause that sets the level is still open, the smallest combination of two or three changes that closes it is
    added; if there is none, the plan says so. An approximation of the smallest set of changes (exact is a set cover). */
-export function plan(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, res: Result, ivs: Intervention[], skip: Set<string> = new Set(), steps = 5): Plan {
+export function plan(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, res: Result, ivs: Intervention[], skip: Set<string> = new Set(), steps = 5, sim = simulator(snap, catalog, rules)): Plan {
   const imp = impact(snap, res);
   const impactOf = (f: Finding) => IMPACT_W[imp.byFinding[f.id] ?? 'unknown'];
-  const run = (ids: string[]) => assess(applyInterventions(snap, ids, catalog), catalog, rules, { inner: true });
+  const run = (ids: string[]) => sim(ids).res;
   const closedBy = (from: Result, to: Result) => { const a = causeKeys(from), b = causeKeys(to); return res.causes.filter(c => a.has(keyOf(c)) && !b.has(keyOf(c))).map(c => c.id); };
   const worstOf = (ids: string[]) => Math.min(99, ...ids.map(id => SEV.indexOf(res.causes.find(c => c.id === id)!.severity)));
   const out: PlanStep[] = [];
@@ -446,12 +461,12 @@ export function pathsOf(res: Result): AttackPath[] {
    closed, then all paths closed, paths lowered, effort. */
 export interface Choke { id: string; label: string; effort: Intervention['effort']; tentative: boolean; avoid: boolean; loss?: string;
   closes: string[]; lowers: string[]; counted: number; cuts: { from: string; to: string; type: string }[]; level: RiskLevel | null }
-export function chokes(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, res: Result, ivs: Intervention[], opts: { threshold: RiskLevel; storeData: Record<string, string[]> }): Choke[] {
-  const base = pathsOf(assess(snap, catalog, rules, { inner: true }));
+export function chokes(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, res: Result, ivs: Intervention[], opts: { threshold: RiskLevel; storeData: Record<string, string[]> }, sim = simulator(snap, catalog, rules)): Choke[] {
+  const base = pathsOf(sim([]).res);
   const ekey = (e: { from: string; to: string; type: string }) => `${e.from}>${e.to}>${e.type}`;
   const out: Choke[] = [];
   for (const iv of ivs) {
-    const s2 = applyInterventions(snap, [iv.id], catalog), r2 = assess(s2, catalog, rules, { inner: true });
+    const { snap: s2, res: r2 } = sim([iv.id]);
     const after = new Map(pathsOf(r2).map(p => [p.id, p]));
     const closes = base.filter(p => !after.has(p.id)), lowers = base.filter(p => after.has(p.id) && SEV.indexOf(after.get(p.id)!.severity) > SEV.indexOf(p.severity));
     if (!closes.length && !lowers.length) continue;
@@ -469,11 +484,11 @@ export function chokes(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
    paths left, the level after them and the risks that keep it there. Only with two mitigations or more. */
 export interface ChokesAll { ids: string[]; closes: string[]; left: string[]; level: RiskLevel | null; above: number;
   top: Pick<Risk, 'id' | 'kind' | 'agent' | 'client' | 'subject' | 'causes' | 'level' | 'above'>[] }
-export function chokesAll(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, res: Result, cks: Choke[], opts: { threshold: RiskLevel; storeData: Record<string, string[]> }): ChokesAll | undefined {
+export function chokesAll(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, res: Result, cks: Choke[], opts: { threshold: RiskLevel; storeData: Record<string, string[]> }, sim = simulator(snap, catalog, rules)): ChokesAll | undefined {
   const ids = cks.filter(c => !c.avoid).map(c => c.id);
   if (ids.length < 2) return undefined;
   const base = pathsOf(res);
-  const s2 = applyInterventions(snap, ids, catalog), r2 = assess(s2, catalog, rules, { inner: true });
+  const { snap: s2, res: r2 } = sim(ids);
   const after = new Set(pathsOf(r2).map(p => p.id));
   const reg = risks(s2, r2, { threshold: opts.threshold, storeData: opts.storeData, open: levelOf(r2).open.map(c => c.id), catalog }), lv = riskLevel(reg);
   return { ids, closes: base.filter(p => !after.has(p.id)).map(p => p.id), left: base.filter(p => after.has(p.id)).map(p => p.id), level: lv.level, above: lv.above,
@@ -510,7 +525,7 @@ export function applyRemedy(base: Snapshot, snap: Snapshot, catalog: CatalogEntr
     // A folder without a store of its own (R9 on a folder nobody else touches) is named by its path.
     const folders = uniq([...(snap.stores ?? []).filter(s => spaces.includes(s.id)).map(s => s.location), ...spaces.filter(x => !(snap.stores ?? []).some(s => s.id === x))]);
     const ivs: string[] = [];
-    let s2: Snapshot = JSON.parse(JSON.stringify(base));
+    const s2 = copyOf(base);
     for (const fx of fixes) {
       const targets = clients.filter(id => !fx.clients || fx.clients.includes(kinds.get(id)!));
       const pt = fx.patch!;
@@ -599,18 +614,18 @@ export interface Treatment {
   accepted: Pick<Risk, 'id' | 'kind' | 'agent' | 'client' | 'subject' | 'causes' | 'level' | 'above'>[];
 }
 /* The rows of the remediation plan: every change of the plan (simulated), then one row for each open cause no change
-   closes (its remedies are in the cause: not simulated, the next scan checks them). Ordered by severity: the worst cause a
-   row closes, critical first. after: the rows a change needs to close what it closes together with them. */
+   closes, with what the simulation says of its remedies (remedy). Ordered by severity: the worst cause a row closes,
+   critical first. after: the rows a change needs to close what it closes together with them. */
 export interface RemedyRow { key: string; kind: 'change' | 'cause'; ids: string[]; cause: string | null; label: string; severity: Severity;
-  closes: string[]; closesAlone: string[]; closesWith: string[]; after: string[]; loss: string[]; tentative: boolean; avoid: boolean; combined: boolean; findings: number }
-export function remediationRows(res: Result, steps: PlanStep[]): RemedyRow[] {
+  closes: string[]; closesAlone: string[]; closesWith: string[]; after: string[]; loss: string[]; tentative: boolean; avoid: boolean; combined: boolean; findings: number; remedy?: RemedyStatus }
+export function remediationRows(res: Result, steps: PlanStep[], remedies: Record<string, RemedyStatus> = {}): RemedyRow[] {
   const sevOf = (ids: string[]) => SEV[Math.min(SEV.length - 1, ...ids.map(id => SEV.indexOf(res.causes.find(c => c.id === id)?.severity ?? 'review')))];
   const changes: RemedyRow[] = steps.map((s, i) => ({ key: stepKey(s), kind: 'change', ids: s.ids, cause: null, label: s.label, severity: s.closes.length ? sevOf(s.closes) : 'review',
     closes: s.closes, closesAlone: s.closesAlone, closesWith: s.closesWith, after: s.closesWith.length ? steps.slice(0, i).map(stepKey) : [], loss: s.loss,
     tentative: s.tentative, avoid: s.avoid, combined: s.combined, findings: s.findings }));
   const closed = new Set(steps.flatMap(s => s.closes));
   const causes: RemedyRow[] = res.causes.filter(c => !closed.has(c.id)).map(c => ({ key: `cause:${c.id}`, kind: 'cause', ids: [], cause: c.id, label: '', severity: c.severity,
-    closes: [c.id], closesAlone: [c.id], closesWith: [], after: [], loss: [], tentative: c.confidence !== 'confirmed', avoid: false, combined: false, findings: c.findings.length }));
+    closes: [c.id], closesAlone: [c.id], closesWith: [], after: [], loss: [], tentative: c.confidence !== 'confirmed', avoid: false, combined: false, findings: c.findings.length, ...(remedies[c.id] ? { remedy: remedies[c.id] } : {}) }));
   const order = [...changes, ...causes];
   return order.map((r, i) => ({ r, i })).sort((a, b) => SEV.indexOf(a.r.severity) - SEV.indexOf(b.r.severity) || (a.r.kind === b.r.kind ? 0 : a.r.kind === 'change' ? -1 : 1)
     || b.r.closes.length - a.r.closes.length || a.i - b.i).map(x => x.r);
@@ -622,8 +637,10 @@ export function treatment(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSe
   const pick = (ok: (d: Decision) => boolean) => rows.filter(r => dec[r.key] && ok(dec[r.key]));
   const remR = pick(d => d === 'remediated'), accR = pick(d => d !== 'remediated');
   const rem = remR.flatMap(r => r.ids), acc = accR.flatMap(r => r.ids);
-  // The causes the person dealt with: those closed by the rows remediated or accepted.
-  const remC = new Set(remR.flatMap(r => r.closes)), accC = new Set(accR.flatMap(r => r.closes));
+  // The causes the person dealt with: those closed by the rows remediated or accepted. A remedy that the simulation says
+  // is not enough is applied to the copy, and what it leaves stays open; one that cannot be simulated is trusted.
+  const short = remR.filter(r => r.cause && r.remedy && !['closes', 'manual'].includes(r.remedy)).map(r => r.cause!);
+  const remC = new Set(remR.flatMap(r => r.closes).filter(id => !short.includes(id))), accC = new Set(accR.flatMap(r => r.closes));
   // A change can leave a cause with another key (fewer components on its path): in the copy it is a new cause, but it
   // is the same one the person dealt with. Same rule and a component in common (or none on both) count as the same.
   const orig = res?.causes ?? [];
@@ -632,10 +649,10 @@ export function treatment(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSe
     || (!origIds.has(c.id) && orig.some(o => set.has(o.id) && o.rule === c.rule && (o.entities.some(e => c.entities.includes(e)) || (!o.entities.length && !c.entities.length))));
   let reg = register, accepted: Risk[] = [];
   if (remR.length || accR.length) {
-    const sR = applyInterventions(snap, rem, catalog), rR = assess(sR, catalog, rules);
+    const sR = short.reduce((s, id) => (res && applyRemedy(s, snap, catalog, rules, res, res.causes.find(c => c.id === id)!)) ?? s, applyInterventions(snap, rem, catalog)), rR = assess(sR, catalog, rules);
     const open = rR.causes.filter(c => !dealt(remC)(c));
     reg = risks(sR, rR, { ...opts, open: open.map(c => c.id), catalog });
-    const left = acc.length ? causeKeys(assess(applyInterventions(snap, [...rem, ...acc], catalog), catalog, rules)) : causeKeys(rR);
+    const left = acc.length ? causeKeys(assess(applyInterventions(sR, acc, catalog), catalog, rules)) : causeKeys(rR);
     const gone = new Set(open.filter(c => !left.has(keyOf(c)) || dealt(accC)(c)).map(c => c.id));
     if (gone.size) accepted = reg.filter(r => r.causes.length > 0 && r.causes.every(c => gone.has(c)));
   }
@@ -661,7 +678,9 @@ export interface Previous { at?: string; causes: { id: string; rule: string; key
 /* One line per scan. level: the label of files written before 0.5 (kept readable). */
 export interface HistoryEntry { at: string; severity?: Severity | null; tentative?: boolean; level?: string; causes: Record<string, number>; knowledge: number | null;
   /* Level of the report from the risks, and how many risks are above the threshold (Tappa 4). */
-  risk?: RiskLevel | null; above?: number }
+  risk?: RiskLevel | null; above?: number;
+  /* No risk found, but something was not seen: not assessable (0.7). */
+  assessable?: false }
 
 export type Change = 'new' | 'persistent' | 'worse' | 'better';
 /* Causes and risks compared with the previous scan: nothing more than present before or not, and how the values moved. */
@@ -693,9 +712,10 @@ export function componentPrints(snap: Snapshot): Record<string, Partial<Record<C
   }
   return out;
 }
-export function fingerprints(snap: Snapshot, res: Result): Record<string, string> {
+export interface Prints { fingerprints: Record<string, string>; components: ReturnType<typeof componentPrints> }
+export function fingerprints(snap: Snapshot, res?: Result): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const a of res.agents) {
+  for (const a of res?.agents ?? [...snap.clients.map(c => ({ id: c.id, client: c.id })), ...(snap.agents ?? [])]) {
     const c = snap.clients.find(x => x.id === a.client);
     const base = { client: c ?? null, servers: (snap.mcp_servers ?? []).filter(m => m.client === a.client),
       own: (snap.agents ?? []).find(x => x.id === a.id) ?? null, grants: (snap.grants ?? []).filter(g => g.client === a.client) };
@@ -754,6 +774,23 @@ export function diff(prev: Previous, res: Result, rs: Risk[] = [], fps?: Record<
 
 /* ---------- Level and the whole analysis ---------- */
 
+/* What was not seen and could hold a risk (0.7): the platforms of which only the MCP servers are read (the catalog does
+   not describe their own tools), the connectors of a desktop account, the tools of the cloud account, the settings that
+   could not be read. With any of these, or with no platform at all, finding nothing is not "no risk": the report says
+   that it cannot be assessed. A level that was found stays, as a minimum. */
+export type Gap = 'servers-only' | 'connectors' | 'account';
+export interface Assessed { complete: boolean; platforms: number; partial: { client: string; gap: Gap }[]; unread: { location: string; status: string }[] }
+export function assessedOf(snap: Snapshot, catalog: CatalogEntry[]): Assessed {
+  const described = new Set(catalog.filter(e => e.kind === 'builtin-tool' || e.kind === 'client-feature').flatMap(e => e.match.client_kinds ?? []));
+  const gapOf = (c: Snapshot['clients'][0]): Gap | undefined => c.kind === 'claude-account' ? 'account' : !described.has(c.kind) ? 'servers-only'
+    : c.kind === 'claude-desktop' && !(c.account_connectors ?? []).length ? 'connectors' : undefined;
+  const partial = snap.clients.flatMap(c => { const gap = gapOf(c); return gap ? [{ client: c.id, gap }] : []; });
+  const unread = ((snap.coverage as { searched?: { location: string; status: string }[] } | undefined)?.searched ?? []).filter(x => ['unreadable', 'unparsable', 'unsupported'].includes(x.status))
+    .map(x => ({ location: x.location, status: x.status }));
+  const platforms = snap.clients.filter(c => c.kind !== 'claude-account').length;
+  return { complete: platforms > 0 && !partial.length && !unread.length, platforms, partial, unread };
+}
+
 /* Level (D-2): the worst open confirmed cause; a worse open cause resting on uncertain elements makes it "to be confirmed".
    Accepted risks still valid are not open. Causes of experimental rules, and causes resting only on the worst case
    assumed for an unknown component, stay open but do not set the level. */
@@ -767,11 +804,15 @@ export function levelOf(res: Result) {
 /* stale: the saved answers were older than the threshold and were not applied (3.8). */
 /* base: the scan without the answers. The knowledge block and the questions come from it, so that answering never
    changes the questions being answered, and a declaration never confirms itself as knowledge. */
-export interface Context2 { prev?: Previous; history?: HistoryEntry[]; questions?: QuestionTable; stale?: boolean; controls?: ControlSet; base?: { snap: Snapshot; res: Result } }
+export interface Context2 { prev?: Previous; history?: HistoryEntry[]; questions?: QuestionTable; stale?: boolean; controls?: ControlSet; base?: { snap: Snapshot; res: Result };
+  /* The fingerprints of this scan when the snapshot is redacted: taken before, on the real names. */
+  prints?: Prints }
 export interface Analysis {
   calibration: CalQuestion[]; knowledge: Knowledge; interventions: Intervention[]; plan: Plan;
   impact: ReturnType<typeof impact>; diff?: Diff; history: HistoryEntry[];
   level: ReturnType<typeof levelOf>; remedies: Record<string, RemedyStatus>;
+  /* What the level leaves out: with no risk found and something missing, the report is not assessable. */
+  assessed: Assessed;
   /* The questions of this scan (Tappa 3) and the elements of the environment by id. */
   questionnaire?: Questionnaire; inventory: Record<string, string>; stale?: boolean;
   /* Common controls and norms (Tappa 5). */
@@ -793,7 +834,7 @@ export function analyse(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet,
   const calibration_ = calibration(qb.snap, qb.res, catalog);
   const ivs = interventions(snap, res, catalog);
   const inventory = inventoryOf(qb.snap);
-  const level = levelOf(res), know = knowledge(calibration_, answers, ctx.prev, inventory);
+  const level = levelOf(res), assessed = assessedOf(snap, catalog), know = knowledge(calibration_, answers, ctx.prev, inventory);
   if (answers?.context?.personal_data === 'no') {
     const files = uniq([...(qb.snap.instructions ?? []), ...(qb.snap.skills ?? []), ...(qb.snap.agents ?? [])]
       .filter(x => (x.signals ?? []).includes('personal-data')).map(x => x.path ?? x.id)).sort();
@@ -809,13 +850,13 @@ export function analyse(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet,
   // The trend always includes this scan, counted with the same rule as level and bar (1.7).
   const now: HistoryEntry = { at: at ?? '', severity: level.severity, tentative: level.tentative,
     causes: Object.fromEntries(SEV.map(sv => [sv, level.open.filter(c => c.severity === sv).length])), knowledge: know.score,
-    risk: riskLevel(register).level, above: riskLevel(register).above };
-  const pl = plan(snap, catalog, rules, res, ivs, new Set(), 8), rows = remediationRows(res, pl.steps);
-  const cks = chokes(snap, catalog, rules, res, ivs, { threshold, storeData }), cksAll = chokesAll(snap, catalog, rules, res, cks, { threshold, storeData });
+    risk: riskLevel(register).level, above: riskLevel(register).above, ...(!riskLevel(register).level && !assessed.complete ? { assessable: false as const } : {}) };
+  const sim = simulator(snap, catalog, rules), pl = plan(snap, catalog, rules, res, ivs, new Set(), 8, sim), remedies = remedyChecks(snap, catalog, rules, res), rows = remediationRows(res, pl.steps, remedies);
+  const cks = chokes(snap, catalog, rules, res, ivs, { threshold, storeData }, sim), cksAll = chokesAll(snap, catalog, rules, res, cks, { threshold, storeData }, sim);
   return {
     calibration: calibration_, knowledge: know, interventions: ivs,
-    plan: pl, remediation: rows, treatment: treatment(snap, catalog, rules, rows, register, answers?.treatment, { threshold, storeData }, res), impact: impact(snap, res), ...(ctx.prev ? { diff: diff(ctx.prev, res, register, fingerprints(qb.snap, qb.res), componentPrints(qb.snap)) } : {}),
-    history: [...(ctx.history ?? []).filter(h => h.at !== now.at), now], level, remedies: remedyChecks(snap, catalog, rules, res), inventory,
+    plan: pl, remediation: rows, treatment: treatment(snap, catalog, rules, rows, register, answers?.treatment, { threshold, storeData }, res), impact: impact(snap, res), ...(ctx.prev ? { diff: diff(ctx.prev, res, register, ctx.prints?.fingerprints ?? fingerprints(qb.snap, qb.res), ctx.prints?.components ?? componentPrints(qb.snap)) } : {}),
+    history: [...(ctx.history ?? []).filter(h => h.at !== now.at), now], level, assessed, remedies, inventory,
     ...(ctx.questions ? { questionnaire: questionnaire(qb.snap, qb.res, ctx.questions, answers, blocks, ctx.prev?.inventory, ctx.controls ? (off, profile) => controlQuestions(ctx.controls!, off, profile) : undefined) } : {}),
     ...(ctx.controls ? { compliance: assessControls(snap, res, ctx.controls, answers, contextOf(answers, snap)) } : {}), ...(ctx.stale ? { stale: true } : {}),
     paths: pathsOf(res), chokes: cks, ...(cksAll ? { chokes_all: cksAll } : {}),

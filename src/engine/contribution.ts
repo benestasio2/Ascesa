@@ -1,7 +1,7 @@
 /* Anonymous contribution (second version): what helps to improve ASCESA, from one scan, and nothing else. Built by
    listing the fields that go in, never by removing what should not: no name of a folder, file, account, project,
    server or agent, no path, no text written by the user, no answer. The only names in clear are those of packages
-   started by a package manager and not known to the catalog, and of the catalog entries used to deduce capabilities:
+   started by a package manager and not known to the catalog (not the ones of an unknown owner, @owner/…: counted), and of the catalog entries used to deduce capabilities:
    public names, shown to the user before anything is sent. ASCESA never sends it: the report shows it and the user
    copies it, opens an issue with it or downloads it. env: an anonymous id of the computer (from the local salt), so
    that two scans of the same computer count once. Pure and deterministic.
@@ -12,7 +12,7 @@ import type { Analysis } from './analysis.ts';
 import { connectorKey } from './engine.ts';
 import type { Answers } from './answers.ts';
 import type { Result } from './engine.ts';
-import type { Snapshot } from './types.ts';
+import type { CatalogEntry, Snapshot } from './types.ts';
 
 export interface Contribution {
   $schema: string; schema_version: 1 | 2; env: string; date: string;
@@ -37,14 +37,18 @@ export interface Contribution {
 /* Registries whose images are public by default; any other registry host may name a private organisation. */
 const PUBLIC_REGISTRIES = ['docker.io', 'ghcr.io', 'mcr.microsoft.com', 'quay.io', 'public.ecr.aws'];
 const RUNNERS = ['npx', 'uvx', 'bunx', 'pnpx', 'pipx', 'pnpm', 'yarn', 'docker', 'podman'];
-/* A package name that is safe to show: npm (scoped or not), PyPI or an image of a public registry. */
-const publicPackage = (cmd: string, pkg: string) => {
+/* A package name that is safe to show: npm, PyPI or an image of a public registry. A scope (@owner/…) names who publishes,
+   and the private packages of a company have one: shown only when the catalog already has packages of that owner. The
+   placeholder of a redacted report says nothing. */
+const publicPackage = (cmd: string, pkg: string, scopes: Set<string>) => {
+  if (/(?:^|[^a-z0-9])nome[0-9a-f]{6,}/i.test(pkg) || (pkg.startsWith('@') && !scopes.has(pkg.split('/')[0].toLowerCase()))) return false;
   if (cmd === 'docker' || cmd === 'podman') { const host = pkg.includes('/') && pkg.split('/')[0].includes('.') ? pkg.split('/')[0] : 'docker.io'; return PUBLIC_REGISTRIES.includes(host) && /^[a-z0-9][a-z0-9._/-]*$/.test(pkg); }
   return /^(@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/i.test(pkg) && pkg.length <= 80;
 };
 const count = <T extends string>(xs: T[]) => Object.fromEntries([...new Set(xs)].sort().map(x => [x, xs.filter(y => y === x).length]));
 
-export function contributionOf(snap: Snapshot, res: Result, an: Analysis, answers: Answers | undefined, env: string, versions: { ascesa: string; report: string }): Contribution {
+export function contributionOf(snap: Snapshot, res: Result, an: Analysis, answers: Answers | undefined, env: string, versions: { ascesa: string; report: string }, catalog: CatalogEntry[] = []): Contribution {
+  const scopes = new Set(catalog.flatMap(e => e.match.packages ?? []).filter(p => p.startsWith('@')).map(p => p.split('/')[0].toLowerCase()));
   type Srv = { id: string; command?: string; package?: string; transport?: string; url_host?: string };
   // Items are named after the server (engine: <component>:<lower-case name>), so servers are found by name.
   const servers = new Map(((snap.mcp_servers ?? []) as (Srv & { name: string })[]).map(s => [s.name.toLowerCase(), s]));
@@ -54,7 +58,7 @@ export function contributionOf(snap: Snapshot, res: Result, an: Analysis, answer
   const other: string[] = [];
   for (const it of items) {
     const s = servers.get(it.name.toLowerCase());
-    if (s?.package && s.command && RUNNERS.includes(s.command) && publicPackage(s.command, s.package)) {
+    if (s?.package && s.command && RUNNERS.includes(s.command) && publicPackage(s.command, s.package, scopes)) {
       const k = `${s.command}|${s.package}`; const e = pk.get(k) ?? { name: s.package, runner: s.command, count: 0 }; e.count++; pk.set(k, e);
     } else other.push(!s ? 'tool-or-connector' : s.url_host || s.transport === 'http' || s.transport === 'sse' ? 'remote-server' : s.command === 'docker' || s.command === 'podman' ? 'container' : s.package ? 'private-package' : 'local-command');
   }

@@ -44,7 +44,7 @@ export function rulesDoc(rules: RuleSet = parse(readFileSync(join(root, 'rules',
 }
 
 const OS: Record<string, string> = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
-const GROUP: [string, string][] = [['cc-', 'Claude Code'], ['codex-', 'Codex CLI'], ['vscode-', 'VS Code'], ['desktop-', 'Servers in a client that only starts them']];
+const GROUP: [string, string][] = [['cc-', 'Claude Code'], ['codex-', 'Codex CLI'], ['vscode-', 'VS Code'], ['desktop-', 'Servers in a client that only starts them'], ['blank-', 'When no level can be given']];
 export function levelsDoc(): string {
   const all = references();
   return [
@@ -54,10 +54,10 @@ export function levelsDoc(): string {
     '',
     'Each configuration is a home folder that holds only the files written in `spec/levels.yaml`. A test writes them, scans them and compares the level: the whole way from the file to the level (`src/conformance/levels.test.ts`). Nothing is declared about the data, so the impact is 2, or 3 with irreversible actions: data of other people, or credentials, raise it.',
     '',
-    'How to read them. A confirmation of each action, written or by default, gives **high**: it lowers the likelihood, but it holds only if whoever confirms reads what they approve. A rule that lets commands do anything, or data go to any address, or a mode that never asks, gives **critical**. Commands closed in the work folder without network give **medium** or less.',
+    'How to read them. A confirmation of each action, written or by default, gives **high**: it lowers the likelihood, but it holds only if whoever confirms reads what they approve. A rule that lets commands do anything, or data go to any address, or a mode that never asks, gives **critical**. Commands closed in the work folder without network give **medium** or less. With no risk found and part of the environment not seen the report says **not assessable**, not that there is no risk.',
     '',
     ...GROUP.flatMap(([prefix, title]) => [`## ${title}`, '', '| Configuration | Systems | Level | Why |', '|---|---|---|---|',
-      ...all.filter(r => r.id.startsWith(prefix)).map(r => `| ${r.title.replace(/\|/g, '\\|')} | ${r.os.map(o => OS[o]).join(', ')} | **${r.level}** | ${r.why.replace(/\|/g, '\\|')} |`), '']),
+      ...all.filter(r => r.id.startsWith(prefix)).map(r => `| ${r.title.replace(/\|/g, '\\|')} | ${r.os.map(o => OS[o]).join(', ')} | **${r.level.replace('-', ' ')}** | ${r.why.replace(/\|/g, '\\|')} |`), '']),
   ].join('\n');
 }
 

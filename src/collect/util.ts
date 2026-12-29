@@ -2,8 +2,9 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
-import { hideShapes, holdsCredential, NOT_RECORDED, opaque, optionHolds, reference, safeValue, tokenShaped } from './safe.ts';
+import { hideShapes, holdsCredential, NOT_RECORDED, oneLine, opaque, optionHolds, reference, safeValue, tokenShaped } from './safe.ts';
 import { parseToml } from './toml.ts';
+import { fnv, shortName } from '../engine/engine.ts';
 
 export type Status = 'found' | 'absent' | 'unreadable' | 'unparsable' | 'skipped' | 'unsupported';
 export interface Env { home: string; appData: string; localAppData: string; programData: string; programFiles: string; os: 'windows' | 'macos' | 'linux';
@@ -37,6 +38,13 @@ export class Coverage {
     this.searched.push(e);
     return e;
   }
+  /* Whether a folder named by a configuration can be looked into. If not, and there is something to say, it is said here. */
+  folder(source: string, dir: string, gone?: string): boolean {
+    if (onNetwork(dir)) { this.log(source, dir, 'skipped', NETWORK_NOTE); return false; }
+    if (isDir(dir)) return true;
+    if (gone) this.log(source, dir, 'absent', gone);
+    return false;
+  }
 }
 
 export const slash = (p: string) => p.replace(/\\/g, '/');
@@ -48,12 +56,25 @@ export function tilde(env: Env, p: string): string {
 }
 export const untilde = (env: Env, p: string) => (p === '~' || p.startsWith('~/') || p.startsWith('~\\') ? join(env.home, p.slice(1)) : p);
 
-export const isDir = (p: string) => { try { return statSync(p).isDirectory(); } catch { return false; } };
-export const isFile = (p: string) => { try { return statSync(p).isFile(); } catch { return false; } };
-export const fileSize = (p: string) => { try { const s = statSync(p); return s.isFile() ? s.size : undefined; } catch { return undefined; } };
+/* A folder of another computer by its network name (\\server\folder on Windows): to open it is a network access, made with the
+   sign-in of the user. A configuration, or an instruction file written by someone else, can name one: it is never opened,
+   for the functions below it is not there, and the coverage says that it was skipped. The home folder itself may be on
+   the network: it is the user's own. */
+let own = '';
+export const ownHome = (home: string) => { own = slash(home).toLowerCase().replace(/\/+$/, ''); };
+export const onNetwork = (p: string) => process.platform === 'win32' && /^[\\/]{2}(?![?.][\\/][A-Za-z]:)/.test(p) && !(own.startsWith('//') && `${slash(p).toLowerCase()}/`.startsWith(`${own}/`));
+export const NETWORK_NOTE = 'network folder, not looked into';
+/* The collector touches the disk only through the functions of this file (a test checks it), and only to read. */
+const local = (p: string) => { if (onNetwork(p)) throw new Error(NETWORK_NOTE); return p; };
+export const exists = (p: string) => !onNetwork(p) && existsSync(p);
+export const read = (p: string) => readFileSync(local(p), 'utf8');
+export const changedAt = (p: string) => statSync(local(p)).mtime;
+export const isDir = (p: string) => { try { return statSync(local(p)).isDirectory(); } catch { return false; } };
+export const isFile = (p: string) => { try { return statSync(local(p)).isFile(); } catch { return false; } };
+export const fileSize = (p: string) => { try { const s = statSync(local(p)); return s.isFile() ? s.size : undefined; } catch { return undefined; } };
 /* Folders synced by a cloud drive app, by the name the app gives them (not the user's folder names). */
 export const SYNC_NAME = /^(?:OneDrive(?: - .+)?|Dropbox(?: \(.+\))?|iCloudDrive|iCloud Drive|Google Drive|My Drive|Box)$/i;
-export const list = (dir: string) => { try { return readdirSync(dir).sort(); } catch { return []; } };
+export const list = (dir: string) => { try { return readdirSync(local(dir)).sort(); } catch { return []; } };
 
 /* JSON with comments and trailing commas (VS Code style); also tolerates single backslashes in Windows paths. */
 export function parseJsonc(text: string): unknown {
@@ -69,7 +90,7 @@ const SECRET = /(env|header|token|secret|password|passwd|api[_-]?key|authorizati
 const MAX_KEYS = 40;
 const proof = (e: Searched, file: string, text: string) => {
   e.sha256 = createHash('sha256').update(text).digest('hex');
-  try { e.modified = statSync(file).mtime.toISOString(); } catch { /* not available */ }
+  try { e.modified = changedAt(file).toISOString(); } catch { /* not available */ }
 };
 /* Records each value the collector reads from the parsed file, by key path. Arrays of plain values are one key. */
 function track<T>(v: T, e: Searched, path: string, cov: Coverage): T {
@@ -86,7 +107,7 @@ function track<T>(v: T, e: Searched, path: string, cov: Coverage): T {
     get(t, k, rcv) {
       const val = Reflect.get(t, k, rcv);
       if (typeof k !== 'string' || typeof val === 'function' || (Array.isArray(t) && k === 'length')) return val;
-      const key = Array.isArray(t) ? `${path}[${k}]` : path ? `${path}.${k}` : k;
+      const step = shortName(oneLine(k)), key = Array.isArray(t) ? `${path}[${k}]` : path ? `${path}.${step}` : step;
       if (val === null || typeof val !== 'object') { if (val !== undefined) note(key, val); return val; }
       if (Array.isArray(val) && val.every(x => x === null || typeof x !== 'object')) { note(key, val); return val; }
       return track(val, e, key, cov);
@@ -94,11 +115,16 @@ function track<T>(v: T, e: Searched, path: string, cov: Coverage): T {
   }) as T;
 }
 
+/* The text of a file, or undefined with the reason in the coverage. */
+function opened(cov: Coverage, source: string, file: string): string | undefined {
+  if (onNetwork(file)) { cov.log(source, file, 'skipped', NETWORK_NOTE); return undefined; }
+  if (!exists(file)) { cov.log(source, file, 'absent'); return undefined; }
+  try { return read(file); } catch { cov.log(source, file, 'unreadable'); return undefined; }
+}
 /* Reads a JSON(C) file and logs the outcome. Returns undefined when absent or broken. */
 export function readJson(cov: Coverage, source: string, file: string): Record<string, unknown> | undefined {
-  if (!existsSync(file)) { cov.log(source, file, 'absent'); return undefined; }
-  let text: string;
-  try { text = readFileSync(file, 'utf8'); } catch { cov.log(source, file, 'unreadable'); return undefined; }
+  const text = opened(cov, source, file);
+  if (text === undefined) return undefined;
   try {
     const v = parseJsonc(text);
     const e = cov.log(source, file, 'found');
@@ -107,9 +133,8 @@ export function readJson(cov: Coverage, source: string, file: string): Record<st
   } catch { cov.log(source, file, 'unparsable'); return undefined; }
 }
 export function readToml(cov: Coverage, source: string, file: string): Record<string, unknown> | undefined {
-  if (!existsSync(file)) { cov.log(source, file, 'absent'); return undefined; }
-  let text: string;
-  try { text = readFileSync(file, 'utf8'); } catch { cov.log(source, file, 'unreadable'); return undefined; }
+  const text = opened(cov, source, file);
+  if (text === undefined) return undefined;
   try {
     const v = parseToml(text);
     const e = cov.log(source, file, 'found');
@@ -118,8 +143,9 @@ export function readToml(cov: Coverage, source: string, file: string): Record<st
   } catch { cov.log(source, file, 'unparsable'); return undefined; }
 }
 export function readText(cov: Coverage, source: string, file: string): string | undefined {
-  if (!existsSync(file)) { cov.log(source, file, 'absent'); return undefined; }
-  try { const t = readFileSync(file, 'utf8'); proof(cov.log(source, file, 'found'), file, t); return t; } catch { cov.log(source, file, 'unreadable'); return undefined; }
+  const t = opened(cov, source, file);
+  if (t !== undefined) proof(cov.log(source, file, 'found'), file, t);
+  return t;
 }
 
 /* Installed version of a product (1.8), from the first place that has it: a package.json, a macOS Info.plist, or a
@@ -131,10 +157,10 @@ export function installedVersion(cov: Coverage, source: string, places: VersionP
   for (const pl of places) {
     try {
       if ('package' in pl && isFile(pl.package)) {
-        const v = JSON.parse(readFileSync(pl.package, 'utf8')).version;
+        const v = JSON.parse(read(pl.package)).version;
         if (typeof v === 'string' && SEMVER.test(v)) { cov.log(source, pl.package, 'found', 'version'); return v; }
       } else if ('plist' in pl && isFile(pl.plist)) {
-        const m = /<key>CFBundleShortVersionString<\/key>\s*<string>([^<]+)<\/string>/.exec(readFileSync(pl.plist, 'utf8'));
+        const m = /<key>CFBundleShortVersionString<\/key>\s*<string>([^<]+)<\/string>/.exec(read(pl.plist));
         if (m && SEMVER.test(m[1])) { cov.log(source, pl.plist, 'found', 'version'); return m[1]; }
       } else if ('dirs' in pl && isDir(pl.dirs)) {
         const vs = list(pl.dirs).filter(d => d.startsWith(pl.prefix ?? '')).map(d => d.slice((pl.prefix ?? '').length)).filter(v => SEMVER.test(v));
@@ -153,7 +179,9 @@ export class Ids {
   private used = new Set<string>();
   has(id: string) { return this.used.has(id); }
   make(prefix: string, name: string): string {
-    const base = `${prefix}-${hideShapes(name).toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'x'}`;
+    const long = `${prefix}-${hideShapes(name).toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'x'}`;
+    // A whole sentence in the place of a name does not become an id.
+    const base = long.length > 120 ? `${long.slice(0, 111)}-${fnv(long).slice(0, 8)}` : long;
     let id = base, i = 2;
     while (this.used.has(id)) id = `${base}-${i++}`;
     this.used.add(id);

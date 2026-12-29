@@ -1,13 +1,12 @@
 /* Claude Code: settings (managed > local > user), state file (only projects, MCP servers, connector traces,
    account email as fingerprint), instruction files, sub-agents and skills, user level and per project. */
-import { readFileSync } from 'node:fs';
 import { agentsInInstructions } from './agents-in-instructions.ts';
 import { commandFieldsFrom, enabledPlugins, hooksFrom, plugins, toolList } from './plugins.ts';
 import type { Builder } from './builder.ts';
 import { filesUnder, imported, instruction } from './instructions.ts';
 import type { Doc, InstructionKind } from './instructions.ts';
 import { safeHost, safeRule } from './safe.ts';
-import { basename, claimsReadOnly, claudeDir, dirname, fileSize, frontmatter, installedVersion, instructionSignals, isDir, isFile, join, list, obj, readJson, readText, strs, SYNC_NAME, tilde } from './util.ts';
+import { SYNC_NAME, basename, claimsReadOnly, claudeDir, dirname, fileSize, frontmatter, installedVersion, instructionSignals, isDir, isFile, join, list, obj, onNetwork, read, readJson, readText, strs, tilde } from './util.ts';
 
 import { connectorKey, mcpRule } from '../engine/engine.ts';
 import { ruleEffect, ruleParts } from '../engine/permissions.ts';
@@ -121,7 +120,7 @@ export function claudeCode(b: Builder) {
     for (const file of filesUnder(folder, /\.md$/i)) {
       const f = basename(file);
       let fm: Record<string, string> = {}, body = '';
-      try { body = readFileSync(file, 'utf8'); fm = frontmatter(body); cov.log(SRC, file, 'found'); } catch { cov.log(SRC, file, 'unreadable'); continue; }
+      try { body = read(file); fm = frontmatter(body); cov.log(SRC, file, 'found'); } catch { cov.log(SRC, file, 'unreadable'); continue; }
       const tools = fm.tools ? toolList(fm.tools) : undefined, without = fm.disallowedTools ? toolList(fm.disallowedTools) : undefined;
       const signals = instructionSignals(body);
       b.agents.push({ id: b.ids.make('ag', fm.name || f.replace(/\.md$/, '')), client: id, name: fm.name || f.replace(/\.md$/, ''),
@@ -160,7 +159,11 @@ export function claudeCode(b: Builder) {
   const working: string[] = [];
   for (const [p, rawProj] of Object.entries(obj(state?.projects)).sort()) {
     const proj = obj(rawProj);
-    if (!isDir(p)) { cov.log(SRC, p, 'absent', 'project folder listed by Claude Code no longer exists'); continue; }
+    if (!cov.folder(SRC, p, 'project folder listed by Claude Code no longer exists')) {
+      // It works there all the same, whatever its settings say: a space it reads and writes.
+      if (onNetwork(p)) { working.push(tilde(env, p)); b.store(p); }
+      continue;
+    }
     working.push(tilde(env, p));
     const store = b.store(p);
     const offHere = strs(proj.disabledMcpServers).map(connectorKey);

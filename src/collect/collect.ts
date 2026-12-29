@@ -8,11 +8,12 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 import { Builder } from './builder.ts';
 import { claudeCode } from './claude-code.ts';
 import { claudeDesktop, codexCli, plainMcpClients, vscode } from './desktop-and-others.ts';
-import { isDir, isFile, list, obj, readJson, SYNC_NAME, tilde, untilde } from './util.ts';
+import { SYNC_NAME, exists, isDir, isFile, list, obj, onNetwork, ownHome, readJson, tilde, untilde } from './util.ts';
 import { credentialStores, gitTrust, projectsAround } from './credentials.ts';
 import { instructionFiles } from './instructions.ts';
-import { sweeper } from './safe.ts';
+import { isName, readable, sweeper } from './safe.ts';
 import type { Env } from './util.ts';
+import { shortName } from '../engine/engine.ts';
 import { root } from '../engine/load.ts';
 
 export const COLLECTOR_VERSION = '0.14.0';
@@ -40,6 +41,7 @@ export function localSalt(dir: string): string {
 export function collect(env: Env, salt: string, now: Date): Record<string, unknown> {
   const sha = (s: string) => createHash('sha256').update(s).digest('hex');
   const b = new Builder(env, v => sha(salt + ':' + v));
+  ownHome(env.home);
   claudeCode(b);
   claudeDesktop(b);
   // Codex before VS Code: VS Code also reads .vscode/mcp.json in the project folders the other platforms list.
@@ -66,7 +68,7 @@ export function collect(env: Env, salt: string, now: Date): Record<string, unkno
   for (const c of b.clients) { const sel = b.clientSelectors.get(String(c.id)); if (sel?.length) c.credential_selectors = sel; }
   // A folder named by a configuration that is not on disk any more (a grant left behind after the folder was deleted):
   // nothing is exposed today, but whoever creates a folder with that name gets the grant back.
-  for (const s of b.stores) if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(String(s.location)) && !existsSync(untilde(env, String(s.location)))) s.missing = true;
+  for (const s of b.stores) if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(String(s.location)) && !onNetwork(untilde(env, String(s.location))) && !exists(untilde(env, String(s.location)))) s.missing = true;
   // Folders with the same name (Obsidian Vault, Obsidian_vault) get their parent folder in the label.
   const norm = (s: unknown) => String(s).toLowerCase().replace(/[\s_-]+/g, '');
   const dup = b.stores.filter(s => b.stores.filter(x => norm(x.label) === norm(s.label)).length > 1);
@@ -83,9 +85,10 @@ export function collect(env: Env, salt: string, now: Date): Record<string, unkno
   // Last pass on every text: the home folder in any form a client writes it (permission rules, encoded project
   // folders) becomes ~, so the snapshot never holds the user name. It also leaves plain objects, not the read trackers.
   // Then the second barrier against secrets: known credential shapes and the values met in the files, wherever they are.
-  const sweep = sweeper(b.secretValues), clean = (t: string) => sweep(b.cov.clean(t));
-  const scrub = (v: unknown): unknown => typeof v === 'string' ? (b.ids.has(v) ? v : clean(v))
-    : Array.isArray(v) ? v.map(scrub) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [clean(k), scrub(x)])) : v;
+  // Names come from whoever wrote the file, also from a cloned repository: one line, no longer than a name.
+  const sweep = sweeper(b.secretValues), clean = (t: string) => readable(t, x => sweep(b.cov.clean(x)));
+  const scrub = (v: unknown, at = ''): unknown => typeof v === 'string' ? (b.ids.has(v) ? v : isName(at) ? shortName(clean(v)) : clean(v))
+    : Array.isArray(v) ? v.map(x => scrub(x, at)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [clean(k), scrub(x, `${at}.${k}`)])) : v;
   return scrub({
     schema_version: '0.2.0',
     collector: { name: 'ascesa', version: COLLECTOR_VERSION },

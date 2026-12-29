@@ -1,0 +1,67 @@
+{
+  "schema_version": "0.1.0",
+  "collector": {
+    "name": "ascesa-conformance",
+    "version": "1.0.0"
+  },
+  "collected_at": "2026-11-01T09:00:00Z",
+  "host": {
+    "os": "windows"
+  },
+  "clients": [
+    {
+      "id": "cc",
+      "kind": "claude-code",
+      "config_files": [
+        "~/.claude/settings.json"
+      ],
+      "working_folders": [
+        "~/work"
+      ],
+      "builtin_tools": [
+        "WebFetch"
+      ],
+      "permissions": {
+        "mode": "ask",
+        "allow": [
+          "mcp__Netlify__lavoro___deploy_site"
+        ],
+        "evidence": [
+          {
+            "file": "~/.claude/settings.json",
+            "key": "permissions.defaultMode",
+            "value": "default"
+          },
+          {
+            "file": "~/.claude/settings.json",
+            "key": "permissions.allow",
+            "value": "mcp__Netlify__lavoro___deploy_site"
+          }
+        ]
+      },
+      "sandbox": {
+        "present": false,
+        "enabled": null
+      },
+      "mcp_servers": [
+        "srv-n"
+      ]
+    }
+  ],
+  "coverage": {
+    "searched": [],
+    "not_covered": []
+  },
+  "mcp_servers": [
+    {
+      "id": "srv-n",
+      "name": "Netlify (lavoro)",
+      "client": "cc",
+      "scope": "user",
+      "transport": "stdio",
+      "package": "@netlify/mcp",
+      "pinned": true,
+      "version": "1.5.0"
+    }
+  ]
+}

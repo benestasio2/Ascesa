@@ -1,12 +1,13 @@
 /* Accumulates the snapshot sections while client modules read their files. */
-import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Coverage, Ids, argSecrets, isAbsolute, isDir, isFile, obj, probableSecret, strs, tilde, untilde } from './util.ts';
+import { Coverage, Ids, argSecrets, exists, isAbsolute, isDir, isFile, obj, probableSecret, read, readJson, strs, tilde, untilde } from './util.ts';
 import type { Env } from './util.ts';
-import { launched } from './launcher.ts';
-import { MASK, optionHolds, ruleSecrets, safeHost, safeProgram, startCommand, tokenShaped } from './safe.ts';
+import { launched, serverArguments, startUnread } from './launcher.ts';
+import { MASK, oneLine, optionHolds, ruleSecrets, safeHost, safeProgram, startCommand, tokenShaped } from './safe.ts';
+import { shortName } from '../engine/engine.ts';
 
 type Rec = Record<string, unknown>;
+const called = (n: string) => shortName(oneLine(n));
 
 /* Profile folders of the common browsers on Windows, macOS and Linux. */
 const BROWSER_PROFILE = /[\\/](?:Google[\\/]Chrome(?: Beta| SxS)?|Chromium|Microsoft[\\/]Edge|BraveSoftware[\\/]Brave-Browser|Vivaldi)[\\/]User Data(?:[\\/]|$)|[\\/]Application Support[\\/](?:Google[\\/]Chrome|Chromium|Microsoft Edge|BraveSoftware[\\/]Brave-Browser|Firefox[\\/]Profiles)(?:[\\/]|$)|[\\/]\.config[\\/](?:google-chrome|chromium|microsoft-edge|BraveSoftware)(?:[\\/]|$)|[\\/]Mozilla[\\/]Firefox[\\/]Profiles(?:[\\/]|$)|[\\/]\.mozilla[\\/]firefox(?:[\\/]|$)/i;
@@ -54,17 +55,24 @@ export class Builder {
     const cmd = base;
     const type = typeof r.type === 'string' ? r.type : undefined;
     const transport = type === 'http' || type === 'streamable-http' ? 'http' : type === 'sse' ? 'sse' : cmd ? 'stdio' : url ? 'http' : 'unknown';
-    const run = base ? launched(base, args) : undefined;
-    // Folders given to the server. The value of a credential option can start with a slash too: it is not a folder.
-    const paths = args.filter((a, i) => /^([A-Za-z]:[\\/]|~[\\/]|\/|\.{1,2}[\\/])/.test(a) && !a.startsWith('//') && !(args[i - 1]?.startsWith('-') && optionHolds(args[i - 1], a))).map(a => tilde(this.env, a));
+    const run = base ? launched(base, args) : undefined, unread = !!base && !run && startUnread(base, args);
+    // An installed copy: its version is in its own package.json.
+    const version = run?.version ?? (run?.dir ? String(readJson(this.cov, client, join(untilde(this.env, run.dir), 'package.json'))?.version ?? '').match(/^\d+\.\d+[\w.+-]*$/)?.[0] : undefined);
+    // Folders given to the server, alone or as the value of an option (--root=~/work). The value of a credential option
+    // can start with a slash too: it is not a folder.
+    const own = base ? serverArguments(base, args) : args, isPath = (a: string) => /^([A-Za-z]:[\\/]|~[\\/]|\/|\.{1,2}[\\/]|\\\\[^\\])/.test(a) && !a.startsWith('//');
+    const paths = [...new Set(own.flatMap((a, i) => {
+      const [opt, v] = /^--?[\w-]+=/.test(a) ? [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)] : [own[i - 1]?.startsWith('-') ? own[i - 1] : undefined, a];
+      return isPath(v) && !(opt && optionHolds(opt, v)) ? [tilde(this.env, v)] : [];
+    }))];
     const env = Object.keys(obj(r.env)).sort(), headers = Object.keys(obj(r.headers)).sort();
     const id = this.ids.make('srv', `${client}-${name}`);
     const sel = selectorsOf(this.env, obj(r.env));
     const flags = flagsOf(args, obj(r.env), obj(r.headers), url);
     this.mcp_servers.push({ id, name, client, scope, transport, ...(base ? { command: base } : {}), ...(run ? { package: run.name } : {}),
-      ...(run?.version ? { version: run.version } : {}), ...(run ? { pinned: run.pinned } : {}),
+      ...(version ? { version } : {}), ...(run?.pinned !== undefined ? { pinned: run.pinned } : {}), ...(unread ? { start_unread: true } : {}),
       args_count: args.length, ...(host ? { url_host: host } : {}), ...(paths.length ? { allowed_paths: paths } : {}),
-      ...(env.length ? { env_names: env } : {}), ...(headers.length ? { header_names: headers } : {}), ...(sel.length ? { credential_selectors: sel } : {}), ...(flags.length ? { flags } : {}) });
+      ...(env.length ? { env_names: env.map(called) } : {}), ...(headers.length ? { header_names: headers.map(called) } : {}), ...(sel.length ? { credential_selectors: sel } : {}), ...(flags.length ? { flags } : {}) });
     this.serverSecrets(client, name, r, file, id);
     for (const p of paths) this.store(untilde(this.env, p));
     return id;
@@ -79,19 +87,19 @@ export class Builder {
     const seen = (v: unknown) => { if (typeof v === 'string') this.secretValues.add(v.trim().replace(/^(?:Bearer|Basic|token)\s+/i, '')); };
     for (const n of Object.keys(envVals).sort().filter(n => probableSecret(n, envVals[n]))) {
       seen(envVals[n]);
-      this.secrets.push({ id: this.ids.make('sec', n), name: n, kind: 'env', client, ...ref, file: tilde(this.env, file) });
+      this.secrets.push({ id: this.ids.make('sec', n), name: called(n), kind: 'env', client, ...ref, file: tilde(this.env, file) });
     }
     for (const n of Object.keys(headVals).sort().filter(n => probableSecret(n, headVals[n]))) {
       seen(headVals[n]);
-      this.secrets.push({ id: this.ids.make('sec', n), name: n, kind: 'header', client, ...ref, file: tilde(this.env, file) });
+      this.secrets.push({ id: this.ids.make('sec', n), name: called(n), kind: 'header', client, ...ref, file: tilde(this.env, file) });
     }
     for (const n of argSecrets(args, url, seen))
-      this.secrets.push({ id: this.ids.make('sec', `${name}-${n}`), name: n, kind: 'arg', client, ...ref, file: tilde(this.env, file) });
+      this.secrets.push({ id: this.ids.make('sec', `${name}-${n}`), name: called(n), kind: 'arg', client, ...ref, file: tilde(this.env, file) });
     // A browser profile given to a server (a variable or an argument pointing to it) holds the signed-in sessions and
     // cookies of the person: it counts as a credential store the server can use, even if it never reads a password.
     const values = [...Object.values(envVals), ...args].filter((v): v is string => typeof v === 'string');
     if (values.some(v => BROWSER_PROFILE.test(v)))
-      this.secrets.push({ id: this.ids.make('sec', `${name}-browser-profile`), name: `${name}: browser profile (signed-in sessions, cookies)`, kind: 'file', client, ...ref, file: tilde(this.env, file) });
+      this.secrets.push({ id: this.ids.make('sec', `${name}-browser-profile`), name: `${called(name)}: browser profile (signed-in sessions, cookies)`, kind: 'file', client, ...ref, file: tilde(this.env, file) });
   }
 
   /* A server configured but not approved: it does not run, so it is not assessed as active; its credentials are still
@@ -109,7 +117,7 @@ export class Builder {
     if (sel.length) this.clientSelectors.set(client, [...(this.clientSelectors.get(client) ?? []), ...sel]);
     for (const n of Object.keys(vals).sort().filter(n => probableSecret(n, vals[n]))) {
       this.secretValues.add(vals[n] as string);
-      this.secrets.push({ id: this.ids.make('sec', n), name: n, kind: 'settings-env', client, file: tilde(this.env, file) });
+      this.secrets.push({ id: this.ids.make('sec', n), name: called(n), kind: 'settings-env', client, file: tilde(this.env, file) });
     }
   }
 
@@ -163,9 +171,9 @@ function flagsOf(args: string[], env: Record<string, unknown>, headers: Record<s
 /* Remotes from .git/config: host and path only, user, password and query removed. */
 function gitRemotes(dir: string): string[] | undefined {
   const cfg = join(dir, '.git', 'config');
-  if (!isDir(join(dir, '.git')) || !existsSync(cfg)) return undefined;
+  if (!isDir(join(dir, '.git')) || !exists(cfg)) return undefined;
   try {
-    return [...readFileSync(cfg, 'utf8').matchAll(/^\s*url\s*=\s*(\S+)/gm)].map(m => m[1])
+    return [...read(cfg).matchAll(/^\s*url\s*=\s*(\S+)/gm)].map(m => m[1])
       .map(u => u.replace(/^[a-z+]+:\/\/(?:[^/]*@)?/i, '').replace(/^[^@/]+@([^:/]+):/, '$1/').replace(/[?#].*$/, '').replace(/\.git$/, ''))
       .map(u => u.split('/').map(p => (tokenShaped(p) ? MASK : p)).join('/'))
       .filter(u => !isAbsolute(u)).sort();

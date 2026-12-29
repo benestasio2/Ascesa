@@ -19,7 +19,7 @@ Check: `direct-trifecta`
 - **Exceptions.** An agent that inherits all the tools of its platform is not assessed separately: the finding is on the platform. Tools denied in permissions.deny do not count. On native Windows the Claude Code sandbox does not remove E.
 - **Rationale.** A hidden instruction in untrusted content can make the component send out the private data it sees (lethal trifecta). The configuration is enough: it does not need to have happened.
 - **Sources.** OWASP ASI01, OWASP ASI02
-- **Remedy.** Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, confirm each action yourself.
+- **Remedy.** Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox where the platform runs one (Claude Code does not on native Windows) or a separate agent for web and mail. Until then, confirm each action yourself.
 
 ## R2 · Indirect lethal trifecta
 

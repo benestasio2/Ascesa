@@ -76,7 +76,7 @@ export function claudeDesktop(b: Builder) {
     },
     ...(servers.length ? { mcp_servers: servers } : {}),
   });
-  cov.not_covered.push({ area: 'Connectors of the Claude Desktop account', reason: 'Account connectors are not in the desktop configuration; declare them in the questionnaire.' });
+  cov.not_covered.push({ area: 'Connectors of the Claude Desktop account', reason: 'Account connectors (Gmail, Drive…) are not in the files of the computer.' });
 }
 
 const AGENT_EXTENSIONS: Record<string, string> = {
@@ -109,7 +109,7 @@ export function vscode(b: Builder) {
   const working: string[] = [];
   const folders = list(wsDir).map(h => readJson(cov, 'vscode', join(wsDir, h, 'workspace.json'))).map(w => (w && typeof w.folder === 'string' ? w.folder : undefined))
     .filter((u): u is string => !!u && u.startsWith('file:')).map(u => { try { return fileURLToPath(u); } catch { return undefined; } })
-    .filter((p): p is string => !!p && isDir(p)).sort();
+    .filter((p): p is string => !!p && cov.folder('vscode', p)).sort();
   if (!isDir(wsDir)) cov.log('vscode', wsDir, 'absent', 'list of the folders opened in VS Code not found: servers in .vscode/mcp.json seen only in the project folders of the other platforms');
   // Project folders the other platforms already list: their .vscode/mcp.json is read too, when it exists (no disk walk).
   const known = b.clients.flatMap(c => strs(c.working_folders)).map(p => untilde(env, p))
@@ -236,8 +236,8 @@ export function codexCli(b: Builder) {
   const ww = obj(cfg.sandbox_workspace_write);
   const roots = strs(ww.writable_roots);
   // Trusted projects ([projects."<path>"] trust_level = "trusted") are where Codex works; writable roots too.
-  const projects = Object.keys(obj(cfg.projects)).filter(p => isDir(p)).sort();
-  const working = [...new Set([...projects, ...roots.filter(r => isDir(r))])];
+  const projects = Object.keys(obj(cfg.projects)).filter(p => cov.folder('codex-cli', p)).sort();
+  const working = [...new Set([...projects, ...roots.filter(r => cov.folder('codex-cli', r))])];
   working.forEach(p => b.store(p));
   const pol = cfg.approval_policy;
   const approval = typeof pol === 'string' ? pol : pol && typeof pol === 'object' && 'granular' in pol ? 'granular' : undefined;

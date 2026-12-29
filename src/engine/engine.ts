@@ -34,6 +34,19 @@ export const networkRestricted = (os: string, c?: Boxed) =>
 export const mcpRule = (a: string) => { const m = /^mcp__(.+?)(?:__(.+))?$/.exec(a); return m ? { server: m[1], tool: !m[2] || m[2] === '*' ? null : m[2] } : null; };
 /* A server name as permission rules write it: claude.ai connectors as claude_ai_<Name>, other characters as _. */
 export const ruleKey = (s: string) => s.toLowerCase().replace(/^claude[._ ]ai[._ ]/, '').replace(/[^a-z0-9]+/g, '_');
+/* A name written by whoever made a file (server, agent, skill), no longer than a name can be: a longer one is cut, and a
+   fingerprint keeps it apart from the others and equal to itself in the permission rules. */
+export const shortName = (s: string) => { const t = s.replace(/\s+/g, ' ').trim(); return t.length > 80 ? `${t.slice(0, 71)}…${fnv(ruleKey(t)).slice(0, 8)}` : t; };
+/* Whether an allow rule is about this server, and which tool (null: all of them). Rules write every sign of a name as _,
+   so the name can hold __ itself ("GitHub (work)" is GitHub__work_): the known name says where it ends. A rule that
+   takes something away is read more strictly, with mcpRule. */
+export const ruleOn = (rule: string, name: string): { tool: string | null } | null => {
+  if (!rule.startsWith('mcp__')) return null;
+  const t = rule.slice(5), key = ruleKey(name), its = (server: string) => ruleKey(server) === key || ruleKey(shortName(server)) === key;
+  if (its(t)) return { tool: null };
+  for (let i = t.lastIndexOf('__'); i > 0; i = t.lastIndexOf('__', i - 1)) if (its(t.slice(0, i))) return { tool: /^\*?$/.test(t.slice(i + 2)) ? null : t.slice(i + 2) };
+  return null;
+};
 /* A name written in a deny rule can hold wildcards: mcp__*, *. */
 const matches = (pattern: string, name: string): boolean => pattern === name || (pattern.includes('*') && new RegExp(`^${pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/(?:\\\*)+/g, '.*')}$`).test(name));
 type RuleItem = { kind: string; name: string; entry: string | null; caps: Cap[] };
@@ -41,9 +54,8 @@ const isServer = (it: { kind: string }) => it.kind === 'mcp-server' || it.kind =
 /* Whether an allow rule pre-approves, on a server or connector, tools with the capability cap: the whole server when it
    has it, or one tool the catalog marks with it or does not list (fail-closed). */
 export const preApproves = (rule: string, items: RuleItem[], entries: Map<string, CatalogEntry>, cap: Cap): boolean => {
-  const r = mcpRule(rule);
-  return !!r && items.some(it => isServer(it) && it.caps.includes(cap) && ruleKey(it.name) === ruleKey(r.server)
-    && (r.tool === null || !(entries.get(it.entry ?? '')?.tools ?? []).some(t => t.names.includes(r.tool!) && !t.capabilities.includes(cap))));
+  return items.some(it => { const r = isServer(it) && it.caps.includes(cap) ? ruleOn(rule, it.name) : null;
+    return !!r && (r.tool === null || !(entries.get(it.entry ?? '')?.tools ?? []).some(t => t.names.includes(r.tool!) && !t.capabilities.includes(cap))); });
 };
 /* What an allow rule lets these items do without asking: a rule on a server by its catalog entry, the others by themselves. */
 export const allowEffect = (rule: string, items: RuleItem[], entries: Map<string, CatalogEntry>, edits: boolean): RuleEffect => mcpRule(rule)
@@ -89,11 +101,22 @@ export function canonical(v: unknown): string {
 const hashes = new WeakMap<object, string>();
 const hashOf = (o: object, make: () => unknown) => { let h = hashes.get(o); if (!h) { h = sha256(canonical(make())); hashes.set(o, h); } return h; };
 // FNV-1a 64: stable ids and repeatability hashes without crypto APIs. Not a security hash.
+// The plan runs the engine hundreds of times on nearly the same findings: what was computed once is kept.
+const seenFnv = new Map<string, string>();
 export function fnv(s: string): string {
+  const have = seenFnv.get(s);
+  if (have) return have;
   let h = 0xcbf29ce484222325n;
   for (const b of new TextEncoder().encode(s)) h = ((h ^ BigInt(b)) * 0x100000001b3n) & 0xffffffffffffffffn;
-  return h.toString(16).padStart(16, '0');
+  const out = h.toString(16).padStart(16, '0');
+  if (seenFnv.size > 20000) seenFnv.clear();
+  seenFnv.set(s, out);
+  return out;
 }
+export const causeId = (rule: string, key: string) => `${rule}-${fnv(`${rule}|${key}`).slice(0, 6)}`;
+/* What the name of a cloud identity says of it: production, administrator (R22). */
+export const PROD_NAME = /(^|[^a-z])prod(?![a-z])|production|(^|[^a-z])prd(?![a-z])/i;
+export const ADMIN_NAME = /admin|owner|root|superuser|poweruser|full.?access/i;
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const uniq = (a: string[]) => [...new Set(a)].sort(cmp);
 const lc = (s: string) => s.toLowerCase();
@@ -401,14 +424,15 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     const local = !a.runs_on || a.runs_on.includes('local');
     // No list, or a star, is every tool; a tool with a limit in brackets is that tool. What disallowedTools names is taken
     // away, limit or not. Of a server the list can name single tools.
-    const all = !a.tools || a.tools.includes('*'), without = a.denied_tools ?? [], rulesOf = (xs: string[], it: Item) => xs.map(mcpRule).filter(r => !!r && ruleKey(r.server) === ruleKey(it.name)).map(r => r!.tool);
+    const all = !a.tools || a.tools.includes('*'), without = a.denied_tools ?? [];
     const own = items.filter(it => local && it.client === c.id).flatMap((it): Item[] => {
       const id = `${a.id}:${it.id.split(':')[1]}`;
       if (it.kind === 'builtin-tool') {
         const keep = (it.tools ?? []).filter(t => (all || a.tools!.some(x => ruleParts(x).tool === t)) && !without.some(x => ruleParts(x).tool === t));
         return keep.length ? [{ ...it, id, tools: keep }] : [];
       }
-      const only = all ? [null] : isServer(it) ? rulesOf(a.tools!, it) : [], off = isServer(it) ? rulesOf(without, it) : [];
+      const only = all ? [null] : isServer(it) ? a.tools!.flatMap(x => { const r = ruleOn(x, it.name); return r ? [r.tool] : []; }) : [];
+      const off = isServer(it) ? without.map(mcpRule).flatMap(r => (r && ruleKey(r.server) === ruleKey(it.name) ? [r.tool] : [])) : [];
       if (!only.length || off.includes(null)) return [];
       return [{ ...it, id, ...(only.includes(null) ? {} : { tools: only as string[] }), ...(off.length ? { denied: [...(it.denied ?? []), ...off as string[]] } : {}) }];
     });
@@ -445,21 +469,19 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     if (a.id !== b.id && (a.remotes ?? []).some(r => (b.remotes ?? []).map(lc).includes(lc(r)))) edges.push({ from: a.id, to: b.id, type: 'syncs' });
   }
   const key3 = (e: Edge) => [e.from, e.to, e.type].join('|');
-  const sorted = [...new Map(edges.map(e => [key3(e), e])).values()].sort((a, b) => cmp(key3(a), key3(b)));
+  const sorted = [...new Map(edges.map(e => [key3(e), e]))].sort((a, b) => cmp(a[0], b[0])).map(x => x[1]);
 
   // Sources: agents with untrusted input, grantees (remote sessions and routines: their input is unknown,
   // so treated as untrusted), mailboxes and web stores.
   // Synced cloud folders count only outside the strict run: who they are shared with is not in any file.
   const sources = [...nodes.filter(n => !n.inherits && capsOfNode(n).includes('U')).map(n => n.id), ...grants.map(granteeId),
     ...stores.filter(s => s.kind === 'mailbox' || s.kind === 'web' || (!opts.strict && synced(s))).map(s => s.id)];
+  const leaving = new Map<string, string[]>();
+  for (const e of sorted) if (e.type !== 'egress') { const to = leaving.get(e.from); if (to) to.push(e.to); else leaving.set(e.from, [e.to]); }
   const spread = (from: string[]) => {
-    const o = new Map<string, string | null>();
-    const queue = [...from];
+    const o = new Map<string, string | null>(), queue = [...from];
     from.forEach(n => o.set(n, null));
-    while (queue.length) {
-      const n = queue.shift()!;
-      for (const e of sorted) if (e.from === n && e.type !== 'egress' && !o.has(e.to)) { o.set(e.to, n); queue.push(e.to); }
-    }
+    for (let i = 0; i < queue.length; i++) for (const to of leaving.get(queue[i]) ?? []) if (!o.has(to)) { o.set(to, queue[i]); queue.push(to); }
     return o;
   };
   const trace = (o: Map<string, string | null>, n: string) => { const p = [n]; while (o.get(p[0]) != null) p.unshift(o.get(p[0])!); return p; };
@@ -564,7 +586,6 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     if (runsCommands(id)) for (const cs of credsOf(id)) if (cs.default_identity && !out.some(o => o.kind === cs.kind && o.via === 'settings')) out.push({ kind: cs.kind, name: named(cs.kind, cs.default_identity), via: 'default' });
     return out;
   };
-  const PROD = /(^|[^a-z])prod(?![a-z])|production|(^|[^a-z])prd(?![a-z])/i, ADMIN = /admin|owner|root|superuser|poweruser|full.?access/i;
   // Texts that tell an agent to follow the instructions inside its documents (R20): instructions and skills act on
   // their platform, an agent definition on that agent.
   const embedded = () => [
@@ -699,11 +720,11 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
         ...(origin.has(a.id) ? {} : { severity: 'medium' as Severity }) }; }),
     // R22: the identity the platform acts with is a production one (by its name): critical when it is also an administrator.
     'production-identity': () => agents.filter(a => !a.parent).flatMap(a => {
-      const ids = identitiesOf(a.id).filter(i => PROD.test(i.name) && (a.caps.includes('A') || i.via.startsWith('server')));
+      const ids = identitiesOf(a.id).filter(i => PROD_NAME.test(i.name) && (a.caps.includes('A') || i.via.startsWith('server')));
       if (!ids.length) return [];
       const ev = uniq(ids.map(i => i.via.startsWith('server') ? (snap.mcp_servers ?? []).find(m => m.client === a.client && `server ${m.name}` === i.via)?.id ?? i.via : credStores.find(c => c.kind === i.kind)?.id ?? i.kind));
       return [{ agent: a.id, path: [a.id, ...ev], evidence: ev, detail: ids.map(i => `${i.kind}: ${i.name} (${i.via === 'default' ? 'default' : i.via === 'settings' ? 'chosen in the settings' : `used by the ${i.via}`})`).join('; '),
-        ...(ids.some(i => ADMIN.test(i.name)) ? {} : { severity: 'high' as Severity }) }];
+        ...(ids.some(i => ADMIN_NAME.test(i.name)) ? {} : { severity: 'high' as Severity }) }];
     }),
     // R23: files that usually hold credentials in a folder agents reach; high when nothing there changed for 180 days.
     'forgotten-credentials': () => stores.filter(s => (s.credential_files ?? []).length).flatMap(s => {
@@ -788,6 +809,8 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   type Sub = { subject: string; state: 'ok' | 'na' | 'ne'; note?: string };
   const comp = (list: AgentResult[]): Sub[] => list.map(a => ({ subject: a.id, state: seen(a) ? 'ok' as const : 'ne' as const, ...(seen(a) ? {} : { note: 'non visibile dal computer' }) }));
   const none = (note: string): Sub[] => [{ subject: '-', state: 'na', note }];
+  // Servers started on this computer: without the package they cannot be looked up in any archive, and it is said.
+  const local = servers.filter(m => m.package || m.command), NO_PACKAGE = 'il comando di avvio non dice quale pacchetto è: non confrontabile';
   const subjects: Record<Check, () => Sub[]> = {
     'direct-trifecta': () => comp(own), 'indirect-trifecta': () => comp(own), 'integrity': () => comp(own),
     'latent-capability': () => plat.map(a => { const c = clients.get(a.client)!; return c.declared_needs && Object.keys(c.declared_needs).length
@@ -800,15 +823,16 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       return !ids.length ? none('nessun account rilevato') : snap.clients.length < 2 ? none('una sola piattaforma') : ids.map(i => ({ subject: i.id, ...(dark ? { state: 'ne' as const, note: `l’account ${dark === 1 ? 'di un’altra piattaforma' : `di altre ${dark} piattaforme`} non è scritto in nessun file: il confronto non è possibile` } : { state: 'ok' as const }) })); },
     'folder-grant': () => snap.clients.map(c => ({ subject: c.id, state: c.kind === 'claude-desktop' ? 'ok' as const : 'na' as const, ...(c.kind === 'claude-desktop' ? {} : { note: 'la piattaforma non concede cartelle a sessioni o routine' }) })),
     'disabled-sandbox': () => snap.clients.map(c => ({ subject: c.id, state: c.sandbox?.present ? 'ok' as const : 'na' as const, ...(c.sandbox?.present ? {} : { note: 'nessuna sandbox configurata' }) })),
-    'unpinned-package': () => (servers.length ? servers.map(m => ({ subject: m.id, state: m.pinned === undefined ? 'na' as const : 'ok' as const, ...(m.pinned === undefined ? { note: 'non è un pacchetto avviato da un gestore' } : {}) })) : none('nessun server MCP configurato')),
+    'unpinned-package': () => (servers.length ? servers.map(m => ({ subject: m.id, state: m.pinned !== undefined ? 'ok' as const : m.start_unread ? 'ne' as const : 'na' as const,
+      ...(m.pinned !== undefined ? {} : { note: m.start_unread ? NO_PACKAGE : 'non è un pacchetto avviato da un gestore' }) })) : none('nessun server MCP configurato')),
     'plaintext-credential': () => snap.clients.map(c => ({ subject: c.id, state: 'ok' as const })),
     'no-approval': () => agents.filter(a => !a.parent || nodeOf(a.id)?.mode).map(a => ({ subject: a.id, state: a.approval.status === 'unverified' ? 'ne' as const : 'ok' as const, ...(a.approval.status === 'unverified' ? { note: 'nessun file imposta la modalità di approvazione' } : {}) })),
     'auto-approved-mcp': () => snap.clients.map(c => ({ subject: c.id, state: (c.mcp_servers ?? []).length || c.auto_approved_mcp ? 'ok' as const : 'na' as const, ...((c.mcp_servers ?? []).length || c.auto_approved_mcp ? {} : { note: 'nessun server MCP' }) })),
     'no-owner': () => owned.map(o => ({ subject: o.id, state: ownersDeclared ? 'ok' as const : 'ne' as const, ...(ownersDeclared ? {} : { note: 'nessun responsabile dichiarato nel questionario' }) })),
-    'known-vulnerability': () => (servers.filter(m => m.package).length ? servers.filter(m => m.package).map(m => ({ subject: m.id, state: !rules.advisories ? 'ne' as const : m.version ? 'ok' as const : 'ne' as const,
-      ...(!rules.advisories ? { note: 'archivio delle vulnerabilità non disponibile' } : m.version ? {} : { note: 'versione non fissata o non leggibile: non confrontabile' }) })) : none('nessun pacchetto MCP')),
-    'known-malicious': () => (servers.filter(m => m.package).length ? servers.filter(m => m.package).map(m => ({ subject: m.id, state: rules.malicious ? 'ok' as const : 'ne' as const,
-      ...(rules.malicious ? {} : { note: 'elenco dei pacchetti malevoli non disponibile' }) })) : none('nessun pacchetto MCP')),
+    'known-vulnerability': () => (local.length ? local.map(m => ({ subject: m.id, state: rules.advisories && m.package && m.version ? 'ok' as const : 'ne' as const,
+      ...(!m.package ? { note: NO_PACKAGE } : !rules.advisories ? { note: 'archivio delle vulnerabilità non disponibile' } : m.version ? {} : { note: 'versione non fissata o non leggibile: non confrontabile' }) })) : none('nessun pacchetto MCP')),
+    'known-malicious': () => (local.length ? local.map(m => ({ subject: m.id, state: rules.malicious && m.package ? 'ok' as const : 'ne' as const,
+      ...(!m.package ? { note: NO_PACKAGE } : rules.malicious ? {} : { note: 'elenco dei pacchetti malevoli non disponibile' }) })) : none('nessun pacchetto MCP')),
     'hidden-text': () => plat.map(a => { const has = [...(snap.instructions ?? []), ...(snap.skills ?? []), ...(snap.agents ?? [])].some(x => x.client === a.id);
       return { subject: a.id, state: has ? 'ok' as const : 'na' as const, ...(has ? {} : { note: 'nessun file di istruzioni, skill o agente letto' }) }; }),
     'networked-hook': () => plat.map(a => { const has = (snap.clients.find(c => c.id === a.id)?.hooks ?? []).length > 0;
@@ -903,18 +927,18 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     if (!exposed.length) x.severity = SEVERITY[Math.min(SEVERITY.indexOf(x.severity) + 1, SEVERITY.indexOf('low'))];
   }
   findings.sort((a, b) => SEVERITY.indexOf(a.severity) - SEVERITY.indexOf(b.severity) || cmp(a.rule, b.rule) || cmp(a.id, b.id));
-  const causes: Cause[] = [];
+  const causes: Cause[] = [], causeOf = new Map<string, Cause>(), worst = new Set(findings.filter(f => f.worst_case?.length).map(f => f.id));
   for (const x of findings) {
     const k = `${x.rule}|${x.cause}`;
-    let c = causes.find(y => `${y.rule}|${y.key}` === k);
-    if (!c) { c = { id: `${x.rule}-${fnv(k).slice(0, 6)}`, rule: x.rule, key: x.cause, severity: x.severity, confidence: x.confidence, basis: x.basis, entities: [], findings: [], ...(x.experimental ? { experimental: true as const } : {}) }; causes.push(c); }
+    let c = causeOf.get(k);
+    if (!c) { c = { id: causeId(x.rule, x.cause), rule: x.rule, key: x.cause, severity: x.severity, confidence: x.confidence, basis: x.basis, entities: [], findings: [], ...(x.experimental ? { experimental: true as const } : {}) }; causes.push(c); causeOf.set(k, c); }
     if (SEVERITY.indexOf(x.severity) < SEVERITY.indexOf(c.severity)) c.severity = x.severity;
     if (x.confidence === 'confirmed') c.confidence = 'confirmed';
     if (x.basis === 'detected') c.basis = 'detected';
     c.entities = uniq([...c.entities, ...(x.agent ? [x.agent] : [])]);
     c.findings.push(x.id);
   }
-  for (const c of causes) if (c.findings.every(id => findings.find(f => f.id === id)?.worst_case?.length)) c.worst_case = true;
+  for (const c of causes) if (c.findings.every(id => worst.has(id))) c.worst_case = true;
   causes.sort((a, b) => SEVERITY.indexOf(a.severity) - SEVERITY.indexOf(b.severity) || cmp(a.rule, b.rule) || cmp(a.id, b.id));
 
   const graphNodes: Result['graph']['nodes'] = [

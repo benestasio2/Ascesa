@@ -10,7 +10,7 @@ rules:
     reduced_by: per-action-approval
     reduced_severity: high
     summary: The same agent reads content written by others, sees private data and can send data out. A hidden instruction in what it reads can make it leak what it sees.
-    remediation: Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox or a separate agent for web and mail. Until then, confirm each action yourself.
+    remediation: Remove one of the three legs for this agent (untrusted input, private data or egress), for example a network sandbox where the platform runs one (Claude Code does not on native Windows) or a separate agent for web and mail. Until then, confirm each action yourself.
     refs: [OWASP ASI01, OWASP ASI02]
     spec:
       condition: "A component with its own tools (a platform, or an agent that restricts its tools) has, from the items it uses, the capabilities U (untrusted content), P (private data) and E (egress) together."
@@ -20,8 +20,8 @@ rules:
     it:
       title: "Legge contenuti non fidati, vede dati privati e può inviarli all’esterno"
       summary: "Un’istruzione nascosta in un contenuto non fidato, per esempio una pagina web o un’email, può spingere il componente a inviare all’esterno i dati privati che vede. È ciò che la configurazione consente, non qualcosa che è stato osservato."
-      remediation: "Togli uno dei tre elementi: l’accesso a contenuti non fidati, ai dati privati o l’invio all’esterno, per esempio attivando la sandbox con la rete limitata. Nel frattempo, conferma tu ogni azione."
-      fix: "Sandbox con rete limitata, o separa web e dati"
+      remediation: "Togli uno dei tre elementi: l’accesso a contenuti non fidati, ai dati privati o l’invio all’esterno, per esempio con la sandbox e la rete limitata, dove la piattaforma la fa girare (Claude Code su Windows nativo no). Nel frattempo, conferma tu ogni azione."
+      fix: "Separa contenuti esterni, dati privati e invio all’esterno"
       effort: medium
       check: "La piattaforma non ha più insieme contenuti non fidati, dati privati e invio all’esterno."
       fixes:
@@ -342,7 +342,7 @@ rules:
       title: "Sandbox configurata ma disattivata"
       summary: "Le regole della sandbox sono scritte nelle impostazioni, ma la sandbox è disattivata: non si applicano. Chi legge le impostazioni può credere che la piattaforma sia confinata."
       remediation: "Attiva la sandbox e limita la rete, oppure togli le regole inutilizzate perché la configurazione dica cosa vale davvero."
-      fix: "Attiva la sandbox o togli le regole inutili"
+      fix: "Attiva la sandbox dove può girare, o togli le sue regole"
       effort: low
       check: "sandbox.enabled = true nel file delle impostazioni, oppure nessuna regola di sandbox scritta."
       fixes:

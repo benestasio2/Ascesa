@@ -7,6 +7,11 @@ import { isAbsolute } from 'node:path';
 
 export const MASK = '…';
 
+/* A text as a person reads it: on one line, without the signs that are not seen but that a terminal or a model reads
+   (control codes, marks of direction, zero-width and variation characters, Unicode tags). A single joiner or emoji style
+   belongs to a script or to a symbol and stays. */
+export const oneLine = (s: string) => s.replace(/[\p{Cc}\u2028\u2029]+/gu, ' ').replace(/[\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\ufe00-\ufe0d\ufeff\u{e0000}-\u{e0fff}]|[\u200c\u200d]{2,}|[\ufe0e\ufe0f]{2,}/gu, '');
+
 /* Shapes of well-known credentials (GitHub, Slack, OpenAI and similar, AWS, Google, GitLab, Hugging Face, npm, JWT). */
 const SHAPES = String.raw`gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|xox[abeprs]-[\w-]{10,}|xapp-[\w-]{10,}|sk-[\w-]{16,}|[srp]k_(?:live|test)_\w{16,}|(?:AKIA|ASIA)[0-9A-Z]{16}|AIza[\w-]{30,}|ya29\.[\w-]{20,}|gl(?:pat|ptt|dt|rt)-[\w-]{20,}|hf_[A-Za-z0-9]{20,}|npm_[A-Za-z0-9]{30,}|pypi-[\w-]{30,}|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,}`;
 const TOKEN_SHAPE = new RegExp(`^(?:${SHAPES})$`), TOKEN_ANY = new RegExp(`(?<![A-Za-z0-9])(?:${SHAPES})`, 'g');
@@ -229,6 +234,10 @@ export const hideShapes = (text: string) => text.replace(TOKEN_ANY, m => (/^(?:s
 
 /* Last pass on every text of the snapshot: known credential shapes, a password inside an address, and the values of the
    credentials met in the files, wherever they ended up. Values that may be ordinary words are left alone. */
+/* The last cleaning of a text: the credentials, then the signs that are not seen, which can also split a credential in two. */
+export const readable = (text: string, sweep: (t: string) => string) => { const a = sweep(text), b = oneLine(a); return b === a ? a : sweep(b); };
+/* The texts of the snapshot that are names, by the list they are in: never longer than a name. */
+export const isName = (at: string) => /(?:^|\.)(?:mcp_servers|skills|agents|account_connectors|pending_mcp)\.(?:name|provenance)$/.test(at);
 export function sweeper(values: Iterable<string>): (text: string) => string {
   const known = [...new Set(values)].filter(v => v.length >= 8 && !elsewhere(v) && (opaque(v) || !/^\w[\w .-]*$/.test(v))).sort((a, b) => b.length - a.length);
   return text => {

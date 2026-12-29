@@ -13,7 +13,7 @@ import { root } from '../engine/load.ts';
 import type { CatalogEntry, RuleSet, Snapshot } from '../engine/types.ts';
 
 export type Os = 'windows' | 'macos' | 'linux';
-export interface Reference { id: string; title: string; os: Os[]; files: Record<string, unknown>; level: 'none' | 'low' | 'medium' | 'high' | 'critical'; why: string }
+export interface Reference { id: string; title: string; os: Os[]; files: Record<string, unknown>; level: 'not-assessable' | 'none' | 'low' | 'medium' | 'high' | 'critical'; why: string }
 export const references = (): Reference[] => (parse(readFileSync(join(root, 'spec', 'levels.yaml'), 'utf8')) as { levels: Reference[] }).levels;
 
 const USER: Record<Os, string> = { windows: 'AppData/Roaming', macos: 'Library/Application Support', linux: '.config' };
@@ -34,5 +34,5 @@ export function scanFiles(files: Record<string, unknown>, os: Os): Snapshot {
 }
 export function levelOf(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet) {
   const res = assess(snap, catalog, rules), an = analyse(snap, catalog, rules, res, undefined);
-  return { level: an.risk.level ?? 'none', res, an };
+  return { level: an.risk.level ?? (an.assessed.complete ? 'none' : 'not-assessable'), res, an };
 }

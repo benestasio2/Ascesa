@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
+  "id": "r03-limite-server-nome-con-segni",
+  "title": "Uno strumento preapprovato di un server con una parentesi nel nome: la regola lo scrive con __, e vale lo stesso",
+  "rule": "R3",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R3",
+        "agent": "cc",
+        "severity": "high"
+      }
+    ]
+  }
+}

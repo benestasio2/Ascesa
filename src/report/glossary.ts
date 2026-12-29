@@ -31,6 +31,12 @@ export const GLOSSARY: [string, string][] = [
   ['Conosciuto', 'Dichiarato da te nel questionario. Affianca le evidenze, non le sostituisce.'],
 ];
 
+/* The rows of the plan that point to a cause: the action (or what is left to decide, when the remedy is already in place)
+   and what the simulation says of its remedies. The same words in the page and in the text for an assistant. */
+export const causeAction = (fix: string, names: string, remedy?: string) => `${remedy === 'applied' ? 'Decidi se accettare il rischio che resta: il rimedio c’è già' : fix}${names ? ` (${names})` : ''}`;
+export const REMEDY_SAYS: Record<string, string> = { closes: 'la chiudono i rimedi indicati, applicati tutti', partial: 'i rimedi indicati la riducono, non la chiudono', none: 'i rimedi indicati non bastano da soli',
+  manual: 'se i rimedi indicati la chiudono lo dice la prossima scansione', applied: 'il rimedio c’è già e la gravità ne tiene conto' };
+
 /* Severity scale (A2): criteria and an example for each level. */
 export const SCALE: [string, string, string][] = [
   ['Critica', 'Basta un contenuto manipolato per far uscire i dati privati: contenuti non fidati, dati privati e invio all’esterno sullo stesso componente o lungo lo stesso percorso.', 'Una piattaforma legge pagine web, vede i file del progetto e può fare richieste di rete.'],
@@ -53,11 +59,11 @@ export const NOT_COVERED_IT: Record<string, string> = {
   'Connectors of web accounts': 'Connettori degli account web',
   'Tool approvals given in the apps': 'Approvazioni date dalle finestre di Claude Desktop o claude.ai agli strumenti di server e connettori («consenti sempre», «chiedi sempre»): le tiene l’app o l’account, non i file. Per questo ASCESA non vede se un connettore chiede conferma prima di ogni invio, e per quei connettori il piano può proporre solo di scollegarli',
   'Agents running in the Claude account': 'Strumenti e permessi degli agenti che girano nell’account Claude (routine, skill)',
-  'Folders around the projects': 'Credenziali in sottocartelle profonde: nelle cartelle raggiunte dagli agenti si guarda un solo livello, e solo nomi e date dei file',
+  'Folders around the projects': 'Credenziali in sottocartelle profonde: nelle cartelle raggiunte dagli agenti si guarda un solo livello, e solo nomi e date dei file; le cartelle di altri computer in rete non si aprono',
 };
 
 /* Coverage notes written by the collector, in Italian; names and keys stay as they are. */
-const DETAIL_IT: [RegExp, string][] = [
+export const DETAILS: [RegExp, string][] = [
   [/^project folder listed by Claude Code no longer exists$/, 'cartella di progetto elencata da Claude Code ma non più esistente'],
   [/^server "(.+)" configured but not approved$/, 'server "$1" configurato ma non approvato'],
   [/^extension (.+) installed but disabled$/, 'estensione $1 installata ma disattivata'],
@@ -74,6 +80,7 @@ const DETAIL_IT: [RegExp, string][] = [
   [/^permissions\.defaultMode = "(.+)" has no effect in a project file: not counted$/, 'permissions.defaultMode = "$1" in un file di progetto non ha effetto: non conta'],
   [/^old path of the managed settings: Claude Code no longer reads it$/, 'vecchio percorso delle impostazioni gestite: Claude Code non lo legge più'],
   [/^folder synced by a cloud drive app$/, 'cartella sincronizzata da un’app di cloud'],
+  [/^network folder, not looked into$/, 'cartella di rete, non guardata'],
   [/^(\d+) private key\(s\)$/, 'chiavi private: $1'],
   [/^not read by the app: it uses (.+)$/, 'non letto dall’app: usa $1'],
   [/^list of the folders opened in VS Code not found: .*$/, 'elenco delle cartelle aperte in VS Code non trovato: i server in .vscode/mcp.json si vedono solo nelle cartelle di progetto delle altre piattaforme'],
@@ -83,7 +90,7 @@ const DETAIL_IT: [RegExp, string][] = [
   [/^version$/, 'versione'],
   [/^Claude account used by (.+)$/, 'Account Claude usato da $1'],
 ];
-export const detailIt = (s: string) => { for (const [re, to] of DETAIL_IT) if (re.test(s)) return s.replace(re, to); return s; };
+export const detailIt = (s: string) => { for (const [re, to] of DETAILS) if (re.test(s)) return s.replace(re, to); return s; };
 
 export const GRANTEE_IT: Record<string, [string, string]> = { 'remote-session': ['sessione remota', 'sessioni remote'], routine: ['routine cloud', 'routine cloud'], extension: ['estensione', 'estensioni'], other: ['altri scrittori', 'altri scrittori'] };
 /* The comparison with the previous scan also moves when ASCESA itself changes (new rules, new catalog entries). */

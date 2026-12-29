@@ -4,7 +4,7 @@ Known configurations, each with the level the report must give and why. Page gen
 
 Each configuration is a home folder that holds only the files written in `spec/levels.yaml`. A test writes them, scans them and compares the level: the whole way from the file to the level (`src/conformance/levels.test.ts`). Nothing is declared about the data, so the impact is 2, or 3 with irreversible actions: data of other people, or credentials, raise it.
 
-How to read them. A confirmation of each action, written or by default, gives **high**: it lowers the likelihood, but it holds only if whoever confirms reads what they approve. A rule that lets commands do anything, or data go to any address, or a mode that never asks, gives **critical**. Commands closed in the work folder without network give **medium** or less.
+How to read them. A confirmation of each action, written or by default, gives **high**: it lowers the likelihood, but it holds only if whoever confirms reads what they approve. A rule that lets commands do anything, or data go to any address, or a mode that never asks, gives **critical**. Commands closed in the work folder without network give **medium** or less. With no risk found and part of the environment not seen the report says **not assessable**, not that there is no risk.
 
 ## Claude Code
 
@@ -64,3 +64,12 @@ How to read them. A confirmation of each action, written or by default, gives **
 |---|---|---|---|
 | Claude Desktop with a server on the files and one on the web | Windows, macOS | **high** | One server reads pages and can send data in the address, the other reads the files. |
 | Claude Desktop with a server nobody has described | Windows | **low** | Nobody knows what it does: to find out. What it could do at worst is listed apart and does not set the level. |
+
+## When no level can be given
+
+| Configuration | Systems | Level | Why |
+|---|---|---|---|
+| No agent platform on the computer | Windows, macOS, Linux | **not assessable** | There is nothing to assess: it is not a good result. |
+| Cursor alone, without servers | Windows, macOS | **not assessable** | Of Cursor only the MCP servers are read, not its own tools, the permissions and the sandbox. |
+| Claude Desktop alone, without servers | Windows, macOS | **not assessable** | The connectors of the account (Gmail, Drive) are not in the files of the computer. |
+| Codex with a configuration that cannot be read | Windows, macOS, Linux | **not assessable** | The file that says what it can do is there, and it is not understood. |

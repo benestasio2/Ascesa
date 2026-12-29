@@ -3,6 +3,28 @@
    the document for an assistant, so that the two never say different things. Pure. */
 import type { Analysis } from '../engine/analysis.ts';
 
+/* What the level leaves out, in one sentence that starts in the middle ("di Cursor vede solo…"): the same in the page, in
+   the terminal and in the document for an assistant. Empty when nothing is missing. */
+const joined = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} e ${xs[xs.length - 1]}` : xs[0] ?? '');
+const UNREAD_IT: Record<string, string> = { unreadable: 'non leggibile', unparsable: 'scritto in modo che non si interpreta', unsupported: 'non letto in questa versione' };
+export function gapsOf(a: Analysis['assessed'], name: (id: string) => string): string {
+  const of = (gap: string) => joined(a.partial.filter(p => p.gap === gap).map(p => name(p.client)));
+  const files = a.unread.slice(0, 4).map(f => `${f.location} (${UNREAD_IT[f.status] ?? f.status})`);
+  return joined([
+    of('servers-only') ? `di ${of('servers-only')} vede solo i server MCP, non gli strumenti propri, i permessi e la sandbox` : '',
+    of('connectors') ? `di ${of('connectors')} non vede i connettori dell’account (Gmail, Drive…)` : '',
+    of('account') ? `di ${of('account')} non vede strumenti e permessi` : '',
+    files.length ? `non ha potuto leggere ${joined(files)}${a.unread.length > 4 ? ` e altri ${a.unread.length - 4}` : ''}` : '',
+  ].filter(Boolean));
+}
+/* The sentence next to the level: not assessable, or a minimum. */
+export function gapNote(an: Analysis, name: (id: string) => string): string {
+  const gaps = gapsOf(an.assessed, name);
+  if (an.risk.level) return gaps ? `Il livello può essere più alto: ASCESA ${gaps}.` : '';
+  if (!an.assessed.platforms && !gaps) return 'ASCESA non ha trovato nessuna piattaforma di agenti su questo computer: non c’è niente da valutare.';
+  return gaps ? `ASCESA non ha trovato rischi, ma ${gaps}: per questo non dice «nessun rischio».` : '';
+}
+
 export const SCOPE_IS = 'Un’autovalutazione della configurazione degli agenti AI di questo computer, alla data della scansione: dice cosa la configurazione consente, a partire dai file letti.';
 export const SCOPE_NOT = 'Non è un penetration test (nessun attacco viene tentato), non osserva cosa fanno davvero gli agenti e non è un audit di conformità né una certificazione.';
 export const SCOPE_NORMS = 'Le norme sono indicatori tecnici: se una norma si applica dipende dalle risposte sul contesto (uso personale o professionale, dati di altre persone), non dalla configurazione, e va confermato da chi conosce il contesto.';

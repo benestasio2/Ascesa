@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/conformance-case/1.0.0",
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
   "id": "r17-positivo",
   "title": "Una skill fa scaricare ed eseguire uno script; la piattaforma ha la shell",
   "rule": "R17",

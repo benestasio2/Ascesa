@@ -94,6 +94,9 @@ const NAME = (t: string) => t.replace(/^(["'])([\s\S]*)\1$/, '$2').replace(/\\/g
 const isStar = (t: string) => /^\*+$/.test(t);
 
 const known = (n: string) => HARMLESS.has(n) || DESTRUCTIVE.has(n) || NETWORK.has(n) || INTERPRETERS.has(n) || OPENS.has(n) || PROJECT.has(n) || SERVICES.has(n) || Object.hasOwn(PROGRAMS, n);
+/* Every name in the lists above and below: public, so the redacted report keeps them. */
+export const programWords = (): string[] => [HARMLESS, DESTRUCTIVE, NETWORK, INTERPRETERS, OPENS, WRAPPERS, PROJECT, SERVICES, RUNNERS, COLLECT, SHARED, HOSTING].flatMap(x => [...x])
+  .concat(Object.entries(PROGRAMS).flatMap(([n, p]) => [n, ...Object.values(p).flatMap(v => (v instanceof Set ? [...v] as string[] : []))]));
 /* A file of the project named by its path or by its extension. */
 const scriptFile = (t: string) => /^\.{1,2}[\\/]|\.(?:sh|bash|zsh|ps1|bat|cmd|py|js|mjs|cjs|ts|rb|pl|php)\**$/i.test(t);
 /* The command a wrapper starts: its options with their values, durations and placeholders are skipped. */

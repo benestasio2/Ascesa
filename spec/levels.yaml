@@ -1,7 +1,7 @@
 # Reference levels. License: CC BY-SA 4.0.
 # Known configurations, each with the level the report must give and why. Every entry is a home folder that holds only the
 # files written here (paths from the home folder; {user} is the folder where VS Code and Claude Desktop keep their
-# settings on that system). A test writes the files, scans them and compares the level (src/engine/levels.test.ts).
+# settings on that system). A test writes the files, scans them and compares the level (src/conformance/levels.test.ts).
 # spec/levels.md is generated from this file (npm run spec-doc). Fictitious data only: no answers, so nothing is known
 # about the data (impact 2, 3 with irreversible actions).
 version: 1.0.0
@@ -251,3 +251,29 @@ levels:
     files: { "{user}/Claude/claude_desktop_config.json": { mcpServers: { mine: { command: npx, args: ["-y", "@fictitious/unknown-server@1.0.0"] } } } }
     level: low
     why: "Nobody knows what it does: to find out. What it could do at worst is listed apart and does not set the level."
+
+  # Nothing found, and something not seen: no level can be given
+  - id: blank-nothing
+    title: "No agent platform on the computer"
+    os: [windows, macos, linux]
+    files: {}
+    level: not-assessable
+    why: "There is nothing to assess: it is not a good result."
+  - id: blank-cursor
+    title: "Cursor alone, without servers"
+    os: [windows, macos]
+    files: { .cursor/mcp.json: { mcpServers: {} } }
+    level: not-assessable
+    why: "Of Cursor only the MCP servers are read, not its own tools, the permissions and the sandbox."
+  - id: blank-desktop
+    title: "Claude Desktop alone, without servers"
+    os: [windows, macos]
+    files: { "{user}/Claude/claude_desktop_config.json": { mcpServers: {} } }
+    level: not-assessable
+    why: "The connectors of the account (Gmail, Drive) are not in the files of the computer."
+  - id: blank-codex-broken
+    title: "Codex with a configuration that cannot be read"
+    os: [windows, macos, linux]
+    files: { .codex/config.toml: "approval_policy = [" }
+    level: not-assessable
+    why: "The file that says what it can do is there, and it is not understood."

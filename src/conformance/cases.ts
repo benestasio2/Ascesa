@@ -15,6 +15,8 @@ export interface Expect {
   controls?: { rule: string; subject: string; outcome: 'passed' | 'failed' | 'not-applicable' | 'not-evaluated' }[];
   /* Number of causes of a rule. */
   causes?: Record<string, number>;
+  /* false: part of the environment was not seen, so finding no risk is not a result. */
+  assessable?: boolean;
   /* Risks: id with likelihood, consequence and level. */
   risks?: { id: string; likelihood: number; consequence: number; level: string }[];
 }
@@ -106,6 +108,9 @@ export const CASES: Case[] = [
   { id: 'r03-limite-allow-innocuo', title: 'Approvazione di ogni azione con un comando non distruttivo in allow: media', rule: 'R3', kind: 'boundary',
     snapshot: snap([cc('cc', ['Read', 'WebSearch'], { mcp_servers: ['srv-redis'], permissions: { mode: 'ask', allow: ['Bash(ls:*)'], evidence: proof('default') } })], { mcp_servers: [mcp('srv-redis', 'cc', '@modelcontextprotocol/server-redis')] as never }),
     expect: { present: [{ rule: 'R3', agent: 'cc', severity: 'medium' }] } },
+  { id: 'r03-limite-server-nome-con-segni', title: 'Uno strumento preapprovato di un server con una parentesi nel nome: la regola lo scrive con __, e vale lo stesso', rule: 'R3', kind: 'boundary',
+    snapshot: snap([cc('cc', ['WebFetch'], { mcp_servers: ['srv-n'], permissions: allowed('mcp__Netlify__lavoro___deploy_site') })], { mcp_servers: [mcp('srv-n', 'cc', '@netlify/mcp', { name: 'Netlify (lavoro)', pinned: true, version: '1.5.0' })] as never }),
+    expect: { present: [{ rule: 'R3', agent: 'cc', severity: 'high' }] } },
   { id: 'r03-limite-server-strumento-lettura', title: 'Approvazione di ogni azione con uno strumento di sola lettura del server in allow: media', rule: 'R3', kind: 'boundary',
     snapshot: snap([cc('cc', ['Read'], { mcp_servers: ['srv-gh'], permissions: { mode: 'ask', allow: ['mcp__srv-gh__get_issue'], evidence: [...proof('default'), ...proof('mcp__srv-gh__get_issue', 'permissions.allow')] } })], { mcp_servers: [mcp('srv-gh', 'cc', '@modelcontextprotocol/server-github')] as never }),
     expect: { present: [{ rule: 'R3', agent: 'cc', severity: 'medium' }] } },
@@ -201,6 +206,9 @@ export const CASES: Case[] = [
   { id: 'r11-negativo', title: 'Versione fissata', rule: 'R11', kind: 'negative',
     snapshot: snap([cc('cc', [], { mcp_servers: ['srv-m'] })], { mcp_servers: [mcp('srv-m', 'cc', '@modelcontextprotocol/server-memory', { pinned: true, version: '1.0.0' })] as never }),
     expect: { absent: ['R11'], controls: [{ rule: 'R11', subject: 'srv-m', outcome: 'passed' }] } },
+  { id: 'r11-limite-avvio-non-letto', title: 'Il comando di avvio non dice quale pacchetto è: non valutato, non superato', rule: 'R11', kind: 'boundary',
+    snapshot: snap([cc('cc', [], { mcp_servers: ['srv-m'] })], { mcp_servers: [{ id: 'srv-m', name: 'srv-m', client: 'cc', scope: 'user', transport: 'stdio', command: 'cmd', start_unread: true }] as never }),
+    expect: { absent: ['R11'], controls: [{ rule: 'R11', subject: 'srv-m', outcome: 'not-evaluated' }, { rule: 'R16', subject: 'srv-m', outcome: 'not-evaluated' }, { rule: 'R25', subject: 'srv-m', outcome: 'not-evaluated' }] } },
   { id: 'r11-limite-non-pacchetto', title: 'Server non avviato da un gestore di pacchetti: non applicabile', rule: 'R11', kind: 'boundary',
     snapshot: snap([cc('cc', [], { mcp_servers: ['srv-m'] })], { mcp_servers: [mcp('srv-m', 'cc', '@modelcontextprotocol/server-memory')] as never }),
     expect: { absent: ['R11'], controls: [{ rule: 'R11', subject: 'srv-m', outcome: 'not-applicable' }] } },
@@ -532,4 +540,14 @@ export const CASES: Case[] = [
       { mcp_servers: [mcp('srv-n', 'cc', '@modelcontextprotocol/server-memory', { pinned: false })] as never,
         skills: [{ id: 'sk', client: 'cc', name: 'triage', source: 'user', path: '~/.claude/skills/triage/SKILL.md', signals: ['download-run'] }] as never }, 'macos'),
     expect: { present: [{ rule: 'R17', agent: 'cc' }, { rule: 'R11', agent: 'cc' }] } },
+
+  // Nothing found is a result only when everything the level depends on was read.
+  { id: 'rk-08-nessuna-piattaforma', title: 'Nessuna piattaforma trovata: non c’è niente da valutare, non è «nessun rischio»', rule: 'risk', kind: 'risk',
+    snapshot: snap([]), expect: { assessable: false } },
+  { id: 'rk-09-solo-server', title: 'Cursor senza server: di Cursor si vedono solo i server, quindi il livello non si può dire', rule: 'risk', kind: 'risk',
+    snapshot: snap([{ id: 'cursor', kind: 'cursor', config_files: ['~/.cursor/mcp.json'] } as Client]), expect: { absent: ['R1', 'R2', 'R3'], assessable: false } },
+  { id: 'rk-10-file-illeggibile', title: 'Una piattaforma senza rischi e il file di un’altra non leggibile: il livello non si può dire', rule: 'risk', kind: 'risk',
+    snapshot: snap([cc('cc', ['Read'], { permissions: ASK })], { coverage: { searched: [{ source: 'codex-cli', location: '~/.codex/config.toml', status: 'unparsable' }], not_covered: [] } as never }), expect: { assessable: false } },
+  { id: 'rk-11-letto-tutto', title: 'Una piattaforma che legge soltanto, tutto letto: nessun rischio è un risultato', rule: 'risk', kind: 'risk',
+    snapshot: snap([cc('cc', ['Read'], { permissions: ASK })]), expect: { absent: ['R1', 'R2', 'R3'], assessable: true } },
 ];

@@ -1,9 +1,10 @@
 /* A snapshot written by an earlier version, in the form this one writes. Until 0.6.0 permission rules, package names,
    hook patterns and allowed domains were kept as they were in the files, credentials included: a report built today from
    a saved snapshot must hold no more than a new scan would. Applied to a recent snapshot it changes nothing. */
+import { shortName } from '../engine/engine.ts';
 import type { Snapshot } from '../engine/types.ts';
 import { safePackage } from './launcher.ts';
-import { NOT_RECORDED, safeHost, safeMatcher, safeProgram, safeRule, safeValue, sweeper } from './safe.ts';
+import { NOT_RECORDED, isName, readable, safeHost, safeMatcher, safeProgram, safeRule, safeValue, sweeper } from './safe.ts';
 
 type Rec = Record<string, any>;
 const uniq = (xs: string[]) => [...new Set(xs)].sort();
@@ -33,7 +34,7 @@ export function cleanSnapshot(snap: Snapshot): Snapshot {
     k.value = v === undefined ? NOT_RECORDED : safeValue(k.key, v);
   }
   const sweep = sweeper([]);
-  const walk = (v: unknown, key = ''): unknown => typeof v === 'string' ? (/^(?:id|client|store|identity|mcp_server)$/.test(key) ? v : sweep(v))
-    : Array.isArray(v) ? v.map(x => walk(x, key)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x, k)])) : v;
+  const walk = (v: unknown, key = ''): unknown => typeof v === 'string' ? (/(?:^|\.)(?:id|client|store|identity|mcp_server)$/.test(key) ? v : isName(key) ? shortName(readable(v, sweep)) : readable(v, sweep))
+    : Array.isArray(v) ? v.map(x => walk(x, key)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x, `${key}.${k}`)])) : v;
   return walk(s) as Snapshot;
 }

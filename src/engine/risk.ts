@@ -10,7 +10,7 @@
    date or residual. Whoever uses it manages the risk, and the next scan shows the effect.
    Pure and deterministic. */
 import type { ApprovalState, ExitChannel, Finding, Result } from './engine.ts';
-import { CHANNELS, networkRestricted } from './engine.ts';
+import { CHANNELS, fnv, networkRestricted } from './engine.ts';
 import type { CatalogEntry, Severity, Snapshot } from './types.ts';
 
 export type RiskKind = 'leak' | 'integrity' | 'instructions' | 'cloud' | 'credential' | 'supply' | 'accountability' | 'unknown' | 'governance' | 'weakness';
@@ -65,12 +65,15 @@ const APPROVAL: Record<ApprovalState, Factor> = { no: { code: 'approval-no', poi
 const SHELLS = ['Bash', 'PowerShell', 'shell', 'runInTerminal'];
 export const sandboxable = (catalog: CatalogEntry[]) => new Set(catalog.filter(e => (e.conditions ?? []).some(c => c.when === 'sandbox-network-unrestricted' && (c.add ?? []).includes('E'))
   || (e.kind === 'builtin-tool' && (e.tools ?? []).some(t => t.capabilities.includes('E') && t.names.some(n => SHELLS.includes(n))))).map(e => e.id));
+/* The same risk has the same id in every scan. Two long names that start in the same way stay two risks. */
+export const riskId = (key: string) => { const k = key.replace(/[^\w|.-]/g, ''); return `RK-${k.length > 60 ? `${k.slice(0, 51)}-${fnv(key).slice(0, 8)}` : k}`; };
 export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel; storeData?: Record<string, string[]>; open?: string[]; catalog?: CatalogEntry[] } = {}): Risk[] {
   const boxed = opts.catalog ? sandboxable(opts.catalog) : undefined;
   const threshold = opts.threshold ?? 'medium';
   const open = new Set(opts.open ?? res.causes.map(c => c.id));
   const causes = res.causes.filter(c => open.has(c.id));
-  const fOf = (cid: string) => res.findings.filter(f => causes.find(c => c.id === cid)!.findings.includes(f.id));
+  const byId = new Map(res.findings.map(f => [f.id, f])), found = new Map(causes.map(c => [c.id, c.findings.map(id => byId.get(id)!)]));
+  const fOf = (cid: string) => found.get(cid)!;
   const agentOf = (id: string | null) => (id ? res.agents.find(a => a.id === id) : undefined);
   const clientOf = (agent: string | null) => agentOf(agent)?.client ?? (agent && snap.clients.some(c => c.id === agent) ? agent : null);
   const stores = new Set(res.graph.nodes.filter(n => n.kind === 'store').map(n => n.id));
@@ -176,7 +179,7 @@ export function risks(snap: Snapshot, res: Result, opts: { threshold?: RiskLevel
       ...(fs.some(f => f.unverified?.length) ? ['unverified-catalog' as const] : []), ...(factors.some(x => x.code === 'approval-unverified') || (acting && approval?.source === 'default') ? ['approval-unverified' as const] : [])];
     const above = LEVELS.indexOf(level) > LEVELS.indexOf(threshold);
     const ch = g.kind === 'leak' && a ? new Set(a.items.filter(it => it.caps.includes('E')).flatMap(it => it.channels ?? ['unknown' as const])) : new Set<ExitChannel>();
-    out.push({ id: `RK-${key.replace(/[^\w|.-]/g, '').slice(0, 60)}`, kind: g.kind, agent: g.agent, client: g.client, subject: g.subject, causes: g.causes, assets,
+    out.push({ id: riskId(key), kind: g.kind, agent: g.agent, client: g.client, subject: g.subject, causes: g.causes, assets,
       likelihood: { points, value, factors, ...(cap ? { cap } : {}) }, consequence: { value: consequence, data, irreversible },
       score, level, above,
       tentative, ...(experimental ? { experimental: true as const } : {}), ...(worst ? { worst_case: true as const } : {}),

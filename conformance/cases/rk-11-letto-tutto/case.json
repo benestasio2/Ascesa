@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
+  "id": "rk-11-letto-tutto",
+  "title": "Una piattaforma che legge soltanto, tutto letto: nessun rischio è un risultato",
+  "rule": "risk",
+  "kind": "risk",
+  "expect": {
+    "absent": [
+      "R1",
+      "R2",
+      "R3"
+    ],
+    "assessable": true
+  }
+}

@@ -1,31 +1,36 @@
-/* The single glossary of the report: one Italian term per concept, used everywhere (texts, evidence, graph).
+/* The single glossary of the report: one term per concept in each language, used everywhere (texts, evidence, graph).
    Technical identifiers and configuration keys keep their original form. */
+import { L, lang, list, locale, words } from '../engine/lang.ts';
 import type { Cap, Severity } from '../engine/types.ts';
 
 /* Text in the page: a name read from a file is never markup. */
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 /* Products and systems, as their makers write them. */
-export const CLIENT_IT: Record<string, string> = { 'claude-code': 'Claude Code', 'claude-desktop': 'Claude Desktop', 'claude-account': 'Account Claude', vscode: 'VS Code', cursor: 'Cursor', cline: 'Cline', windsurf: 'Windsurf', continue: 'Continue', 'gemini-cli': 'Gemini CLI', 'codex-cli': 'Codex CLI', zed: 'Zed', goose: 'Goose', 'lm-studio': 'LM Studio' };
+const PRODUCTS = { 'claude-code': 'Claude Code', 'claude-desktop': 'Claude Desktop', vscode: 'VS Code', cursor: 'Cursor', cline: 'Cline', windsurf: 'Windsurf', continue: 'Continue', 'gemini-cli': 'Gemini CLI', 'codex-cli': 'Codex CLI', zed: 'Zed', goose: 'Goose', 'lm-studio': 'LM Studio' };
+export const CLIENT_IT = words<Record<string, string>>({ ...PRODUCTS, 'claude-account': 'Account Claude' }, { ...PRODUCTS, 'claude-account': 'Claude account' });
 export const OS_IT: Record<string, string> = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
 /* Factors of the likelihood (engine/risk.ts, FACTORS). */
-export const FACTOR_IT: Record<string, string> = { 'exposure-direct': 'contenuti non fidati letti direttamente', 'exposure-indirect-1': 'contenuti non fidati attraverso un passaggio',
+export const FACTOR_IT = words<Record<string, string>>({ 'exposure-direct': 'contenuti non fidati letti direttamente', 'exposure-indirect-1': 'contenuti non fidati attraverso un passaggio',
   'exposure-indirect-2': 'contenuti non fidati attraverso due o più passaggi', 'exposure-cloud': 'accesso dal cloud', 'exposure-latent': 'esposizione latente', 'known-malicious': 'pacchetto malevolo noto',
   'approval-no': 'azioni senza conferma', 'approval-partial': 'alcune azioni non chiedono conferma', 'approval-filtered': 'le azioni le controlla un modello, che chiede a te solo per alcune',
   'approval-unverified': 'conferma delle azioni non letta nella configurazione', 'approval-yes': 'conferma di ogni azione', 'sandbox-confined': 'i comandi restano nella cartella di lavoro, senza rete',
   'no-network-sandbox': 'invio all’esterno senza sandbox di rete', 'auto-mcp': 'strumenti MCP approvati automaticamente',
-  supply: 'pacchetti senza versione fissata o con vulnerabilità note' };
+  supply: 'pacchetti senza versione fissata o con vulnerabilità note' }, { 'exposure-direct': 'untrusted content read directly', 'exposure-indirect-1': 'untrusted content that arrives through one step',
+  'exposure-indirect-2': 'untrusted content that arrives through two steps or more', 'exposure-cloud': 'access from the cloud', 'exposure-latent': 'latent exposure', 'known-malicious': 'known malicious package',
+  'approval-no': 'actions without confirmation', 'approval-partial': 'some actions do not ask for confirmation', 'approval-filtered': 'a model checks the actions and asks you only about some',
+  'approval-unverified': 'how actions are confirmed is not in the configuration read', 'approval-yes': 'every action is confirmed', 'sandbox-confined': 'commands stay in the working folder, without network',
+  'no-network-sandbox': 'data can be sent out, with no network sandbox', 'auto-mcp': 'MCP tools approved automatically',
+  supply: 'packages without a fixed version or with known vulnerabilities' });
 
-export const CAP: Record<Cap, string> = {
-  U: 'contenuti non fidati', P: 'dati privati', E: 'invio all’esterno', W: 'scrittura in spazi condivisi', A: 'azioni irreversibili',
-};
+export const CAP = words<Record<Cap, string>>({ U: 'contenuti non fidati', P: 'dati privati', E: 'invio all’esterno', W: 'scrittura in spazi condivisi', A: 'azioni irreversibili' },
+  { U: 'untrusted content', P: 'private data', E: 'sending data out', W: 'writing in shared spaces', A: 'irreversible actions' });
 /* Severity scale (D-2): low and review are shown as Info. */
-export const SEV_LABEL: Record<Severity, string> = { critical: 'Critica', high: 'Alta', medium: 'Media', low: 'Info', review: 'Info' };
-export const SEV_PLURAL: Record<Severity, [string, string]> = {
-  critical: ['critica', 'critiche'], high: ['alta', 'alte'], medium: ['media', 'medie'], low: ['info', 'info'], review: ['info', 'info'],
-};
-export const LEVEL: Record<Severity, string> = { critical: 'Critico', high: 'Alto', medium: 'Medio', low: 'Info', review: 'Info' };
+export const SEV_LABEL = words<Record<Severity, string>>({ critical: 'Critica', high: 'Alta', medium: 'Media', low: 'Info', review: 'Info' }, { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Info', review: 'Info' });
+export const SEV_PLURAL = words<Record<Severity, [string, string]>>({ critical: ['critica', 'critiche'], high: ['alta', 'alte'], medium: ['media', 'medie'], low: ['info', 'info'], review: ['info', 'info'] },
+  { critical: ['critical', 'critical'], high: ['high', 'high'], medium: ['medium', 'medium'], low: ['info', 'info'], review: ['info', 'info'] });
+export const LEVEL = words<Record<Severity, string>>({ critical: 'Critico', high: 'Alto', medium: 'Medio', low: 'Info', review: 'Info' }, { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Info', review: 'Info' });
 
-export const GLOSSARY: [string, string][] = [
+export const GLOSSARY = words<[string, string][]>([
   ['Piattaforma', 'Il software o l’account che esegue gli agenti e ne possiede strumenti e permessi: Claude Code, Claude Desktop, VS Code, l’account Claude nel cloud.'],
   ['Agente', 'Un’entità con istruzioni proprie che lavora attraverso una piattaforma: sotto-agenti, skill, routine, ruoli definiti nelle istruzioni.'],
   ['Componente', 'Piattaforma o agente, quando la regola vale per entrambi.'],
@@ -42,26 +47,49 @@ export const GLOSSARY: [string, string][] = [
   ['Solo traccia', 'Un file mostra che c’è stato in passato, non che esiste ora.'],
   ['Configurato, non attivo', 'Presente nei file ma spento o non approvato.'],
   ['Conosciuto', 'Dichiarato da te nel questionario. Affianca le evidenze, non le sostituisce.'],
-];
+], [
+  ['Platform', 'The software or the account that runs the agents and holds their tools and permissions: Claude Code, Claude Desktop, VS Code, the Claude account in the cloud.'],
+  ['Agent', 'Something with instructions of its own that works through a platform: sub-agents, skills, routines, roles defined in the instructions.'],
+  ['Component', 'A platform or an agent, when the rule holds for both.'],
+  ['Untrusted content', 'Text that other people can write: web pages, email, shared files and documents, messages, issues, search results.'],
+  ['Private data', 'Files, mail, documents and other data, yours or of other people, that a tool can read.'],
+  ['Sending data out', 'The ability to get data out of the computer: web requests, email, publishing, writing on a remote service.'],
+  ['Writing in shared spaces', 'Writing in a space that other components read too.'],
+  ['Irreversible actions', 'Deleting, overwriting, merging, publishing.'],
+  ['Space', 'A folder, a repository or a database that the components read or write.'],
+  ['Trifecta', 'Untrusted content, private data and sending data out on the same component: one manipulated text is enough to get the data out.'],
+  ['Finding', 'A problem found by a rule, with its path, its evidence and its remedy.'],
+  ['Detected', 'Read in the configuration of the computer.'],
+  ['Inferred', 'Taken from the catalog, not from the configuration (for example the built-in tools of a platform).'],
+  ['Trace only', 'A file shows that it was there in the past, not that it is there now.'],
+  ['Configured, not active', 'Present in the files, but turned off or not approved.'],
+  ['Declared', 'Said by you in the questionnaire. It stands next to the evidence and does not replace it.'],
+]);
 
 /* The kinds of risk in two or three words: the same in the page and in the text for an assistant. */
-export const RISK_KIND: Record<string, string> = { leak: 'Uscita di dati', integrity: 'Azioni irreversibili', instructions: 'Istruzioni alterabili', cloud: 'Cartella aperta al cloud', credential: 'Credenziali esposte',
-  supply: 'Componenti di terzi', accountability: 'Azioni non attribuibili', unknown: 'Strumento sconosciuto', governance: 'Elementi senza responsabile', weakness: 'Impostazioni non sicure' };
+export const RISK_KIND = words<Record<string, string>>({ leak: 'Uscita di dati', integrity: 'Azioni irreversibili', instructions: 'Istruzioni alterabili', cloud: 'Cartella aperta al cloud', credential: 'Credenziali esposte',
+  supply: 'Componenti di terzi', accountability: 'Azioni non attribuibili', unknown: 'Strumento sconosciuto', governance: 'Elementi senza responsabile', weakness: 'Impostazioni non sicure' },
+{ leak: 'Data leak', integrity: 'Irreversible actions', instructions: 'Instructions that can be altered', cloud: 'Folder open to the cloud', credential: 'Exposed credentials',
+  supply: 'Third-party components', accountability: 'Actions nobody can attribute', unknown: 'Unknown tool', governance: 'Elements without an owner', weakness: 'Unsafe settings' });
 
 /* The rows of the plan that point to a cause: the action (or what is left to decide, when the remedy is already in place)
    and what the simulation says of its remedies. what: the components to look into, when the action is to find out what
    they do. The same words in the page and in the text for an assistant. */
-export const causeAction = (fix: string, names: string, remedy?: string, what: string[] = []) => `${remedy === 'applied' ? 'Decidi se accettare il rischio che resta: il rimedio c’è già' : `${fix}${what.length ? `: ${few(what)}` : ''}`}${names ? ` (${names})` : ''}`;
-export const few = (xs: string[], n = 3) => (xs.length > n ? `${xs.slice(0, n).join(', ')} e altri ${xs.length - n}` : xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} e ${xs[xs.length - 1]}`);
+export const causeAction = (fix: string, names: string, remedy?: string, what: string[] = []) => `${remedy === 'applied' ? L('Decidi se accettare il rischio che resta: il rimedio c’è già', 'Decide whether to accept the risk that is left: the remedy is already in place') : `${fix}${what.length ? `: ${few(what)}` : ''}`}${names ? ` (${names})` : ''}`;
+export const few = (xs: string[], n = 3) => (xs.length > n ? `${xs.slice(0, n).join(', ')} ${L('e altri', 'and')} ${xs.length - n}${L('', ' more')}` : list(xs));
 /* Why a row of the plan does not count in the level. */
-export const notCounted = (cs: { experimental?: boolean; worst_case?: boolean }[]) => cs.length && cs.every(c => c.worst_case) ? 'Rischio solo possibile, di un componente sconosciuto: non conta nel livello'
-  : cs.length && cs.every(c => c.experimental) ? 'Viene da una regola sperimentale: non conta nel livello' : 'Riguarda solo rischi possibili: non cambia il livello';
-export const REMEDY_SAYS: Record<string, string> = { closes: 'la chiudono i rimedi indicati, applicati tutti', partial: 'i rimedi indicati la riducono, non la chiudono', none: 'i rimedi indicati non bastano da soli',
-  manual: 'se i rimedi indicati la chiudono lo dice la prossima scansione', applied: 'il rimedio c’è già e la gravità ne tiene conto' };
+export const notCounted = (cs: { experimental?: boolean; worst_case?: boolean }[]) => cs.length && cs.every(c => c.worst_case) ? L('Rischio solo possibile, di un componente sconosciuto: non conta nel livello', 'Only a possible risk, of an unknown component: it does not count in the level')
+  : cs.length && cs.every(c => c.experimental) ? L('Viene da una regola sperimentale: non conta nel livello', 'It comes from an experimental rule: it does not count in the level') : L('Riguarda solo rischi possibili: non cambia il livello', 'It concerns only possible risks: it does not change the level');
+export const REMEDY_SAYS = words<Record<string, string>>({ closes: 'la chiudono i rimedi indicati, applicati tutti', partial: 'i rimedi indicati la riducono, non la chiudono', none: 'i rimedi indicati non bastano da soli',
+  manual: 'se i rimedi indicati la chiudono lo dice la prossima scansione', applied: 'il rimedio c’è già e la gravità ne tiene conto' },
+{ closes: 'the remedies listed close it, all applied', partial: 'the remedies listed reduce it, they do not close it', none: 'the remedies listed are not enough by themselves',
+  manual: 'the next scan says whether the remedies listed close it', applied: 'the remedy is already in place and the severity takes it into account' });
 
 /* The same for the first actions of the summary, where no cause has been named yet. */
-export const REMEDY_START: Record<string, string> = { closes: 'I rimedi indicati bastano, se applicati tutti', partial: 'I rimedi indicati riducono il rischio, non lo tolgono', none: 'I rimedi indicati da soli non bastano',
-  manual: 'Se basta lo dice la prossima scansione', applied: 'Il rimedio c’è già' };
+export const REMEDY_START = words<Record<string, string>>({ closes: 'I rimedi indicati bastano, se applicati tutti', partial: 'I rimedi indicati riducono il rischio, non lo tolgono', none: 'I rimedi indicati da soli non bastano',
+  manual: 'Se basta lo dice la prossima scansione', applied: 'Il rimedio c’è già' },
+{ closes: 'The remedies listed are enough, if you apply them all', partial: 'The remedies listed reduce the risk, they do not remove it', none: 'The remedies listed are not enough by themselves',
+  manual: 'The next scan says whether it is enough', applied: 'The remedy is already in place' });
 
 /* The order of the remediation plan in words, the same in the page and in the document for an assistant: the actions to
    begin with (keys), when they change something; the others by severity; the ones that do not count in the level. Empty
@@ -69,21 +97,26 @@ export const REMEDY_START: Record<string, string> = { closes: 'I rimedi indicati
 export function planOrder(rows: { key: string; counts: boolean; remedy?: string }[], keys: string[] = []): string {
   const first = rows.filter(r => keys.includes(r.key)), main = rows.filter(r => r.counts).length;
   if (rows.length <= first.length) return '';
-  const begin = !first.some(r => r.counts && r.remedy !== 'applied' && r.remedy !== 'none') ? '' : first.length === 1 ? 'quella che abbassa di più il rischio' : `le ${first.length === 2 ? 'due' : 'tre'} che insieme abbassano di più il rischio`;
-  const rest = main <= (begin ? first.length : 1) ? '' : begin ? 'le altre, dalla causa più grave alla meno grave' : 'dalla causa più grave alla meno grave';
-  return [begin, rest, main && main < rows.length ? 'in fondo quelle che non contano nel livello' : ''].filter(Boolean).join('; ');
+  const begin = !first.some(r => r.counts && r.remedy !== 'applied' && r.remedy !== 'none') ? '' : first.length === 1 ? L('quella che abbassa di più il rischio', 'the one that lowers the risk the most') : L(`le ${first.length === 2 ? 'due' : 'tre'} che insieme abbassano di più il rischio`, `the ${first.length === 2 ? 'two' : 'three'} that together lower the risk the most`);
+  const rest = main <= (begin ? first.length : 1) ? '' : begin ? L('le altre, dalla causa più grave alla meno grave', 'the others, from the most severe cause to the least') : L('dalla causa più grave alla meno grave', 'from the most severe cause to the least');
+  return [begin, rest, main && main < rows.length ? L('in fondo quelle che non contano nel livello', 'at the end the ones that do not count in the level') : ''].filter(Boolean).join('; ');
 }
 
 /* Severity scale (A2): criteria and an example for each level. */
-export const SCALE: [string, string, string][] = [
+export const SCALE = words<[string, string, string][]>([
   ['Critica', 'Basta un contenuto manipolato per far uscire i dati privati: contenuti non fidati, dati privati e invio all’esterno sullo stesso componente o lungo lo stesso percorso.', 'Una piattaforma legge pagine web, vede i file del progetto e può fare richieste di rete.'],
   ['Alta', 'Un contenuto manipolato può causare un danno duraturo o irreversibile, senza però un’uscita diretta dei dati.', 'Istruzioni di un agente modificabili da un componente esposto; azioni irreversibili senza conferma.'],
   ['Media', 'Un controllo manca o è più largo del necessario: da solo non basta a un attacco, ma lo rende più facile o più difficile da scoprire.', 'Sandbox scritta ma spenta; una cartella aperta a sessioni cloud.'],
   ['Info', 'Da rivedere: manca un’informazione per giudicare.', 'Uno strumento che non è nel catalogo.'],
-];
+], [
+  ['Critical', 'One manipulated text is enough to get private data out: untrusted content, private data and sending data out on the same component or along the same path.', 'A platform reads web pages, sees the files of the project and can make network requests.'],
+  ['High', 'A manipulated text can cause lasting or irreversible damage, but no direct leak of data.', 'Instructions of an agent that an exposed component can change; irreversible actions without confirmation.'],
+  ['Medium', 'A control is missing or wider than it has to be: not enough for an attack by itself, but it makes one easier, or harder to notice.', 'A sandbox written but turned off; a folder open to cloud sessions.'],
+  ['Info', 'To be reviewed: something needed to judge is missing.', 'A tool that is not in the catalog.'],
+]);
 
-/* Areas the collector could not cover, in plain Italian; unknown areas are shown as written. */
-export const NOT_COVERED_IT: Record<string, string> = {
+/* Areas the collector could not cover, in plain words; unknown areas are shown as written. */
+export const NOT_COVERED_IT = words<Record<string, string>>({
   'Cloud routines and SaaS agents': 'Routine cloud e agenti online (visti solo dagli accessi alle cartelle)',
   'Instruction files in subfolders': 'File di istruzioni nelle sottocartelle dei progetti: le piattaforme li leggono solo quando lavorano lì',
   'Runtime behaviour': 'Cosa fanno davvero gli agenti mentre lavorano',
@@ -97,7 +130,21 @@ export const NOT_COVERED_IT: Record<string, string> = {
   'Tool approvals given in the apps': 'Approvazioni date dalle finestre di Claude Desktop o claude.ai agli strumenti di server e connettori («consenti sempre», «chiedi sempre»): le tiene l’app o l’account, non i file. Per questo ASCESA non vede se un connettore chiede conferma prima di ogni invio, e per quei connettori il piano può proporre solo di scollegarli',
   'Agents running in the Claude account': 'Strumenti e permessi degli agenti che girano nell’account Claude (routine, skill)',
   'Folders around the projects': 'Credenziali in sottocartelle profonde: nelle cartelle raggiunte dagli agenti si guarda un solo livello, e solo nomi e date dei file; le cartelle di altri computer in rete non si aprono',
-};
+}, {
+  'Cloud routines and SaaS agents': 'Cloud routines and online agents (seen only through the access they have to your folders)',
+  'Instruction files in subfolders': 'Instruction files in the subfolders of the projects: platforms read them only when they work there',
+  'Runtime behaviour': 'What the agents really do while they work',
+  'Effective permissions of credentials': 'What tokens and accounts can really reach and do: it is not written in the files',
+  'VS Code project folders': 'Project folders opened in VS Code and their MCP servers',
+  Continue: 'Continue (installed, configuration not read)',
+  'Claude Code plugins': 'Plugins of Claude Code',
+  'Claude Desktop extensions': 'Extensions of Claude Desktop',
+  'Connectors of the Claude Desktop account': 'Connectors of the Claude Desktop account (Gmail, Drive…)',
+  'Connectors of web accounts': 'Connectors of web accounts',
+  'Tool approvals given in the apps': 'Approvals you gave in the windows of Claude Desktop or claude.ai to the tools of servers and connectors (“always allow”, “always ask”): the app or the account keeps them, not the files. This is why ASCESA cannot see whether a connector asks before it sends something, and for those connectors the plan can only suggest unlinking them',
+  'Agents running in the Claude account': 'Tools and permissions of the agents that run in the Claude account (routines, skills)',
+  'Folders around the projects': 'Credentials deep in subfolders: in the folders the agents reach only one level is looked at, and only names and dates of files; network folders of other computers are not opened',
+});
 
 /* Coverage notes written by the collector, in Italian; names and keys stay as they are. */
 export const DETAILS: [RegExp, string][] = [
@@ -127,12 +174,15 @@ export const DETAILS: [RegExp, string][] = [
   [/^version$/, 'versione'],
   [/^Claude account used by (.+)$/, 'Account Claude usato da $1'],
 ];
-export const detailIt = (s: string) => { for (const [re, to] of DETAILS) if (re.test(s)) return s.replace(re, to); return s; };
+/* A value the scan did not keep, alone or in a list. */
+export const valueIt = (v: string) => v.replace(/\(not recorded\)|\(non registrato\)/g, L('(non registrato)', '(not recorded)'));
+export const detailIt = (s: string) => { if (lang() === 'en') return s; for (const [re, to] of DETAILS) if (re.test(s)) return s.replace(re, to); return s; };
 
-export const GRANTEE_IT: Record<string, [string, string]> = { 'remote-session': ['sessione remota', 'sessioni remote'], routine: ['routine cloud', 'routine cloud'], extension: ['estensione', 'estensioni'], other: ['altri scrittori', 'altri scrittori'] };
+export const GRANTEE_IT = words<Record<string, [string, string]>>({ 'remote-session': ['sessione remota', 'sessioni remote'], routine: ['routine cloud', 'routine cloud'], extension: ['estensione', 'estensioni'], other: ['altri scrittori', 'altri scrittori'] },
+  { 'remote-session': ['remote session', 'remote sessions'], routine: ['cloud routine', 'cloud routines'], extension: ['extension', 'extensions'], other: ['other writers', 'other writers'] });
 /* The comparison with the previous scan also moves when ASCESA itself changes (new rules, new catalog entries). */
 /* OWASP Top 10 for Agentic Applications: identifier, title and a description of our own (never the text of OWASP). */
-export const OWASP_ASI: Record<string, [string, string]> = {
+export const OWASP_ASI = words<Record<string, [string, string]>>({
   ASI01: ['Agent Goal Hijack', 'Contenuti esterni deviano l’agente dal suo compito.'],
   ASI02: ['Tool Misuse and Exploitation', 'Strumenti legittimi usati in modo dannoso o oltre lo scopo.'],
   ASI03: ['Identity and Privilege Abuse', 'Credenziali, identità e permessi più ampi del necessario o riusati.'],
@@ -143,47 +193,64 @@ export const OWASP_ASI: Record<string, [string, string]> = {
   ASI08: ['Cascading Failures', 'Un errore in un agente si propaga agli altri.'],
   ASI09: ['Human-Agent Trust Exploitation', 'La fiducia dell’utente nell’agente sfruttata per far approvare azioni dannose.'],
   ASI10: ['Rogue Agents', 'Agenti che agiscono fuori dal controllo previsto.'],
-};
+}, {
+  ASI01: ['Agent Goal Hijack', 'Outside content turns the agent away from its task.'],
+  ASI02: ['Tool Misuse and Exploitation', 'Legitimate tools used to do harm, or beyond their purpose.'],
+  ASI03: ['Identity and Privilege Abuse', 'Credentials, identities and permissions wider than needed, or reused.'],
+  ASI04: ['Agentic Supply Chain Vulnerabilities', 'Servers, packages and skills of third parties, not checked or vulnerable.'],
+  ASI05: ['Unexpected Code Execution', 'The agent runs code or commands it should not.'],
+  ASI06: ['Memory and Context Poisoning', 'Altered memory, instructions or context that steer the runs to come.'],
+  ASI07: ['Insecure Inter-Agent Communication', 'Agents that pass data or instructions to each other without checks.'],
+  ASI08: ['Cascading Failures', 'A mistake of one agent spreads to the others.'],
+  ASI09: ['Human-Agent Trust Exploitation', 'The trust of a person in the agent, used to have harmful actions approved.'],
+  ASI10: ['Rogue Agents', 'Agents that act outside the control they should be under.'],
+});
 
 /* OWASP Agentic categories no rule covers: why, in our words. */
-export const OWASP_UNCOVERED: Record<string, string> = {
+export const OWASP_UNCOVERED = words<Record<string, string>>({
   ASI10: 'Riguarda un agente che a runtime agisce fuori dal controllo previsto: ASCESA legge solo la configurazione e non osserva il comportamento.',
-};
+}, { ASI10: 'It is about an agent that acts outside its control while it runs: ASCESA only reads the configuration and does not watch behaviour.' });
 
-export const TOOL_NOTE: Record<string, string> = { same: '',
+export const TOOL_NOTE = words<Record<string, string>>({ same: '',
   changed: ' Attenzione: tra le due scansioni ASCESA è stato aggiornato (motore, regole o catalogo); una parte delle differenze può venire dall’aggiornamento e non da cambiamenti della configurazione.',
-  unknown: ' Attenzione: la scansione precedente non registra la versione di ASCESA; se nel frattempo è stato aggiornato, una parte delle differenze può venire dall’aggiornamento e non dalla configurazione.' };
+  unknown: ' Attenzione: la scansione precedente non registra la versione di ASCESA; se nel frattempo è stato aggiornato, una parte delle differenze può venire dall’aggiornamento e non dalla configurazione.' }, { same: '',
+  changed: ' Note: ASCESA was updated between the two scans (engine, rules or catalog); some of the differences may come from the update and not from changes in the configuration.',
+  unknown: ' Note: the previous scan does not say which version of ASCESA made it; if it was updated in the meantime, some of the differences may come from the update and not from the configuration.' });
 /* "A uses the tools of X", "B uses the tools of X"... become one line per platform. */
-const INHERIT = /^(.+) usa gli strumenti di (.+): la sua definizione non li limita\.$/;
+const INHERIT = /^(.+) (?:usa gli strumenti di|uses the tools of) (.+): (?:la sua definizione non li limita|its definition does not limit them)\.$/;
 export const groupNotes = (notes: string[]) => {
   const by = new Map<string, string[]>();
   for (const n of notes) { const m = INHERIT.exec(n); if (m) by.set(m[2], [...(by.get(m[2]) ?? []), m[1]]); }
-  const grouped = [...by].map(([p, as]) => as.length === 1 ? `${as[0]} usa gli strumenti di ${p}: la sua definizione non li limita.`
-    : `${as.slice(0, -1).join(', ')} e ${as[as.length - 1]} usano gli strumenti di ${p}: le loro definizioni non li limitano.`);
+  const grouped = [...by].map(([p, as]) => as.length === 1 ? L(`${as[0]} usa gli strumenti di ${p}: la sua definizione non li limita.`, `${as[0]} uses the tools of ${p}: its definition does not limit them.`)
+    : L(`${list(as)} usano gli strumenti di ${p}: le loro definizioni non li limitano.`, `${list(as)} use the tools of ${p}: their definitions do not limit them.`));
   return [...grouped, ...notes.filter(n => !INHERIT.test(n))];
 };
 /* A grantee in plain words: "6 sessioni remote" instead of six ids; declared writers by kind. */
 export const granteesIt = (gs: { kind: string; ref: string }[]) => {
   const by = new Map<string, number>();
   gs.forEach(g => by.set(g.kind, (by.get(g.kind) ?? 0) + 1));
-  return [...by].map(([k, n]) => k === 'other' ? 'altri scrittori dichiarati nel questionario' : `${n} ${(GRANTEE_IT[k] ?? [k, k])[n === 1 ? 0 : 1]}`).join(', ');
+  return [...by].map(([k, n]) => k === 'other' ? L('altri scrittori dichiarati nel questionario', 'other writers declared in the questionnaire') : `${n} ${(GRANTEE_IT[k] ?? [k, k])[n === 1 ? 0 : 1]}`).join(', ');
 };
 
-/* Italian helpers for generated texts (1.10). */
-/* "a" before a name, "ad" before a word starting with a: "ad Assistente vendite", "a Claude Code". */
-export const prepA = (s: string) => (/^[aA]/.test(s) ? 'ad ' : 'a ') + s;
-/* Date of a scan: "del 13 novembre 2026", "dell’8 novembre 2026", "dell’11 novembre 2026", "del 1° novembre 2026". */
+/* Helpers for generated texts (1.10). */
+/* "a" before a name, "ad" before a word starting with a: "ad Assistente vendite", "a Claude Code"; "to" in English. */
+export const prepA = (s: string) => L(/^[aA]/.test(s) ? 'ad ' : 'a ', '') + s;
+/* Date of a scan: "del 13 novembre 2026", "dell’8 novembre 2026", "del 1° novembre 2026"; "of 13 November 2026". */
 export const dateOf = (d: Date) => {
-  const day = d.getUTCDate(), rest = d.toLocaleDateString('it-IT', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const day = d.getUTCDate(), rest = d.toLocaleDateString(locale(), { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  if (lang() === 'en') return `of ${day} ${rest}`;
   return `${day === 8 || day === 11 ? 'dell’' : 'del '}${day === 1 ? '1°' : day} ${rest}`;
 };
 /* What kind of space a store is, as a noun with its article. */
-export const STORE_IT: Record<string, [string, string]> = {
+export const STORE_IT = words<Record<string, [string, string]>>({
   folder: ['cartella', 'la cartella'], 'git-repo': ['repository', 'il repository'], database: ['database', 'il database'], mailbox: ['casella di posta', 'la casella di posta'],
   'cloud-drive': ['spazio cloud', 'lo spazio cloud'], web: ['sito', 'il sito'], other: ['spazio', 'lo spazio'],
-};
+}, {
+  folder: ['folder', 'the folder'], 'git-repo': ['repository', 'the repository'], database: ['database', 'the database'], mailbox: ['mailbox', 'the mailbox'],
+  'cloud-drive': ['cloud space', 'the cloud space'], web: ['site', 'the site'], other: ['space', 'the space'],
+});
 /* The kind of untrusted content a tool brings in, from its name: only what the component really reads (1.9). */
-export const inputKind = (tool: string) => /web|fetch|search|browser|http/i.test(tool) ? 'una pagina web'
-  : /mail/i.test(tool) ? 'un’email' : /slack|teams|chat|message|discord/i.test(tool) ? 'un messaggio'
-  : /github|gitlab|issue|jira|linear/i.test(tool) ? 'una issue o una pull request' : /drive|doc|file|notion|confluence/i.test(tool) ? 'un documento condiviso'
-  : /shell|bash|powershell|command/i.test(tool) ? 'l’output di un comando' : 'un contenuto esterno';
+export const inputKind = (tool: string) => /web|fetch|search|browser|http/i.test(tool) ? L('una pagina web', 'a web page')
+  : /mail/i.test(tool) ? L('un’email', 'an email') : /slack|teams|chat|message|discord/i.test(tool) ? L('un messaggio', 'a message')
+  : /github|gitlab|issue|jira|linear/i.test(tool) ? L('una issue o una pull request', 'an issue or a pull request') : /drive|doc|file|notion|confluence/i.test(tool) ? L('un documento condiviso', 'a shared document')
+  : /shell|bash|powershell|command/i.test(tool) ? L('l’output di un comando', 'the output of a command') : L('un contenuto esterno', 'some outside content');

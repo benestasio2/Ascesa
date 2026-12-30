@@ -4,6 +4,7 @@
 # Norms are not listed here: they come from the controls (controls are mapped once on every norm), so one answer
 # feeds every control and norm linked to it and no question is asked twice.
 # Placeholders: {name} the element, {platform} its platform, {n} a count.
+# en: the same words in English, for the report in English; its options by value.
 version: 0.2.2
 # Highest number of questions in the "targeted" level, gates and knowledge block excluded; the rest goes to "extended".
 targeted_cap: 15
@@ -17,6 +18,10 @@ gates:
     why: "Decide il profilo: personale o organizzazione. Nel profilo personale AI Act, DORA e NIS2 non si applicano e non fanno domande; ISO/IEC 42001 e 27001 restano come riferimento."
     input: single
     options: [[personal, "Solo per me, fuori dal lavoro"], [organisation, "Per lavoro o per un’organizzazione"]]
+    en:
+      text: "What do you use these agents for?"
+      why: "It decides the profile: personal or organisation. In the personal profile the AI Act, DORA and NIS2 do not apply and ask nothing; ISO/IEC 42001 and 27001 stay as a reference."
+      options: { personal: "Only for me, outside work", organisation: "For work or for an organisation" }
   - id: sector
     key: [context, sector]
     profile: organisation
@@ -24,6 +29,10 @@ gates:
     why: "DORA riguarda il settore finanziario; NIS2 i settori essenziali e importanti."
     input: single
     options: [[finance, "Finanza, assicurazioni, pagamenti"], [essential, "Energia, trasporti, sanità, acqua, infrastrutture digitali, pubblica amministrazione"], [important, "Poste, rifiuti, chimica, alimentare, manifattura, servizi digitali, ricerca"], [other, "Altro"], [unknown, "Non so"]]
+    en:
+      text: "In which sector does the organisation work?"
+      why: "DORA is about the financial sector; NIS2 about the essential and important sectors."
+      options: { finance: "Finance, insurance, payments", essential: "Energy, transport, health, water, digital infrastructure, public administration", important: "Post, waste, chemicals, food, manufacturing, digital services, research", other: "Other", unknown: "I don’t know" }
   - id: size
     key: [context, size]
     profile: organisation
@@ -31,17 +40,27 @@ gates:
     why: "NIS2 si applica di norma dalle medie imprese in su."
     input: single
     options: [[micro, "Meno di 10 persone"], [small, "Da 10 a 49"], [medium, "Da 50 a 249"], [large, "250 o più"], [unknown, "Non so"]]
+    en:
+      text: "How big is the organisation?"
+      why: "NIS2 applies as a rule from medium-sized companies up."
+      options: { micro: "Fewer than 10 people", small: "From 10 to 49", medium: "From 50 to 249", large: "250 or more", unknown: "I don’t know" }
   - id: personal_data
     key: [context, personal_data]
     profile: organisation
     text: "Gli agenti trattano dati personali di altre persone?"
     why: "Decide se il GDPR entra nel report. Clienti, colleghi, familiari: nomi, email, documenti che li riguardano."
     input: tri
+    en:
+      text: "Do the agents process personal data of other people?"
+      why: "It decides whether the GDPR is in the report. Customers, colleagues, family: names, email, documents about them."
   - id: card_data
     key: [context, card_data]
     text: "Gli agenti possono raggiungere dati di carte di pagamento?"
     why: "Decide se PCI DSS entra nel report. Numeri di carta, anche in file o email."
     input: tri
+    en:
+      text: "Can the agents reach payment card data?"
+      why: "It decides whether PCI DSS is in the report. Card numbers, in files or email too."
   - id: ai_role
     key: [context, ai_role]
     profile: organisation
@@ -49,12 +68,19 @@ gates:
     why: "L’AI Act dà obblighi diversi a chi usa un sistema e a chi lo fornisce: ASCESA guarda i primi e, se sei anche fornitore, il report lo dice."
     input: single
     options: [[deployer, "Li usa (utilizzatore)"], [provider, "Li sviluppa o li mette sul mercato (fornitore)"], [both, "Entrambe le cose"], [unknown, "Non so"]]
+    en:
+      text: "What is the role of the organisation towards the AI systems it uses?"
+      why: "The AI Act gives different duties to who uses a system and to who provides it: ASCESA looks at the first and, if you are a provider too, the report says so."
+      options: { deployer: "It uses them (deployer)", provider: "It develops them or puts them on the market (provider)", both: "Both", unknown: "I don’t know" }
   - id: high_risk_area
     key: [context, high_risk_area]
     profile: organisation
     text: "Gli agenti aiutano a decidere su persone in ambiti sensibili?"
     why: "Lavoro e selezione, credito, assicurazioni, istruzione, sanità, servizi pubblici: sono le aree ad alto rischio dell’AI Act."
     input: tri
+    en:
+      text: "Do the agents help decide about people in sensitive areas?"
+      why: "Work and hiring, credit, insurance, education, health, public services: these are the high-risk areas of the AI Act."
 
   - id: risk_threshold
     key: [risk_threshold]
@@ -62,6 +88,10 @@ gates:
     why: "È la soglia di accettazione: i rischi sopra la soglia devono essere trattati. Se non rispondi vale “medio”."
     input: single
     options: [[low, "Basso: tratto tutto ciò che è medio o più"], [medium, "Medio (predefinito)"], [high, "Alto: tratto solo i rischi critici"]]
+    en:
+      text: "Up to which level do you accept a risk without treating it?"
+      why: "This is the acceptance threshold: the risks above it have to be treated. If you do not answer, “medium” applies."
+      options: { low: "Low: I treat everything that is medium or more", medium: "Medium (default)", high: "High: I treat only the critical risks" }
 
 questions:
   # --- trigger: finding (a rule fired) ---
@@ -74,6 +104,10 @@ questions:
     input: tri
     key: [grants_needed]
     controls: [CC-03]
+    en:
+      text: "{name}: is the cloud access to this folder still needed?"
+      why: "Because we found {n} permissions that let remote sessions or routines work on {name}."
+      effect: "If it is no longer needed, revoking it goes to the top of the plan; if it is, the finding stays and is marked as access you want."
   - id: store-writers
     trigger: finding
     on: instruction-store
@@ -84,6 +118,11 @@ questions:
     options: [[none, "Nessun altro"], [people, "Altre persone"], [cloud, "Routine o automazioni nel cloud"], [unknown, "Non so"]]
     key: [stores, "{location}", other_writers]
     controls: [CC-05]
+    en:
+      text: "{name}: who else writes there, besides the agents of this computer?"
+      why: "Because one or more agents take instructions from {name}: whoever writes there can change what they do."
+      effect: "Other writers become sources of untrusted content; “nobody else” is shown next to the evidence, without replacing it."
+      options: { none: "Nobody else", people: "Other people", cloud: "Routines or automations in the cloud", unknown: "I don’t know" }
   - id: capability-needed
     trigger: finding
     on: broad-capability
@@ -93,6 +132,10 @@ questions:
     input: matrix-tri
     key: [needs, "{id}"]
     controls: [CC-03]
+    en:
+      text: "{name}: which of these capabilities do you really need?"
+      why: "Because {name} can send data out or do actions that cannot be undone: a permission you do not need widens what manipulated content can do."
+      effect: "Every “no” becomes a finding of unneeded permission, with the remedy to remove it; every “yes” is recorded as a need you declared."
   # --- trigger: uncertainty (an element not read in the configuration) ---
   - id: connector-linked
     trigger: uncertainty
@@ -103,6 +146,10 @@ questions:
     input: tri
     key: [connectors, "{name}"]
     controls: [CC-01, CC-06]
+    en:
+      text: "{name}: is it still linked?"
+      why: "Because on the computer there is only the trace of a past link to {name}."
+      effect: "If it is still linked, it goes from a trace to a link you confirmed. If it is not, it stays as a trace, because the computer cannot show it: the plan tells you to check it in the settings of the account."
   - id: cloud-agent-sources
     trigger: uncertainty
     on: cloud-agent
@@ -113,6 +160,11 @@ questions:
     options: [[web, "Pagine web"], [email, "Email"], [files, "File o documenti condivisi"], [other, "Altro"], [none, "Nessuna"], [unknown, "Potrebbe leggerne altre che non conosco"]]
     key: [agents, "{name}", sources]
     controls: [CC-01]
+    en:
+      text: "{name}: where does it read content written by other people?"
+      why: "Because {name} runs in the cloud: what it reads and what it can do is not in the files of the computer."
+      effect: "The sources you declare go into the graph as declared, not as detected."
+      options: { web: "Web pages", email: "Email", files: "Shared files or documents", other: "Other", none: "None", unknown: "It may read others I do not know about" }
   - id: cloud-agent-writes
     trigger: uncertainty
     on: cloud-agent
@@ -123,6 +175,10 @@ questions:
     options: stores
     key: [agents, "{name}", writes]
     controls: [CC-01, CC-03]
+    en:
+      text: "{name}: in which of these spaces does it write?"
+      why: "Because {name} runs in the cloud and its permissions cannot be seen from the computer."
+      effect: "The spaces you declare become reachable by {name} in the graph."
   - id: possible-agent
     trigger: uncertainty
     on: possible-agent
@@ -133,6 +189,11 @@ questions:
     options: [[yes, "Sì"], [no, "No"]]
     key: [agents, "{name}", is_agent]
     controls: [CC-01]
+    en:
+      text: "{name}: is it an agent?"
+      why: "Because we found only one sign that points to it."
+      effect: "If it is an agent it is assessed like the others."
+      options: { yes: "Yes", no: "No" }
   # --- trigger: asset (a space, a credential or a connector found) ---
   - id: store-data
     trigger: asset
@@ -144,6 +205,11 @@ questions:
     options: [[personal, "Miei dati personali"], [third, "Dati personali di altre persone"], [economic, "Dati economici"], [credentials, "Credenziali"], [none, "Nessun dato sensibile"], [unknown, "Non so"]]
     key: [stores, "{location}", data]
     controls: [CC-04]
+    en:
+      text: "{name}: what data does it hold?"
+      why: "Because {name} is a space the agents read or write."
+      effect: "It weighs the impact of the risks that touch it and links the GDPR to the single spaces."
+      options: { personal: "My personal data", third: "Personal data of other people", economic: "Financial data", credentials: "Credentials", none: "No sensitive data", unknown: "I don’t know" }
   - id: store-visibility
     trigger: asset
     on: synced-store
@@ -154,6 +220,11 @@ questions:
     options: [[public, "Pubblico"], [private, "Privato"], [unknown, "Non so"]]
     key: [stores, "{location}", visibility]
     controls: [CC-04]
+    en:
+      text: "{name}: is the remote repository public or private?"
+      why: "Because {name} is in sync with a remote repository."
+      effect: "It stays as a note next to the space in the inventory: it changes neither findings nor risk. You can check it in the settings of the service."
+      options: { public: "Public", private: "Private", unknown: "I don’t know" }
   - id: owners
     trigger: asset
     on: inventory
@@ -163,5 +234,9 @@ questions:
     input: matrix-text
     key: [owners]
     controls: [CC-01, CC-02]
+    en:
+      text: "Who is responsible for each element?"
+      why: "Because we found {n} platforms, agents and spaces: each of them needs someone who answers for it."
+      effect: "An element without an owner becomes a finding; the answers are recorded with the name of who answers and the date."
   # --- extended level: one question per common control that rests on a declaration (controls/controls.yaml),
   #     generated by the engine for the norms not switched off (in the personal profile ISO/IEC 42001 and 27001).

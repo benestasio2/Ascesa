@@ -1,13 +1,13 @@
-/* Usage: ascesa [scan] [--out <folder>] [--no-open] [--redact] [--summary] [--answers <file>]
+/* Usage: ascesa [scan] [--out <folder>] [--lang it|en] [--no-open] [--redact] [--summary] [--answers <file>]
    Reads the agent clients of this machine (read-only, offline), writes snapshot, result and report,
    prints the findings and opens the report in the browser. Default output folder: ./ascesa-report
    Answers to the optional questionnaire (answers.json in the output folder, or the newest one downloaded from a report of this computer) are used when present.
    --redact: the page, assessment.json and findings.sarif hide every name you or your company chose behind stable placeholders;
    snapshot.json, result.json, prev.json and history.json stay complete, for the next scan: do not share them.
-   For an AI assistant: per-assistente-ai.md (real names, not written with --redact) and per-assistente-ai-anonimo.md (to share).
+   For an AI assistant: for-ai-assistant.md (real names, not written with --redact) and for-ai-assistant-anonymous.md (to share).
    Also kept in the output folder: assessment.json (everything the report shows, with versions and SHA-256 fingerprints), prev.json (causes, risks and knowledge of this scan, compared by the next one), history.json (one line per scan), findings.sarif (machine-readable findings). */
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, userInfo } from 'node:os';
 import { join, resolve } from 'node:path';
 import { checkSnapshot, collect, currentEnv, localSalt } from '../collect/collect.ts';
@@ -22,6 +22,7 @@ import { createHash } from 'node:crypto';
 import { summaryOf } from '../engine/summary.ts';
 import { REPORT_VERSION } from '../report/render.ts';
 import { historyEntries, historyFile, withSchema } from '../report/export.ts';
+import { chooseLanguage } from './language.ts';
 
 function missing(a: Analysis['assessed']): string[] {
   const name = (id: string) => { const c = (snap as unknown as Snapshot).clients.find(x => x.id === id); return c?.label ?? id; };
@@ -31,6 +32,7 @@ function missing(a: Analysis['assessed']): string[] {
 }
 const newer = (a: string, b: string) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 const args = process.argv.slice(2);
+const language = chooseLanguage(args);
 const out = resolve(args.includes('--out') ? args[args.indexOf('--out') + 1] : 'ascesa-report');
 const env = currentEnv();
 // Everything is written in the output folder, the salt included: the rest of the computer is only read.
@@ -91,8 +93,11 @@ writeFileSync(join(out, 'history.json'), JSON.stringify(historyFile(hist), null,
 // Anonymous summary (6.4): only on purpose. The environment id comes from the local salt and cannot be reversed.
 if (args.includes('--summary')) writeFileSync(join(out, 'summary.json'), JSON.stringify(summaryOf(snap as unknown as Snapshot, res, an, answers, envId, REPORT_VERSION), null, 2) + '\n');
 // Document for an AI assistant (always redacted): to ask an assistant to explain the assessment.
-if (ai) writeFileSync(join(out, 'per-assistente-ai.md'), ai);
-writeFileSync(join(out, 'per-assistente-ai-anonimo.md'), aiAnon);
+// Until 0.8 these files had an Italian name: the old ones take the new name, so that no old copy stays next to the new.
+for (const [old, now] of [['per-assistente-ai.md', 'for-ai-assistant.md'], ['per-assistente-ai-anonimo.md', 'for-ai-assistant-anonymous.md']])
+  if (existsSync(join(out, old))) renameSync(join(out, old), join(out, now));
+if (ai) writeFileSync(join(out, 'for-ai-assistant.md'), ai);
+writeFileSync(join(out, 'for-ai-assistant-anonymous.md'), aiAnon);
 const report = join(out, 'report.html');
 writeFileSync(report, html);
 
@@ -112,7 +117,7 @@ for (const f of res.findings) console.log(`${f.severity.padEnd(8)} ${f.title} ($
 const old = ctx.prev && !(ctx.prev.versions && newer(ctx.prev.versions.engine, '0.18.0'));
 const exposed = ((snap as unknown as Snapshot).secrets ?? []).filter(x => ['arg', 'permission-rule'].includes(x.kind)).map(x => `${x.name} in ${x.file}`);
 if (old && exposed.length) console.log(`\nIMPORTANT: the files written here by ASCESA 0.6.0 or earlier could contain these credentials in clear:\n- ${[...new Set(exposed)].join('\n- ')}\nThis scan has replaced them. If you shared a report or snapshot.json made before, change those credentials.`);
-console.log(`\nReport: ${report}`);
+console.log(`\nReport: ${report} (${language})`);
 if (!args.includes('--no-open')) {
   // On Windows the path goes in quotes as written: a folder named "R&D" would otherwise be read as two commands.
   const [cmd, a] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '""', `"${report}"`]] : [process.platform === 'darwin' ? 'open' : 'xdg-open', [report]];

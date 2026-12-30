@@ -2,16 +2,21 @@
    States say how sure we are: found, configured but not active, trace only, unclassified, possible.
    The "declared" column comes with the questionnaire (discrepancies: declared not found, found not declared). */
 import type { Result } from '../engine/engine.ts';
+import { L, spaceName, words } from '../engine/lang.ts';
 import { CLIENT_IT, detailIt, esc, GRANTEE_IT, STORE_IT } from './glossary.ts';
 
 type R = Record<string, unknown>;
 const arr = (v: unknown) => (Array.isArray(v) ? v as R[] : []);
-const STATE: Record<string, [string, string]> = {
+const STATE = words<Record<string, [string, string]>>({
   found: ['rilevato', 'ok'], inactive: ['configurato, non attivo', 'med'], trace: ['solo traccia', 'med'],
   unclassified: ['non classificato', 'high'], possible: ['possibile, da confermare', 'med'], active: ['permesso presente', 'high'],
   declared: ['conosciuto (dalle risposte)', 'known'],
-};
-const RUNS: Record<string, string> = { local: 'su questo PC', 'cloud-routine': 'routine cloud', 'web-chat': 'skill nella chat web' };
+}, {
+  found: ['detected', 'ok'], inactive: ['configured, not active', 'med'], trace: ['trace only', 'med'],
+  unclassified: ['not classified', 'high'], possible: ['possible, to be confirmed', 'med'], active: ['permission present', 'high'],
+  declared: ['declared (from the answers)', 'known'],
+});
+const RUNS = words<Record<string, string>>({ local: 'su questo PC', 'cloud-routine': 'routine cloud', 'web-chat': 'skill nella chat web' }, { local: 'on this computer', 'cloud-routine': 'cloud routine', 'web-chat': 'skill in the web chat' });
 
 interface Row { item: string; detail: string; state: keyof typeof STATE; platform?: boolean }
 
@@ -20,13 +25,13 @@ export function inventory(snap: R, res: Result): string {
   const unclassified = new Set(res.agents.flatMap(a => a.items.filter(i => !i.entry).map(i => i.name)));
   const clients = arr(snap.clients);
   // Product and version of a platform (1.8).
-  const product = (id: string) => { const c = clients.find(x => x.id === id); return c ? `piattaforma ${String(CLIENT_IT[String(c.kind)] ?? c.kind)}${c.version ? ' ' + String(c.version) : ''}` : 'piattaforma'; };
+  const product = (id: string) => { const c = clients.find(x => x.id === id); return `${L('piattaforma', 'platform')}${c ? ` ${String(CLIENT_IT[String(c.kind)] ?? c.kind)}${c.version ? ' ' + String(c.version) : ''}` : ''}`; };
 
   const agents: Row[] = [
     ...res.agents.map(a => ({ item: a.name, state: 'found' as const, platform: !a.parent,
-      detail: [a.parent ? `su ${name.get(a.parent) ?? a.parent}` : product(a.client), a.runs_on.filter(r => r !== 'local' || a.parent).map(r => RUNS[r]).join(', ')].filter(Boolean).join(' · ') })),
+      detail: [a.parent ? `${L('su', 'on')} ${name.get(a.parent) ?? a.parent}` : product(a.client), a.runs_on.filter(r => r !== 'local' || a.parent).map(r => RUNS[r]).join(', ')].filter(Boolean).join(' · ') })),
     // What the answers add about an agent is a row of its own, so detected and known stay apart.
-    ...res.agents.flatMap(a => a.items.filter(i => i.entry === 'declared').map(i => ({ item: a.name, detail: i.name.replace(/^dichiarato: /, ''), state: 'declared' as const }))),
+    ...res.agents.flatMap(a => a.items.filter(i => i.entry === 'declared').map(i => ({ item: a.name, detail: i.name.replace(L(/^dichiarato: /, /^declared: /), ''), state: 'declared' as const }))),
     ...res.possible_agents.map(p => ({ item: p.name, detail: p.path, state: 'possible' as const })),
   ];
   const software: Row[] = [
@@ -34,50 +39,50 @@ export function inventory(snap: R, res: Result): string {
       detail: [name.get(String(m.client)) ?? m.client, m.package ?? m.url_host ?? m.command, m.provenance].filter(Boolean).join(' · ') })),
     ...arr(snap.skills).map(k => ({ item: `skill ${k.name}`, detail: [name.get(String(k.client)) ?? k.client, k.source, k.provenance].filter(Boolean).join(' · '), state: 'found' as const })),
     ...clients.flatMap(c => arr(c.hooks).map(h => ({ item: `hook ${h.event}`, detail: [name.get(String(c.id)) ?? c.id, h.command, h.script, h.provenance ?? h.origin].filter(Boolean).join(' · '), state: 'found' as const }))),
-    ...clients.flatMap(c => Object.entries((c.features ?? {}) as R).filter(([, v]) => v === true).map(([f]) => ({ item: f.replace(/_/g, ' '), detail: `funzione della piattaforma ${name.get(String(c.id)) ?? c.id}`, state: 'found' as const }))),
+    ...clients.flatMap(c => Object.entries((c.features ?? {}) as R).filter(([, v]) => v === true).map(([f]) => ({ item: f.replace(/_/g, ' '), detail: L(`funzione della piattaforma ${name.get(String(c.id)) ?? c.id}`, `feature of the platform ${name.get(String(c.id)) ?? c.id}`), state: 'found' as const }))),
   ];
   const external: Row[] = [
-    ...clients.flatMap(c => arr(c.account_connectors).map(k => ({ item: String(k.name), detail: `connettore dell’account, visto da ${name.get(String(c.id)) ?? c.id}`,
+    ...clients.flatMap(c => arr(c.account_connectors).map(k => ({ item: String(k.name), detail: L(`connettore dell’account, visto da ${name.get(String(c.id)) ?? c.id}`, `account connector, seen from ${name.get(String(c.id)) ?? c.id}`),
       state: (k.evidence === 'trace' ? 'trace' : k.evidence === 'declared' ? 'declared' : 'found') as Row['state'] }))),
-    ...arr(snap.grants).filter(g => (g.grantee as R).kind === 'other').map(g => ({ item: 'altri scrittori', detail: `${String((g.grantee as R).ref).replace(/^declared: /, '').replace('people', 'altre persone').replace('cloud', 'routine o automazioni nel cloud')} scrivono in ${(g.folders as string[]).join(', ')}`, state: 'declared' as const })),
+    ...arr(snap.grants).filter(g => (g.grantee as R).kind === 'other').map(g => ({ item: L('altri scrittori', 'other writers'), detail: `${String((g.grantee as R).ref).replace(/^declared: /, '').replace('people', L('altre persone', 'other people')).replace('cloud', L('routine o automazioni nel cloud', 'routines or automations in the cloud'))} ${L('scrivono in', 'write in')} ${(g.folders as string[]).join(', ')}`, state: 'declared' as const })),
     // Sessions and routines with the same kind and the same folders: one row, with their references.
     ...[...arr(snap.grants).filter(g => (g.grantee as R).kind !== 'other').reduce((m, g) => { const k = `${(g.grantee as R).kind}|${(g.folders as string[]).join(', ')}`; m.set(k, [...(m.get(k) ?? []), g]); return m; }, new Map<string, R[]>()).values()]
       .map(gs => { const kind = String((gs[0].grantee as R).kind), lab = GRANTEE_IT[kind] ?? [kind, kind];
-        return { item: gs.length === 1 ? `${lab[0]} ${(gs[0].grantee as R).ref}` : `${gs.length} ${lab[1]}`, detail: `il permesso consente di lavorare su ${(gs[0].folders as string[]).join(', ')}; se sia ancora usato non si vede dal PC${gs.length > 1 ? ` (${gs.map(g => (g.grantee as R).ref).join(', ')})` : ''}`, state: 'active' as const }; }),
+        return { item: gs.length === 1 ? `${lab[0]} ${(gs[0].grantee as R).ref}` : `${gs.length} ${lab[1]}`, detail: L(`il permesso consente di lavorare su ${(gs[0].folders as string[]).join(', ')}; se sia ancora usato non si vede dal PC${gs.length > 1 ? ` (${gs.map(g => (g.grantee as R).ref).join(', ')})` : ''}`, `the permission lets them work on ${(gs[0].folders as string[]).join(', ')}; whether it is still used cannot be seen from the computer${gs.length > 1 ? ` (${gs.map(g => (g.grantee as R).ref).join(', ')})` : ''}`), state: 'active' as const }; }),
   ];
   const touched = (id: string) => new Set(res.graph.edges.filter(e => (e.from === id || e.to === id) && e.type !== 'egress').map(e => (e.from === id ? e.to : e.from))).size;
-  const data: Row[] = arr(snap.stores).map(s => ({ item: String(s.label ?? s.location),
-    detail: [s.location, s.kind === 'git-repo' ? `repository${arr(s.remotes).length || (s.remotes as string[] | undefined)?.length ? ', sincronizzato con ' + (s.remotes as string[]).join(', ') : ''}` : (STORE_IT[String(s.kind)] ?? STORE_IT.other)[0],
-      (s.declared as R | undefined)?.visibility ? `repository remoto ${(s.declared as R).visibility === 'public' ? 'pubblico' : 'privato'} (dichiarato da te)` : '',
-      touched(String(s.id)) > 1 ? `usata da ${touched(String(s.id))} agenti o accessi` : ''].filter(Boolean).join(' · '), state: 'found' as const }));
+  const data: Row[] = arr(snap.stores).map(s => ({ item: spaceName(s as never),
+    detail: [s.location, s.kind === 'git-repo' ? `repository${arr(s.remotes).length || (s.remotes as string[] | undefined)?.length ? L(', sincronizzato con ', ', in sync with ') + (s.remotes as string[]).join(', ') : ''}` : (STORE_IT[String(s.kind)] ?? STORE_IT.other)[0],
+      (s.declared as R | undefined)?.visibility ? L(`repository remoto ${(s.declared as R).visibility === 'public' ? 'pubblico' : 'privato'} (dichiarato da te)`, `remote repository ${(s.declared as R).visibility === 'public' ? 'public' : 'private'} (declared by you)`) : '',
+      touched(String(s.id)) > 1 ? L(`usata da ${touched(String(s.id))} agenti o accessi`, `used by ${touched(String(s.id))} agents or grants`) : ''].filter(Boolean).join(' · '), state: 'found' as const }));
   const identity: Row[] = [
-    ...arr(snap.identities).map(i => ({ item: detailIt(String(i.label ?? i.id)), detail: i.kind === 'web-account' ? 'account web (impronta, non l’indirizzo)' : i.kind === 'local-user' ? 'Utente locale (nome non registrato)' : 'account di servizio', state: 'found' as const })),
-    ...arr(snap.secrets).map(s => ({ item: String(s.name), detail: [s.kind === 'env' || s.kind === 'header' ? 'credenziale di un server MCP' : s.kind === 'arg' ? 'credenziale nel comando di avvio di un server MCP' : s.kind === 'permission-rule' ? 'credenziale dentro una regola di permesso' : s.kind === 'file' ? 'archivio di credenziali o sessioni' : 'variabile delle impostazioni', s.file].filter(Boolean).join(' · ') + ' · valore non conservato', state: 'found' as const })),
+    ...arr(snap.identities).map(i => ({ item: detailIt(String(i.label ?? i.id)), detail: i.kind === 'web-account' ? L('account web (impronta, non l’indirizzo)', 'web account (fingerprint, not the address)') : i.kind === 'local-user' ? L('Utente locale (nome non registrato)', 'Local user (name not recorded)') : L('account di servizio', 'service account'), state: 'found' as const })),
+    ...arr(snap.secrets).map(s => ({ item: String(s.name), detail: [s.kind === 'env' || s.kind === 'header' ? L('credenziale di un server MCP', 'credential of an MCP server') : s.kind === 'arg' ? L('credenziale nel comando di avvio di un server MCP', 'credential in the start command of an MCP server') : s.kind === 'permission-rule' ? L('credenziale dentro una regola di permesso', 'credential inside a permission rule') : s.kind === 'file' ? L('archivio di credenziali o sessioni', 'store of credentials or sessions') : L('variabile delle impostazioni', 'variable in the settings'), s.file].filter(Boolean).join(' · ') + L(' · valore non conservato', ' · value not kept'), state: 'found' as const })),
   ];
   const cov = (snap.coverage as R) ?? {};
   const lifecycle: Row[] = [
-    ...clients.filter(c => (c.sandbox as R | undefined)?.present && (c.sandbox as R).enabled === false).map(c => ({ item: `sandbox di ${name.get(String(c.id)) ?? c.id}`, detail: 'regole scritte ma sandbox spenta', state: 'inactive' as const })),
+    ...clients.filter(c => (c.sandbox as R | undefined)?.present && (c.sandbox as R).enabled === false).map(c => ({ item: L(`sandbox di ${name.get(String(c.id)) ?? c.id}`, `sandbox of ${name.get(String(c.id)) ?? c.id}`), detail: L('regole scritte ma sandbox spenta', 'rules written, but the sandbox is off'), state: 'inactive' as const })),
     ...arr(cov.searched).filter(x => x.status === 'skipped').map(x => ({ item: detailIt(String(x.detail ?? x.location)), detail: String(x.location), state: 'inactive' as const })),
   ];
 
   const sections: [string, string, string, Row[]][] = [
-    ['ID.AM-02', 'Piattaforme', 'Software e account che eseguono gli agenti.', agents.filter(r => r.platform)],
-    ['ID.AM-02', 'Agenti', 'Sotto-agenti, skill, routine e ruoli definiti nelle istruzioni, e dove girano.', agents.filter(r => !r.platform)],
-    ['ID.AM-02', 'Software e servizi usati dagli agenti', 'Server MCP, skill, comandi automatici, funzioni del client.', software],
-    ['ID.AM-04', 'Servizi esterni e accessi dal cloud', 'Connettori degli account e accessi concessi a sessioni e routine.', external],
-    ['ID.AM-07', 'Dati: spazi', 'Cartelle, repository e database che i componenti leggono o scrivono.', data],
-    ['PR.AA-01', 'Identità e credenziali', 'Account usati e credenziali raggiungibili (solo il nome).', identity],
-    ['ID.AM-08', 'Configurato ma non attivo', 'Elementi presenti nei file ma spenti o non approvati: non proteggono e non espongono, ma possono confondere.', lifecycle],
+    ['ID.AM-02', L('Piattaforme', 'Platforms'), L('Software e account che eseguono gli agenti.', 'Software and accounts that run the agents.'), agents.filter(r => r.platform)],
+    ['ID.AM-02', L('Agenti', 'Agents'), L('Sotto-agenti, skill, routine e ruoli definiti nelle istruzioni, e dove girano.', 'Sub-agents, skills, routines and roles defined in the instructions, and where they run.'), agents.filter(r => !r.platform)],
+    ['ID.AM-02', L('Software e servizi usati dagli agenti', 'Software and services used by the agents'), L('Server MCP, skill, comandi automatici, funzioni del client.', 'MCP servers, skills, automatic commands, features of the client.'), software],
+    ['ID.AM-04', L('Servizi esterni e accessi dal cloud', 'Outside services and access from the cloud'), L('Connettori degli account e accessi concessi a sessioni e routine.', 'Account connectors and access given to sessions and routines.'), external],
+    ['ID.AM-07', L('Dati: spazi', 'Data: spaces'), L('Cartelle, repository e database che i componenti leggono o scrivono.', 'Folders, repositories and databases that the components read or write.'), data],
+    ['PR.AA-01', L('Identità e credenziali', 'Identities and credentials'), L('Account usati e credenziali raggiungibili (solo il nome).', 'Accounts used and credentials within reach (the name only).'), identity],
+    ['ID.AM-08', L('Configurato ma non attivo', 'Configured but not active'), L('Elementi presenti nei file ma spenti o non approvati: non proteggono e non espongono, ma possono confondere.', 'Elements present in the files but turned off or not approved: they neither protect nor expose, but they can confuse.'), lifecycle],
   ];
   const chip = (s: Row['state']) => `<span class="chip ${STATE[s][1]}">${STATE[s][0]}</span>`;
   const total = sections.reduce((n, s) => n + s[3].length, 0);
   const knownN = sections.reduce((n, s) => n + s[3].filter(r => r.state === 'declared').length, 0);
   return `
-<p class="lead">Cosa abbiamo trovato, per categoria. ${total - knownN} elementi <b>rilevati</b> dalla configurazione${knownN ? `, ${knownN} <b>conosciuti</b> dalle tue risposte` : ''}. Lo stato dice quanto ne siamo sicuri.</p>
+<p class="lead">${L(`Cosa abbiamo trovato, per categoria. ${total - knownN} elementi <b>rilevati</b> dalla configurazione${knownN ? `, ${knownN} <b>conosciuti</b> dalle tue risposte` : ''}. Lo stato dice quanto ne siamo sicuri.`, `What we found, by category. ${total - knownN} elements <b>detected</b> in the configuration${knownN ? `, ${knownN} <b>declared</b> in your answers` : ''}. The state says how sure we are.`)}</p>
 <div class="facts">${sections.slice(0, 6).map(([, t, , rows]) => `<div><b>${rows.length}</b><span>${esc(t.toLowerCase())}</span></div>`).join('')}</div>
 ${sections.filter(s => s[3].length).map(([, title, lead, rows]) => `
 <section><h2>${esc(title)}</h2><p class="small">${esc(lead)}</p>
-<div class="tablewrap"><table class="inv"><thead><tr><th>Elemento</th><th>Dove e cosa</th><th>Stato</th></tr></thead><tbody>
+<div class="tablewrap"><table class="inv"><thead><tr>${L('<th>Elemento</th><th>Dove e cosa</th><th>Stato</th>', '<th>Element</th><th>Where and what</th><th>State</th>')}</tr></thead><tbody>
 ${rows.map(r => `<tr><td><b>${esc(r.item)}</b></td><td class="small">${esc(r.detail)}</td><td>${chip(r.state)}</td></tr>`).join('')}
 </tbody></table></div></section>`).join('')}`;
 }

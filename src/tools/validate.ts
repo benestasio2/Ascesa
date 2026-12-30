@@ -78,10 +78,10 @@ if (!resultOk(golden)) fail('tests/golden/mockup.result.json', errs(resultOk.err
   rids.filter((x, i) => rids.indexOf(x) !== i).forEach(x => fail('rules/rules.yaml', `duplicate rule ${x}`));
   // Common controls (Tappa 5): every mapping points to a norm and a reference that exist, every rule exists,
   // every reference of ISO/IEC 42001 is covered, every norm has its review sheet.
-  type Ctl = { id: string; rules: string[]; maps: { norm: string; ref: string; why: string }[] };
-  type Nrm = { id: string; refs: { ref: string }[] };
+  type Ctl = { id: string; rules: string[]; question?: string; en?: { area?: string; title?: string; question?: string }; maps: { norm: string; ref: string; why: string; why_en?: string }[] };
+  type Nrm = { id: string; en?: { kind?: string; edition?: string }; check?: { note?: string; en?: { source?: string; note?: string } }; refs: { ref: string; title_en?: string; area?: string }[] };
   const ctls = (parse(readFileSync(join(root, 'controls', 'controls.yaml'), 'utf8')) as { controls: Ctl[] }).controls;
-  const nrms = (parse(readFileSync(join(root, 'controls', 'norms.yaml'), 'utf8')) as { norms: Nrm[] }).norms;
+  const { norms: nrms, areas_en } = parse(readFileSync(join(root, 'controls', 'norms.yaml'), 'utf8')) as { norms: Nrm[]; areas_en: Record<string, string> };
   const cids = ctls.map(c => c.id);
   cids.filter((x, i) => cids.indexOf(x) !== i).forEach(x => fail('controls/controls.yaml', `duplicate control ${x}`));
   for (const c of ctls) {
@@ -90,9 +90,17 @@ if (!resultOk(golden)) fail('tests/golden/mockup.result.json', errs(resultOk.err
       const n = nrms.find(x => x.id === m.norm);
       if (!n) fail('controls/controls.yaml', `${c.id}: unknown norm ${m.norm}`);
       else if (!n.refs.some(r => r.ref === m.ref)) fail('controls/controls.yaml', `${c.id}: ${m.norm} has no reference ${m.ref}`);
-      if (!m.why?.trim()) fail('controls/controls.yaml', `${c.id} -> ${m.norm} ${m.ref}: no reason`);
+      if (!m.why?.trim() || !m.why_en?.trim()) fail('controls/controls.yaml', `${c.id} -> ${m.norm} ${m.ref}: no reason, or not in both languages`);
     }
   }
+  // Every text the report shows is there in Italian and in English (0.9).
+  const both = (file: string, id: string, ok: unknown) => { if (!ok) fail(file, `${id}: no English`); };
+  ctls.forEach(c => both('controls/controls.yaml', c.id, c.en?.area && c.en.title && (!c.question || c.en.question)));
+  nrms.forEach(n => both('controls/norms.yaml', n.id, n.en?.kind && n.en.edition && (!n.check || n.check.en?.source && (!n.check.note || n.check.en.note)) && n.refs.every(r => r.title_en && (!r.area || areas_en[r.area]))));
+  (rules.rules as { id: string; en?: object; it?: { fixes?: { note_en?: string }[] } }[]).forEach(r => both('rules/rules.yaml', r.id, r.en && (r.it?.fixes ?? []).every(x => x.note_en)));
+  type Qst = { id: string; effect?: string; options?: [string, string][] | 'stores'; en?: { text?: string; why?: string; effect?: string; options?: Record<string, string> } };
+  const qs = parse(readFileSync(join(root, 'questions', 'triggers.yaml'), 'utf8')) as { gates: Qst[]; questions: Qst[] };
+  [...qs.gates, ...qs.questions].forEach(q => both('questions/triggers.yaml', q.id, q.en?.text && q.en.why && (!q.effect || q.en.effect) && (!Array.isArray(q.options) || q.options.every(([v]) => q.en!.options?.[v]))));
   for (const r of nrms.find(n => n.id === 'iso42001')?.refs ?? [])
     if (!ctls.some(c => c.maps.some(m => m.norm === 'iso42001' && m.ref === r.ref))) fail('controls/norms.yaml', `iso42001 ${r.ref} is not covered by any control`);
   for (const n of nrms) {

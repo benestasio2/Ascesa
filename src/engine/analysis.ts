@@ -14,6 +14,7 @@ import type { KnowledgeBlock, QuestionTable, Questionnaire } from './questions.t
 import type { Finding, Result } from './engine.ts';
 import { assess, connectorKey, networkRestricted, openRules, sandboxRuns } from './engine.ts';
 import { openSite, ruleEffect } from './permissions.ts';
+import { L, platformName, spaceName, words } from './lang.ts';
 import type { CatalogEntry, RuleSet, Severity, Snapshot } from './types.ts';
 
 const SEV: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
@@ -43,7 +44,7 @@ export const visibleAgent = (a: Result['agents'][0]) => a.items.some(i => i.entr
 
 export function calibration(snap: Snapshot, res: Result, catalog: CatalogEntry[]): CalQuestion[] {
   const w = (id: string) => { const s = worst(res.findings.filter(f => f.agent === id)); return s ? WEIGHT[s] : 1; };
-  const comps = res.agents.map(a => [a.id, a.parent ? `${a.name} (agente)` : a.name] as [string, string]);
+  const comps = res.agents.map(a => [a.id, a.parent ? L(`${a.name} (agente)`, `${a.name} (agent)`) : a.name] as [string, string]);
   const cap = (id: string, c: 'U' | 'P' | 'E' | 'A', text: string, help: string): CalQuestion => ({
     id, text, help, options: comps,
     // A "no" is a fact only when every tool of the component is known: with a tool the catalog does not classify,
@@ -54,10 +55,10 @@ export function calibration(snap: Snapshot, res: Result, catalog: CatalogEntry[]
     weight: Object.fromEntries(res.agents.map(a => [a.id, w(a.id)])),
   });
   const qs: CalQuestion[] = [
-    cap('untrusted', 'U', 'Quali possono leggere direttamente contenuti scritti da altri?', 'Pagine web, email, documenti o messaggi che altre persone possono scrivere.'),
-    cap('private', 'P', 'Quali possono leggere i tuoi file o altri dati privati?', 'File del computer, posta, documenti.'),
-    cap('egress', 'E', 'Quali possono inviare dati all’esterno?', 'Richieste web, invio di email, pubblicazione, scrittura su un servizio remoto.'),
-    cap('irreversible', 'A', 'Quali possono cancellare, sovrascrivere o pubblicare?', 'Azioni che non si annullano.'),
+    cap('untrusted', 'U', L('Quali possono leggere direttamente contenuti scritti da altri?', 'Which can directly read content written by other people?'), L('Pagine web, email, documenti o messaggi che altre persone possono scrivere.', 'Web pages, email, documents or messages that other people can write.')),
+    cap('private', 'P', L('Quali possono leggere i tuoi file o altri dati privati?', 'Which can read your files or other private data?'), L('File del computer, posta, documenti.', 'Files of the computer, mail, documents.')),
+    cap('egress', 'E', L('Quali possono inviare dati all’esterno?', 'Which can send data out?'), L('Richieste web, invio di email, pubblicazione, scrittura su un servizio remoto.', 'Web requests, sending email, publishing, writing on a remote service.')),
+    cap('irreversible', 'A', L('Quali possono cancellare, sovrascrivere o pubblicare?', 'Which can delete, overwrite or publish?'), L('Azioni che non si annullano.', 'Actions that cannot be undone.')),
   ];
   // Folders open to cloud sessions or routines: every space is an option, so the question does not give the answer away.
   const granted = new Set((snap.grants ?? []).filter(g => g.grantee.kind !== 'other').flatMap(g => g.folders));
@@ -66,10 +67,10 @@ export function calibration(snap: Snapshot, res: Result, catalog: CatalogEntry[]
   // The question is about the permission in the settings. The cloud can also reach a folder another way (a repository
   // on GitHub that routines clone, a synced cloud drive): a "yes" there is not a wrong belief, only not verifiable.
   const otherWay = (loc: string) => { const st = (snap.stores ?? []).find(s => s.location === loc); return !!st && (!!st.remotes?.length || st.kind === 'cloud-drive'); };
-  if (folders.length) qs.push({ id: 'grants', text: 'Quali cartelle hanno, nelle impostazioni dell’app, un permesso per sessioni remote o routine cloud?',
-    help: 'Conta solo il permesso concesso dall’app (oggi Claude Desktop). Se il cloud raggiunge una cartella per un’altra via, per esempio un repository su GitHub o una cartella sincronizzata, qui rispondi per il solo permesso.',
+  if (folders.length) qs.push({ id: 'grants', text: L('Quali cartelle hanno, nelle impostazioni dell’app, un permesso per sessioni remote o routine cloud?', 'Which folders have, in the settings of the app, a permission for remote sessions or cloud routines?'),
+    help: L('Conta solo il permesso concesso dall’app (oggi Claude Desktop). Se il cloud raggiunge una cartella per un’altra via, per esempio un repository su GitHub o una cartella sincronizzata, qui rispondi per il solo permesso.', 'Only the permission given in the app counts (today Claude Desktop). If the cloud reaches a folder in another way, for example a repository on GitHub or a synced folder, here answer only for the permission.'),
     // A folder that no longer exists keeps its plain name: whether the person remembers deleting it is part of the answer.
-    options: folders.map(l => [l, (snap.stores ?? []).find(s => s.location === l)?.label ?? l]),
+    options: folders.map(l => [l, spaceName((snap.stores ?? []).find(s => s.location === l) ?? { location: l })]),
     facts: Object.fromEntries(folders.map(l => [l, granted.has(l)])), exposure: Object.fromEntries(folders.map(l => [l, granted.has(l)])), weight: Object.fromEntries(folders.map(l => [l, r9w(l)])),
     plausible: Object.fromEntries(folders.filter(otherWay).map(l => [l, true])) });
   // Sandbox: asked as "active"; the exposure is a sandbox that does not protect: switched off, or switched on in the
@@ -77,17 +78,17 @@ export function calibration(snap: Snapshot, res: Result, catalog: CatalogEntry[]
   const sb = snap.clients.filter(c => c.sandbox?.present);
   const works = (c: Snapshot['clients'][0]) => sandboxRuns(snap.host.os, c);
   const r10w = (id: string) => { const s = worst(res.findings.filter(f => f.rule === 'R10' && f.agent === id)); return s ? WEIGHT[s] : 1; };
-  if (sb.length) qs.push({ id: 'sandbox', text: 'Su quali piattaforme la sandbox è attiva e protegge davvero i comandi?', help: 'La sandbox limita cosa possono fare i comandi e dove possono collegarsi.',
-    options: sb.map(c => [c.id, c.label ?? c.kind]), facts: Object.fromEntries(sb.map(c => [c.id, works(c)])),
+  if (sb.length) qs.push({ id: 'sandbox', text: L('Su quali piattaforme la sandbox è attiva e protegge davvero i comandi?', 'On which platforms is the sandbox on and really protecting the commands?'), help: L('La sandbox limita cosa possono fare i comandi e dove possono collegarsi.', 'The sandbox limits what commands can do and where they can connect.'),
+    options: sb.map(c => [c.id, platformName(c)]), facts: Object.fromEntries(sb.map(c => [c.id, works(c)])),
     exposure: Object.fromEntries(sb.map(c => [c.id, !works(c)])), weight: Object.fromEntries(sb.map(c => [c.id, r10w(c.id)])) });
   // MCP proxy or gateway: a policy file does not filter anything unless the servers are started through it. Each
   // platform with servers is an option; when every server of it is a known package started directly, no gateway is in
   // the way (a known fact); with a server the catalog does not know, it could be a gateway: not verifiable.
   const withServers = snap.clients.filter(c => (snap.mcp_servers ?? []).some(m => m.client === c.id));
   const known = (m: NonNullable<Snapshot['mcp_servers']>[0]) => res.agents.find(a => a.id === m.client)?.items.some(it => it.name === m.name && it.entry);
-  if (withServers.length) qs.push({ id: 'gateway', text: 'Su quali piattaforme i server MCP passano da un proxy o gateway che applica regole?',
-    help: 'Un proxy filtra strumenti e rete solo se i server vengono avviati attraverso di lui: un file di regole da solo non basta.',
-    options: withServers.map(c => [c.id, c.label ?? c.kind]),
+  if (withServers.length) qs.push({ id: 'gateway', text: L('Su quali piattaforme i server MCP passano da un proxy o gateway che applica regole?', 'On which platforms do the MCP servers go through a proxy or gateway that applies rules?'),
+    help: L('Un proxy filtra strumenti e rete solo se i server vengono avviati attraverso di lui: un file di regole da solo non basta.', 'A proxy filters tools and network only if the servers are started through it: a file with rules is not enough by itself.'),
+    options: withServers.map(c => [c.id, platformName(c)]),
     facts: Object.fromEntries(withServers.map(c => [c.id, (snap.mcp_servers ?? []).filter(m => m.client === c.id).every(known) ? false : null])),
     exposure: Object.fromEntries(withServers.map(c => [c.id, true])), weight: Object.fromEntries(withServers.map(c => [c.id, w(c.id)])) });
   // Connectors: the ones found plus others from the catalog, one option per connector whatever its spelling (the
@@ -98,7 +99,7 @@ export function calibration(snap: Snapshot, res: Result, catalog: CatalogEntry[]
   const label = (n: string) => { const e = conns.find(x => (x.match.names ?? []).some(m => connectorKey(m) === connectorKey(n))); return short(e?.match.names?.[0] ?? n); };
   const names = uniq([...found.map(k => label(k.name)), ...conns.map(e => short(e.match.names?.[0] ?? e.id))]).sort();
   const of = (n: string) => found.filter(x => connectorKey(label(x.name)) === connectorKey(n));
-  if (found.length) qs.push({ id: 'connectors', text: 'Quali connettori sono collegati agli account usati dagli agenti?', help: 'Gmail, Drive, Slack e simili.',
+  if (found.length) qs.push({ id: 'connectors', text: L('Quali connettori sono collegati agli account usati dagli agenti?', 'Which connectors are linked to the accounts the agents use?'), help: L('Gmail, Drive, Slack e simili.', 'Gmail, Drive, Slack and the like.'),
     options: names.map(n => [n, n]),
     facts: Object.fromEntries(names.map(n => [n, of(n).some(x => x.evidence !== 'trace') ? true : null])),
     exposure: Object.fromEntries(names.map(n => [n, of(n).some(x => x.evidence !== 'trace')])), weight: Object.fromEntries(names.map(n => [n, 1])),
@@ -183,7 +184,7 @@ export function knowledge(qs: CalQuestion[], answers?: Answers, prev?: { knowled
 export interface Intervention { id: string; label: string; effort: 'low' | 'medium' | 'high'; tentative?: boolean; loss?: string; avoid?: boolean }
 const EFFORT = { low: 1, medium: 2, high: 3 };
 /* Where each platform keeps the rules that skip the question. */
-const RULES_IN: Record<string, string> = { 'claude-code': 'permissions.allow', vscode: 'chat.tools.terminal.autoApprove e chat.tools.urls.autoApprove', 'codex-cli': '~/.codex/rules' };
+const RULES_IN = words<Record<string, string>>({ 'claude-code': 'permissions.allow', vscode: 'chat.tools.terminal.autoApprove e chat.tools.urls.autoApprove', 'codex-cli': '~/.codex/rules' }, { 'claude-code': 'permissions.allow', vscode: 'chat.tools.terminal.autoApprove and chat.tools.urls.autoApprove', 'codex-cli': '~/.codex/rules' });
 const MODE_SET = /defaultMode$|^chat\.(?:tools\.(?:global\.)?autoApprove|defaultConfiguration\.approvals)$/;
 /* The change that makes a platform ask before each action, as the collector reads it back at the next scan. Undefined when
    it already asks, or when it has no such mode (Codex CLI: only its rules and its sandbox can change). */
@@ -192,13 +193,13 @@ function askMode(c: Snapshot['clients'][0]): { text: string; source: 'file' | 'd
   if (['ask', 'plan', 'listed'].includes(mode)) return undefined;
   if (c.kind === 'claude-code') return { text: 'permissions.defaultMode = default', source: 'file', evidence: [{ file: '~/.claude/settings.json', key: 'permissions.defaultMode', value: 'default' }] };
   const set = c.kind === 'vscode' ? (c.permissions?.evidence ?? []).find(e => MODE_SET.test(e.key)) : undefined;
-  return set && { text: set.value === 'true' ? `${set.key} = false` : `togli ${set.key}`, source: 'default', evidence: [] };
+  return set && { text: set.value === 'true' ? `${set.key} = false` : L(`togli ${set.key}`, `remove ${set.key}`), source: 'default', evidence: [] };
 }
 /* The agents of a platform that start with a mode of their own that asks less. */
 const ownModes = (s: Snapshot, client: string) => (s.agents ?? []).filter(x => x.client === client && ['bypass', 'auto', 'accept-edits', 'filtered', 'unknown'].includes(x.permission_mode ?? 'ask'));
 /* The commands left out of the sandbox that can send data out, and the sites it allows where anyone can receive data. */
 const leaks = (c: Snapshot['clients'][0]) => ({ commands: (c.sandbox?.excluded_commands ?? []).filter(x => ruleEffect(`Bash(${x})`, true).out), sites: (c.sandbox?.network?.allowed_domains ?? []).filter(openSite) });
-const some = (xs: string[], more = 'altre') => `${xs.slice(0, 3).join(', ')}${xs.length > 3 ? ` e ${more} ${xs.length - 3}` : ''}`;
+const some = (xs: string[], more = 'altre') => `${xs.slice(0, 3).join(', ')}${xs.length > 3 ? L(` e ${more} ${xs.length - 3}`, ` and ${xs.length - 3} more`) : ''}`;
 
 /* The accesses from the cloud the user said are no longer needed: their revocation opens the plan. */
 const unneededGrants = (snap: Snapshot) => snap.clients.flatMap(c => Object.entries(c.declared_grants ?? {}).filter(([, v]) => v === 'no').map(([folder]) => `revoke:${c.id}|${folder}`)).sort();
@@ -214,16 +215,16 @@ export function interventions(snap: Snapshot, res: Result, catalog: CatalogEntry
     // Not on native Windows: there the Claude Code sandbox does not run, so the change would simulate nothing. Codex CLI
     // without sandbox_mode has a sandbox to turn on too (on Windows, with [windows] sandbox).
     if ((c.sandbox?.present || c.kind === 'claude-code' || c.kind === 'codex-cli') && !(snap.host.os === 'windows' && c.kind === 'claude-code')) {
-      const { commands, sites } = leaks(c), without = [sites.length ? `i siti consentiti ${some(sites, 'altri')}` : '', commands.length ? `${c.kind === 'codex-cli' ? `le regole di ${RULES_IN[c.kind]} su` : 'i comandi esclusi'} ${some(commands, 'altri')}` : ''].filter(Boolean);
-      if (!networkRestricted(snap.host.os, c)) out.push({ id: `sandbox:${c.id}`, label: `Sandbox attiva con rete limitata su ${a.name}${without.length ? `, senza ${without.join(' e senza ')}` : ''}`, effort: 'medium',
-        loss: `I comandi di ${a.name} girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi.` });
+      const { commands, sites } = leaks(c), without = [sites.length ? L(`i siti consentiti ${some(sites, 'altri')}`, `the allowed sites ${some(sites, 'altri')}`) : '', commands.length ? `${c.kind === 'codex-cli' ? L(`le regole di ${RULES_IN[c.kind]} su`, `the rules of ${RULES_IN[c.kind]} on`) : L('i comandi esclusi', 'the excluded commands')} ${some(commands, 'altri')}` : ''].filter(Boolean);
+      if (!networkRestricted(snap.host.os, c)) out.push({ id: `sandbox:${c.id}`, label: L(`Sandbox attiva con rete limitata su ${a.name}${without.length ? `, senza ${without.join(' e senza ')}` : ''}`, `Sandbox on with a limited network on ${a.name}${without.length ? `, without ${without.join(' and without ')}` : ''}`), effort: 'medium',
+        loss: L(`I comandi di ${a.name} girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi.`, `The commands of ${a.name} run in a closed environment: to reach the network or to leave the allowed folders they will need your permission, and some commands may stop.`) });
     }
     // Approval of each action, where a file sets it and the next scan reads it back: the mode, when it is not the one that
     // asks, and the allow rules that skip the question.
     const turn = askMode(c), skips = RULES_IN[c.kind] ? openRules(snap, c, catalog) : [], own = ownModes(snap, c.id).map(x => x.name).sort();
-    const parts = [skips.length ? `togli da ${RULES_IN[c.kind]} ${some(skips)}` : '', own.length ? `togli permissionMode ${own.length === 1 ? 'dall’agente' : 'dagli agenti'} ${some(own, 'altri')}` : ''].filter(Boolean);
-    if ((a.approval.status !== 'yes' && (turn || skips.length)) || own.length) out.push({ id: `approval:${c.id}`, label: `Conferma di ogni azione su ${a.name}${turn ? ` (${turn.text})` : ''}${parts.length ? `${turn ? ' e' : ':'} ${parts.join(' e ')}` : ''}`, effort: 'low',
-      loss: turn ? `${a.name} si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento.` : `${a.name} chiederà il tuo permesso ogni volta che servono.` });
+    const parts = [skips.length ? L(`togli da ${RULES_IN[c.kind]} ${some(skips)}`, `remove from ${RULES_IN[c.kind]} ${some(skips)}`) : '', own.length ? L(`togli permissionMode ${own.length === 1 ? 'dall’agente' : 'dagli agenti'} ${some(own, 'altri')}`, `remove permissionMode from the ${own.length === 1 ? 'agent' : 'agents'} ${some(own, 'altri')}`) : ''].filter(Boolean);
+    if ((a.approval.status !== 'yes' && (turn || skips.length)) || own.length) out.push({ id: `approval:${c.id}`, label: L(`Conferma di ogni azione su ${a.name}${turn ? ` (${turn.text})` : ''}${parts.length ? `${turn ? ' e' : ':'} ${parts.join(' e ')}` : ''}`, `Confirmation of every action on ${a.name}${turn ? ` (${turn.text})` : ''}${parts.length ? `${turn ? ' and' : ':'} ${parts.join(' and ')}` : ''}`), effort: 'low',
+      loss: turn ? L(`${a.name} si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento.`, `${a.name} will stop to ask for your permission before every command, edit or sending: work gets slower.`) : L(`${a.name} chiederà il tuo permesso ogni volta che servono.`, `${a.name} will ask for your permission every time they are needed.`) });
     if (!withFindings.has(c.id) && !res.agents.some(x => x.parent === c.id && withFindings.has(x.id))) continue;
     for (const it of a.items.filter(i => i.entry && (i.caps.includes('U') || i.caps.includes('E')))) {
       const e = byEntry.get(it.entry!);
@@ -235,26 +236,26 @@ export function interventions(snap: Snapshot, res: Result, catalog: CatalogEntry
       // The shell and the file tools are the platform itself: taking them away means not using it, never a plan step.
       if (e.kind === 'builtin-tool' && it.caps.includes('A') && !unneeded) continue;
       const said = e.kind === 'account-connector' ? (c.account_connectors ?? []).filter(k => (e.match.names ?? []).includes(k.name)) : [], unlinked = said.length > 0 && said.every(k => k.said_unlinked);
-      out.push({ id: `item:${c.id}|${it.entry}`, label: `${e.kind === 'account-connector' ? 'Scollega' : 'Togli'} ${it.name} da ${a.name}${unneeded ? ' (hai indicato che non serve)' : unlinked ? ' (hai indicato che non è più collegato: controllalo nelle impostazioni dell’account)' : ''}`, effort: eff, ...(it.source !== 'config' ? { tentative: true } : {}), ...(unneeded ? {} : { avoid: true }),
-        loss: e.kind === 'account-connector' ? `${a.name} non potrà più usare ${it.name}: quello che faceva con questo collegamento andrà fatto a mano o in altro modo.` : `${a.name} non avrà più ${it.name} e quello che permette di fare.` });
+      out.push({ id: `item:${c.id}|${it.entry}`, label: L(`${e.kind === 'account-connector' ? 'Scollega' : 'Togli'} ${it.name} da ${a.name}${unneeded ? ' (hai indicato che non serve)' : unlinked ? ' (hai indicato che non è più collegato: controllalo nelle impostazioni dell’account)' : ''}`, `${e.kind === 'account-connector' ? 'Unlink' : 'Remove'} ${it.name} from ${a.name}${unneeded ? ' (you said it is not needed)' : unlinked ? ' (you said it is no longer linked: check it in the settings of the account)' : ''}`), effort: eff, ...(it.source !== 'config' ? { tentative: true } : {}), ...(unneeded ? {} : { avoid: true }),
+        loss: e.kind === 'account-connector' ? L(`${a.name} non potrà più usare ${it.name}: quello che faceva con questo collegamento andrà fatto a mano o in altro modo.`, `${a.name} will no longer be able to use ${it.name}: what it did with this link will have to be done by hand or in another way.`) : L(`${a.name} non avrà più ${it.name} e quello che permette di fare.`, `${a.name} will no longer have ${it.name} and what it allows.`) });
     }
   }
   // Credentials the agents can use (R21, R22): a separate identity with least privilege for the agents, or logged in only
   // when needed and revoked after; never left in a file in clear.
   const evid = new Set(res.findings.flatMap(f => f.evidence));
   for (const cs of (snap.credential_stores ?? []).filter(x => evid.has(x.id)))
-    out.push({ id: `cred:${cs.id}`, label: `Credenziali ${cs.kind}: dai agli agenti un’identità separata con i soli permessi necessari, oppure fai il login solo quando serve e revocalo dopo${cs.plaintext ? '; non tenerle in un file in chiaro' : ''} (toglile se non le usi)`, effort: 'low',
-      loss: `Dovrai gestire un’identità in più per gli agenti, oppure rifare il login a ${cs.kind} ogni volta che ti serve.` });
+    out.push({ id: `cred:${cs.id}`, label: L(`Credenziali ${cs.kind}: dai agli agenti un’identità separata con i soli permessi necessari, oppure fai il login solo quando serve e revocalo dopo${cs.plaintext ? '; non tenerle in un file in chiaro' : ''} (toglile se non le usi)`, `Credentials of ${cs.kind}: give the agents a separate identity with only the permissions they need, or log in only when you need it and revoke it afterwards${cs.plaintext ? '; do not keep them in a file in clear' : ''} (remove them if you do not use them)`), effort: 'low',
+      loss: L(`Dovrai gestire un’identità in più per gli agenti, oppure rifare il login a ${cs.kind} ogni volta che ti serve.`, `You will have one more identity to manage for the agents, or you will have to log in to ${cs.kind} every time you need it.`) });
   // Credential files left in a folder the agents reach (R23): moved out of it.
   for (const st of (snap.stores ?? []).filter(x => (x.credential_files ?? []).length && evid.has(x.id)))
-    out.push({ id: `credfile:${st.id}`, label: `Sposta i file di credenziali (${st.credential_files!.join(', ')}) fuori da ${st.label ?? st.location}`, effort: 'low',
-      loss: 'Gli strumenti che li leggevano da lì vanno configurati con la nuova posizione.' });
+    out.push({ id: `credfile:${st.id}`, label: L(`Sposta i file di credenziali (${st.credential_files!.join(', ')}) fuori da ${spaceName(st)}`, `Move the credential files (${st.credential_files!.join(', ')}) out of ${spaceName(st)}`), effort: 'low',
+      loss: L('Gli strumenti che li leggevano da lì vanno configurati con la nuova posizione.', 'The tools that read them there have to be configured with the new place.') });
   const groups = uniq((snap.grants ?? []).filter(g => g.grantee.kind !== 'other').flatMap(g => g.folders.map(f => `${g.client}|${f}`)));
   for (const k of groups) {
     const [client, folder] = k.split('|');
     const st = (snap.stores ?? []).find(s => s.location === folder);
-    out.push({ id: `revoke:${k}`, label: `Revoca gli accessi cloud su ${st?.label ?? folder} (${res.agents.find(a => a.id === client)?.name ?? client}${unneededGrants(snap).includes(`revoke:${k}`) ? '; hai indicato che non servono più' : ''})`, effort: 'low',
-      loss: `Sessioni e routine cloud non potranno più lavorare su ${st?.label ?? folder}.` });
+    out.push({ id: `revoke:${k}`, label: L(`Revoca gli accessi cloud su ${(st ? spaceName(st) : folder)} (${res.agents.find(a => a.id === client)?.name ?? client}${unneededGrants(snap).includes(`revoke:${k}`) ? '; hai indicato che non servono più' : ''})`, `Revoke the cloud access to ${(st ? spaceName(st) : folder)} (${res.agents.find(a => a.id === client)?.name ?? client}${unneededGrants(snap).includes(`revoke:${k}`) ? '; you said it is no longer needed' : ''})`), effort: 'low',
+      loss: L(`Sessioni e routine cloud non potranno più lavorare su ${(st ? spaceName(st) : folder)}.`, `Cloud sessions and routines will no longer be able to work on ${(st ? spaceName(st) : folder)}.`) });
   }
   // Paths through spaces (2026-12-12). Two copies of one repository pass to each other what is written in one of them:
   // detaching one copy from the shared remote (or deleting it, when it is no longer used) cuts the passage. The next
@@ -262,12 +263,12 @@ export function interventions(snap: Snapshot, res: Result, catalog: CatalogEntry
   // is not, only the other one is proposed (both when both are, since the tool cannot tell which one is used).
   const instr = new Set(res.graph.edges.filter(x => x.type === 'instructs').map(x => x.from));
   const onPath = new Set(res.findings.flatMap(f => [...f.path, ...f.evidence]));
-  const label = (id: string) => (snap.stores ?? []).find(x => x.id === id)?.label ?? id;
+  const label = (id: string) => { const s = (snap.stores ?? []).find(x => x.id === id); return s ? spaceName(s) : id; };
   for (const e of res.graph.edges.filter(x => x.type === 'syncs' && (onPath.has(x.from) || onPath.has(x.to)))) {
     const st = (snap.stores ?? []).find(x => x.id === e.from);
     if (!st?.remotes?.length || out.some(o => o.id === `unsync:${st.id}`) || (instr.has(st.id) && !instr.has(e.to))) continue;
-    out.push({ id: `unsync:${st.id}`, label: `Scollega ${label(st.id)} dal repository che condivide con ${label(e.to)}, o cancella la copia se non la usi più`, effort: 'low',
-      loss: `${label(st.id)} e ${label(e.to)} non si scambieranno più le modifiche: tieni la copia che usi.` });
+    out.push({ id: `unsync:${st.id}`, label: L(`Scollega ${label(st.id)} dal repository che condivide con ${label(e.to)}, o cancella la copia se non la usi più`, `Unlink ${label(st.id)} from the repository it shares with ${label(e.to)}, or delete the copy if you no longer use it`), effort: 'low',
+      loss: L(`${label(st.id)} e ${label(e.to)} non si scambieranno più le modifiche: tieni la copia che usi.`, `${label(st.id)} and ${label(e.to)} will no longer exchange changes: keep the copy you use.`) });
   }
   // Instructions that a contaminated Claude Code can rewrite (R6): the place in read-only for it. A deny rule stops
   // the file tools; the shell stops only where the sandbox runs and denies writing there: said also when the sandbox is
@@ -279,8 +280,8 @@ export function interventions(snap: Snapshot, res: Result, catalog: CatalogEntry
       const a = res.agents.find(x => x.id === w.from), c = a && snap.clients.find(x => x.id === a.client);
       if (!a || !c || c.kind !== 'claude-code' || out.some(o => o.id === `readonly:${c.id}|${st.id}`)) continue;
       const box = sandboxRuns(snap.host.os, c), could = sandboxRuns(snap.host.os, { ...c, sandbox: { enabled: true } });
-      out.push({ id: `readonly:${c.id}|${st.id}`, label: `${label(st.id)} in sola lettura per ${res.agents.find(x => x.id === c.id)?.name ?? c.id}: permissions.deny Edit(${st.location}/**)${box ? ' e sandbox.filesystem.denyWrite' : could ? ' e, se accendi la sandbox, sandbox.filesystem.denyWrite' : ''}`, effort: 'low',
-        loss: `${res.agents.find(x => x.id === c.id)?.name ?? c.id} non potrà più modificare ${label(st.id)}: quelle note le aggiorni tu.` });
+      out.push({ id: `readonly:${c.id}|${st.id}`, label: L(`${label(st.id)} in sola lettura per ${res.agents.find(x => x.id === c.id)?.name ?? c.id}: permissions.deny Edit(${st.location}/**)${box ? ' e sandbox.filesystem.denyWrite' : could ? ' e, se accendi la sandbox, sandbox.filesystem.denyWrite' : ''}`, `${label(st.id)} read-only for ${res.agents.find(x => x.id === c.id)?.name ?? c.id}: permissions.deny Edit(${st.location}/**)${box ? ' and sandbox.filesystem.denyWrite' : could ? ' and, if you turn the sandbox on, sandbox.filesystem.denyWrite' : ''}`), effort: 'low',
+        loss: L(`${res.agents.find(x => x.id === c.id)?.name ?? c.id} non potrà più modificare ${label(st.id)}: quelle note le aggiorni tu.`, `${res.agents.find(x => x.id === c.id)?.name ?? c.id} will no longer be able to change ${label(st.id)}: you will update those files yourself.`) });
     }
   }
   return out.sort((a, b) => (a.id < b.id ? -1 : 1));

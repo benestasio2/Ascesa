@@ -1,18 +1,20 @@
 /* --redact and the document to share: every name that a person or a company can have chosen is replaced by a placeholder.
    The rule is the other way round from a list of what to hide: only what is the same for everybody is kept (products, public
    packages and tools of the catalog, programs and their subcommands, configuration keys, technical words), and every other
-   word becomes nome1a2b3c. A name ASCESA has never thought of is hidden, not shown.
+   word becomes nome1a2b3c (name1a2b3c in English). A name ASCESA has never thought of is hidden, not shown.
    A word gives the same placeholder everywhere, whatever is around it, so what the engine compares still matches (a rule on
    the tools of a server and the server, a folder inside another, a site and its subdomains), and the assessment of the
    redacted snapshot is the same as the real one. Placeholders come from the local salt: the same in every report written in
    the same output folder, and not reversible by guessing.
    Node only: the page receives everything already redacted. */
 import { createHash } from 'node:crypto';
+import { NOT_RECORDED } from '../collect/safe.ts';
 import type { Answers } from '../engine/answers.ts';
 import { componentPrints, fingerprints } from '../engine/analysis.ts';
 import type { Previous, Prints } from '../engine/analysis.ts';
 import { ADMIN_NAME, PROD_NAME, causeId } from '../engine/engine.ts';
 import type { Result } from '../engine/engine.ts';
+import { words as inWords } from '../engine/lang.ts';
 import { loadCatalog, loadRules } from '../engine/load.ts';
 import { programWords, ruleEffect, ruleParts } from '../engine/permissions.ts';
 import { riskId } from '../engine/risk.ts';
@@ -69,8 +71,9 @@ function publicNames() {
 }
 
 /* Placeholders already placed are left alone. */
-const PLACED = '(?:cartella|file|repository|persona|sessione|routine|st|ins|sk|grant)-[0-9a-f]{6,}(?![\\p{L}\\p{N}])';
-const NAMED = /^nome[0-9a-f]{6,}$/i;
+const PLACED = '(?:cartella|folder|file|repository|persona|person|sessione|session|routine|st|ins|sk|grant)-[0-9a-f]{6,}(?![\\p{L}\\p{N}])';
+const NAMED = /^(?:nome|name)[0-9a-f]{6,}$/i;
+const WORD = inWords<Record<'name' | 'folder' | 'person' | 'session' | 'user', string>>({ name: 'nome', folder: 'cartella', person: 'persona', session: 'sessione', user: 'utente' }, { name: 'name', folder: 'folder', person: 'person', session: 'session', user: 'user' });
 
 export interface Redaction { snapshot: Snapshot; answers: (a: Answers | undefined, raw?: () => Result) => Answers | undefined; previous: (p: Previous | undefined) => Previous | undefined; prints: Prints }
 
@@ -92,14 +95,14 @@ function attempt(original: Snapshot, salt: string, username: string | undefined,
   };
   const plain = (w: string) => /^\d{1,4}$/.test(w) || NAMED.test(w) || (/^[\x21-\x7e]{1,2}$/.test(w)) || pub.words.has(w.toLowerCase());
   const isPublic = (w: string) => { const p = humps(w); return plain(w) || (p.length > 1 && p.every(x => /^\d{1,4}$/.test(x) || pub.words.has(x.toLowerCase()))); };
-  const hide = (w: string) => { const p = `nome${h(w.toLowerCase())}`; return /\p{Lu}/u.test(w) && w === w.toUpperCase() ? p.toUpperCase() : p; };
+  const hide = (w: string) => { const p = `${WORD.name}${h(w.toLowerCase())}`; return /\p{Lu}/u.test(w) && w === w.toUpperCase() ? p.toUpperCase() : p; };
   const TOKEN = new RegExp(`${PLACED}|[\\p{L}\\p{N}]+`, 'gu');
   const user = username && username.length > 2 ? new RegExp(`(?<![\\p{L}\\p{N}])${username.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'giu') : null;
   /* Any text: every word that is not public. */
-  const strict = (s: string) => (user ? s.replace(user, 'utente') : s).replace(TOKEN, w => (w.includes('-') || isPublic(w) ? w : hide(w)));
+  const strict = (s: string) => (user ? s.replace(user, WORD.user) : s).replace(TOKEN, w => (w.includes('-') || isPublic(w) ? w : hide(w)));
 
   const seg = (x: string) => (KEEP.has(x) || /^[A-Za-z]:?$|^\.{1,2}$/.test(x) ? x : x.includes('*') || x.includes('…') ? strict(x)
-    : /^.+\.[A-Za-z0-9]{1,5}$/.test(x) ? `file-${h(x.toLowerCase())}${x.slice(x.lastIndexOf('.'))}` : `cartella-${h(x.toLowerCase())}`);
+    : /^.+\.[A-Za-z0-9]{1,5}$/.test(x) ? `file-${h(x.toLowerCase())}${x.slice(x.lastIndexOf('.'))}` : `${WORD.folder}-${h(x.toLowerCase())}`);
   const seen = new Map<string, string>();
   const path = (p: string) => {
     const out = p.split(/([\\/])/).map(part => (part === '/' || part === '\\' || part === '' ? part : seg(part))).join('');
@@ -113,7 +116,7 @@ function attempt(original: Snapshot, salt: string, username: string | undefined,
       for (const [x, y] of [[k, v], [k.replace(/\//g, '\\'), v.replace(/\//g, '\\')], [k.replace(/\\/g, '/'), v.replace(/\\/g, '/')]]) if (out.includes(x)) out = out.split(x).join(y); }
     return strict(out);
   };
-  const host = (x: string) => (pub.hosts.has(x) ? x : x.replace(/(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?![\w.])/g, ip => `nome${h(ip)}`).replace(TOKEN, w => (isPublic(w) ? w : hide(w))));
+  const host = (x: string) => (pub.hosts.has(x) ? x : x.replace(/(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?![\w.])/g, ip => `${WORD.name}${h(ip)}`).replace(TOKEN, w => (isPublic(w) ? w : hide(w))));
   const pack = (x: string) => (packages.has(x.toLowerCase()) ? x : strict(x));
   /* The name of a cloud identity: whether it says production or administrator stays readable (R22). */
   const identity = (x: string) => x.replace(TOKEN, w => (isPublic(w) ? w : `${hide(w)}${PROD_NAME.test(w) ? '-prod' : ''}${ADMIN_NAME.test(w) ? '-admin' : ''}`));
@@ -138,7 +141,7 @@ function attempt(original: Snapshot, salt: string, username: string | undefined,
   const isRule = (key: string) => /(?:^|\.)permissions\.(?:allow|ask|deny)$|^prefix_rule$|autoApprove|excludedCommands$/i.test(key);
   /* The value of a configuration key: a list is written as JSON, and can be cut. */
   const value = (key: string, v: string): string => {
-    if (v === '(non registrato)') return v;
+    if (v === NOT_RECORDED) return v;
     const one = (x: unknown) => (typeof x !== 'string' ? x : isRule(key) ? rule(x) : /^(?:~|\/|[A-Za-z]:[\\/])/.test(x) ? path(x) : text(x));
     if (v.startsWith('[')) try { return JSON.stringify((JSON.parse(v) as unknown[]).map(one)); } catch { return text(v); }
     return String(one(v));
@@ -174,9 +177,9 @@ function attempt(original: Snapshot, salt: string, username: string | undefined,
   put('coverage.searched.detail', detail);
   put('coverage.not_covered.area', x => (Object.hasOwn(NOT_COVERED_IT, x) ? x : text(x)));
   put('coverage.not_covered.reason', (x, o) => (Object.hasOwn(NOT_COVERED_IT, String(o.area)) ? x : text(x)));
-  put('stores.label', (x, o) => (o.location === '~' ? x : `${o.kind === 'git-repo' ? 'repository' : 'cartella'}-${h(x.toLowerCase())}`));
-  put('stores.remotes', x => x.split('/').map((p, i) => (i ? `nome${h(p.toLowerCase())}` : host(p))).join('/'));
-  put('grants.grantee.ref', (x, o) => (o.kind === 'other' ? x : `${o.kind === 'routine' ? 'routine' : 'sessione'}-${h(x)}`));
+  put('stores.label', (x, o) => (o.location === '~' ? x : `${o.kind === 'git-repo' ? 'repository' : WORD.folder}-${h(x.toLowerCase())}`));
+  put('stores.remotes', x => x.split('/').map((p, i) => (i ? `${WORD.name}${h(p.toLowerCase())}` : host(p))).join('/'));
+  put('grants.grantee.ref', (x, o) => (o.kind === 'other' ? x : `${o.kind === 'routine' ? 'routine' : WORD.session}-${h(x)}`));
 
   const walk = (v: unknown, at: string, parent: Record<string, unknown>): unknown => {
     if (typeof v === 'string') return (BY_PLACE[at] ?? text)(v, parent);
@@ -194,7 +197,7 @@ function attempt(original: Snapshot, salt: string, username: string | undefined,
   const snapshot = walk(s, '', {}) as Snapshot;
 
   const keys = <T>(o: Record<string, T> | undefined, f: (k: string) => string, g: (v: T) => T = v => v) => (o ? Object.fromEntries(Object.entries(o).map(([k, v]) => [f(k), g(v)])) : undefined);
-  const person = (x: string) => `persona-${h(x.toLowerCase())}`;
+  const person = (x: string) => `${WORD.person}-${h(x.toLowerCase())}`;
   /* The answers are written by element: the same placeholders, so they still apply. A decision on a cause is kept under the
      id of the cause, which comes from the names: raw gives the assessment with the real ones. */
   const answers: Redaction['answers'] = (a, raw) => {

@@ -43,7 +43,7 @@ const ownerOf = (pkg: string) => pkg.slice(0, Math.max(0, pkg.startsWith('@') ? 
    of that owner. The placeholder of a redacted report says nothing. */
 const publicPackage = (cmd: string, pkg: string, owners: Set<string>) => {
   const image = cmd === 'docker' || cmd === 'podman';
-  if (/(?:^|[^a-z0-9])nome[0-9a-f]{6,}/i.test(pkg) || ((image || pkg.startsWith('@')) && !owners.has(ownerOf(pkg)))) return false;
+  if (/(?:^|[^a-z0-9])(?:nome|name)[0-9a-f]{6,}/i.test(pkg) || ((image || pkg.startsWith('@')) && !owners.has(ownerOf(pkg)))) return false;
   if (image) return /^[a-z0-9][a-z0-9._/-]*$/.test(pkg);
   return /^(@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/i.test(pkg) && pkg.length <= 80;
 };

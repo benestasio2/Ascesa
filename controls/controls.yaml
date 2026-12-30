@@ -6,6 +6,7 @@
 # declared_from: answers that make the control "implemented by declaration" without a question (owners, data).
 # question: what the extended level asks when the control rests on a declaration.
 # maps: norm, reference, why the control gives information on that reference.
+# en, why_en: the same in English, for the report in English.
 # Draft: every mapping is "not validated" until a review sheet (controls/reviews/) is filled in.
 # License: CC BY-SA 4.0.
 version: 0.5.0
@@ -15,308 +16,332 @@ controls:
     title: "Inventario dei sistemi AI, degli agenti e dei componenti"
     rules: [R5]
     question: "Esiste un inventario aggiornato dei sistemi AI, degli agenti e dei componenti che usano (server, connettori, estensioni)?"
+    en: { area: "Inventory", title: "Inventory of the AI systems, agents and components", question: "Is there an up-to-date inventory of the AI systems, of the agents and of the components they use (servers, connectors, extensions)?" }
     maps:
-      - { norm: iso27001, ref: "A.5.9", why: "Gli agenti e i loro componenti sono asset da inventariare." }
-      - { norm: iso42001, ref: "A.4.2", why: "Le risorse dei sistemi AI vanno documentate." }
-      - { norm: iso42001, ref: "A.4.4", why: "Gli strumenti usati dai sistemi AI sono risorse da documentare." }
-      - { norm: nis2, ref: "Art. 21(2)(i)", why: "La gestione degli asset è tra le misure minime." }
-      - { norm: dora, ref: "Art. 8", why: "Gli asset ICT vanno identificati e classificati." }
-      - { norm: pci, ref: "Req. 12.5.1", why: "I componenti nel perimetro vanno inventariati." }
+      - { norm: iso27001, ref: "A.5.9", why: "Gli agenti e i loro componenti sono asset da inventariare.", why_en: "Agents and their components are assets to put in the inventory." }
+      - { norm: iso42001, ref: "A.4.2", why: "Le risorse dei sistemi AI vanno documentate.", why_en: "The resources of the AI systems have to be documented." }
+      - { norm: iso42001, ref: "A.4.4", why: "Gli strumenti usati dai sistemi AI sono risorse da documentare.", why_en: "The tools used by the AI systems are resources to document." }
+      - { norm: nis2, ref: "Art. 21(2)(i)", why: "La gestione degli asset è tra le misure minime.", why_en: "Asset management is one of the minimum measures." }
+      - { norm: dora, ref: "Art. 8", why: "Gli asset ICT vanno identificati e classificati.", why_en: "ICT assets have to be identified and classified." }
+      - { norm: pci, ref: "Req. 12.5.1", why: "I componenti nel perimetro vanno inventariati.", why_en: "The components in scope have to be in the inventory." }
   - id: CC-02
     area: "Ruoli"
     title: "Responsabili per piattaforme, agenti e spazi"
     rules: [R15]
     declared_from: owners
+    en: { area: "Roles", title: "Owners for platforms, agents and spaces" }
     maps:
-      - { norm: iso27001, ref: "A.5.2", why: "Ogni asset ha un responsabile." }
-      - { norm: iso42001, ref: "A.3.2", why: "Ruoli e responsabilità per l’AI vanno definiti." }
-      - { norm: iso42001, ref: "5.3", why: "Ruoli e autorità del sistema di gestione." }
-      - { norm: nis2, ref: "Art. 20", why: "Gli organi di gestione rispondono delle misure." }
-      - { norm: dora, ref: "Art. 5", why: "Responsabilità definite per i rischi ICT." }
+      - { norm: iso27001, ref: "A.5.2", why: "Ogni asset ha un responsabile.", why_en: "Every asset has an owner." }
+      - { norm: iso42001, ref: "A.3.2", why: "Ruoli e responsabilità per l’AI vanno definiti.", why_en: "Roles and responsibilities for AI have to be defined." }
+      - { norm: iso42001, ref: "5.3", why: "Ruoli e autorità del sistema di gestione.", why_en: "Roles and authorities of the management system." }
+      - { norm: nis2, ref: "Art. 20", why: "Gli organi di gestione rispondono delle misure.", why_en: "The management bodies answer for the measures." }
+      - { norm: dora, ref: "Art. 5", why: "Responsabilità definite per i rischi ICT.", why_en: "Responsibilities defined for ICT risks." }
   - id: CC-03
     area: "Accessi"
     title: "Minimo privilegio degli agenti"
     rules: [R4, R13, R18, R19, R22]
+    en: { area: "Access", title: "Least privilege for the agents" }
     maps:
-      - { norm: gdpr, ref: "Art. 5(1)(c)", why: "Un agente con più accesso del necessario tratta più dati del necessario." }
-      - { norm: gdpr, ref: "Art. 25", why: "La protezione per impostazione predefinita chiede il minimo accesso." }
-      - { norm: iso27001, ref: "A.5.15", why: "Accessi limitati a quanto serve." }
-      - { norm: iso27001, ref: "A.8.2", why: "Permessi ampi sulla shell e azioni senza approvazione sono privilegi." }
-      - { norm: pci, ref: "Req. 7.2", why: "Accesso assegnato secondo il bisogno." }
-      - { norm: nis2, ref: "Art. 21(2)(i)", why: "Il controllo degli accessi è tra le misure minime." }
-      - { norm: dora, ref: "Art. 9", why: "Politiche di accesso secondo il minimo privilegio." }
+      - { norm: gdpr, ref: "Art. 5(1)(c)", why: "Un agente con più accesso del necessario tratta più dati del necessario.", why_en: "An agent with more access than it needs processes more data than it needs." }
+      - { norm: gdpr, ref: "Art. 25", why: "La protezione per impostazione predefinita chiede il minimo accesso.", why_en: "Protection by default asks for the least access." }
+      - { norm: iso27001, ref: "A.5.15", why: "Accessi limitati a quanto serve.", why_en: "Access limited to what is needed." }
+      - { norm: iso27001, ref: "A.8.2", why: "Permessi ampi sulla shell e azioni senza approvazione sono privilegi.", why_en: "Wide permissions on the shell and actions without approval are privileges." }
+      - { norm: pci, ref: "Req. 7.2", why: "Accesso assegnato secondo il bisogno.", why_en: "Access given according to need." }
+      - { norm: nis2, ref: "Art. 21(2)(i)", why: "Il controllo degli accessi è tra le misure minime.", why_en: "Access control is one of the minimum measures." }
+      - { norm: dora, ref: "Art. 9", why: "Politiche di accesso secondo il minimo privilegio.", why_en: "Access policies that follow least privilege." }
   - id: CC-04
     area: "Dati"
     title: "Classificazione dei dati negli spazi usati dagli agenti"
     rules: []
     declared_from: store-data
+    en: { area: "Data", title: "Classification of the data in the spaces the agents use" }
     maps:
-      - { norm: iso27001, ref: "A.5.12", why: "Le informazioni vanno classificate." }
-      - { norm: iso42001, ref: "A.4.3", why: "I dati usati dai sistemi AI sono risorse da documentare." }
-      - { norm: gdpr, ref: "Art. 30", why: "Sapere quali dati personali stanno dove è la base del registro." }
-      - { norm: dora, ref: "Art. 8", why: "Gli asset informativi vanno classificati." }
+      - { norm: iso27001, ref: "A.5.12", why: "Le informazioni vanno classificate.", why_en: "Information has to be classified." }
+      - { norm: iso42001, ref: "A.4.3", why: "I dati usati dai sistemi AI sono risorse da documentare.", why_en: "The data used by the AI systems are resources to document." }
+      - { norm: gdpr, ref: "Art. 30", why: "Sapere quali dati personali stanno dove è la base del registro.", why_en: "Knowing which personal data are where is the basis of the records." }
+      - { norm: dora, ref: "Art. 8", why: "Gli asset informativi vanno classificati.", why_en: "Information assets have to be classified." }
   - id: CC-05
     area: "Integrità"
     title: "Protezione delle istruzioni degli agenti da modifiche non controllate"
     rules: [R6, R20, R26]
+    en: { area: "Integrity", title: "Protection of the agents’ instructions from uncontrolled changes" }
     maps:
-      - { norm: iso27001, ref: "A.8.32", why: "Le istruzioni cambiano il comportamento dell’agente: sono cambiamenti da controllare." }
-      - { norm: iso27001, ref: "A.8.9", why: "Le istruzioni fanno parte della configurazione." }
-      - { norm: iso42001, ref: "A.6.2.6", why: "Istruzioni alterate fanno funzionare il sistema diversamente da come previsto." }
-      - { norm: nis2, ref: "Art. 21(2)(e)", why: "Sicurezza nella manutenzione dei sistemi." }
+      - { norm: iso27001, ref: "A.8.32", why: "Le istruzioni cambiano il comportamento dell’agente: sono cambiamenti da controllare.", why_en: "Instructions change what the agent does: they are changes to control." }
+      - { norm: iso27001, ref: "A.8.9", why: "Le istruzioni fanno parte della configurazione.", why_en: "Instructions are part of the configuration." }
+      - { norm: iso42001, ref: "A.6.2.6", why: "Istruzioni alterate fanno funzionare il sistema diversamente da come previsto.", why_en: "Altered instructions make the system work differently from what was planned." }
+      - { norm: nis2, ref: "Art. 21(2)(e)", why: "Sicurezza nella manutenzione dei sistemi.", why_en: "Security in the maintenance of the systems." }
   - id: CC-06
     area: "Fornitori"
     title: "Componenti di terzi controllati e aggiornati"
     rules: [R5, R11, R16, R25]
     proof: packages-pinned
     question: "I fornitori delle piattaforme AI, dei connettori e dei server sono valutati e regolati da accordi su sicurezza e dati?"
+    en: { area: "Suppliers", title: "Third-party components checked and up to date", question: "Are the suppliers of the AI platforms, of the connectors and of the servers assessed, with agreements on security and data?" }
     maps:
-      - { norm: iso27001, ref: "A.5.19", why: "Server e connettori sono forniture da governare." }
-      - { norm: iso27001, ref: "A.5.20", why: "Accordi con i fornitori di server e connettori." }
-      - { norm: iso27001, ref: "A.5.21", why: "Catena di fornitura dei pacchetti." }
-      - { norm: iso27001, ref: "A.5.22", why: "Cambiamenti dei servizi dei fornitori." }
-      - { norm: iso27001, ref: "A.8.8", why: "Versioni con vulnerabilità note sono vulnerabilità tecniche." }
-      - { norm: iso42001, ref: "A.10.3", why: "I fornitori di componenti AI vanno valutati." }
-      - { norm: nis2, ref: "Art. 21(2)(d)", why: "Sicurezza della catena di approvvigionamento." }
-      - { norm: nis2, ref: "Art. 21(2)(e)", why: "Gestione delle vulnerabilità." }
-      - { norm: dora, ref: "Art. 28", why: "Rischio ICT derivante da terzi." }
-      - { norm: pci, ref: "Req. 6.3.3", why: "Componenti protetti da vulnerabilità note." }
-      - { norm: gdpr, ref: "Art. 28", why: "I fornitori che trattano dati sono responsabili del trattamento." }
+      - { norm: iso27001, ref: "A.5.19", why: "Server e connettori sono forniture da governare.", why_en: "Servers and connectors are supplies to govern." }
+      - { norm: iso27001, ref: "A.5.20", why: "Accordi con i fornitori di server e connettori.", why_en: "Agreements with the suppliers of servers and connectors." }
+      - { norm: iso27001, ref: "A.5.21", why: "Catena di fornitura dei pacchetti.", why_en: "Supply chain of the packages." }
+      - { norm: iso27001, ref: "A.5.22", why: "Cambiamenti dei servizi dei fornitori.", why_en: "Changes in the services of the suppliers." }
+      - { norm: iso27001, ref: "A.8.8", why: "Versioni con vulnerabilità note sono vulnerabilità tecniche.", why_en: "Versions with known vulnerabilities are technical vulnerabilities." }
+      - { norm: iso42001, ref: "A.10.3", why: "I fornitori di componenti AI vanno valutati.", why_en: "The suppliers of AI components have to be assessed." }
+      - { norm: nis2, ref: "Art. 21(2)(d)", why: "Sicurezza della catena di approvvigionamento.", why_en: "Security of the supply chain." }
+      - { norm: nis2, ref: "Art. 21(2)(e)", why: "Gestione delle vulnerabilità.", why_en: "Handling of vulnerabilities." }
+      - { norm: dora, ref: "Art. 28", why: "Rischio ICT derivante da terzi.", why_en: "ICT risk from third parties." }
+      - { norm: pci, ref: "Req. 6.3.3", why: "Componenti protetti da vulnerabilità note.", why_en: "Components protected from known vulnerabilities." }
+      - { norm: gdpr, ref: "Art. 28", why: "I fornitori che trattano dati sono responsabili del trattamento.", why_en: "Suppliers that process data are processors." }
   - id: CC-07
     area: "Fuga di dati"
     title: "Prevenzione dell’uscita non autorizzata di dati"
     rules: [R1, R2, R28, R29]
     proof: network-restricted
+    en: { area: "Data leaks", title: "Prevention of data going out without permission" }
     maps:
-      - { norm: gdpr, ref: "Art. 32", why: "Un percorso di uscita dei dati è una misura di sicurezza che manca." }
-      - { norm: gdpr, ref: "Art. 5(1)(f)", why: "Riservatezza dei dati." }
-      - { norm: iso27001, ref: "A.8.12", why: "La trifecta è un percorso di fuga dei dati." }
-      - { norm: pci, ref: "Req. 1.3.2", why: "Traffico in uscita non limitato." }
-      - { norm: dora, ref: "Art. 9", why: "Protezione dei dati e prevenzione." }
+      - { norm: gdpr, ref: "Art. 32", why: "Un percorso di uscita dei dati è una misura di sicurezza che manca.", why_en: "A path that lets data out is a missing security measure." }
+      - { norm: gdpr, ref: "Art. 5(1)(f)", why: "Riservatezza dei dati.", why_en: "Confidentiality of the data." }
+      - { norm: iso27001, ref: "A.8.12", why: "La trifecta è un percorso di fuga dei dati.", why_en: "The trifecta is a path for data to leak." }
+      - { norm: pci, ref: "Req. 1.3.2", why: "Traffico in uscita non limitato.", why_en: "Outbound traffic that is not limited." }
+      - { norm: dora, ref: "Art. 9", why: "Protezione dei dati e prevenzione.", why_en: "Protection of the data and prevention." }
   - id: CC-08
     area: "Supervisione"
     title: "Supervisione umana delle azioni degli agenti"
     rules: [R3, R13, R17, R27]
     proof: approval-each-action
+    en: { area: "Oversight", title: "Human oversight of the actions of the agents" }
     maps:
-      - { norm: aiact, ref: "Art. 26(2)", why: "Azioni senza approvazione non sono sotto sorveglianza umana." }
-      - { norm: iso42001, ref: "A.9.2", why: "L’uso responsabile richiede che le azioni critiche siano approvate." }
-      - { norm: iso42001, ref: "A.6.2.6", why: "Il funzionamento va sorvegliato." }
+      - { norm: aiact, ref: "Art. 26(2)", why: "Azioni senza approvazione non sono sotto sorveglianza umana.", why_en: "Actions without approval are not under human oversight." }
+      - { norm: iso42001, ref: "A.9.2", why: "L’uso responsabile richiede che le azioni critiche siano approvate.", why_en: "Responsible use asks for critical actions to be approved." }
+      - { norm: iso42001, ref: "A.6.2.6", why: "Il funzionamento va sorvegliato.", why_en: "Operation has to be watched." }
   - id: CC-09
     area: "Credenziali"
     title: "Protezione delle credenziali usate dagli agenti"
     rules: [R7, R12, R21, R23]
+    en: { area: "Credentials", title: "Protection of the credentials the agents use" }
     maps:
-      - { norm: iso27001, ref: "A.5.17", why: "Le credenziali in chiaro o raggiungibili non sono protette." }
-      - { norm: iso27001, ref: "A.8.5", why: "L’autenticazione degli strumenti dipende da quelle credenziali." }
-      - { norm: pci, ref: "Req. 8.6", why: "Credenziali di account applicativi protette." }
-      - { norm: nis2, ref: "Art. 21(2)(j)", why: "Autenticazione sicura." }
-      - { norm: dora, ref: "Art. 9", why: "Protezione delle credenziali." }
-      - { norm: gdpr, ref: "Art. 32", why: "Credenziali esposte permettono accessi non autorizzati ai dati." }
+      - { norm: iso27001, ref: "A.5.17", why: "Le credenziali in chiaro o raggiungibili non sono protette.", why_en: "Credentials in clear, or within reach, are not protected." }
+      - { norm: iso27001, ref: "A.8.5", why: "L’autenticazione degli strumenti dipende da quelle credenziali.", why_en: "The authentication of the tools rests on those credentials." }
+      - { norm: pci, ref: "Req. 8.6", why: "Credenziali di account applicativi protette.", why_en: "Credentials of application accounts protected." }
+      - { norm: nis2, ref: "Art. 21(2)(j)", why: "Autenticazione sicura.", why_en: "Secure authentication." }
+      - { norm: dora, ref: "Art. 9", why: "Protezione delle credenziali.", why_en: "Protection of credentials." }
+      - { norm: gdpr, ref: "Art. 32", why: "Credenziali esposte permettono accessi non autorizzati ai dati.", why_en: "Exposed credentials let others reach the data without permission." }
   - id: CC-10
     area: "Tracciabilità"
     title: "Identità distinte per piattaforme e agenti"
     rules: [R8]
+    en: { area: "Traceability", title: "Separate identities for platforms and agents" }
     maps:
-      - { norm: iso27001, ref: "A.5.16", why: "Un’identità condivisa non è riconducibile a una sola entità." }
-      - { norm: iso42001, ref: "A.6.2.8", why: "Gli eventi non si attribuiscono al sistema che li ha generati." }
-      - { norm: aiact, ref: "Art. 26(6)", why: "Log non attribuibili." }
-      - { norm: pci, ref: "Req. 8.2.1", why: "Identificativi univoci." }
+      - { norm: iso27001, ref: "A.5.16", why: "Un’identità condivisa non è riconducibile a una sola entità.", why_en: "A shared identity cannot be traced back to one entity." }
+      - { norm: iso42001, ref: "A.6.2.8", why: "Gli eventi non si attribuiscono al sistema che li ha generati.", why_en: "Events cannot be linked to the system that generated them." }
+      - { norm: aiact, ref: "Art. 26(6)", why: "Log non attribuibili.", why_en: "Logs that cannot be linked to anyone." }
+      - { norm: pci, ref: "Req. 8.2.1", why: "Identificativi univoci.", why_en: "Unique IDs." }
   - id: CC-11
     area: "Accessi"
     title: "Accessi dal cloud e da remoto alle cartelle del computer"
     rules: [R9]
+    en: { area: "Access", title: "Access from the cloud and from remote to the folders of the computer" }
     maps:
-      - { norm: iso27001, ref: "A.6.7", why: "Sessioni remote e routine lavorano da fuori sul computer." }
-      - { norm: iso27001, ref: "A.5.18", why: "Diritti di accesso da rivedere." }
-      - { norm: nis2, ref: "Art. 21(2)(i)", why: "Controllo degli accessi." }
-      - { norm: gdpr, ref: "Art. 5(1)(c)", why: "Accessi più ampi del necessario ai dati." }
+      - { norm: iso27001, ref: "A.6.7", why: "Sessioni remote e routine lavorano da fuori sul computer.", why_en: "Remote sessions and routines work on the computer from outside." }
+      - { norm: iso27001, ref: "A.5.18", why: "Diritti di accesso da rivedere.", why_en: "Rights of access to review." }
+      - { norm: nis2, ref: "Art. 21(2)(i)", why: "Controllo degli accessi.", why_en: "Access control." }
+      - { norm: gdpr, ref: "Art. 5(1)(c)", why: "Accessi più ampi del necessario ai dati.", why_en: "Access to the data wider than needed." }
   - id: CC-12
     area: "Configurazione"
     title: "Configurazione sicura delle piattaforme"
     rules: [R10, R14, R24]
+    en: { area: "Configuration", title: "Secure configuration of the platforms" }
     maps:
-      - { norm: iso27001, ref: "A.8.9", why: "Sandbox spenta e approvazioni automatiche sono configurazioni non controllate." }
-      - { norm: pci, ref: "Req. 2.2", why: "Componenti configurati in modo sicuro." }
-      - { norm: nis2, ref: "Art. 21(2)(e)", why: "Sicurezza nella manutenzione." }
-      - { norm: dora, ref: "Art. 9", why: "Protezione dei sistemi." }
+      - { norm: iso27001, ref: "A.8.9", why: "Sandbox spenta e approvazioni automatiche sono configurazioni non controllate.", why_en: "Sandbox off and automatic approvals are configurations nobody controls." }
+      - { norm: pci, ref: "Req. 2.2", why: "Componenti configurati in modo sicuro.", why_en: "Components configured securely." }
+      - { norm: nis2, ref: "Art. 21(2)(e)", why: "Sicurezza nella manutenzione.", why_en: "Security in maintenance." }
+      - { norm: dora, ref: "Art. 9", why: "Protezione dei sistemi.", why_en: "Protection of the systems." }
   - id: CC-13
     area: "Governo dell’AI"
     title: "Politica sull’uso dell’AI"
     rules: []
     question: "Esiste una politica scritta sull’uso dei sistemi AI, coerente con le altre politiche e riesaminata?"
+    en: { area: "Governance of AI", title: "Policy on the use of AI", question: "Is there a written policy on the use of AI systems, consistent with the other policies and reviewed?" }
     maps:
-      - { norm: iso42001, ref: "A.2.2", why: "Politica sull’AI." }
-      - { norm: iso42001, ref: "A.2.3", why: "Coerenza con le altre politiche." }
-      - { norm: iso42001, ref: "A.2.4", why: "Riesame della politica." }
-      - { norm: iso42001, ref: "5.2", why: "Politica del sistema di gestione." }
-      - { norm: iso27001, ref: "A.5.1", why: "Politiche di sicurezza che coprano l’uso dell’AI." }
+      - { norm: iso42001, ref: "A.2.2", why: "Politica sull’AI.", why_en: "Policy on AI." }
+      - { norm: iso42001, ref: "A.2.3", why: "Coerenza con le altre politiche.", why_en: "Consistency with the other policies." }
+      - { norm: iso42001, ref: "A.2.4", why: "Riesame della politica.", why_en: "Review of the policy." }
+      - { norm: iso42001, ref: "5.2", why: "Politica del sistema di gestione.", why_en: "Policy of the management system." }
+      - { norm: iso27001, ref: "A.5.1", why: "Politiche di sicurezza che coprano l’uso dell’AI.", why_en: "Security policies that cover the use of AI." }
   - id: CC-14
     area: "Incidenti"
     title: "Gestione e segnalazione degli incidenti che coinvolgono agenti"
     rules: []
     question: "Esiste una procedura per gestire, comunicare e segnalare un incidente che coinvolge un agente AI?"
+    en: { area: "Incidents", title: "Handling and reporting of the incidents that involve agents", question: "Is there a procedure to handle, communicate and report an incident that involves an AI agent?" }
     maps:
-      - { norm: iso27001, ref: "A.5.24", why: "Preparazione alla gestione degli incidenti." }
-      - { norm: iso27001, ref: "A.5.25", why: "Valutazione degli eventi." }
-      - { norm: iso27001, ref: "A.5.26", why: "Risposta agli incidenti." }
-      - { norm: iso42001, ref: "A.3.3", why: "Segnalazione di criticità." }
-      - { norm: iso42001, ref: "A.8.4", why: "Comunicazione degli incidenti." }
-      - { norm: nis2, ref: "Art. 23", why: "Obblighi di segnalazione." }
-      - { norm: nis2, ref: "Art. 21(2)(b)", why: "Gestione degli incidenti." }
-      - { norm: dora, ref: "Art. 17-19", why: "Gestione e segnalazione degli incidenti ICT." }
-      - { norm: gdpr, ref: "Art. 33-34", why: "Notifica delle violazioni di dati personali." }
-      - { norm: aiact, ref: "Art. 26(5)", why: "Segnalazione di incidenti gravi." }
+      - { norm: iso27001, ref: "A.5.24", why: "Preparazione alla gestione degli incidenti.", why_en: "Getting ready to handle incidents." }
+      - { norm: iso27001, ref: "A.5.25", why: "Valutazione degli eventi.", why_en: "Assessment of the events." }
+      - { norm: iso27001, ref: "A.5.26", why: "Risposta agli incidenti.", why_en: "Response to incidents." }
+      - { norm: iso42001, ref: "A.3.3", why: "Segnalazione di criticità.", why_en: "Reporting concerns." }
+      - { norm: iso42001, ref: "A.8.4", why: "Comunicazione degli incidenti.", why_en: "Communication of incidents." }
+      - { norm: nis2, ref: "Art. 23", why: "Obblighi di segnalazione.", why_en: "Reporting obligations." }
+      - { norm: nis2, ref: "Art. 21(2)(b)", why: "Gestione degli incidenti.", why_en: "Incident handling." }
+      - { norm: dora, ref: "Art. 17-19", why: "Gestione e segnalazione degli incidenti ICT.", why_en: "Handling and reporting of ICT incidents." }
+      - { norm: gdpr, ref: "Art. 33-34", why: "Notifica delle violazioni di dati personali.", why_en: "Notification of personal data breaches." }
+      - { norm: aiact, ref: "Art. 26(5)", why: "Segnalazione di incidenti gravi.", why_en: "Reporting of serious incidents." }
   - id: CC-15
     area: "Rischio"
     title: "Valutazione periodica del rischio AI"
     rules: []
     question: "Il rischio legato ai sistemi AI è valutato con un metodo documentato e a intervalli definiti?"
+    en: { area: "Risk", title: "Regular assessment of the AI risk", question: "Is the risk of the AI systems assessed with a documented method and at set intervals?" }
     maps:
-      - { norm: iso42001, ref: "6.1.1", why: "Rischi e opportunità." }
-      - { norm: iso42001, ref: "6.1.2", why: "Valutazione del rischio AI." }
-      - { norm: iso42001, ref: "8.2", why: "Esecuzione della valutazione." }
-      - { norm: iso27001, ref: "6.1.2", why: "Valutazione del rischio." }
-      - { norm: iso27001, ref: "8.2", why: "Esecuzione della valutazione." }
-      - { norm: nis2, ref: "Art. 21(1)", why: "Misure basate sul rischio." }
-      - { norm: dora, ref: "Art. 6", why: "Quadro di gestione dei rischi ICT." }
+      - { norm: iso42001, ref: "6.1.1", why: "Rischi e opportunità.", why_en: "Risks and opportunities." }
+      - { norm: iso42001, ref: "6.1.2", why: "Valutazione del rischio AI.", why_en: "AI risk assessment." }
+      - { norm: iso42001, ref: "8.2", why: "Esecuzione della valutazione.", why_en: "Carrying out the assessment." }
+      - { norm: iso27001, ref: "6.1.2", why: "Valutazione del rischio.", why_en: "Risk assessment." }
+      - { norm: iso27001, ref: "8.2", why: "Esecuzione della valutazione.", why_en: "Carrying out the assessment." }
+      - { norm: nis2, ref: "Art. 21(1)", why: "Misure basate sul rischio.", why_en: "Measures based on risk." }
+      - { norm: dora, ref: "Art. 6", why: "Quadro di gestione dei rischi ICT.", why_en: "ICT risk management framework." }
   - id: CC-16
     area: "Impatti"
     title: "Valutazione d’impatto dei sistemi AI"
     rules: []
     question: "Gli impatti dei sistemi AI su persone, gruppi e società sono valutati e documentati?"
+    en: { area: "Impacts", title: "Impact assessment of the AI systems", question: "Are the impacts of the AI systems on people, groups and society assessed and documented?" }
     maps:
-      - { norm: iso42001, ref: "A.5.2", why: "Processo di valutazione d’impatto." }
-      - { norm: iso42001, ref: "A.5.3", why: "Documentazione delle valutazioni." }
-      - { norm: iso42001, ref: "A.5.4", why: "Impatto su persone." }
-      - { norm: iso42001, ref: "A.5.5", why: "Impatti sulla società." }
-      - { norm: iso42001, ref: "6.1.4", why: "Valutazione d’impatto nel sistema di gestione." }
-      - { norm: iso42001, ref: "8.4", why: "Esecuzione della valutazione d’impatto." }
-      - { norm: gdpr, ref: "Art. 35", why: "Valutazione d’impatto sulla protezione dei dati." }
-      - { norm: aiact, ref: "Art. 27", why: "Valutazione d’impatto sui diritti fondamentali." }
+      - { norm: iso42001, ref: "A.5.2", why: "Processo di valutazione d’impatto.", why_en: "Process of impact assessment." }
+      - { norm: iso42001, ref: "A.5.3", why: "Documentazione delle valutazioni.", why_en: "Documents of the assessments." }
+      - { norm: iso42001, ref: "A.5.4", why: "Impatto su persone.", why_en: "Impact on people." }
+      - { norm: iso42001, ref: "A.5.5", why: "Impatti sulla società.", why_en: "Impacts on society." }
+      - { norm: iso42001, ref: "6.1.4", why: "Valutazione d’impatto nel sistema di gestione.", why_en: "Impact assessment in the management system." }
+      - { norm: iso42001, ref: "8.4", why: "Esecuzione della valutazione d’impatto.", why_en: "Carrying out the impact assessment." }
+      - { norm: gdpr, ref: "Art. 35", why: "Valutazione d’impatto sulla protezione dei dati.", why_en: "Data protection impact assessment." }
+      - { norm: aiact, ref: "Art. 27", why: "Valutazione d’impatto sui diritti fondamentali.", why_en: "Fundamental rights impact assessment." }
   - id: CC-17
     area: "Ciclo di vita"
     title: "Ciclo di vita dei sistemi AI: requisiti, verifica, rilascio, documentazione"
     rules: []
     question: "Per gli agenti costruiti dall’organizzazione esistono requisiti, verifiche prima del rilascio e documentazione tecnica?"
+    en: { area: "Life cycle", title: "Life cycle of the AI systems: requirements, verification, release, documents", question: "For the agents built by the organisation, are there requirements, checks before the release and technical documents?" }
     maps:
-      - { norm: iso42001, ref: "A.6.1.2", why: "Obiettivi per lo sviluppo responsabile." }
-      - { norm: iso42001, ref: "A.6.1.3", why: "Processi di progettazione e sviluppo." }
-      - { norm: iso42001, ref: "A.6.2.2", why: "Requisiti e specifiche." }
-      - { norm: iso42001, ref: "A.6.2.3", why: "Documentazione di progettazione." }
-      - { norm: iso42001, ref: "A.6.2.4", why: "Verifica e validazione." }
-      - { norm: iso42001, ref: "A.6.2.5", why: "Messa in esercizio." }
-      - { norm: iso42001, ref: "A.6.2.7", why: "Documentazione tecnica." }
+      - { norm: iso42001, ref: "A.6.1.2", why: "Obiettivi per lo sviluppo responsabile.", why_en: "Objectives for responsible development." }
+      - { norm: iso42001, ref: "A.6.1.3", why: "Processi di progettazione e sviluppo.", why_en: "Processes of design and development." }
+      - { norm: iso42001, ref: "A.6.2.2", why: "Requisiti e specifiche.", why_en: "Requirements and specifications." }
+      - { norm: iso42001, ref: "A.6.2.3", why: "Documentazione di progettazione.", why_en: "Design documents." }
+      - { norm: iso42001, ref: "A.6.2.4", why: "Verifica e validazione.", why_en: "Verification and validation." }
+      - { norm: iso42001, ref: "A.6.2.5", why: "Messa in esercizio.", why_en: "Putting into service." }
+      - { norm: iso42001, ref: "A.6.2.7", why: "Documentazione tecnica.", why_en: "Technical documents." }
   - id: CC-18
     area: "Dati per l’AI"
     title: "Dati usati dai sistemi AI: acquisizione, qualità, provenienza, preparazione"
     rules: []
     question: "Per i dati con cui gli agenti lavorano o vengono migliorati sono note provenienza, qualità e modalità di preparazione?"
+    en: { area: "Data for AI", title: "Data used by the AI systems: where they come from, quality, preparation", question: "For the data the agents work with or are improved with, do you know where they come from, their quality and how they were prepared?" }
     maps:
-      - { norm: iso42001, ref: "A.7.2", why: "Dati per sviluppo e miglioramento." }
-      - { norm: iso42001, ref: "A.7.3", why: "Acquisizione dei dati." }
-      - { norm: iso42001, ref: "A.7.4", why: "Qualità dei dati." }
-      - { norm: iso42001, ref: "A.7.5", why: "Provenienza dei dati." }
-      - { norm: iso42001, ref: "A.7.6", why: "Preparazione dei dati." }
-      - { norm: gdpr, ref: "Art. 5(1)(d)", why: "Esattezza dei dati personali." }
+      - { norm: iso42001, ref: "A.7.2", why: "Dati per sviluppo e miglioramento.", why_en: "Data for development and improvement." }
+      - { norm: iso42001, ref: "A.7.3", why: "Acquisizione dei dati.", why_en: "Acquiring data." }
+      - { norm: iso42001, ref: "A.7.4", why: "Qualità dei dati.", why_en: "Quality of the data." }
+      - { norm: iso42001, ref: "A.7.5", why: "Provenienza dei dati.", why_en: "Where the data come from." }
+      - { norm: iso42001, ref: "A.7.6", why: "Preparazione dei dati.", why_en: "Preparing the data." }
+      - { norm: gdpr, ref: "Art. 5(1)(d)", why: "Esattezza dei dati personali.", why_en: "Accuracy of personal data." }
   - id: CC-19
     area: "Risorse e competenze"
     title: "Risorse e competenze per l’uso dei sistemi AI"
     rules: []
     question: "Chi usa gli agenti ha formazione e competenze adeguate, e le risorse di calcolo e personale sono definite?"
+    en: { area: "Resources and skills", title: "Resources and skills for the use of the AI systems", question: "Do the people who use the agents have the right training and skills, and are the computing resources and the staff defined?" }
     maps:
-      - { norm: iso42001, ref: "A.4.5", why: "Risorse di sistema e di calcolo." }
-      - { norm: iso42001, ref: "A.4.6", why: "Risorse umane." }
-      - { norm: iso42001, ref: "7.1", why: "Risorse." }
-      - { norm: iso42001, ref: "7.2", why: "Competenza." }
-      - { norm: aiact, ref: "Art. 4", why: "Alfabetizzazione in materia di AI." }
-      - { norm: iso27001, ref: "A.6.3", why: "Consapevolezza e formazione." }
+      - { norm: iso42001, ref: "A.4.5", why: "Risorse di sistema e di calcolo.", why_en: "Systems and computing power." }
+      - { norm: iso42001, ref: "A.4.6", why: "Risorse umane.", why_en: "People and their skills." }
+      - { norm: iso42001, ref: "7.1", why: "Risorse.", why_en: "Resources." }
+      - { norm: iso42001, ref: "7.2", why: "Competenza.", why_en: "Competence." }
+      - { norm: aiact, ref: "Art. 4", why: "Alfabetizzazione in materia di AI.", why_en: "AI literacy." }
+      - { norm: iso27001, ref: "A.6.3", why: "Consapevolezza e formazione.", why_en: "Awareness and training." }
   - id: CC-20
     area: "Informazioni"
     title: "Informazioni per utenti e parti interessate"
     rules: []
     question: "Le persone che interagiscono con gli agenti o ne subiscono gli effetti ricevono informazioni chiare?"
+    en: { area: "Information", title: "Information for users and interested parties", question: "Do the people who deal with the agents, or feel their effects, get clear information?" }
     maps:
-      - { norm: iso42001, ref: "A.8.2", why: "Informazioni per gli utenti." }
-      - { norm: iso42001, ref: "A.8.3", why: "Comunicazioni verso l’esterno." }
-      - { norm: iso42001, ref: "A.8.5", why: "Informazioni per le parti interessate." }
-      - { norm: aiact, ref: "Art. 50", why: "Trasparenza verso le persone." }
-      - { norm: gdpr, ref: "Art. 13-14", why: "Informazioni alle persone interessate." }
+      - { norm: iso42001, ref: "A.8.2", why: "Informazioni per gli utenti.", why_en: "Information for users." }
+      - { norm: iso42001, ref: "A.8.3", why: "Comunicazioni verso l’esterno.", why_en: "Reports to the outside." }
+      - { norm: iso42001, ref: "A.8.5", why: "Informazioni per le parti interessate.", why_en: "Information for interested parties." }
+      - { norm: aiact, ref: "Art. 50", why: "Trasparenza verso le persone.", why_en: "Transparency towards people." }
+      - { norm: gdpr, ref: "Art. 13-14", why: "Informazioni alle persone interessate.", why_en: "Information for the people concerned." }
   - id: CC-21
     area: "Uso"
     title: "Uso previsto e obiettivi di uso responsabile"
     rules: []
     question: "Per ogni agente sono definiti l’uso previsto e i limiti di uso?"
+    en: { area: "Use", title: "Intended use and objectives of responsible use", question: "Are the intended use and its limits defined for every agent?" }
     maps:
-      - { norm: iso42001, ref: "A.9.3", why: "Obiettivi per l’uso responsabile." }
-      - { norm: iso42001, ref: "A.9.4", why: "Uso previsto." }
-      - { norm: aiact, ref: "Art. 26(1)", why: "Uso secondo le istruzioni." }
+      - { norm: iso42001, ref: "A.9.3", why: "Obiettivi per l’uso responsabile.", why_en: "Objectives for responsible use." }
+      - { norm: iso42001, ref: "A.9.4", why: "Uso previsto.", why_en: "Intended use." }
+      - { norm: aiact, ref: "Art. 26(1)", why: "Uso secondo le istruzioni.", why_en: "Use according to the instructions." }
   - id: CC-22
     area: "Terze parti"
     title: "Responsabilità con terze parti e clienti"
     rules: []
     question: "Sono ripartite per iscritto le responsabilità sui sistemi AI con fornitori, partner e clienti?"
+    en: { area: "Third parties", title: "Responsibilities with third parties and customers", question: "Are the responsibilities for the AI systems shared out in writing with suppliers, partners and customers?" }
     maps:
-      - { norm: iso42001, ref: "A.10.2", why: "Ripartizione delle responsabilità." }
-      - { norm: iso42001, ref: "A.10.4", why: "Clienti." }
+      - { norm: iso42001, ref: "A.10.2", why: "Ripartizione delle responsabilità.", why_en: "Sharing out responsibilities." }
+      - { norm: iso42001, ref: "A.10.4", why: "Clienti.", why_en: "Customers." }
   - id: CC-23
     area: "Sistema di gestione"
     title: "Sistema di gestione: contesto, perimetro, obiettivi, audit, riesame, miglioramento"
     rules: []
     question: "Esiste un sistema di gestione che copre i sistemi AI, con perimetro, obiettivi, audit interni e riesami?"
+    en: { area: "Management system", title: "Management system: context, scope, objectives, audits, review, improvement", question: "Is there a management system that covers the AI systems, with a scope, objectives, internal audits and reviews?" }
     maps:
-      - { norm: iso42001, ref: "4.1", why: "Contesto." }
-      - { norm: iso42001, ref: "4.2", why: "Parti interessate." }
-      - { norm: iso42001, ref: "4.3", why: "Campo di applicazione." }
-      - { norm: iso42001, ref: "4.4", why: "Sistema di gestione." }
-      - { norm: iso42001, ref: "5.1", why: "Leadership." }
-      - { norm: iso42001, ref: "6.1.3", why: "Trattamento del rischio." }
-      - { norm: iso42001, ref: "6.2", why: "Obiettivi." }
-      - { norm: iso42001, ref: "6.3", why: "Cambiamenti." }
-      - { norm: iso42001, ref: "7.3", why: "Consapevolezza." }
-      - { norm: iso42001, ref: "7.4", why: "Comunicazione." }
-      - { norm: iso42001, ref: "7.5", why: "Informazioni documentate." }
-      - { norm: iso42001, ref: "8.1", why: "Controllo operativo." }
-      - { norm: iso42001, ref: "8.3", why: "Esecuzione del trattamento." }
-      - { norm: iso42001, ref: "9.1", why: "Monitoraggio." }
-      - { norm: iso42001, ref: "9.2", why: "Audit interno." }
-      - { norm: iso42001, ref: "9.3", why: "Riesame della direzione." }
-      - { norm: iso42001, ref: "10.1", why: "Miglioramento continuo." }
-      - { norm: iso42001, ref: "10.2", why: "Azioni correttive." }
-      - { norm: iso27001, ref: "4.1", why: "Sistema di gestione." }
-      - { norm: iso27001, ref: "4.2", why: "Sistema di gestione." }
-      - { norm: iso27001, ref: "4.3", why: "Sistema di gestione." }
-      - { norm: iso27001, ref: "4.4", why: "Sistema di gestione." }
-      - { norm: iso27001, ref: "5.1", why: "Sistema di gestione." }
-      - { norm: iso27001, ref: "5.2", why: "Sistema di gestione." }
-      - { norm: iso27001, ref: "5.3", why: "Sistema di gestione." }
-      - { norm: iso27001, ref: "6.1.1", why: "Sistema di gestione." }
-      - { norm: iso27001, ref: "6.1.3", why: "Sistema di gestione." }
-      - { norm: iso27001, ref: "6.2", why: "Sistema di gestione." }
-      - { norm: iso27001, ref: "6.3", why: "Sistema di gestione." }
-      - { norm: iso27001, ref: "7.1", why: "Sistema di gestione." }
-      - { norm: iso27001, ref: "7.2", why: "Sistema di gestione." }
-      - { norm: iso27001, ref: "7.3", why: "Sistema di gestione." }
-      - { norm: iso27001, ref: "7.4", why: "Sistema di gestione." }
-      - { norm: iso27001, ref: "7.5", why: "Sistema di gestione." }
-      - { norm: iso27001, ref: "8.1", why: "Sistema di gestione." }
-      - { norm: iso27001, ref: "8.3", why: "Sistema di gestione." }
-      - { norm: iso27001, ref: "9.1", why: "Sistema di gestione." }
-      - { norm: iso27001, ref: "9.2", why: "Sistema di gestione." }
-      - { norm: iso27001, ref: "9.3", why: "Sistema di gestione." }
-      - { norm: iso27001, ref: "10.1", why: "Sistema di gestione." }
-      - { norm: iso27001, ref: "10.2", why: "Sistema di gestione." }
+      - { norm: iso42001, ref: "4.1", why: "Contesto.", why_en: "Context." }
+      - { norm: iso42001, ref: "4.2", why: "Parti interessate.", why_en: "Interested parties." }
+      - { norm: iso42001, ref: "4.3", why: "Campo di applicazione.", why_en: "Scope." }
+      - { norm: iso42001, ref: "4.4", why: "Sistema di gestione.", why_en: "Management system." }
+      - { norm: iso42001, ref: "5.1", why: "Leadership.", why_en: "Leadership." }
+      - { norm: iso42001, ref: "6.1.3", why: "Trattamento del rischio.", why_en: "Risk treatment." }
+      - { norm: iso42001, ref: "6.2", why: "Obiettivi.", why_en: "Objectives." }
+      - { norm: iso42001, ref: "6.3", why: "Cambiamenti.", why_en: "Changes." }
+      - { norm: iso42001, ref: "7.3", why: "Consapevolezza.", why_en: "Awareness." }
+      - { norm: iso42001, ref: "7.4", why: "Comunicazione.", why_en: "Communication." }
+      - { norm: iso42001, ref: "7.5", why: "Informazioni documentate.", why_en: "Documents and records." }
+      - { norm: iso42001, ref: "8.1", why: "Controllo operativo.", why_en: "Control of operations." }
+      - { norm: iso42001, ref: "8.3", why: "Esecuzione del trattamento.", why_en: "Carrying out the treatment." }
+      - { norm: iso42001, ref: "9.1", why: "Monitoraggio.", why_en: "Monitoring." }
+      - { norm: iso42001, ref: "9.2", why: "Audit interno.", why_en: "Internal audits." }
+      - { norm: iso42001, ref: "9.3", why: "Riesame della direzione.", why_en: "Review by the management." }
+      - { norm: iso42001, ref: "10.1", why: "Miglioramento continuo.", why_en: "Continuous improvement." }
+      - { norm: iso42001, ref: "10.2", why: "Azioni correttive.", why_en: "Corrective actions." }
+      - { norm: iso27001, ref: "4.1", why: "Sistema di gestione.", why_en: "Management system." }
+      - { norm: iso27001, ref: "4.2", why: "Sistema di gestione.", why_en: "Management system." }
+      - { norm: iso27001, ref: "4.3", why: "Sistema di gestione.", why_en: "Management system." }
+      - { norm: iso27001, ref: "4.4", why: "Sistema di gestione.", why_en: "Management system." }
+      - { norm: iso27001, ref: "5.1", why: "Sistema di gestione.", why_en: "Management system." }
+      - { norm: iso27001, ref: "5.2", why: "Sistema di gestione.", why_en: "Management system." }
+      - { norm: iso27001, ref: "5.3", why: "Sistema di gestione.", why_en: "Management system." }
+      - { norm: iso27001, ref: "6.1.1", why: "Sistema di gestione.", why_en: "Management system." }
+      - { norm: iso27001, ref: "6.1.3", why: "Sistema di gestione.", why_en: "Management system." }
+      - { norm: iso27001, ref: "6.2", why: "Sistema di gestione.", why_en: "Management system." }
+      - { norm: iso27001, ref: "6.3", why: "Sistema di gestione.", why_en: "Management system." }
+      - { norm: iso27001, ref: "7.1", why: "Sistema di gestione.", why_en: "Management system." }
+      - { norm: iso27001, ref: "7.2", why: "Sistema di gestione.", why_en: "Management system." }
+      - { norm: iso27001, ref: "7.3", why: "Sistema di gestione.", why_en: "Management system." }
+      - { norm: iso27001, ref: "7.4", why: "Sistema di gestione.", why_en: "Management system." }
+      - { norm: iso27001, ref: "7.5", why: "Sistema di gestione.", why_en: "Management system." }
+      - { norm: iso27001, ref: "8.1", why: "Sistema di gestione.", why_en: "Management system." }
+      - { norm: iso27001, ref: "8.3", why: "Sistema di gestione.", why_en: "Management system." }
+      - { norm: iso27001, ref: "9.1", why: "Sistema di gestione.", why_en: "Management system." }
+      - { norm: iso27001, ref: "9.2", why: "Sistema di gestione.", why_en: "Management system." }
+      - { norm: iso27001, ref: "9.3", why: "Sistema di gestione.", why_en: "Management system." }
+      - { norm: iso27001, ref: "10.1", why: "Sistema di gestione.", why_en: "Management system." }
+      - { norm: iso27001, ref: "10.2", why: "Sistema di gestione.", why_en: "Management system." }
   - id: CC-24
     area: "Tracciabilità"
     title: "Registrazione e monitoraggio delle attività degli agenti"
     rules: [R30]
     question: "Le azioni degli agenti sono registrate in log conservati e controllati?"
+    en: { area: "Traceability", title: "Recording and monitoring of the activities of the agents", question: "Are the actions of the agents recorded in logs that are kept and checked?" }
     maps:
-      - { norm: iso27001, ref: "A.8.15", why: "Registrazione degli eventi." }
-      - { norm: iso27001, ref: "A.8.16", why: "Monitoraggio." }
-      - { norm: iso42001, ref: "A.6.2.8", why: "Registrazione degli eventi del sistema AI." }
-      - { norm: aiact, ref: "Art. 26(6)", why: "Conservazione dei log." }
-      - { norm: pci, ref: "Req. 10.2", why: "Log di audit." }
-      - { norm: dora, ref: "Art. 10", why: "Individuazione delle anomalie." }
-      - { norm: nis2, ref: "Art. 21(2)(b)", why: "Rilevare gli incidenti richiede registrazioni." }
-      - { norm: gdpr, ref: "Art. 5(1)(e)", why: "Le trascrizioni delle sessioni non vanno conservate più del necessario." }
+      - { norm: iso27001, ref: "A.8.15", why: "Registrazione degli eventi.", why_en: "Recording events." }
+      - { norm: iso27001, ref: "A.8.16", why: "Monitoraggio.", why_en: "Monitoring." }
+      - { norm: iso42001, ref: "A.6.2.8", why: "Registrazione degli eventi del sistema AI.", why_en: "Recording the events of the AI system." }
+      - { norm: aiact, ref: "Art. 26(6)", why: "Conservazione dei log.", why_en: "Keeping the logs." }
+      - { norm: pci, ref: "Req. 10.2", why: "Log di audit.", why_en: "Audit logs." }
+      - { norm: dora, ref: "Art. 10", why: "Individuazione delle anomalie.", why_en: "Detection of anomalies." }
+      - { norm: nis2, ref: "Art. 21(2)(b)", why: "Rilevare gli incidenti richiede registrazioni.", why_en: "Finding incidents takes records." }
+      - { norm: gdpr, ref: "Art. 5(1)(e)", why: "Le trascrizioni delle sessioni non vanno conservate più del necessario.", why_en: "The transcripts of the sessions must not be kept longer than needed." }

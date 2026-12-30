@@ -7,6 +7,7 @@ import type { Cap, CatalogEntry, Channel, Check, Client, Malicious, MaliciousEnt
 import { freeEdits, openSite, ruleEffect, ruleParts } from './permissions.ts';
 import type { RuleEffect } from './permissions.ts';
 import { sha256 } from './sha256.ts';
+import { L, list, platformName, spaceName } from './lang.ts';
 
 export const ENGINE_VERSION = '0.20.0';
 /* Egress channels in a fixed order; unknown: a component not in the catalog, or an entry without channels. */
@@ -318,7 +319,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   const add = (c: Client, kind: CatalogEntry['kind'], name: string, entry: CatalogEntry | null, tools: string[] | null, paths: string[], source: Source = 'config', remote = false, flags?: string[]) => {
     // A server or connector denied as a whole gives no tool; of one denied in part, the other tools stay.
     const off = kind === 'mcp-server' || kind === 'account-connector' ? (c.permissions?.deny ?? []).map(d => (d === '*' ? { server: '*', tool: null } : mcpRule(d))).filter((r): r is { server: string; tool: string | null } => r !== null && matches(r.server.split('*').map(ruleKey).join('*'), ruleKey(name))) : [];
-    if (off.some(r => r.tool === null)) { notes.push(`${c.label ?? c.kind}: gli strumenti di «${name}» sono tutti vietati in permissions.deny, quindi non contano nel rischio.`); return; }
+    if (off.some(r => r.tool === null)) { notes.push(L(`${platformName(c)}: gli strumenti di «${name}» sono tutti vietati in permissions.deny, quindi non contano nel rischio.`, `${platformName(c)}: the tools of “${name}” are all denied in permissions.deny, so they do not count in the risk.`)); return; }
     const denied = off.flatMap(r => (r.tool ? [r.tool] : []));
     const wk = kind === 'account-connector' ? 'connector' as const : kind === 'mcp-server' ? (remote ? 'remote' as const : 'local' as const) : undefined;
     const worst = entry ? undefined : wk;
@@ -333,7 +334,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     const deduced = !builtins;
     if (!builtins) {
       builtins = catalog.filter(e => e.kind === 'builtin-tool' && e.match.client_kinds?.includes(c.kind)).flatMap(e => e.match.names ?? []);
-      if (builtins.length) notes.push(`${c.label ?? c.kind}: gli strumenti integrati non sono elencati nella configurazione; usato l’elenco del catalogo (può essere incompleto per le versioni più recenti).`);
+      if (builtins.length) notes.push(L(`${platformName(c)}: gli strumenti integrati non sono elencati nella configurazione; usato l’elenco del catalogo (può essere incompleto per le versioni più recenti).`, `${platformName(c)}: the built-in tools are not listed in the configuration; the list of the catalog was used (it can be incomplete for the most recent versions).`));
     }
     const groups = new Map<string, string[]>();
     for (const t of builtins.filter(t => !bare(deny, t))) {
@@ -347,10 +348,10 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     for (const m of (snap.mcp_servers ?? []).filter(m => m.client === c.id))
       add(c, 'mcp-server', m.name, match('mcp-server', c, m.name, m.package, m.url_host), null, m.allowed_paths ?? [], 'config', !!m.url_host, m.flags);
     // Servers configured but not approved do not run: not assessed, but the report says what approving them would add.
-    const CAP_IT: Record<Cap, string> = { U: 'contenuti scritti da altri', P: 'lettura di dati privati', E: 'invio all’esterno', W: 'scrittura in spazi condivisi', A: 'azioni irreversibili' };
+    const CAP_IT: Record<Cap, string> = L({ U: 'contenuti scritti da altri', P: 'lettura di dati privati', E: 'invio all’esterno', W: 'scrittura in spazi condivisi', A: 'azioni irreversibili' }, { U: 'content written by other people', P: 'reading private data', E: 'sending data out', W: 'writing in shared spaces', A: 'irreversible actions' });
     for (const pm of c.pending_mcp ?? []) {
       const e = match('mcp-server', c, pm.name, pm.package, pm.url_host);
-      notes.push(`${c.label ?? c.kind}: il server «${pm.name}» in ${pm.file} è configurato ma non approvato, quindi non è stato valutato come attivo; ${e ? `se lo approvi aggiunge ${e.capabilities.map(x => CAP_IT[x]).join(', ') || 'nessuna capacità rilevante'}` : 'non è nel catalogo: se lo approvi, verifica prima cosa fa'}.`);
+      notes.push(L(`${platformName(c)}: il server «${pm.name}» in ${pm.file} è configurato ma non approvato, quindi non è stato valutato come attivo; ${e ? `se lo approvi aggiunge ${e.capabilities.map(x => CAP_IT[x]).join(', ') || 'nessuna capacità rilevante'}` : 'non è nel catalogo: se lo approvi, verifica prima cosa fa'}.`, `${platformName(c)}: the server “${pm.name}” in ${pm.file} is configured but not approved, so it was not assessed as active; ${e ? `if you approve it, it adds ${e.capabilities.map(x => CAP_IT[x]).join(', ') || 'no capability that matters'}` : 'it is not in the catalog: before you approve it, find out what it does'}.`));
     }
   }
 
@@ -439,7 +440,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     ...(snap.instructions ?? []).filter(i => ids.includes(i.id)).flatMap(i => [...(i.store ? [i.store] : []), ...(holder(i.path) ? [holder(i.path)!] : []), ...storesAt(i.mentions ?? [])]),
     ...(snap.skills ?? []).filter(k => skillIds.includes(k.id)).flatMap(k => [...(k.store ? [k.store] : []), ...(holder(k.path) ? [holder(k.path)!] : [])])];
   const nodes: Node[] = [...snap.clients].sort((a, b) => cmp(a.id, b.id)).map(c => ({
-    id: c.id, client: c, parent: null, name: c.label ?? c.kind, origin: null,
+    id: c.id, client: c, parent: null, name: platformName(c), origin: null,
     // Hook scripts run by themselves on every event: whoever can change them changes what the client does.
     items: items.filter(it => it.client === c.id), instr: uniq([...instrStores(c.instructions, c.skills), ...storesAt((c.hooks ?? []).flatMap(h => (h.script ? [h.script] : [])))]) }));
   // Possible agents (one signal) are listed for confirmation, not assessed.
@@ -464,9 +465,9 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     });
     own.forEach(it => { it.caps = capsOf(it); });
     // Declared in the questionnaire: kept apart from what was found, as an item of its own.
-    const SRC_IT: Record<string, string> = { web: 'pagine web', email: 'email', files: 'file condivisi', other: 'altre fonti' };
+    const SRC_IT: Record<string, string> = L({ web: 'pagine web', email: 'email', files: 'file condivisi', other: 'altre fonti' }, { web: 'web pages', email: 'email', files: 'shared files', other: 'other sources' });
     if (a.declared?.untrusted_input && !opts.strict) own.push({ id: `${a.id}:declared`, client: c.id, kind: 'client-feature', entry: 'declared', tools: null, paths: [], caps: ['U'], source: 'declared',
-      name: `dichiarato: legge ${(a.declared.sources ?? []).map(x => SRC_IT[x] ?? x).join(', ') || 'contenuti esterni'}${a.declared.partial ? ' (forse altro)' : ''}` });
+      name: L(`dichiarato: legge ${(a.declared.sources ?? []).map(x => SRC_IT[x] ?? x).join(', ') || 'contenuti esterni'}${a.declared.partial ? ' (forse altro)' : ''}`, `declared: reads ${(a.declared.sources ?? []).map(x => SRC_IT[x] ?? x).join(', ') || 'outside content'}${a.declared.partial ? ' (perhaps more)' : ''}`) });
     // Its own approval mode counts only when the platform asks: the open modes of the platform win over it.
     const mode = a.permission_mode && !['bypass', 'auto', 'filtered', 'accept-edits'].includes(c.permissions?.mode ?? '') && a.permission_mode !== c.permissions?.mode
       ? { mode: a.permission_mode, evidence: [{ file: a.path ?? a.id, key: 'permissionMode', value: a.permission_mode }] } : undefined;
@@ -787,7 +788,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       const a = agents.find(x => x.id === c.id);
       const severe = owners.length > 1 || (!!a && a.ingress !== 'none');
       return [{ agent: c.id, path: [c.id, ...ps.map(p => p.id)], evidence: uniq(hit.flatMap(x => x.g.by)), severity: (severe ? 'high' : 'medium') as Severity,
-        detail: `reaches ${ps.length} projects at once (${ps.map(p => p.label ?? p.location).join(', ')})${owners.length > 1 ? `; repositories of different owners: ${owners.join(', ')}` : ''}${a && a.ingress !== 'none' ? '; the platform reads untrusted content' : ''}` }];
+        detail: `reaches ${ps.length} projects at once (${ps.map(p => spaceName(p)).join(', ')})${owners.length > 1 ? `; repositories of different owners: ${owners.join(', ')}` : ''}${a && a.ingress !== 'none' ? '; the platform reads untrusted content' : ''}` }];
     }),
     'read-only-claim': () => agents.filter(a => a.parent && (snap.agents ?? []).find(x => x.id === a.id)?.claims_read_only)
       .flatMap(a => { const more = (['W', 'A', 'E'] as Cap[]).filter(c => a.caps.includes(c));
@@ -808,7 +809,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   const findings: Finding[] = [];
   const not_evaluated: Result['not_evaluated'] = [];
   for (const r of rules.rules as Rule[]) {
-    if (!IMPLEMENTED.includes(r.check)) { not_evaluated.push({ rule: r.id, title: r.title, reason: 'Serve sapere cosa usano davvero i compiti: non valutata in questa versione.' }); continue; }
+    if (!IMPLEMENTED.includes(r.check)) { not_evaluated.push({ rule: r.id, title: r.title, reason: L('Serve sapere cosa usano davvero i compiti: non valutata in questa versione.', 'It takes knowing what the tasks really use: not assessed in this version.') }); continue; }
     for (const h of checks[r.check]()) {
       const a = h.agent ? agents.find(x => x.id === h.agent) : undefined;
       // The confirmation that counts is the one before the harm of this rule: data that leaves, or an irreversible action.
@@ -853,51 +854,51 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   const seen = (a: AgentResult) => a.items.some(it => it.source !== 'declared');
   const plat = agents.filter(a => !a.parent), own = agents.filter(a => !a.inherits);
   type Sub = { subject: string; state: 'ok' | 'na' | 'ne'; note?: string };
-  const comp = (list: AgentResult[]): Sub[] => list.map(a => ({ subject: a.id, state: seen(a) ? 'ok' as const : 'ne' as const, ...(seen(a) ? {} : { note: 'non visibile dal computer' }) }));
+  const comp = (list: AgentResult[]): Sub[] => list.map(a => ({ subject: a.id, state: seen(a) ? 'ok' as const : 'ne' as const, ...(seen(a) ? {} : { note: L('non visibile dal computer', 'cannot be seen from the computer') }) }));
   const none = (note: string): Sub[] => [{ subject: '-', state: 'na', note }];
   // Servers started on this computer: without the package they cannot be looked up in any archive, and it is said.
-  const local = servers.filter(m => m.package || m.command), NO_PACKAGE = 'il comando di avvio non dice quale pacchetto è: non confrontabile';
+  const local = servers.filter(m => m.package || m.command), NO_PACKAGE = L('il comando di avvio non dice quale pacchetto è: non confrontabile', 'the start command does not say which package it is: it cannot be compared');
   const subjects: Record<Check, () => Sub[]> = {
     'direct-trifecta': () => comp(own), 'indirect-trifecta': () => comp(own), 'integrity': () => comp(own),
     'latent-capability': () => plat.map(a => { const c = clients.get(a.client)!; return c.declared_needs && Object.keys(c.declared_needs).length
-      ? { subject: a.id, state: 'ok' as const, note: 'valutato sulle capacità dichiarate necessarie' } : { subject: a.id, state: 'ne' as const, note: 'nessuna risposta sulle capacità necessarie' }; }),
+      ? { subject: a.id, state: 'ok' as const, note: L('valutato sulle capacità dichiarate necessarie', 'assessed on the capabilities declared as needed') } : { subject: a.id, state: 'ne' as const, note: L('nessuna risposta sulle capacità necessarie', 'no answer on the capabilities needed') }; }),
     'unclassified': () => plat.map(a => ({ subject: a.id, state: a.items.length ? 'ok' as const : 'na' as const })),
-    'contaminable-instructions': () => agents.map(a => ({ subject: a.id, state: a.instruction_stores.length ? 'ok' as const : 'na' as const, ...(a.instruction_stores.length ? {} : { note: 'nessun file di istruzioni trovato' }) })),
-    'reachable-secret': () => ((snap.secrets ?? []).length ? (snap.secrets ?? []).map(x => ({ subject: x.id, state: 'ok' as const })) : none('nessuna credenziale trovata nei file letti')),
+    'contaminable-instructions': () => agents.map(a => ({ subject: a.id, state: a.instruction_stores.length ? 'ok' as const : 'na' as const, ...(a.instruction_stores.length ? {} : { note: L('nessun file di istruzioni trovato', 'no instruction file found') }) })),
+    'reachable-secret': () => ((snap.secrets ?? []).length ? (snap.secrets ?? []).map(x => ({ subject: x.id, state: 'ok' as const })) : none(L('nessuna credenziale trovata nei file letti', 'no credential found in the files read'))),
     // One account seen on one platform says nothing about the others when their account is not in any file.
     'shared-identity': () => { const ids = (snap.identities ?? []).filter(i => i.kind !== 'local-user'), dark = snap.clients.filter(c => !c.identity).length;
-      return !ids.length ? none('nessun account rilevato') : snap.clients.length < 2 ? none('una sola piattaforma') : ids.map(i => ({ subject: i.id, ...(dark ? { state: 'ne' as const, note: `l’account ${dark === 1 ? 'di un’altra piattaforma' : `di altre ${dark} piattaforme`} non è scritto in nessun file: il confronto non è possibile` } : { state: 'ok' as const }) })); },
-    'folder-grant': () => snap.clients.map(c => ({ subject: c.id, state: c.kind === 'claude-desktop' ? 'ok' as const : 'na' as const, ...(c.kind === 'claude-desktop' ? {} : { note: 'la piattaforma non concede cartelle a sessioni o routine' }) })),
-    'disabled-sandbox': () => snap.clients.map(c => ({ subject: c.id, state: c.sandbox?.present ? 'ok' as const : 'na' as const, ...(c.sandbox?.present ? {} : { note: 'nessuna sandbox configurata' }) })),
+      return !ids.length ? none(L('nessun account rilevato', 'no account detected')) : snap.clients.length < 2 ? none(L('una sola piattaforma', 'only one platform')) : ids.map(i => ({ subject: i.id, ...(dark ? { state: 'ne' as const, note: L(`l’account ${dark === 1 ? 'di un’altra piattaforma' : `di altre ${dark} piattaforme`} non è scritto in nessun file: il confronto non è possibile`, `the account of ${dark === 1 ? 'another platform' : `${dark} other platforms`} is not written in any file: they cannot be compared`) } : { state: 'ok' as const }) })); },
+    'folder-grant': () => snap.clients.map(c => ({ subject: c.id, state: c.kind === 'claude-desktop' ? 'ok' as const : 'na' as const, ...(c.kind === 'claude-desktop' ? {} : { note: L('la piattaforma non concede cartelle a sessioni o routine', 'the platform does not give folders to sessions or routines') }) })),
+    'disabled-sandbox': () => snap.clients.map(c => ({ subject: c.id, state: c.sandbox?.present ? 'ok' as const : 'na' as const, ...(c.sandbox?.present ? {} : { note: L('nessuna sandbox configurata', 'no sandbox configured') }) })),
     'unpinned-package': () => (servers.length ? servers.map(m => ({ subject: m.id, state: m.pinned !== undefined ? 'ok' as const : m.start_unread ? 'ne' as const : 'na' as const,
-      ...(m.pinned !== undefined ? {} : { note: m.start_unread ? NO_PACKAGE : 'non è un pacchetto avviato da un gestore' }) })) : none('nessun server MCP configurato')),
+      ...(m.pinned !== undefined ? {} : { note: m.start_unread ? NO_PACKAGE : L('non è un pacchetto avviato da un gestore', 'not a package started by a package manager') }) })) : none(L('nessun server MCP configurato', 'no MCP server configured'))),
     'plaintext-credential': () => snap.clients.map(c => ({ subject: c.id, state: 'ok' as const })),
-    'no-approval': () => agents.filter(a => !a.parent || nodeOf(a.id)?.mode).map(a => ({ subject: a.id, state: a.approval.status === 'unverified' ? 'ne' as const : 'ok' as const, ...(a.approval.status === 'unverified' ? { note: 'nessun file imposta la modalità di approvazione' } : {}) })),
-    'auto-approved-mcp': () => snap.clients.map(c => ({ subject: c.id, state: (c.mcp_servers ?? []).length || c.auto_approved_mcp ? 'ok' as const : 'na' as const, ...((c.mcp_servers ?? []).length || c.auto_approved_mcp ? {} : { note: 'nessun server MCP' }) })),
-    'no-owner': () => owned.map(o => ({ subject: o.id, state: ownersDeclared ? 'ok' as const : 'ne' as const, ...(ownersDeclared ? {} : { note: 'nessun responsabile dichiarato nel questionario' }) })),
+    'no-approval': () => agents.filter(a => !a.parent || nodeOf(a.id)?.mode).map(a => ({ subject: a.id, state: a.approval.status === 'unverified' ? 'ne' as const : 'ok' as const, ...(a.approval.status === 'unverified' ? { note: L('nessun file imposta la modalità di approvazione', 'no file sets the approval mode') } : {}) })),
+    'auto-approved-mcp': () => snap.clients.map(c => ({ subject: c.id, state: (c.mcp_servers ?? []).length || c.auto_approved_mcp ? 'ok' as const : 'na' as const, ...((c.mcp_servers ?? []).length || c.auto_approved_mcp ? {} : { note: L('nessun server MCP', 'no MCP server') }) })),
+    'no-owner': () => owned.map(o => ({ subject: o.id, state: ownersDeclared ? 'ok' as const : 'ne' as const, ...(ownersDeclared ? {} : { note: L('nessun responsabile dichiarato nel questionario', 'no owner declared in the questionnaire') }) })),
     'known-vulnerability': () => (local.length ? local.map(m => ({ subject: m.id, state: rules.advisories && m.package && m.version ? 'ok' as const : 'ne' as const,
-      ...(!m.package ? { note: NO_PACKAGE } : !rules.advisories ? { note: 'archivio delle vulnerabilità non disponibile' } : m.version ? {} : { note: 'versione non fissata o non leggibile: non confrontabile' }) })) : none('nessun pacchetto MCP')),
+      ...(!m.package ? { note: NO_PACKAGE } : !rules.advisories ? { note: L('archivio delle vulnerabilità non disponibile', 'archive of vulnerabilities not available') } : m.version ? {} : { note: L('versione non fissata o non leggibile: non confrontabile', 'version not fixed or not readable: it cannot be compared') }) })) : none(L('nessun pacchetto MCP', 'no MCP package'))),
     'known-malicious': () => (local.length ? local.map(m => ({ subject: m.id, state: rules.malicious && m.package ? 'ok' as const : 'ne' as const,
-      ...(!m.package ? { note: NO_PACKAGE } : rules.malicious ? {} : { note: 'elenco dei pacchetti malevoli non disponibile' }) })) : none('nessun pacchetto MCP')),
+      ...(!m.package ? { note: NO_PACKAGE } : rules.malicious ? {} : { note: L('elenco dei pacchetti malevoli non disponibile', 'list of malicious packages not available') }) })) : none(L('nessun pacchetto MCP', 'no MCP package'))),
     'hidden-text': () => plat.map(a => { const has = [...(snap.instructions ?? []), ...(snap.skills ?? []), ...(snap.agents ?? [])].some(x => x.client === a.id);
-      return { subject: a.id, state: has ? 'ok' as const : 'na' as const, ...(has ? {} : { note: 'nessun file di istruzioni, skill o agente letto' }) }; }),
+      return { subject: a.id, state: has ? 'ok' as const : 'na' as const, ...(has ? {} : { note: L('nessun file di istruzioni, skill o agente letto', 'no instruction file, skill or agent read') }) }; }),
     'networked-hook': () => plat.map(a => { const has = (snap.clients.find(c => c.id === a.id)?.hooks ?? []).length > 0;
-      return { subject: a.id, state: has ? 'ok' as const : 'na' as const, ...(has ? {} : { note: 'nessun hook o comando automatico letto' }) }; }),
+      return { subject: a.id, state: has ? 'ok' as const : 'na' as const, ...(has ? {} : { note: L('nessun hook o comando automatico letto', 'no hook or automatic command read') }) }; }),
     'download-and-run': () => plat.map(a => { const has = [...(snap.instructions ?? []), ...(snap.skills ?? [])].some(x => x.client === a.id);
-      return { subject: a.id, state: has ? 'ok' as const : 'na' as const, ...(has ? {} : { note: 'nessun file di istruzioni o skill letto' }) }; }),
-    'multi-project-reach': () => (projects.length >= 2 ? plat.map(a => ({ subject: a.id, state: 'ok' as const })) : none('meno di due progetti riconosciuti nella configurazione')),
+      return { subject: a.id, state: has ? 'ok' as const : 'na' as const, ...(has ? {} : { note: L('nessun file di istruzioni o skill letto', 'no instruction file or skill read') }) }; }),
+    'multi-project-reach': () => (projects.length >= 2 ? plat.map(a => ({ subject: a.id, state: 'ok' as const })) : none(L('meno di due progetti riconosciuti nella configurazione', 'fewer than two projects recognised in the configuration'))),
     'reachable-transcripts': () => { const others = plat.filter(a => keeping.some(o => o.id !== a.client));
-      return !keeping.length ? none('nessuna trascrizione di sessione trovata') : others.length ? others.map(a => ({ subject: a.id, state: 'ok' as const })) : none('nessun’altra piattaforma oltre a quella che conserva le sessioni'); },
-    'synced-transcripts': () => (keeping.length ? keeping.map(c => ({ subject: c.id, state: 'ok' as const })) : none('nessuna trascrizione di sessione trovata')),
-    'session-retention': () => { const cs = snap.clients.filter(c => c.session_data); return cs.length ? cs.map(c => ({ subject: c.id, state: 'ok' as const })) : none('nessuna piattaforma che conserva le sessioni letta'); },
-    'usable-credentials': () => (credStores.length ? plat.map(a => ({ subject: a.id, state: 'ok' as const })) : none('nessuna credenziale di strumenti cloud o di sviluppo trovata nella cartella utente')),
-    'production-identity': () => (credStores.length || servers.some(m => m.credential_selectors?.length) ? plat.map(a => ({ subject: a.id, state: 'ok' as const })) : none('nessun profilo o contesto di strumenti cloud trovato')),
-    'forgotten-credentials': () => (stores.some(s => s.credential_files?.length) ? stores.filter(s => s.credential_files?.length).map(s => ({ subject: s.id, state: 'ok' as const })) : none('nessun file di credenziali nelle cartelle raggiunte')),
-    'git-trust-all': () => (snap.git ? [{ subject: 'git', state: 'ok' as const }] : none('nessuna impostazione git che si fidi di ogni repository')),
+      return !keeping.length ? none(L('nessuna trascrizione di sessione trovata', 'no session transcript found')) : others.length ? others.map(a => ({ subject: a.id, state: 'ok' as const })) : none(L('nessun’altra piattaforma oltre a quella che conserva le sessioni', 'no other platform besides the one that keeps the sessions')); },
+    'synced-transcripts': () => (keeping.length ? keeping.map(c => ({ subject: c.id, state: 'ok' as const })) : none(L('nessuna trascrizione di sessione trovata', 'no session transcript found'))),
+    'session-retention': () => { const cs = snap.clients.filter(c => c.session_data); return cs.length ? cs.map(c => ({ subject: c.id, state: 'ok' as const })) : none(L('nessuna piattaforma che conserva le sessioni letta', 'no platform that keeps its sessions was read')); },
+    'usable-credentials': () => (credStores.length ? plat.map(a => ({ subject: a.id, state: 'ok' as const })) : none(L('nessuna credenziale di strumenti cloud o di sviluppo trovata nella cartella utente', 'no credential of cloud or development tools found in the user folder'))),
+    'production-identity': () => (credStores.length || servers.some(m => m.credential_selectors?.length) ? plat.map(a => ({ subject: a.id, state: 'ok' as const })) : none(L('nessun profilo o contesto di strumenti cloud trovato', 'no profile or context of cloud tools found'))),
+    'forgotten-credentials': () => (stores.some(s => s.credential_files?.length) ? stores.filter(s => s.credential_files?.length).map(s => ({ subject: s.id, state: 'ok' as const })) : none(L('nessun file di credenziali nelle cartelle raggiunte', 'no credential file in the folders reached'))),
+    'git-trust-all': () => (snap.git ? [{ subject: 'git', state: 'ok' as const }] : none(L('nessuna impostazione git che si fidi di ogni repository', 'no git setting that trusts every repository'))),
     'embedded-instructions': () => plat.map(a => { const has = [...(snap.instructions ?? []), ...(snap.skills ?? []), ...(snap.agents ?? [])].some(x => x.client === a.id);
-      return { subject: a.id, state: has ? 'ok' as const : 'na' as const, ...(has ? {} : { note: 'nessun file di istruzioni, skill o agente letto' }) }; }),
+      return { subject: a.id, state: has ? 'ok' as const : 'na' as const, ...(has ? {} : { note: L('nessun file di istruzioni, skill o agente letto', 'no instruction file, skill or agent read') }) }; }),
     'read-only-claim': () => { const subs = agents.filter(a => a.parent && (snap.agents ?? []).some(x => x.id === a.id && x.defined_by === 'subagent-file'));
-      return subs.length ? subs.map(a => ({ subject: a.id, state: 'ok' as const })) : none('nessun agente definito in un file'); },
+      return subs.length ? subs.map(a => ({ subject: a.id, state: 'ok' as const })) : none(L('nessun agente definito in un file', 'no agent defined in a file')); },
   };
   const failedOn = (rule: Rule, h: Finding) => (rule.check === 'latent-capability' ? h.agent! : rule.check === 'reachable-secret' || rule.check === 'unpinned-package' || rule.check === 'known-vulnerability' || rule.check === 'known-malicious' ? h.evidence[0]
     : rule.check === 'shared-identity' || rule.check === 'no-owner' ? h.path[0] : h.agent ?? h.path[0]);
@@ -905,7 +906,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   for (const r of rules.rules as Rule[]) {
     const hits = findings.filter(x => x.rule === r.id), failed = new Set(hits.filter(x => !x.worst_case).map(x => failedOn(r, x)));
     // Only what an unknown component could do gives the finding: neither passed nor failed (0.8).
-    const open = new Set(hits.map(x => failedOn(r, x)).filter(s => !failed.has(s))), note = 'dipende da cosa fa un componente che ASCESA non conosce';
+    const open = new Set(hits.map(x => failedOn(r, x)).filter(s => !failed.has(s))), note = L('dipende da cosa fa un componente che ASCESA non conosce', 'it depends on what a component ASCESA does not know does');
     for (const sub of subjects[r.check]()) {
       controls.push({ rule: r.id, subject: sub.subject, ...(failed.has(sub.subject) ? { outcome: 'failed' } : open.has(sub.subject) ? { outcome: 'not-evaluated', note }
         : { outcome: sub.state === 'ok' ? 'passed' : sub.state === 'na' ? 'not-applicable' : 'not-evaluated', ...(sub.note ? { note: sub.note } : {}) }) });
@@ -931,7 +932,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     const strict = new Set(assess(snap, catalog, rules, { strict: true, inner: true }).findings.map(skey));
     const byId = new Map(agents.map(a => [a.id, a]));
     const entryOfItem = new Map(agents.flatMap(a => a.items.map(it => [it.id, it.entry] as [string, string | null])));
-    const inherited = (id: string) => { const a = byId.get(id); return a?.inherits && a.parent ? `${a.name} usa gli strumenti di ${byId.get(a.parent)?.name ?? a.parent}: la sua definizione non li limita.` : null; };
+    const inherited = (id: string) => { const a = byId.get(id); return a?.inherits && a.parent ? L(`${a.name} usa gli strumenti di ${byId.get(a.parent)?.name ?? a.parent}: la sua definizione non li limita.`, `${a.name} uses the tools of ${byId.get(a.parent)?.name ?? a.parent}: its definition does not limit them.`) : null; };
     for (const x of findings) {
       const involved = uniq([...(x.agent ? [x.agent] : []), ...x.path, ...x.evidence].filter(id => byId.has(id)));
       // Uncertain elements: those named in the evidence; for a component with none there, those that make it a source or a writer.
@@ -945,21 +946,21 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       const storeById = (id: string) => stores.find(s => s.id === id);
       const viaRepo = x.path.slice(1).map((b, i) => [x.path[i], b]).filter(([a, b]) => sorted.some(e => e.type === 'syncs' && e.from === a && e.to === b))
         .map(([a, b]) => { const sa = storeById(a)!, sb = storeById(b)!, r = (sa.remotes ?? []).find(u => (sb.remotes ?? []).map(lc).includes(lc(u)));
-          return `${sa.label ?? sa.location} e ${sb.label ?? sb.location} sono copie dello stesso repository${r ? ` (${r})` : ''}: quello che si scrive in una arriva nell’altra con la sincronizzazione (commit, push e pull). Se una delle due non si usa più, scollegala dal repository o cancellala.`; });
+          return L(`${spaceName(sa)} e ${spaceName(sb)} sono copie dello stesso repository${r ? ` (${r})` : ''}: quello che si scrive in una arriva nell’altra con la sincronizzazione (commit, push e pull). Se una delle due non si usa più, scollegala dal repository o cancellala.`, `${spaceName(sa)} and ${spaceName(sb)} are copies of the same repository${r ? ` (${r})` : ''}: what is written in one reaches the other when they are synced (commit, push and pull). If one of the two is no longer used, unlink it from the repository or delete it.`); });
       x.assumptions = uniq([...involved.map(inherited).filter((s): s is string => !!s),
         ...viaRepo,
-        ...syncedOn.map(s => `${s.label ?? s.location} è una cartella sincronizzata con un servizio cloud: può scriverci chi la condivide. Va verificato con chi è condivisa, non dato per certo.`),
-        ...stores.filter(s => s.missing && (x.path.includes(s.id) || x.evidence.includes(s.id))).map(s => `La cartella ${s.label ?? s.location} non esiste più, ma la configurazione la nomina ancora: oggi non espone niente; se qualcuno crea una cartella con quel nome, il permesso torna valido. Togli il riferimento dalle impostazioni.`)]);
+        ...syncedOn.map(s => L(`${spaceName(s)} è una cartella sincronizzata con un servizio cloud: può scriverci chi la condivide. Va verificato con chi è condivisa, non dato per certo.`, `${spaceName(s)} is a folder synced with a cloud service: whoever shares it can write in it. Who it is shared with has to be checked, not taken for certain.`)),
+        ...stores.filter(s => s.missing && (x.path.includes(s.id) || x.evidence.includes(s.id))).map(s => L(`La cartella ${spaceName(s)} non esiste più, ma la configurazione la nomina ancora: oggi non espone niente; se qualcuno crea una cartella con quel nome, il permesso torna valido. Togli il riferimento dalle impostazioni.`, `The folder ${spaceName(s)} no longer exists, but the configuration still names it: today it exposes nothing; if someone creates a folder with that name, the permission is valid again. Remove the reference from the settings.`))]);
       const unv = uniq(x.evidence.map(id => entryOfItem.get(id)).filter((e): e is string => !!e && !!entries.get(e) && entryState(entries.get(e)!, snap.collected_at) !== 'verified'));
       if (unv.length) x.unverified = unv;
       if (x.worst_case) {
         const worstIts = worstItems(x), worstNames = x.worst_case;
-        const WHAT: Record<Cap, string> = { U: 'legga contenuti scritti da altri', P: 'veda dati privati', E: 'invii dati all’esterno', W: 'scriva in spazi condivisi', A: 'compia azioni irreversibili' };
-        const said = (n: string) => { const w = capsSorted(new Set(worstIts.filter(it => it.name === n).flatMap(it => it.caps))).map(c => WHAT[c]); return w.length > 1 ? `${w.slice(0, -1).join(', ')} e ${w[w.length - 1]}` : w[0]; };
+        const WHAT: Record<Cap, string> = L({ U: 'legga contenuti scritti da altri', P: 'veda dati privati', E: 'invii dati all’esterno', W: 'scriva in spazi condivisi', A: 'compia azioni irreversibili' }, { U: 'read content written by other people', P: 'see private data', E: 'send data out', W: 'write in shared spaces', A: 'take irreversible actions' });
+        const said = (n: string) => list(capsSorted(new Set(worstIts.filter(it => it.name === n).flatMap(it => it.caps))).map(c => WHAT[c]));
         const inDraft = (n: string) => worstIts.some(it => it.name === n && it.entry);
         x.assumptions = uniq([...x.assumptions, ...worstNames.map(n => inDraft(n)
-          ? `«${n}» ha nel catalogo di ASCESA solo una bozza non ancora rivista: quello che la bozza esclude non è dato per certo, quindi si assume il caso peggiore, cioè che ${said(n)}. Il rischio reale può essere più basso: la revisione della voce lo chiarisce.`
-          : `«${n}» non è nel catalogo di ASCESA: si assume il caso peggiore, cioè che ${said(n)}. Il rischio reale può essere più basso: verifica cosa fa e proponi una voce per il catalogo.`)]);
+          ? L(`«${n}» ha nel catalogo di ASCESA solo una bozza non ancora rivista: quello che la bozza esclude non è dato per certo, quindi si assume il caso peggiore, cioè che ${said(n)}. Il rischio reale può essere più basso: la revisione della voce lo chiarisce.`, `“${n}” has only a draft in the catalog of ASCESA, not reviewed yet: what the draft rules out is not taken for certain, so the worst case is assumed, that is that it can ${said(n)}. The real risk can be lower: the review of the entry will tell.`)
+          : L(`«${n}» non è nel catalogo di ASCESA: si assume il caso peggiore, cioè che ${said(n)}. Il rischio reale può essere più basso: verifica cosa fa e proponi una voce per il catalogo.`, `“${n}” is not in the catalog of ASCESA: the worst case is assumed, that is that it can ${said(n)}. The real risk can be lower: find out what it does and propose an entry for the catalog.`))]);
       }
     }
   }
@@ -992,7 +993,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
 
   const graphNodes: Result['graph']['nodes'] = [
     ...agents.map(a => ({ id: a.id, kind: 'agent' as const, label: a.name, ...(a.parent ? { parent: a.parent } : {}), tainted: origin.has(a.id) })),
-    ...stores.map(s => ({ id: s.id, kind: 'store' as const, label: s.label ?? s.location, tainted: origin.has(s.id) })),
+    ...stores.map(s => ({ id: s.id, kind: 'store' as const, label: spaceName(s), tainted: origin.has(s.id) })),
     ...grants.map(g => ({ id: granteeId(g), kind: 'grantee' as const, label: `${g.grantee.kind} ${g.grantee.ref}`, tainted: true })),
     ...(sorted.some(e => e.type === 'egress') ? [{ id: INTERNET, kind: 'egress' as const, label: 'Internet', tainted: false }] : []),
   ];

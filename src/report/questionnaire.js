@@ -7,6 +7,9 @@
   'use strict';
   const model = JSON.parse(document.getElementById('model').textContent);
   const A = window.ASCESA;
+  // The language of the page, for the engine that redraws it and for the few words of this script.
+  A.setLang(document.documentElement.lang === 'en' ? 'en' : 'it');
+  const L = A.L;
   const $ = id => document.getElementById(id);
   let answers = model.answers || { version: 2 };
   // The scan without the answers: the questions come from it, so answering never changes the questions being answered.
@@ -39,7 +42,7 @@
   }
   function count() {
     const names = new Set(inputs().filter(i => !i.dataset.text).map(i => i.dataset.k)), done = new Set(inputs().filter(i => i.checked).map(i => i.dataset.k));
-    $('qcount').textContent = `Hai risposto a ${done.size} voci su ${names.size}.`;
+    $('qcount').textContent = L(`Hai risposto a ${done.size} voci su ${names.size}.`, `You have answered ${done.size} items of ${names.size}.`);
     // Progress per level: a question counts as answered when at least one of its items is.
     document.querySelectorAll('[data-qp]').forEach(tile => {
       const lv = tile.dataset.qp, qs = [...document.querySelectorAll('#qform .q')].filter(q => (q.dataset.level === 'targeted' || q.dataset.level === 'extended' ? q.dataset.level : 'base') === lv);
@@ -83,7 +86,7 @@
   function bind() {
     $('qsave').onclick = () => {
       answers = stamped(answers); download(answers, 'answers.json');
-      const m = $('qsaved'); if (m) { m.hidden = false; m.textContent = 'Scaricato answers.json. Ora rilancia la scansione (npx ascesa): lo prende dalla cartella dei download e il report e i confronti successivi useranno queste risposte.'; }
+      const m = $('qsaved'); if (m) { m.hidden = false; m.textContent = L('Scaricato answers.json. Ora rilancia la scansione (npx ascesa): lo prende dalla cartella dei download e il report e i confronti successivi useranno queste risposte.', 'answers.json downloaded. Now run the scan again (npx ascesa): it takes the file from the folder of your downloads, and the report and the next comparisons will use these answers.'); }
     };
     $('qclear').onclick = () => { answers = { version: 2 }; inputs().forEach(i => { i.checked = false; if (i.dataset.text) i.value = ''; }); recompute(); };
     $('qskip').onclick = toReport;
@@ -117,7 +120,7 @@
     const out = stamped(answers);
     if (Object.keys(t).length) out.treatment = t; else delete out.treatment;
     download(out, 'answers.json');
-    const m = $('treat-msg'); if (m) m.textContent = 'Scaricato answers.json, con le risposte al questionario e le decisioni. Rilancia la scansione: le decisioni restano finché le azioni sono nel piano.';
+    const m = $('treat-msg'); if (m) m.textContent = L('Scaricato answers.json, con le risposte al questionario e le decisioni. Rilancia la scansione: le decisioni restano finché le azioni sono nel piano.', 'answers.json downloaded, with the answers to the questionnaire and the decisions. Run the scan again: the decisions stay as long as the actions are in the plan.');
   });
   // Going to the report opens the other tabs, which stay hidden until then.
   function toReport() {

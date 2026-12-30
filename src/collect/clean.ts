@@ -28,7 +28,7 @@ export function cleanSnapshot(snap: Snapshot): Snapshot {
   for (const a of (s.agents ?? []) as Rec[]) if (a.tools) a.tools = (a.tools as string[]).map(safeRule);
   // Values of the keys read: a list is written as JSON, cut when long; a cut one cannot be checked and is dropped.
   for (const f of (s.coverage?.searched ?? []) as Rec[]) for (const k of (f.keys ?? []) as Rec[]) {
-    if (k.value === NOT_RECORDED) continue;
+    if (k.value === NOT_RECORDED || k.value === '(non registrato)') { k.value = NOT_RECORDED; continue; }
     let v: unknown = k.value;
     if (String(k.value).startsWith('[')) try { v = JSON.parse(k.value); } catch { v = undefined; }
     k.value = v === undefined ? NOT_RECORDED : safeValue(k.key, v);

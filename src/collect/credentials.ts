@@ -59,7 +59,7 @@ export function credentialStores(b: Builder) {
     const users = arr('users');
     const inFile = users.some(u => { const x = (u.user ?? {}) as Record<string, unknown>; return ['token', 'client-key-data', 'password'].some(k => k in x); });
     const ctx = arr('contexts').map(c => ({ name: String(c.name ?? ''), user: String(((c.context ?? {}) as Record<string, unknown>).user ?? '') })).filter(c => c.name);
-    add('kubernetes', kube, { plaintext: inFile, identities: ctx.map(c => c.user ? `${c.name} (utente ${c.user})` : c.name).sort(),
+    add('kubernetes', kube, { plaintext: inFile, identities: ctx.map(c => c.user ? `${c.name} (user ${c.user})` : c.name).sort(),
       ...(typeof y['current-context'] === 'string' ? { default_identity: y['current-context'] } : {}) });
   }
   // Azure CLI: subscriptions by name, the default one; cached tokens.

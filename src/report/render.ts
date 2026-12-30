@@ -5,7 +5,8 @@ import type { Result } from '../engine/engine.ts';
 import type { RuleSet } from '../engine/types.ts';
 import type { Answers } from '../engine/answers.ts';
 import type { Analysis } from '../engine/analysis.ts';
-import { aboutTab, DISCLAIMER } from './about-view.ts';
+import { L, lang, words } from '../engine/lang.ts';
+import { aboutTab, disclaimer } from './about-view.ts';
 import { contributeTab } from './contribute-view.ts';
 import { findingsTab } from './findings-view.ts';
 import { knowledgeTab } from './knowledge-view.ts';
@@ -20,7 +21,8 @@ import { lcFirst, RL_CLASS, RL_IT, SEV, SEV_IT, tentInline, uniqS, viewOf } from
 import type { Assets, Snap } from './view.ts';
 
 export const REPORT_VERSION = '0.28.1';
-const EDGE_IT: Record<string, string> = { reads: 'legge', writes: 'scrive', instructs: 'dà istruzioni', delegates: 'delega il compito', egress: 'invia all’esterno', untrusted: 'legge contenuti non fidati', syncs: 'si sincronizza con (stesso repository remoto)', reaches: 'può leggere la credenziale', 'acts-as': 'agisce come' };
+const EDGE_IT = words<Record<string, string>>({ reads: 'legge', writes: 'scrive', instructs: 'dà istruzioni', delegates: 'delega il compito', egress: 'invia all’esterno', untrusted: 'legge contenuti non fidati', syncs: 'si sincronizza con (stesso repository remoto)', reaches: 'può leggere la credenziale', 'acts-as': 'agisce come' },
+  { reads: 'reads', writes: 'writes', instructs: 'gives instructions', delegates: 'delegates the task', egress: 'sends data out', untrusted: 'reads untrusted content', syncs: 'is in sync with (same remote repository)', reaches: 'can read the credential', 'acts-as': 'acts as' });
 
 export function render(snap: Snap, res: Result, rules: RuleSet, assets: Assets, answers: Answers | undefined, an: Analysis): string {
   const view = viewOf(snap, res, rules, assets, answers, an);
@@ -33,57 +35,59 @@ export function render(snap: Snap, res: Result, rules: RuleSet, assets: Assets, 
   }).replace(/</g, '\\u003c');
   // Personal identifiers (F2): said in the header and in the footer.
   const privacy = assets.redacted
-    ? 'Ogni nome scelto da te o dalla tua azienda (cartelle, repository, account, agenti, server, indirizzi, pacchetti privati) è sostituito da un segnaposto stabile, per esempio nome1a2b3c; restano i nomi pubblici.'
-    : 'Contiene i nomi reali di cartelle, repository, account, agenti e server: condividilo con attenzione, oppure rigeneralo con l’opzione --redact.';
+    ? L('Ogni nome scelto da te o dalla tua azienda (cartelle, repository, account, agenti, server, indirizzi, pacchetti privati) è sostituito da un segnaposto stabile, per esempio nome1a2b3c; restano i nomi pubblici.', 'Every name chosen by you or by your company (folders, repositories, accounts, agents, servers, addresses, private packages) is replaced by a stable placeholder, for example name1a2b3c; public names stay.')
+    : L('Contiene i nomi reali di cartelle, repository, account, agenti e server: condividilo con attenzione, oppure rigeneralo con l’opzione --redact.', 'It holds the real names of folders, repositories, accounts, agents and servers: share it with care, or make it again with the option --redact.');
 
   // Panels are tab-<id> so that #<id> in the address selects a tab without scrolling to it.
   const ICON: Record<string, string> = { questionario: '✎', sintesi: '◉', piano: '☰', rischi: '⚠', rilievi: '⌕', stato: '▦', conoscenza: '✦', norme: '§', contribuisci: '♡', metodo: 'ⓘ' };
   const COUNT: Record<string, number> = { piano: an.remediation.length, rischi: an.risks.length, rilievi: C.length };
-  const tab = (id: string, label: string) => `<button role="tab" type="button" data-tab="${id}" aria-controls="tab-${id}"><span class="ic" aria-hidden="true">${ICON[id] ?? ''}</span>${label}${COUNT[id] ? `<span class="n">${COUNT[id]}</span>` : ''}</button>`;
+  const NAME: Record<string, string> = L({ questionario: 'Questionario', sintesi: 'Sintesi', piano: 'Piano di rimedio', rischi: 'Rischi', rilievi: 'Rilievi', stato: 'Stato attuale', conoscenza: 'Conoscenza', norme: 'Compliance', contribuisci: 'Contribuisci', metodo: 'About' },
+    { questionario: 'Questionnaire', sintesi: 'Summary', piano: 'Remediation plan', rischi: 'Risks', rilievi: 'Findings', stato: 'Current state', conoscenza: 'Knowledge', norme: 'Compliance', contribuisci: 'Contribute', metodo: 'About' });
+  const tab = (id: string) => `<button role="tab" type="button" data-tab="${id}" aria-controls="tab-${id}"><span class="ic" aria-hidden="true">${ICON[id] ?? ''}</span>${NAME[id]}${COUNT[id] ? `<span class="n">${COUNT[id]}</span>` : ''}</button>`;
   const sep = (label: string) => `<span class="sep" role="presentation">${label}</span>`;
   // Overall risk in the header, next to the date: redrawn with the meta line when the answers change.
-  const hdrRisk = ` · <span class="hdr-risk ${levelClass}">${blank ? 'Rischio non valutabile' : an.risk.level ? `Rischio ${esc(lcFirst(levelWord))}` : 'Nessun rischio'}${tentInline(levelTent)}</span>`;
+  const hdrRisk = ` · <span class="hdr-risk ${levelClass}">${blank ? L('Rischio non valutabile', 'Risk not assessable') : an.risk.level ? L(`Rischio ${esc(lcFirst(levelWord))}`, `${esc(levelWord)} risk`) : L('Nessun rischio', 'No risk')}${tentInline(levelTent)}</span>`;
   return `<!DOCTYPE html>
-<html lang="it">
+<html lang="${lang()}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
-<title>Assessment agenti AI</title>
+${L('<title>Assessment agenti AI</title>', '<title>AI agents assessment</title>')}
 <style>${assets.css}</style>
 </head>
 <body${hasAnswers ? '' : ' class="gated"'}>
 <div class="app">
 <aside class="side">
 <div class="brand">ASCESA<small>Agent Security &amp; Compliance: Exposure Self-Assessment</small></div>
-<nav class="tabs" role="tablist" aria-orientation="vertical" data-start="${hasAnswers ? 'sintesi' : 'questionario'}">${tab('questionario', 'Questionario')}${sep('Valutazione')}${tab('sintesi', 'Sintesi')}${tab('piano', 'Piano di rimedio')}${tab('rischi', 'Rischi')}${tab('rilievi', 'Rilievi')}${sep('Ambiente')}${tab('stato', 'Stato attuale')}${tab('conoscenza', 'Conoscenza')}${sep('Conformità')}${tab('norme', 'Compliance')}${sep('Altro')}${assets.contribution ? tab('contribuisci', 'Contribuisci') : ''}${tab('metodo', 'About')}</nav>
+<nav class="tabs" role="tablist" aria-orientation="vertical" data-start="${hasAnswers ? 'sintesi' : 'questionario'}">${tab('questionario')}${sep(L('Valutazione', 'Assessment'))}${tab('sintesi')}${tab('piano')}${tab('rischi')}${tab('rilievi')}${sep(L('Ambiente', 'Environment'))}${tab('stato')}${tab('conoscenza')}${sep(L('Conformità', 'Conformity'))}${tab('norme')}${sep(L('Altro', 'Other'))}${assets.contribution ? tab('contribuisci') : ''}${tab('metodo')}</nav>
 <p class="side-foot">${esc(scanOf)}<br>Report ${REPORT_VERSION} · offline</p>
 </aside>
 <main>
 <header>
-  <div class="htitle"><h1 id="vtitle">Assessment degli agenti AI</h1>
-  <p class="meta">${esc(scanOf)} · ${esc(OS_IT[snap.host.os] ?? snap.host.os)} · ASCESA, motore ${esc(res.meta.engine_version)}${assets.redacted ? ' · <span class="chip info">oscurato</span>' : ''}${hdrRisk}</p></div>
+  <div class="htitle">${L('<h1 id="vtitle">Assessment degli agenti AI</h1>', '<h1 id="vtitle">Assessment of the AI agents</h1>')}
+  <p class="meta">${esc(scanOf)} · ${esc(OS_IT[snap.host.os] ?? snap.host.os)}${L(` · ASCESA, motore ${esc(res.meta.engine_version)}`, ` · ASCESA, engine ${esc(res.meta.engine_version)}`)}${assets.redacted ? ` · ${L('<span class="chip info">oscurato</span>', '<span class="chip info">redacted</span>')}` : ''}${hdrRisk}</p></div>
   <span class="hdr-sp"></span>
-  <button class="btn" type="button" id="theme" aria-label="Tema chiaro o scuro">◐ Tema</button>
-  <button class="btn" type="button" id="print">Stampa</button>
-  <button class="btn pri" type="button" data-ai-download="ai-doc" title="Scarica il report ottimizzato per AI: lo stesso contenuto in testo semplice, per un assistente AI. ${assets.redacted ? 'Pagina oscurata: anche il file lo è.' : 'Contiene i nomi reali di cartelle e account, mai valori di password o token.'}">⇩ Report per AI</button>
+  <button class="btn" type="button" id="theme" ${L('aria-label="Tema chiaro o scuro">◐ Tema</button>', 'aria-label="Light or dark theme">◐ Theme</button>')}
+  <button class="btn" type="button" ${L('id="print">Stampa</button>', 'id="print">Print</button>')}
+  <button class="btn pri" type="button" data-ai-download="ai-doc" ${L(`title="Scarica il report ottimizzato per AI: lo stesso contenuto in testo semplice, per un assistente AI. ${assets.redacted ? 'Pagina oscurata: anche il file lo è.' : 'Contiene i nomi reali di cartelle e account, mai valori di password o token.'}">⇩ Report per AI</button>`, `title="Download the report made for AI: the same content in plain text, for an AI assistant. ${assets.redacted ? 'This page is redacted: the file is too.' : 'It holds the real names of folders and accounts, never the values of passwords or tokens.'}">⇩ Report for AI</button>`)}
 </header>
 <div class="wrap">
-<div id="tab-sintesi" role="tabpanel" data-title="Sintesi">${summaryTab(view)}</div>
-<div id="tab-piano" role="tabpanel" data-title="Piano di rimedio">${planTab(view)}</div>
-<div id="tab-stato" role="tabpanel" data-title="Stato attuale">${stateTab(view)}</div>
-<div id="tab-rilievi" role="tabpanel" data-title="Rilievi">${findingsTab(view)}</div>
-<div id="tab-rischi" role="tabpanel" data-title="Rischi">${risksTab(view)}</div>
-<div id="tab-norme" role="tabpanel" data-title="Compliance">${normsTab(view)}</div>
-<div id="tab-conoscenza" role="tabpanel" data-title="Conoscenza">${knowledgeTab(view)}</div>
-<div id="tab-questionario" role="tabpanel" data-title="Questionario"><div id="qtab">${questionnaire(answers, an.questionnaire, an.stale)}</div></div>
-${assets.contribution ? `<div id="tab-contribuisci" role="tabpanel" data-title="Contribuisci">${contributeTab(assets.contribution)}</div>\n` : ''}<div id="tab-metodo" role="tabpanel" data-title="About">${aboutTab(view)}
+<div id="tab-sintesi" role="tabpanel" data-title="${NAME.sintesi}">${summaryTab(view)}</div>
+<div id="tab-piano" role="tabpanel" data-title="${NAME.piano}">${planTab(view)}</div>
+<div id="tab-stato" role="tabpanel" data-title="${NAME.stato}">${stateTab(view)}</div>
+<div id="tab-rilievi" role="tabpanel" data-title="${NAME.rilievi}">${findingsTab(view)}</div>
+<div id="tab-rischi" role="tabpanel" data-title="${NAME.rischi}">${risksTab(view)}</div>
+<div id="tab-norme" role="tabpanel" data-title="${NAME.norme}">${normsTab(view)}</div>
+<div id="tab-conoscenza" role="tabpanel" data-title="${NAME.conoscenza}">${knowledgeTab(view)}</div>
+<div id="tab-questionario" role="tabpanel" data-title="${NAME.questionario}"><div id="qtab">${questionnaire(answers, an.questionnaire, an.stale)}</div></div>
+${assets.contribution ? `<div id="tab-contribuisci" role="tabpanel" data-title="${NAME.contribuisci}">${contributeTab(assets.contribution)}</div>\n` : ''}<div id="tab-metodo" role="tabpanel" data-title="${NAME.metodo}">${aboutTab(view)}
 <footer><dl>
-  <dt>Versioni</dt><dd>motore ${esc(res.meta.engine_version)} · regole ${esc(res.meta.rules_version)} · controlli ${esc(an.compliance?.version ?? '—')} · report ${REPORT_VERSION} · collettore ${esc(snap.collector?.version ?? '')}</dd>
-  <dt>Impronte SHA-256</dt><dd>${(() => { const h = (label: string, v: string | null) => `${label} <code title="${esc(v ?? '')}">${v ? esc(v.slice(0, 16)) + '…' : '—'}</code>`; const g = assets.integrity;
-    return g ? [h('snapshot raccolto', g.snapshot), h('catalogo', g.catalog), h('regole', g.rules), h('archivio vulnerabilità', g.advisories), h('controlli', g.controls), h('domande', g.questions), h('risposte', g.answers)].join(' · ') + ` · file letti con impronta: ${g.files_read}, elencati nell’appendice delle evidenze. Impronte complete in assessment.json.`
-      : [h('snapshot', res.meta.snapshot_hash), h('catalogo', res.meta.catalog_hash), h('regole', res.meta.rules_hash)].join(' · '); })()}</dd>
-  <dt>Nota</dt><dd>${DISCLAIMER} Stesso snapshot, stesso catalogo e stesse regole danno sempre questo risultato. Il report è un file locale: non contiene segreti e non invia dati. ${privacy}</dd>
+  ${L(`<dt>Versioni</dt><dd>motore ${esc(res.meta.engine_version)} · regole ${esc(res.meta.rules_version)} · controlli ${esc(an.compliance?.version ?? '—')} · report ${REPORT_VERSION} · collettore ${esc(snap.collector?.version ?? '')}</dd>`, `<dt>Versions</dt><dd>engine ${esc(res.meta.engine_version)} · rules ${esc(res.meta.rules_version)} · controls ${esc(an.compliance?.version ?? '—')} · report ${REPORT_VERSION} · collector ${esc(snap.collector?.version ?? '')}</dd>`)}
+  ${L('<dt>Impronte SHA-256</dt>', '<dt>SHA-256 fingerprints</dt>')}<dd>${(() => { const h = (label: string, v: string | null) => `${label} <code title="${esc(v ?? '')}">${v ? esc(v.slice(0, 16)) + '…' : '—'}</code>`; const g = assets.integrity;
+    return g ? [h(L('snapshot raccolto', 'snapshot collected'), g.snapshot), h(L('catalogo', 'catalog'), g.catalog), h(L('regole', 'rules'), g.rules), h(L('archivio vulnerabilità', 'vulnerability archive'), g.advisories), h(L('controlli', 'controls'), g.controls), h(L('domande', 'questions'), g.questions), h(L('risposte', 'answers'), g.answers)].join(' · ') + L(` · file letti con impronta: ${g.files_read}, elencati nell’appendice delle evidenze. Impronte complete in assessment.json.`, ` · files read with a fingerprint: ${g.files_read}, listed in the appendix with the evidence. Complete fingerprints in assessment.json.`)
+      : [h('snapshot', res.meta.snapshot_hash), h(L('catalogo', 'catalog'), res.meta.catalog_hash), h(L('regole', 'rules'), res.meta.rules_hash)].join(' · '); })()}</dd>
+  <dt>${L('Nota', 'Note')}</dt><dd>${disclaimer()} ${L('Stesso snapshot, stesso catalogo e stesse regole danno sempre questo risultato. Il report è un file locale: non contiene segreti e non invia dati.', 'The same snapshot, catalog and rules always give this result. The report is a local file: it holds no secrets and sends no data.')} ${privacy}</dd>
 </dl></footer></div>
 </div>
 </main>

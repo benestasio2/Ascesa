@@ -3,6 +3,7 @@
    itself. Only the HTML that render() writes is read: no nested tables, attributes in double quotes. Controls (buttons,
    menus, Play), scripts and drawings are left out; the graph is there in its text version. Empty cells take their
    tooltip, which holds their meaning (the tables in Stato attuale). Pure and deterministic. */
+import { L } from '../engine/lang.ts';
 
 const ENT: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#39': "'", rarr: '→', larr: '←', darr: '↓', times: '×', middot: '·' };
 const decode = (s: string) => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z0-9]+);/gi, (m, e: string) =>
@@ -65,7 +66,7 @@ export function reportAsMarkdown(page: string, skip: string[] = ['tab-questionar
     if (skip.includes(m[1])) return;
     const from = m.index! + m[0].length, to = i + 1 < tabs.length ? tabs[i + 1].index! : page.indexOf('</main>', from);
     const md = htmlToMarkdown(page.slice(from, to < 0 ? undefined : to));
-    if (md) out.push(`## Scheda «${decode(m[2])}»`, '', md, '');
+    if (md) out.push(`## ${L(`Scheda «${decode(m[2])}»`, `Tab “${decode(m[2])}”`)}`, '', md, '');
   });
   return out.join('\n');
 }

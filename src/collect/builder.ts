@@ -5,6 +5,7 @@ import type { Env } from './util.ts';
 import { launched, serverArguments, startUnread } from './launcher.ts';
 import { MASK, oneLine, optionHolds, ruleSecrets, safeHost, safeProgram, startCommand, tokenShaped } from './safe.ts';
 import { shortName } from '../engine/engine.ts';
+import { HOME_NAME } from '../engine/lang.ts';
 
 type Rec = Record<string, unknown>;
 const called = (n: string) => shortName(oneLine(n));
@@ -36,7 +37,7 @@ export class Builder {
     const id = this.ids.make('st', loc.split('/').filter(Boolean).slice(-1)[0] ?? 'home');
     // Label: the folder name, which is what people recognise; the full path stays in location.
     const name = label ?? (loc.split('/').filter(Boolean).slice(-1)[0] ?? loc);
-    this.stores.push({ id, kind: remotes ? 'git-repo' : 'folder', label: name === '~' ? 'Cartella utente' : name, location: loc, ...(remotes?.length ? { remotes } : {}) });
+    this.stores.push({ id, kind: remotes ? 'git-repo' : 'folder', label: name === '~' ? HOME_NAME : name, location: loc, ...(remotes?.length ? { remotes } : {}) });
     return id;
   }
   tildePath(p: string): string { return tilde(this.env, p); }

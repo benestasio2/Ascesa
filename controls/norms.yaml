@@ -7,281 +7,304 @@
 # clauses 4-10, so that the gap analysis can say what is covered and what is not.
 # License: CC BY-SA 4.0.
 version: 0.4.1
+# English of the areas; the English of a title stands next to it, reworded too.
+areas_en:
+  "Clausole 4-10": "Clauses 4-10"
+  "A.5 Controlli organizzativi": "A.5 Organisational controls"
+  "A.6 Controlli sulle persone": "A.6 Controls on people"
+  "A.7 Controlli fisici": "A.7 Physical controls"
+  "A.8 Controlli tecnologici": "A.8 Technological controls"
+  "A.2 Politiche sull’AI": "A.2 Policies on AI"
+  "A.3 Organizzazione interna": "A.3 Internal organisation"
+  "A.4 Risorse per i sistemi AI": "A.4 Resources of AI systems"
+  "A.5 Valutazione degli impatti": "A.5 Assessment of the impacts"
+  "A.6 Ciclo di vita": "A.6 Life cycle"
+  "A.7 Dati per i sistemi AI": "A.7 Data of AI systems"
+  "A.8 Informazioni per le parti interessate": "A.8 Information for interested parties"
+  "A.9 Uso dei sistemi AI": "A.9 Use of AI systems"
+  "A.10 Terze parti e clienti": "A.10 Third parties and customers"
 norms:
   - id: gdpr
     name: GDPR
     kind: legge
     edition: "Regolamento (UE) 2016/679"
+    en: { kind: "law", edition: "Regulation (EU) 2016/679" }
     verified: "2026-11-28"
-    check: { date: "2026-11-28", kind: official, source: "testo italiano da EUR-Lex (CELEX 32016R0679, GU L 119 del 4.5.2016) fornito dall’utente", note: "Tutti i riferimenti trovati con titoli coerenti; i nomi dei principi dell’art. 5(1)(c), (d), (f) coincidono." }
+    check: { date: "2026-11-28", kind: official, source: "testo italiano da EUR-Lex (CELEX 32016R0679, GU L 119 del 4.5.2016) fornito dall’utente", note: "Tutti i riferimenti trovati con titoli coerenti; i nomi dei principi dell’art. 5(1)(c), (d), (f) coincidono.", en: { source: "Italian text from EUR-Lex (CELEX 32016R0679, OJ L 119 of 4.5.2016) provided by the maintainer", note: "All the references found, with consistent titles; the names of the principles of Art. 5(1)(c), (d), (f) match." } }
     refs:
-      - { ref: "Art. 5(1)(c)", title: "Minimizzazione dei dati" }
-      - { ref: "Art. 5(1)(d)", title: "Esattezza dei dati" }
-      - { ref: "Art. 5(1)(e)", title: "Limitazione della conservazione" }
-      - { ref: "Art. 5(1)(f)", title: "Integrità e riservatezza" }
-      - { ref: "Art. 13-14", title: "Informazioni alle persone interessate" }
-      - { ref: "Art. 25", title: "Protezione dei dati fin dalla progettazione e per impostazione predefinita" }
-      - { ref: "Art. 28", title: "Responsabile del trattamento (fornitori)" }
-      - { ref: "Art. 30", title: "Registro delle attività di trattamento" }
-      - { ref: "Art. 32", title: "Sicurezza del trattamento" }
-      - { ref: "Art. 33-34", title: "Notifica e comunicazione delle violazioni" }
-      - { ref: "Art. 35", title: "Valutazione d’impatto sulla protezione dei dati" }
+      - { ref: "Art. 5(1)(c)", title: "Minimizzazione dei dati", title_en: "Data minimisation" }
+      - { ref: "Art. 5(1)(d)", title: "Esattezza dei dati", title_en: "Accuracy of the data" }
+      - { ref: "Art. 5(1)(e)", title: "Limitazione della conservazione", title_en: "Storage limitation" }
+      - { ref: "Art. 5(1)(f)", title: "Integrità e riservatezza", title_en: "Integrity and confidentiality" }
+      - { ref: "Art. 13-14", title: "Informazioni alle persone interessate", title_en: "Information for the people concerned" }
+      - { ref: "Art. 25", title: "Protezione dei dati fin dalla progettazione e per impostazione predefinita", title_en: "Data protection by design and by default" }
+      - { ref: "Art. 28", title: "Responsabile del trattamento (fornitori)", title_en: "Processors (suppliers)" }
+      - { ref: "Art. 30", title: "Registro delle attività di trattamento", title_en: "Records of processing activities" }
+      - { ref: "Art. 32", title: "Sicurezza del trattamento", title_en: "Security of processing" }
+      - { ref: "Art. 33-34", title: "Notifica e comunicazione delle violazioni", title_en: "Notification and communication of breaches" }
+      - { ref: "Art. 35", title: "Valutazione d’impatto sulla protezione dei dati", title_en: "Data protection impact assessment" }
   - id: aiact
     name: AI Act
     kind: legge
     edition: "Regolamento (UE) 2024/1689"
+    en: { kind: "law", edition: "Regulation (EU) 2024/1689" }
     verified: "2026-11-28"
-    check: { date: "2026-11-28", kind: official, source: "testo italiano da EUR-Lex (CELEX 32024R1689, testo pubblicato in GU) fornito dall’utente", note: "Tutti i riferimenti trovati con titoli coerenti, compresi i paragrafi 1, 2, 5 e 6 dell’art. 26. Verificato sul testo pubblicato, non su una versione consolidata: le modifiche successive agli artt. 4, 27 e 50 segnalate da fonti secondarie il 18/11 non sono verificate." }
+    check: { date: "2026-11-28", kind: official, source: "testo italiano da EUR-Lex (CELEX 32024R1689, testo pubblicato in GU) fornito dall’utente", note: "Tutti i riferimenti trovati con titoli coerenti, compresi i paragrafi 1, 2, 5 e 6 dell’art. 26. Verificato sul testo pubblicato, non su una versione consolidata: le modifiche successive agli artt. 4, 27 e 50 segnalate da fonti secondarie il 18/11 non sono verificate.", en: { source: "Italian text from EUR-Lex (CELEX 32024R1689, text published in the OJ) provided by the maintainer", note: "All the references found, with consistent titles, paragraphs 1, 2, 5 and 6 of Art. 26 included. Checked on the published text, not on a consolidated version: the later changes to Arts. 4, 27 and 50 reported by secondary sources on 18/11 are not checked." } }
     refs:
-      - { ref: "Art. 4", title: "Alfabetizzazione in materia di AI", scope: organisation }
-      - { ref: "Art. 26(1)", title: "Uso secondo le istruzioni (utilizzatore di un sistema ad alto rischio)", scope: high-risk }
-      - { ref: "Art. 26(2)", title: "Sorveglianza umana affidata a persone competenti (alto rischio)", scope: high-risk }
-      - { ref: "Art. 26(5)", title: "Monitoraggio e segnalazione di incidenti gravi (alto rischio)", scope: high-risk }
-      - { ref: "Art. 26(6)", title: "Conservazione dei log generati automaticamente (alto rischio)", scope: high-risk }
-      - { ref: "Art. 27", title: "Valutazione d’impatto sui diritti fondamentali (alcuni utilizzatori)", scope: high-risk }
-      - { ref: "Art. 50", title: "Trasparenza verso le persone", scope: organisation }
+      - { ref: "Art. 4", title: "Alfabetizzazione in materia di AI", title_en: "AI literacy", scope: organisation }
+      - { ref: "Art. 26(1)", title: "Uso secondo le istruzioni (utilizzatore di un sistema ad alto rischio)", title_en: "Use according to the instructions (deployer of a high-risk system)", scope: high-risk }
+      - { ref: "Art. 26(2)", title: "Sorveglianza umana affidata a persone competenti (alto rischio)", title_en: "Human oversight by competent people (high risk)", scope: high-risk }
+      - { ref: "Art. 26(5)", title: "Monitoraggio e segnalazione di incidenti gravi (alto rischio)", title_en: "Monitoring and reporting of serious incidents (high risk)", scope: high-risk }
+      - { ref: "Art. 26(6)", title: "Conservazione dei log generati automaticamente (alto rischio)", title_en: "Keeping the logs generated automatically (high risk)", scope: high-risk }
+      - { ref: "Art. 27", title: "Valutazione d’impatto sui diritti fondamentali (alcuni utilizzatori)", title_en: "Fundamental rights impact assessment (some deployers)", scope: high-risk }
+      - { ref: "Art. 50", title: "Trasparenza verso le persone", title_en: "Transparency towards people", scope: organisation }
   - id: dora
     name: DORA
     kind: legge
     edition: "Regolamento (UE) 2022/2554"
+    en: { kind: "law", edition: "Regulation (EU) 2022/2554" }
     verified: "2026-11-28"
-    check: { date: "2026-11-28", kind: official, source: "testo italiano da EUR-Lex (CELEX 32022R2554, GU L 333 del 27.12.2022) fornito dall’utente", note: "Tutti i riferimenti trovati con titoli coerenti; l’art. 28 è «Principi generali» del capo sulla gestione dei rischi informatici derivanti da terzi." }
+    check: { date: "2026-11-28", kind: official, source: "testo italiano da EUR-Lex (CELEX 32022R2554, GU L 333 del 27.12.2022) fornito dall’utente", note: "Tutti i riferimenti trovati con titoli coerenti; l’art. 28 è «Principi generali» del capo sulla gestione dei rischi informatici derivanti da terzi.", en: { source: "Italian text from EUR-Lex (CELEX 32022R2554, OJ L 333 of 27.12.2022) provided by the maintainer", note: "All the references found, with consistent titles; Art. 28 holds the general principles of the chapter on ICT third-party risk." } }
     refs:
-      - { ref: "Art. 5", title: "Governance e organizzazione" }
-      - { ref: "Art. 6", title: "Quadro per la gestione dei rischi ICT" }
-      - { ref: "Art. 8", title: "Identificazione delle funzioni e degli asset ICT" }
-      - { ref: "Art. 9", title: "Protezione e prevenzione" }
-      - { ref: "Art. 10", title: "Individuazione delle anomalie" }
-      - { ref: "Art. 17-19", title: "Gestione, classificazione e segnalazione degli incidenti ICT" }
-      - { ref: "Art. 28", title: "Rischio ICT derivante da terzi" }
+      - { ref: "Art. 5", title: "Governance e organizzazione", title_en: "Governance and organisation" }
+      - { ref: "Art. 6", title: "Quadro per la gestione dei rischi ICT", title_en: "ICT risk management framework" }
+      - { ref: "Art. 8", title: "Identificazione delle funzioni e degli asset ICT", title_en: "Identification of ICT functions and assets" }
+      - { ref: "Art. 9", title: "Protezione e prevenzione", title_en: "Protection and prevention" }
+      - { ref: "Art. 10", title: "Individuazione delle anomalie", title_en: "Detection of anomalies" }
+      - { ref: "Art. 17-19", title: "Gestione, classificazione e segnalazione degli incidenti ICT", title_en: "Handling, classification and reporting of ICT incidents" }
+      - { ref: "Art. 28", title: "Rischio ICT derivante da terzi", title_en: "ICT risk from third parties" }
   - id: nis2
     name: NIS2
     kind: legge
     edition: "Direttiva (UE) 2022/2555 (in Italia: d.lgs. 138/2024)"
+    en: { kind: "law", edition: "Directive (EU) 2022/2555 (in Italy: d.lgs. 138/2024)" }
     verified: "2026-11-28"
-    check: { date: "2026-11-28", kind: official, source: "testo italiano da EUR-Lex (CELEX 32022L2555, GU L 333 del 27.12.2022) fornito dall’utente. Recepimento: d.lgs. 4 settembre 2024, n. 138, verificato su gazzettaufficiale.it", note: "Tutti i riferimenti trovati con titoli e lettere dell’art. 21(2) coerenti." }
+    check: { date: "2026-11-28", kind: official, source: "testo italiano da EUR-Lex (CELEX 32022L2555, GU L 333 del 27.12.2022) fornito dall’utente. Recepimento: d.lgs. 4 settembre 2024, n. 138, verificato su gazzettaufficiale.it", note: "Tutti i riferimenti trovati con titoli e lettere dell’art. 21(2) coerenti.", en: { source: "Italian text from EUR-Lex (CELEX 32022L2555, OJ L 333 of 27.12.2022) provided by the maintainer. Italian law that applies it: d.lgs. 4 September 2024, n. 138, checked on gazzettaufficiale.it", note: "All the references found, with consistent titles and letters of Art. 21(2)." } }
     refs:
-      - { ref: "Art. 20", title: "Governance: responsabilità degli organi di gestione" }
-      - { ref: "Art. 21(1)", title: "Misure di gestione dei rischi proporzionate" }
-      - { ref: "Art. 21(2)(b)", title: "Gestione degli incidenti" }
-      - { ref: "Art. 21(2)(d)", title: "Sicurezza della catena di approvvigionamento" }
-      - { ref: "Art. 21(2)(e)", title: "Sicurezza di acquisizione, sviluppo e manutenzione, gestione delle vulnerabilità" }
-      - { ref: "Art. 21(2)(i)", title: "Controllo degli accessi e gestione degli asset" }
-      - { ref: "Art. 21(2)(j)", title: "Autenticazione e comunicazioni protette" }
-      - { ref: "Art. 23", title: "Obblighi di segnalazione" }
+      - { ref: "Art. 20", title: "Governance: responsabilità degli organi di gestione", title_en: "Governance: responsibility of the management bodies" }
+      - { ref: "Art. 21(1)", title: "Misure di gestione dei rischi proporzionate", title_en: "Proportionate measures to manage risks" }
+      - { ref: "Art. 21(2)(b)", title: "Gestione degli incidenti", title_en: "Incident handling" }
+      - { ref: "Art. 21(2)(d)", title: "Sicurezza della catena di approvvigionamento", title_en: "Security of the supply chain" }
+      - { ref: "Art. 21(2)(e)", title: "Sicurezza di acquisizione, sviluppo e manutenzione, gestione delle vulnerabilità", title_en: "Security in acquisition, development and maintenance, handling of vulnerabilities" }
+      - { ref: "Art. 21(2)(i)", title: "Controllo degli accessi e gestione degli asset", title_en: "Access control and asset management" }
+      - { ref: "Art. 21(2)(j)", title: "Autenticazione e comunicazioni protette", title_en: "Authentication and protected communications" }
+      - { ref: "Art. 23", title: "Obblighi di segnalazione", title_en: "Reporting obligations" }
   - id: pci
     name: PCI DSS
     kind: contratto
     edition: "PCI DSS v4.0.1"
+    en: { kind: "contract", edition: "PCI DSS v4.0.1" }
     verified: "2026-11-18"
-    check: { date: "2026-11-18", kind: official, source: "copia del documento PCI DSS v4.0.1 (giugno 2024) fornita dall’utente", note: "Tutti gli 8 requisiti trovati; titolo di 8.2.1 corretto (riguarda gli utenti)." }
+    check: { date: "2026-11-18", kind: official, source: "copia del documento PCI DSS v4.0.1 (giugno 2024) fornita dall’utente", note: "Tutti gli 8 requisiti trovati; titolo di 8.2.1 corretto (riguarda gli utenti).", en: { source: "copy of PCI DSS v4.0.1 (June 2024) provided by the maintainer", note: "All 8 requirements found; title of 8.2.1 corrected (it is about users)." } }
     refs:
-      - { ref: "Req. 1.3.2", title: "Traffico in uscita dall’ambiente dei dati di carta limitato" }
-      - { ref: "Req. 2.2", title: "Componenti di sistema configurati in modo sicuro" }
-      - { ref: "Req. 6.3.3", title: "Componenti protetti da vulnerabilità note" }
-      - { ref: "Req. 7.2", title: "Accesso assegnato secondo il bisogno" }
-      - { ref: "Req. 8.2.1", title: "Identificativo univoco per ogni utente" }
-      - { ref: "Req. 8.6", title: "Account applicativi e di sistema gestiti, credenziali protette" }
-      - { ref: "Req. 10.2", title: "Log di audit delle attività" }
-      - { ref: "Req. 12.5.1", title: "Inventario dei componenti nel perimetro" }
+      - { ref: "Req. 1.3.2", title: "Traffico in uscita dall’ambiente dei dati di carta limitato", title_en: "Outbound traffic from the card data environment is limited" }
+      - { ref: "Req. 2.2", title: "Componenti di sistema configurati in modo sicuro", title_en: "System components configured securely" }
+      - { ref: "Req. 6.3.3", title: "Componenti protetti da vulnerabilità note", title_en: "Components protected from known vulnerabilities" }
+      - { ref: "Req. 7.2", title: "Accesso assegnato secondo il bisogno", title_en: "Access given according to need" }
+      - { ref: "Req. 8.2.1", title: "Identificativo univoco per ogni utente", title_en: "A unique ID for every user" }
+      - { ref: "Req. 8.6", title: "Account applicativi e di sistema gestiti, credenziali protette", title_en: "Application and system accounts managed, credentials protected" }
+      - { ref: "Req. 10.2", title: "Log di audit delle attività", title_en: "Audit logs of the activities" }
+      - { ref: "Req. 12.5.1", title: "Inventario dei componenti nel perimetro", title_en: "Inventory of the components in scope" }
   - id: iso27001
     name: ISO/IEC 27001
     kind: norma volontaria
     edition: "ISO/IEC 27001:2022 (terza edizione, 2022-10); l’Amd 1:2024 non tocca i riferimenti usati"
+    en: { kind: "voluntary standard", edition: "ISO/IEC 27001:2022 (third edition, 2022-10); Amd 1:2024 does not touch the references used" }
     verified: "2026-12-07"
-    check: { date: "2026-12-07", kind: official, source: "copia autorizzata ISO/IEC 27001:2022 fornita dall’utente", note: "Clausole 4-10 e Allegato A completi (93 controlli): numerazione presa dalla copia autorizzata il 2026-12-07, titoli riformulati." }
+    check: { date: "2026-12-07", kind: official, source: "copia autorizzata ISO/IEC 27001:2022 fornita dall’utente", note: "Clausole 4-10 e Allegato A completi (93 controlli): numerazione presa dalla copia autorizzata il 2026-12-07, titoli riformulati.", en: { source: "licensed copy of ISO/IEC 27001:2022 provided by the maintainer", note: "Clauses 4-10 and Annex A complete (93 controls): numbering taken from the licensed copy on 2026-12-07, titles reworded." } }
     refs:
       # Clauses 4-10
-      - { ref: "4.1", title: "Comprendere l’organizzazione e il suo contesto", area: "Clausole 4-10" }
-      - { ref: "4.2", title: "Esigenze e aspettative delle parti interessate", area: "Clausole 4-10" }
-      - { ref: "4.3", title: "Campo di applicazione del sistema di gestione per la sicurezza delle informazioni", area: "Clausole 4-10" }
-      - { ref: "4.4", title: "Sistema di gestione per la sicurezza delle informazioni", area: "Clausole 4-10" }
-      - { ref: "5.1", title: "Leadership e impegno", area: "Clausole 4-10" }
-      - { ref: "5.2", title: "Politica per la sicurezza delle informazioni", area: "Clausole 4-10" }
-      - { ref: "5.3", title: "Ruoli, responsabilità e autorità", area: "Clausole 4-10" }
-      - { ref: "6.1.1", title: "Azioni per affrontare rischi e opportunità: generalità", area: "Clausole 4-10" }
-      - { ref: "6.1.2", title: "Valutazione del rischio per la sicurezza delle informazioni", area: "Clausole 4-10" }
-      - { ref: "6.1.3", title: "Trattamento del rischio per la sicurezza delle informazioni", area: "Clausole 4-10" }
-      - { ref: "6.2", title: "Obiettivi per la sicurezza delle informazioni e pianificazione per raggiungerli", area: "Clausole 4-10" }
-      - { ref: "6.3", title: "Pianificazione dei cambiamenti", area: "Clausole 4-10" }
-      - { ref: "7.1", title: "Risorse", area: "Clausole 4-10" }
-      - { ref: "7.2", title: "Competenza", area: "Clausole 4-10" }
-      - { ref: "7.3", title: "Consapevolezza", area: "Clausole 4-10" }
-      - { ref: "7.4", title: "Comunicazione", area: "Clausole 4-10" }
-      - { ref: "7.5", title: "Informazioni documentate", area: "Clausole 4-10" }
-      - { ref: "8.1", title: "Pianificazione e controllo operativi", area: "Clausole 4-10" }
-      - { ref: "8.2", title: "Valutazione del rischio (esecuzione)", area: "Clausole 4-10" }
-      - { ref: "8.3", title: "Trattamento del rischio (esecuzione)", area: "Clausole 4-10" }
-      - { ref: "9.1", title: "Monitoraggio, misurazione, analisi e valutazione", area: "Clausole 4-10" }
-      - { ref: "9.2", title: "Audit interno", area: "Clausole 4-10" }
-      - { ref: "9.3", title: "Riesame della direzione", area: "Clausole 4-10" }
-      - { ref: "10.1", title: "Miglioramento continuo", area: "Clausole 4-10" }
-      - { ref: "10.2", title: "Non conformità e azioni correttive", area: "Clausole 4-10" }
+      - { ref: "4.1", title: "Comprendere l’organizzazione e il suo contesto", title_en: "The organisation and its context", area: "Clausole 4-10" }
+      - { ref: "4.2", title: "Esigenze e aspettative delle parti interessate", title_en: "What interested parties need and expect", area: "Clausole 4-10" }
+      - { ref: "4.3", title: "Campo di applicazione del sistema di gestione per la sicurezza delle informazioni", title_en: "Scope of the security management system", area: "Clausole 4-10" }
+      - { ref: "4.4", title: "Sistema di gestione per la sicurezza delle informazioni", title_en: "The security management system", area: "Clausole 4-10" }
+      - { ref: "5.1", title: "Leadership e impegno", title_en: "Commitment of the leadership", area: "Clausole 4-10" }
+      - { ref: "5.2", title: "Politica per la sicurezza delle informazioni", title_en: "Security policy", area: "Clausole 4-10" }
+      - { ref: "5.3", title: "Ruoli, responsabilità e autorità", title_en: "Roles, responsibilities and authorities", area: "Clausole 4-10" }
+      - { ref: "6.1.1", title: "Azioni per affrontare rischi e opportunità: generalità", title_en: "Acting on risks and opportunities: general part", area: "Clausole 4-10" }
+      - { ref: "6.1.2", title: "Valutazione del rischio per la sicurezza delle informazioni", title_en: "Assessing the security risks", area: "Clausole 4-10" }
+      - { ref: "6.1.3", title: "Trattamento del rischio per la sicurezza delle informazioni", title_en: "Treating the security risks", area: "Clausole 4-10" }
+      - { ref: "6.2", title: "Obiettivi per la sicurezza delle informazioni e pianificazione per raggiungerli", title_en: "Security objectives and how to reach them", area: "Clausole 4-10" }
+      - { ref: "6.3", title: "Pianificazione dei cambiamenti", title_en: "Planning changes", area: "Clausole 4-10" }
+      - { ref: "7.1", title: "Risorse", title_en: "Resources", area: "Clausole 4-10" }
+      - { ref: "7.2", title: "Competenza", title_en: "Competence", area: "Clausole 4-10" }
+      - { ref: "7.3", title: "Consapevolezza", title_en: "Awareness", area: "Clausole 4-10" }
+      - { ref: "7.4", title: "Comunicazione", title_en: "Communication", area: "Clausole 4-10" }
+      - { ref: "7.5", title: "Informazioni documentate", title_en: "Documents and records", area: "Clausole 4-10" }
+      - { ref: "8.1", title: "Pianificazione e controllo operativi", title_en: "Planning and controlling operations", area: "Clausole 4-10" }
+      - { ref: "8.2", title: "Valutazione del rischio (esecuzione)", title_en: "Risk assessment, carried out", area: "Clausole 4-10" }
+      - { ref: "8.3", title: "Trattamento del rischio (esecuzione)", title_en: "Risk treatment, carried out", area: "Clausole 4-10" }
+      - { ref: "9.1", title: "Monitoraggio, misurazione, analisi e valutazione", title_en: "Monitoring, measuring, analysing and evaluating", area: "Clausole 4-10" }
+      - { ref: "9.2", title: "Audit interno", title_en: "Internal audits", area: "Clausole 4-10" }
+      - { ref: "9.3", title: "Riesame della direzione", title_en: "Review by the management", area: "Clausole 4-10" }
+      - { ref: "10.1", title: "Miglioramento continuo", title_en: "Continuous improvement", area: "Clausole 4-10" }
+      - { ref: "10.2", title: "Non conformità e azioni correttive", title_en: "Non-conformities and corrective actions", area: "Clausole 4-10" }
       # Annex A
-      - { ref: "A.5.1", title: "Politiche per la sicurezza delle informazioni", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.2", title: "Ruoli e responsabilità", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.3", title: "Separazione dei compiti", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.4", title: "Responsabilità della direzione", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.5", title: "Contatti con le autorità", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.6", title: "Contatti con gruppi di interesse specifici", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.7", title: "Intelligence sulle minacce", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.8", title: "Sicurezza delle informazioni nella gestione dei progetti", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.9", title: "Inventario delle informazioni e degli asset", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.10", title: "Uso accettabile delle informazioni e degli asset", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.11", title: "Restituzione degli asset", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.12", title: "Classificazione delle informazioni", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.13", title: "Etichettatura delle informazioni", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.14", title: "Trasferimento delle informazioni", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.15", title: "Controllo degli accessi", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.16", title: "Gestione delle identità", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.17", title: "Informazioni di autenticazione", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.18", title: "Diritti di accesso", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.19", title: "Sicurezza nei rapporti con i fornitori", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.20", title: "Sicurezza negli accordi con i fornitori", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.21", title: "Sicurezza nella catena di fornitura ICT", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.22", title: "Monitoraggio, riesame e cambiamenti dei servizi dei fornitori", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.23", title: "Sicurezza nell’uso dei servizi cloud", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.24", title: "Pianificazione e preparazione della gestione degli incidenti", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.25", title: "Valutazione e decisione sugli eventi di sicurezza", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.26", title: "Risposta agli incidenti", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.27", title: "Apprendere dagli incidenti", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.28", title: "Raccolta delle evidenze", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.29", title: "Sicurezza durante un’interruzione", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.30", title: "Prontezza ICT per la continuità operativa", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.31", title: "Requisiti legali, normativi, regolamentari e contrattuali", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.32", title: "Diritti di proprietà intellettuale", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.33", title: "Protezione delle registrazioni", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.34", title: "Privacy e protezione dei dati personali", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.35", title: "Riesame indipendente della sicurezza delle informazioni", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.36", title: "Conformità a politiche, regole e standard", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.5.37", title: "Procedure operative documentate", area: "A.5 Controlli organizzativi" }
-      - { ref: "A.6.1", title: "Screening", area: "A.6 Controlli sulle persone" }
-      - { ref: "A.6.2", title: "Termini e condizioni di impiego", area: "A.6 Controlli sulle persone" }
-      - { ref: "A.6.3", title: "Consapevolezza, istruzione e formazione", area: "A.6 Controlli sulle persone" }
-      - { ref: "A.6.4", title: "Processo disciplinare", area: "A.6 Controlli sulle persone" }
-      - { ref: "A.6.5", title: "Responsabilità dopo la cessazione o il cambio di impiego", area: "A.6 Controlli sulle persone" }
-      - { ref: "A.6.6", title: "Accordi di riservatezza", area: "A.6 Controlli sulle persone" }
-      - { ref: "A.6.7", title: "Lavoro da remoto", area: "A.6 Controlli sulle persone" }
-      - { ref: "A.6.8", title: "Segnalazione degli eventi di sicurezza", area: "A.6 Controlli sulle persone" }
-      - { ref: "A.7.1", title: "Perimetri di sicurezza fisica", area: "A.7 Controlli fisici" }
-      - { ref: "A.7.2", title: "Controlli di accesso fisico", area: "A.7 Controlli fisici" }
-      - { ref: "A.7.3", title: "Sicurezza di uffici, locali e strutture", area: "A.7 Controlli fisici" }
-      - { ref: "A.7.4", title: "Monitoraggio della sicurezza fisica", area: "A.7 Controlli fisici" }
-      - { ref: "A.7.5", title: "Protezione dalle minacce fisiche e ambientali", area: "A.7 Controlli fisici" }
-      - { ref: "A.7.6", title: "Lavoro in aree sicure", area: "A.7 Controlli fisici" }
-      - { ref: "A.7.7", title: "Scrivania e schermo puliti", area: "A.7 Controlli fisici" }
-      - { ref: "A.7.8", title: "Collocazione e protezione delle apparecchiature", area: "A.7 Controlli fisici" }
-      - { ref: "A.7.9", title: "Sicurezza degli asset fuori sede", area: "A.7 Controlli fisici" }
-      - { ref: "A.7.10", title: "Supporti di memorizzazione", area: "A.7 Controlli fisici" }
-      - { ref: "A.7.11", title: "Servizi di supporto", area: "A.7 Controlli fisici" }
-      - { ref: "A.7.12", title: "Sicurezza dei cablaggi", area: "A.7 Controlli fisici" }
-      - { ref: "A.7.13", title: "Manutenzione delle apparecchiature", area: "A.7 Controlli fisici" }
-      - { ref: "A.7.14", title: "Dismissione o riuso sicuro delle apparecchiature", area: "A.7 Controlli fisici" }
-      - { ref: "A.8.1", title: "Dispositivi degli utenti", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.2", title: "Diritti di accesso privilegiati", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.3", title: "Limitazione dell’accesso alle informazioni", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.4", title: "Accesso al codice sorgente", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.5", title: "Autenticazione sicura", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.6", title: "Gestione della capacità", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.7", title: "Protezione dal malware", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.8", title: "Gestione delle vulnerabilità tecniche", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.9", title: "Gestione della configurazione", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.10", title: "Cancellazione delle informazioni", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.11", title: "Mascheramento dei dati", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.12", title: "Prevenzione della fuga di dati", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.13", title: "Backup delle informazioni", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.14", title: "Ridondanza delle strutture di elaborazione", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.15", title: "Registrazione degli eventi", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.16", title: "Monitoraggio delle attività", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.17", title: "Sincronizzazione degli orologi", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.18", title: "Uso di programmi di utilità privilegiati", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.19", title: "Installazione di software sui sistemi in esercizio", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.20", title: "Sicurezza delle reti", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.21", title: "Sicurezza dei servizi di rete", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.22", title: "Separazione delle reti", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.23", title: "Filtraggio web", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.24", title: "Uso della crittografia", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.25", title: "Ciclo di vita dello sviluppo sicuro", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.26", title: "Requisiti di sicurezza delle applicazioni", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.27", title: "Architettura e principi di ingegneria dei sistemi sicuri", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.28", title: "Programmazione sicura", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.29", title: "Test di sicurezza nello sviluppo e nell’accettazione", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.30", title: "Sviluppo affidato a terzi", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.31", title: "Separazione degli ambienti di sviluppo, test e produzione", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.32", title: "Gestione dei cambiamenti", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.33", title: "Informazioni di test", area: "A.8 Controlli tecnologici" }
-      - { ref: "A.8.34", title: "Protezione dei sistemi durante i test di audit", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.5.1", title: "Politiche per la sicurezza delle informazioni", title_en: "Security policies", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.2", title: "Ruoli e responsabilità", title_en: "Security roles and duties", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.3", title: "Separazione dei compiti", title_en: "Separation of duties", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.4", title: "Responsabilità della direzione", title_en: "Duties of the management", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.5", title: "Contatti con le autorità", title_en: "Links with the authorities", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.6", title: "Contatti con gruppi di interesse specifici", title_en: "Links with groups of experts", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.7", title: "Intelligence sulle minacce", title_en: "Knowledge of the threats", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.8", title: "Sicurezza delle informazioni nella gestione dei progetti", title_en: "Security in projects", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.9", title: "Inventario delle informazioni e degli asset", title_en: "Inventory of information and assets", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.10", title: "Uso accettabile delle informazioni e degli asset", title_en: "Accepted uses of information and assets", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.11", title: "Restituzione degli asset", title_en: "Giving assets back", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.12", title: "Classificazione delle informazioni", title_en: "Classifying information", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.13", title: "Etichettatura delle informazioni", title_en: "Labelling information", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.14", title: "Trasferimento delle informazioni", title_en: "Transferring information", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.15", title: "Controllo degli accessi", title_en: "Control of access", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.16", title: "Gestione delle identità", title_en: "Managing identities", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.17", title: "Informazioni di autenticazione", title_en: "Passwords and other authentication data", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.18", title: "Diritti di accesso", title_en: "Rights of access", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.19", title: "Sicurezza nei rapporti con i fornitori", title_en: "Security in relations with suppliers", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.20", title: "Sicurezza negli accordi con i fornitori", title_en: "Security in agreements with suppliers", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.21", title: "Sicurezza nella catena di fornitura ICT", title_en: "Security of the ICT supply chain", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.22", title: "Monitoraggio, riesame e cambiamenti dei servizi dei fornitori", title_en: "Following the services of suppliers and their changes", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.23", title: "Sicurezza nell’uso dei servizi cloud", title_en: "Security in the use of cloud services", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.24", title: "Pianificazione e preparazione della gestione degli incidenti", title_en: "Getting ready to handle incidents", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.25", title: "Valutazione e decisione sugli eventi di sicurezza", title_en: "Assessing events and deciding on them", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.26", title: "Risposta agli incidenti", title_en: "Responding to incidents", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.27", title: "Apprendere dagli incidenti", title_en: "Learning from incidents", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.28", title: "Raccolta delle evidenze", title_en: "Collecting evidence", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.29", title: "Sicurezza durante un’interruzione", title_en: "Security during an interruption", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.30", title: "Prontezza ICT per la continuità operativa", title_en: "ICT ready for business continuity", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.31", title: "Requisiti legali, normativi, regolamentari e contrattuali", title_en: "Requirements of laws, rules and contracts", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.32", title: "Diritti di proprietà intellettuale", title_en: "Intellectual property", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.33", title: "Protezione delle registrazioni", title_en: "Protecting records", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.34", title: "Privacy e protezione dei dati personali", title_en: "Privacy and personal data", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.35", title: "Riesame indipendente della sicurezza delle informazioni", title_en: "Security reviewed by an independent party", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.36", title: "Conformità a politiche, regole e standard", title_en: "Following policies, rules and standards", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.5.37", title: "Procedure operative documentate", title_en: "Written operating procedures", area: "A.5 Controlli organizzativi" }
+      - { ref: "A.6.1", title: "Screening", title_en: "Checks before hiring", area: "A.6 Controlli sulle persone" }
+      - { ref: "A.6.2", title: "Termini e condizioni di impiego", title_en: "Security in employment contracts", area: "A.6 Controlli sulle persone" }
+      - { ref: "A.6.3", title: "Consapevolezza, istruzione e formazione", title_en: "Awareness and training", area: "A.6 Controlli sulle persone" }
+      - { ref: "A.6.4", title: "Processo disciplinare", title_en: "Disciplinary measures", area: "A.6 Controlli sulle persone" }
+      - { ref: "A.6.5", title: "Responsabilità dopo la cessazione o il cambio di impiego", title_en: "Duties after a job ends or changes", area: "A.6 Controlli sulle persone" }
+      - { ref: "A.6.6", title: "Accordi di riservatezza", title_en: "Confidentiality agreements", area: "A.6 Controlli sulle persone" }
+      - { ref: "A.6.7", title: "Lavoro da remoto", title_en: "Working remotely", area: "A.6 Controlli sulle persone" }
+      - { ref: "A.6.8", title: "Segnalazione degli eventi di sicurezza", title_en: "Reporting security events", area: "A.6 Controlli sulle persone" }
+      - { ref: "A.7.1", title: "Perimetri di sicurezza fisica", title_en: "Perimeters of the premises", area: "A.7 Controlli fisici" }
+      - { ref: "A.7.2", title: "Controlli di accesso fisico", title_en: "Control of physical access", area: "A.7 Controlli fisici" }
+      - { ref: "A.7.3", title: "Sicurezza di uffici, locali e strutture", title_en: "Security of offices and premises", area: "A.7 Controlli fisici" }
+      - { ref: "A.7.4", title: "Monitoraggio della sicurezza fisica", title_en: "Watching over the premises", area: "A.7 Controlli fisici" }
+      - { ref: "A.7.5", title: "Protezione dalle minacce fisiche e ambientali", title_en: "Physical and environmental threats", area: "A.7 Controlli fisici" }
+      - { ref: "A.7.6", title: "Lavoro in aree sicure", title_en: "Work in secure areas", area: "A.7 Controlli fisici" }
+      - { ref: "A.7.7", title: "Scrivania e schermo puliti", title_en: "Clean desk and screen", area: "A.7 Controlli fisici" }
+      - { ref: "A.7.8", title: "Collocazione e protezione delle apparecchiature", title_en: "Placing and protecting equipment", area: "A.7 Controlli fisici" }
+      - { ref: "A.7.9", title: "Sicurezza degli asset fuori sede", title_en: "Assets used off site", area: "A.7 Controlli fisici" }
+      - { ref: "A.7.10", title: "Supporti di memorizzazione", title_en: "Media that hold data", area: "A.7 Controlli fisici" }
+      - { ref: "A.7.11", title: "Servizi di supporto", title_en: "Power and other utilities", area: "A.7 Controlli fisici" }
+      - { ref: "A.7.12", title: "Sicurezza dei cablaggi", title_en: "Security of cables", area: "A.7 Controlli fisici" }
+      - { ref: "A.7.13", title: "Manutenzione delle apparecchiature", title_en: "Maintaining equipment", area: "A.7 Controlli fisici" }
+      - { ref: "A.7.14", title: "Dismissione o riuso sicuro delle apparecchiature", title_en: "Disposing of equipment, or using it again, safely", area: "A.7 Controlli fisici" }
+      - { ref: "A.8.1", title: "Dispositivi degli utenti", title_en: "Devices of the users", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.2", title: "Diritti di accesso privilegiati", title_en: "Privileged access", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.3", title: "Limitazione dell’accesso alle informazioni", title_en: "Restricting access to information", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.4", title: "Accesso al codice sorgente", title_en: "Who can reach the source code", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.5", title: "Autenticazione sicura", title_en: "Authenticating securely", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.6", title: "Gestione della capacità", title_en: "Managing capacity", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.7", title: "Protezione dal malware", title_en: "Defence against malware", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.8", title: "Gestione delle vulnerabilità tecniche", title_en: "Managing technical vulnerabilities", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.9", title: "Gestione della configurazione", title_en: "Managing configurations", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.10", title: "Cancellazione delle informazioni", title_en: "Deleting information", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.11", title: "Mascheramento dei dati", title_en: "Masking data", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.12", title: "Prevenzione della fuga di dati", title_en: "Preventing data leaks", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.13", title: "Backup delle informazioni", title_en: "Backups", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.14", title: "Ridondanza delle strutture di elaborazione", title_en: "Spare processing facilities", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.15", title: "Registrazione degli eventi", title_en: "Recording events", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.16", title: "Monitoraggio delle attività", title_en: "Monitoring of activities", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.17", title: "Sincronizzazione degli orologi", title_en: "Clocks kept in step", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.18", title: "Uso di programmi di utilità privilegiati", title_en: "Use of programs with special privileges", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.19", title: "Installazione di software sui sistemi in esercizio", title_en: "Installing software on systems in use", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.20", title: "Sicurezza delle reti", title_en: "Security of networks", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.21", title: "Sicurezza dei servizi di rete", title_en: "Secure network services", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.22", title: "Separazione delle reti", title_en: "Separating networks", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.23", title: "Filtraggio web", title_en: "Filtering the web", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.24", title: "Uso della crittografia", title_en: "Cryptography", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.25", title: "Ciclo di vita dello sviluppo sicuro", title_en: "Secure development from start to end", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.26", title: "Requisiti di sicurezza delle applicazioni", title_en: "Security requirements of applications", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.27", title: "Architettura e principi di ingegneria dei sistemi sicuri", title_en: "Principles for building secure systems", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.28", title: "Programmazione sicura", title_en: "Writing secure code", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.29", title: "Test di sicurezza nello sviluppo e nell’accettazione", title_en: "Security tests before acceptance", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.30", title: "Sviluppo affidato a terzi", title_en: "Development given to others", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.31", title: "Separazione degli ambienti di sviluppo, test e produzione", title_en: "Development, test and production kept apart", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.32", title: "Gestione dei cambiamenti", title_en: "Managing changes", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.33", title: "Informazioni di test", title_en: "Data used for tests", area: "A.8 Controlli tecnologici" }
+      - { ref: "A.8.34", title: "Protezione dei sistemi durante i test di audit", title_en: "Protecting systems during audits", area: "A.8 Controlli tecnologici" }
   - id: iso42001
     name: ISO/IEC 42001
     kind: norma volontaria
     edition: "ISO/IEC 42001:2023 (prima edizione, 2023-12)"
+    en: { kind: "voluntary standard", edition: "ISO/IEC 42001:2023 (first edition, 2023-12)" }
     verified: "2026-11-18"
-    check: { date: "2026-11-18", kind: official, source: "copia autorizzata ISO/IEC 42001:2023 fornita dall’utente", note: "Clausole 4-10 e Annex A completi: tutti i riferimenti trovati con titoli coerenti, nessun controllo mancante." }
+    check: { date: "2026-11-18", kind: official, source: "copia autorizzata ISO/IEC 42001:2023 fornita dall’utente", note: "Clausole 4-10 e Annex A completi: tutti i riferimenti trovati con titoli coerenti, nessun controllo mancante.", en: { source: "licensed copy of ISO/IEC 42001:2023 provided by the maintainer", note: "Clauses 4-10 and Annex A complete: all the references found, with consistent titles, no control missing." } }
     refs:
       # Clauses 4-10
-      - { ref: "4.1", title: "Comprendere l’organizzazione e il suo contesto", area: "Clausole 4-10" }
-      - { ref: "4.2", title: "Esigenze e aspettative delle parti interessate", area: "Clausole 4-10" }
-      - { ref: "4.3", title: "Campo di applicazione del sistema di gestione dell’AI", area: "Clausole 4-10" }
-      - { ref: "4.4", title: "Sistema di gestione dell’AI", area: "Clausole 4-10" }
-      - { ref: "5.1", title: "Leadership e impegno", area: "Clausole 4-10" }
-      - { ref: "5.2", title: "Politica sull’AI", area: "Clausole 4-10" }
-      - { ref: "5.3", title: "Ruoli, responsabilità e autorità", area: "Clausole 4-10" }
-      - { ref: "6.1.1", title: "Azioni per affrontare rischi e opportunità: generalità", area: "Clausole 4-10" }
-      - { ref: "6.1.2", title: "Valutazione del rischio AI", area: "Clausole 4-10" }
-      - { ref: "6.1.3", title: "Trattamento del rischio AI", area: "Clausole 4-10" }
-      - { ref: "6.1.4", title: "Valutazione d’impatto dei sistemi AI", area: "Clausole 4-10" }
-      - { ref: "6.2", title: "Obiettivi per l’AI e pianificazione per raggiungerli", area: "Clausole 4-10" }
-      - { ref: "6.3", title: "Pianificazione dei cambiamenti", area: "Clausole 4-10" }
-      - { ref: "7.1", title: "Risorse", area: "Clausole 4-10" }
-      - { ref: "7.2", title: "Competenza", area: "Clausole 4-10" }
-      - { ref: "7.3", title: "Consapevolezza", area: "Clausole 4-10" }
-      - { ref: "7.4", title: "Comunicazione", area: "Clausole 4-10" }
-      - { ref: "7.5", title: "Informazioni documentate", area: "Clausole 4-10" }
-      - { ref: "8.1", title: "Pianificazione e controllo operativi", area: "Clausole 4-10" }
-      - { ref: "8.2", title: "Valutazione del rischio AI (esecuzione)", area: "Clausole 4-10" }
-      - { ref: "8.3", title: "Trattamento del rischio AI (esecuzione)", area: "Clausole 4-10" }
-      - { ref: "8.4", title: "Valutazione d’impatto dei sistemi AI (esecuzione)", area: "Clausole 4-10" }
-      - { ref: "9.1", title: "Monitoraggio, misurazione, analisi e valutazione", area: "Clausole 4-10" }
-      - { ref: "9.2", title: "Audit interno", area: "Clausole 4-10" }
-      - { ref: "9.3", title: "Riesame della direzione", area: "Clausole 4-10" }
-      - { ref: "10.1", title: "Miglioramento continuo", area: "Clausole 4-10" }
-      - { ref: "10.2", title: "Non conformità e azioni correttive", area: "Clausole 4-10" }
+      - { ref: "4.1", title: "Comprendere l’organizzazione e il suo contesto", title_en: "The organisation and its context", area: "Clausole 4-10" }
+      - { ref: "4.2", title: "Esigenze e aspettative delle parti interessate", title_en: "What interested parties need and expect", area: "Clausole 4-10" }
+      - { ref: "4.3", title: "Campo di applicazione del sistema di gestione dell’AI", title_en: "Scope of the management system for AI", area: "Clausole 4-10" }
+      - { ref: "4.4", title: "Sistema di gestione dell’AI", title_en: "The management system for AI", area: "Clausole 4-10" }
+      - { ref: "5.1", title: "Leadership e impegno", title_en: "Commitment of the leadership", area: "Clausole 4-10" }
+      - { ref: "5.2", title: "Politica sull’AI", title_en: "Policy on AI", area: "Clausole 4-10" }
+      - { ref: "5.3", title: "Ruoli, responsabilità e autorità", title_en: "Roles, responsibilities and authorities", area: "Clausole 4-10" }
+      - { ref: "6.1.1", title: "Azioni per affrontare rischi e opportunità: generalità", title_en: "Acting on risks and opportunities: general part", area: "Clausole 4-10" }
+      - { ref: "6.1.2", title: "Valutazione del rischio AI", title_en: "Assessing the AI risks", area: "Clausole 4-10" }
+      - { ref: "6.1.3", title: "Trattamento del rischio AI", title_en: "Treating the AI risks", area: "Clausole 4-10" }
+      - { ref: "6.1.4", title: "Valutazione d’impatto dei sistemi AI", title_en: "Assessing the impact of AI systems", area: "Clausole 4-10" }
+      - { ref: "6.2", title: "Obiettivi per l’AI e pianificazione per raggiungerli", title_en: "AI objectives and how to reach them", area: "Clausole 4-10" }
+      - { ref: "6.3", title: "Pianificazione dei cambiamenti", title_en: "Planning changes", area: "Clausole 4-10" }
+      - { ref: "7.1", title: "Risorse", title_en: "Resources", area: "Clausole 4-10" }
+      - { ref: "7.2", title: "Competenza", title_en: "Competence", area: "Clausole 4-10" }
+      - { ref: "7.3", title: "Consapevolezza", title_en: "Awareness", area: "Clausole 4-10" }
+      - { ref: "7.4", title: "Comunicazione", title_en: "Communication", area: "Clausole 4-10" }
+      - { ref: "7.5", title: "Informazioni documentate", title_en: "Documents and records", area: "Clausole 4-10" }
+      - { ref: "8.1", title: "Pianificazione e controllo operativi", title_en: "Planning and controlling operations", area: "Clausole 4-10" }
+      - { ref: "8.2", title: "Valutazione del rischio AI (esecuzione)", title_en: "AI risk assessment, carried out", area: "Clausole 4-10" }
+      - { ref: "8.3", title: "Trattamento del rischio AI (esecuzione)", title_en: "AI risk treatment, carried out", area: "Clausole 4-10" }
+      - { ref: "8.4", title: "Valutazione d’impatto dei sistemi AI (esecuzione)", title_en: "Impact assessment of AI systems, carried out", area: "Clausole 4-10" }
+      - { ref: "9.1", title: "Monitoraggio, misurazione, analisi e valutazione", title_en: "Monitoring, measuring, analysing and evaluating", area: "Clausole 4-10" }
+      - { ref: "9.2", title: "Audit interno", title_en: "Internal audits", area: "Clausole 4-10" }
+      - { ref: "9.3", title: "Riesame della direzione", title_en: "Review by the management", area: "Clausole 4-10" }
+      - { ref: "10.1", title: "Miglioramento continuo", title_en: "Continuous improvement", area: "Clausole 4-10" }
+      - { ref: "10.2", title: "Non conformità e azioni correttive", title_en: "Non-conformities and corrective actions", area: "Clausole 4-10" }
       # Annex A
-      - { ref: "A.2.2", title: "Politica sull’AI", area: "A.2 Politiche sull’AI" }
-      - { ref: "A.2.3", title: "Coerenza con le altre politiche dell’organizzazione", area: "A.2 Politiche sull’AI" }
-      - { ref: "A.2.4", title: "Riesame della politica sull’AI", area: "A.2 Politiche sull’AI" }
-      - { ref: "A.3.2", title: "Ruoli e responsabilità per l’AI", area: "A.3 Organizzazione interna" }
-      - { ref: "A.3.3", title: "Segnalazione di criticità", area: "A.3 Organizzazione interna" }
-      - { ref: "A.4.2", title: "Documentazione delle risorse", area: "A.4 Risorse per i sistemi AI" }
-      - { ref: "A.4.3", title: "Risorse di dati", area: "A.4 Risorse per i sistemi AI" }
-      - { ref: "A.4.4", title: "Risorse di strumenti", area: "A.4 Risorse per i sistemi AI" }
-      - { ref: "A.4.5", title: "Risorse di sistema e di calcolo", area: "A.4 Risorse per i sistemi AI" }
-      - { ref: "A.4.6", title: "Risorse umane", area: "A.4 Risorse per i sistemi AI" }
-      - { ref: "A.5.2", title: "Processo di valutazione d’impatto dei sistemi AI", area: "A.5 Valutazione degli impatti" }
-      - { ref: "A.5.3", title: "Documentazione delle valutazioni d’impatto", area: "A.5 Valutazione degli impatti" }
-      - { ref: "A.5.4", title: "Impatto su persone o gruppi di persone", area: "A.5 Valutazione degli impatti" }
-      - { ref: "A.5.5", title: "Impatti sulla società", area: "A.5 Valutazione degli impatti" }
-      - { ref: "A.6.1.2", title: "Obiettivi per lo sviluppo responsabile", area: "A.6 Ciclo di vita" }
-      - { ref: "A.6.1.3", title: "Processi per progettazione e sviluppo responsabili", area: "A.6 Ciclo di vita" }
-      - { ref: "A.6.2.2", title: "Requisiti e specifiche del sistema AI", area: "A.6 Ciclo di vita" }
-      - { ref: "A.6.2.3", title: "Documentazione di progettazione e sviluppo", area: "A.6 Ciclo di vita" }
-      - { ref: "A.6.2.4", title: "Verifica e validazione", area: "A.6 Ciclo di vita" }
-      - { ref: "A.6.2.5", title: "Messa in esercizio", area: "A.6 Ciclo di vita" }
-      - { ref: "A.6.2.6", title: "Funzionamento e monitoraggio", area: "A.6 Ciclo di vita" }
-      - { ref: "A.6.2.7", title: "Documentazione tecnica", area: "A.6 Ciclo di vita" }
-      - { ref: "A.6.2.8", title: "Registrazione degli eventi", area: "A.6 Ciclo di vita" }
-      - { ref: "A.7.2", title: "Dati per sviluppo e miglioramento", area: "A.7 Dati per i sistemi AI" }
-      - { ref: "A.7.3", title: "Acquisizione dei dati", area: "A.7 Dati per i sistemi AI" }
-      - { ref: "A.7.4", title: "Qualità dei dati", area: "A.7 Dati per i sistemi AI" }
-      - { ref: "A.7.5", title: "Provenienza dei dati", area: "A.7 Dati per i sistemi AI" }
-      - { ref: "A.7.6", title: "Preparazione dei dati", area: "A.7 Dati per i sistemi AI" }
-      - { ref: "A.8.2", title: "Documentazione e informazioni per gli utenti", area: "A.8 Informazioni per le parti interessate" }
-      - { ref: "A.8.3", title: "Comunicazioni verso l’esterno", area: "A.8 Informazioni per le parti interessate" }
-      - { ref: "A.8.4", title: "Comunicazione degli incidenti", area: "A.8 Informazioni per le parti interessate" }
-      - { ref: "A.8.5", title: "Informazioni per le parti interessate", area: "A.8 Informazioni per le parti interessate" }
-      - { ref: "A.9.2", title: "Processi per l’uso responsabile", area: "A.9 Uso dei sistemi AI" }
-      - { ref: "A.9.3", title: "Obiettivi per l’uso responsabile", area: "A.9 Uso dei sistemi AI" }
-      - { ref: "A.9.4", title: "Uso previsto del sistema AI", area: "A.9 Uso dei sistemi AI" }
-      - { ref: "A.10.2", title: "Ripartizione delle responsabilità", area: "A.10 Terze parti e clienti" }
-      - { ref: "A.10.3", title: "Fornitori", area: "A.10 Terze parti e clienti" }
-      - { ref: "A.10.4", title: "Clienti", area: "A.10 Terze parti e clienti" }
+      - { ref: "A.2.2", title: "Politica sull’AI", title_en: "Policy on AI", area: "A.2 Politiche sull’AI" }
+      - { ref: "A.2.3", title: "Coerenza con le altre politiche dell’organizzazione", title_en: "Consistency with the other policies of the organisation", area: "A.2 Politiche sull’AI" }
+      - { ref: "A.2.4", title: "Riesame della politica sull’AI", title_en: "Reviewing the policy on AI", area: "A.2 Politiche sull’AI" }
+      - { ref: "A.3.2", title: "Ruoli e responsabilità per l’AI", title_en: "Roles and responsibilities for AI", area: "A.3 Organizzazione interna" }
+      - { ref: "A.3.3", title: "Segnalazione di criticità", title_en: "Reporting concerns", area: "A.3 Organizzazione interna" }
+      - { ref: "A.4.2", title: "Documentazione delle risorse", title_en: "Documenting the resources", area: "A.4 Risorse per i sistemi AI" }
+      - { ref: "A.4.3", title: "Risorse di dati", title_en: "Data as a resource", area: "A.4 Risorse per i sistemi AI" }
+      - { ref: "A.4.4", title: "Risorse di strumenti", title_en: "Tools as a resource", area: "A.4 Risorse per i sistemi AI" }
+      - { ref: "A.4.5", title: "Risorse di sistema e di calcolo", title_en: "Systems and computing power", area: "A.4 Risorse per i sistemi AI" }
+      - { ref: "A.4.6", title: "Risorse umane", title_en: "People and their skills", area: "A.4 Risorse per i sistemi AI" }
+      - { ref: "A.5.2", title: "Processo di valutazione d’impatto dei sistemi AI", title_en: "Process to assess the impact of AI systems", area: "A.5 Valutazione degli impatti" }
+      - { ref: "A.5.3", title: "Documentazione delle valutazioni d’impatto", title_en: "Documenting the impact assessments", area: "A.5 Valutazione degli impatti" }
+      - { ref: "A.5.4", title: "Impatto su persone o gruppi di persone", title_en: "Impact on people and groups", area: "A.5 Valutazione degli impatti" }
+      - { ref: "A.5.5", title: "Impatti sulla società", title_en: "Impacts on society", area: "A.5 Valutazione degli impatti" }
+      - { ref: "A.6.1.2", title: "Obiettivi per lo sviluppo responsabile", title_en: "Objectives for responsible development", area: "A.6 Ciclo di vita" }
+      - { ref: "A.6.1.3", title: "Processi per progettazione e sviluppo responsabili", title_en: "Processes for responsible design and development", area: "A.6 Ciclo di vita" }
+      - { ref: "A.6.2.2", title: "Requisiti e specifiche del sistema AI", title_en: "Requirements and specifications of the AI system", area: "A.6 Ciclo di vita" }
+      - { ref: "A.6.2.3", title: "Documentazione di progettazione e sviluppo", title_en: "Documenting design and development", area: "A.6 Ciclo di vita" }
+      - { ref: "A.6.2.4", title: "Verifica e validazione", title_en: "Verification and validation", area: "A.6 Ciclo di vita" }
+      - { ref: "A.6.2.5", title: "Messa in esercizio", title_en: "Putting into service", area: "A.6 Ciclo di vita" }
+      - { ref: "A.6.2.6", title: "Funzionamento e monitoraggio", title_en: "Operation and monitoring", area: "A.6 Ciclo di vita" }
+      - { ref: "A.6.2.7", title: "Documentazione tecnica", title_en: "Technical documents", area: "A.6 Ciclo di vita" }
+      - { ref: "A.6.2.8", title: "Registrazione degli eventi", title_en: "Recording events", area: "A.6 Ciclo di vita" }
+      - { ref: "A.7.2", title: "Dati per sviluppo e miglioramento", title_en: "Data for development and improvement", area: "A.7 Dati per i sistemi AI" }
+      - { ref: "A.7.3", title: "Acquisizione dei dati", title_en: "Acquiring data", area: "A.7 Dati per i sistemi AI" }
+      - { ref: "A.7.4", title: "Qualità dei dati", title_en: "Quality of the data", area: "A.7 Dati per i sistemi AI" }
+      - { ref: "A.7.5", title: "Provenienza dei dati", title_en: "Where the data come from", area: "A.7 Dati per i sistemi AI" }
+      - { ref: "A.7.6", title: "Preparazione dei dati", title_en: "Preparing the data", area: "A.7 Dati per i sistemi AI" }
+      - { ref: "A.8.2", title: "Documentazione e informazioni per gli utenti", title_en: "Documents and information for users", area: "A.8 Informazioni per le parti interessate" }
+      - { ref: "A.8.3", title: "Comunicazioni verso l’esterno", title_en: "Reports to the outside", area: "A.8 Informazioni per le parti interessate" }
+      - { ref: "A.8.4", title: "Comunicazione degli incidenti", title_en: "Communicating incidents", area: "A.8 Informazioni per le parti interessate" }
+      - { ref: "A.8.5", title: "Informazioni per le parti interessate", title_en: "Informing interested parties", area: "A.8 Informazioni per le parti interessate" }
+      - { ref: "A.9.2", title: "Processi per l’uso responsabile", title_en: "Processes for responsible use", area: "A.9 Uso dei sistemi AI" }
+      - { ref: "A.9.3", title: "Obiettivi per l’uso responsabile", title_en: "Objectives for responsible use", area: "A.9 Uso dei sistemi AI" }
+      - { ref: "A.9.4", title: "Uso previsto del sistema AI", title_en: "Intended use of the AI system", area: "A.9 Uso dei sistemi AI" }
+      - { ref: "A.10.2", title: "Ripartizione delle responsabilità", title_en: "Sharing out responsibilities", area: "A.10 Terze parti e clienti" }
+      - { ref: "A.10.3", title: "Fornitori", title_en: "Suppliers", area: "A.10 Terze parti e clienti" }
+      - { ref: "A.10.4", title: "Clienti", title_en: "Customers", area: "A.10 Terze parti e clienti" }

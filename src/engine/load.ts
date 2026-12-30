@@ -51,7 +51,7 @@ export const loadQuestions = (file = join(root, 'questions', 'triggers.yaml')): 
 /* Common controls, norms and review sheets (Tappa 5). */
 export const loadControls = (dir = join(root, 'controls')): ControlSet => once([dir], () => {
   const c = yaml<{ version: string; controls: ControlSet['controls'] }>(join(dir, 'controls.yaml'));
-  const n = yaml<{ norms: ControlSet['norms'] }>(join(dir, 'norms.yaml'));
+  const n = yaml<{ areas_en: Record<string, string>; norms: ControlSet['norms'] }>(join(dir, 'norms.yaml'));
   const reviews = readdirSync(join(dir, 'reviews')).filter(f => f.endsWith('.yaml')).sort().map(f => yaml<Review>(join(dir, 'reviews', f)));
-  return { version: c.version, controls: c.controls, norms: n.norms, reviews };
+  return { version: c.version, controls: c.controls, norms: n.norms, areas_en: n.areas_en, reviews };
 });

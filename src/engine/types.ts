@@ -90,8 +90,10 @@ export interface Rule {
   summary: string; remediation: string; refs?: string[];
   /* Normative text (7.2): condition, evidence required, exceptions, rationale. */
   spec?: { condition: string; evidence: string; exceptions: string; rationale: string };
+  /* The same in plain words, for the report: Italian, with the remedies by platform, and English. */
+  en?: { title: string; summary: string; remediation: string; fix: string; check: string };
   it?: { title: string; summary: string; remediation: string; fix?: string; effort?: 'low' | 'medium' | 'high'; check?: string;
-    fixes?: { clients?: string[]; os?: string[]; docs?: { checked: string; source: string }; file?: string; key?: string; value?: string; block?: string; note: string; patch?: Patch }[] };
+    fixes?: { clients?: string[]; os?: string[]; docs?: { checked: string; source: string }; file?: string; key?: string; value?: string; block?: string; note: string; note_en?: string; patch?: Patch }[] };
 }
 /* A remedy as a change of the snapshot (1.3): the engine runs again on it to check that the cause closes. */
 export interface Patch { sandbox?: true; deny?: string[]; mode?: 'ask'; revoke_space?: true; remove_egress_items?: true; remove_untrusted_items?: true; remove_irreversible_items?: true; remove_secret?: true;

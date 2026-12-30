@@ -5,7 +5,9 @@ window.ascesaGraph = function () {
   const D = JSON.parse(document.getElementById('data').textContent);
   const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
   const el = (tag, attrs, parent, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; };
-  const list = a => { a = [...new Set(a)]; return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1]; };
+  // The words in the language of the page (<html lang>).
+  const L = (it, en) => (document.documentElement.lang === 'en' ? en : it);
+  const list = a => { a = [...new Set(a)]; return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + L(' e ', ' and ') + a[a.length - 1]; };
 
   // Tooltips: the title of a page element shown at once in a box, also on keyboard focus. The browser's own appears
   // late or not at all in some viewers. While the box is shown the title moves to data-tip, so the two do not overlap;
@@ -123,9 +125,9 @@ window.ascesaGraph = function () {
       const b = e.target.closest && e.target.closest('[data-ai-download]');
       if (!b) return;
       const id = b.dataset.aiDownload, el = document.getElementById(id);
-      if (!el) { alert('Questo report non contiene il testo per l’assistente AI: rilancia la scansione con npx ascesa.'); return; }
+      if (!el) { alert(L('Questo report non contiene il testo per l’assistente AI: rilancia la scansione con npx ascesa.', 'This report does not hold the text for the AI assistant: run the scan again with npx ascesa.')); return; }
       const url = URL.createObjectURL(new Blob([JSON.parse(el.textContent)], { type: 'text/markdown;charset=utf-8' }));
-      const a = Object.assign(document.createElement('a'), { href: url, download: 'ascesa-per-assistente-ai.md' });
+      const a = Object.assign(document.createElement('a'), { href: url, download: 'ascesa-for-ai-assistant.md' });
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
     // Anonymous contribution: nothing leaves the page and no file is written unless the person clicks.
@@ -140,19 +142,19 @@ window.ascesaGraph = function () {
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => say(ok), fallback); else fallback();
       };
       if (b.dataset.contrib === 'copy') {
-        copy('Riepilogo copiato.', 'Copia non riuscita: apri «Cosa invii» e copia a mano il contenuto esatto.');
+        copy(L('Riepilogo copiato.', 'Summary copied.'), L('Copia non riuscita: apri «Cosa invii» e copia a mano il contenuto esatto.', 'The copy did not work: open “What you send” and copy the exact content by hand.'));
       } else if (b.dataset.contrib === 'download') {
         const url = URL.createObjectURL(new Blob([text + '\n'], { type: 'application/json;charset=utf-8' }));
         const a = Object.assign(document.createElement('a'), { href: url, download: 'contributo.json' });
         document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-        say('File contributo.json scaricato.');
+        say(L('File contributo.json scaricato.', 'File contributo.json downloaded.'));
       } else if (b.dataset.contrib === 'issue') {
         // Issue form of the repository, with the summary already in its field. GitHub accepts addresses up to about
         // 8000 characters: a longer summary is copied and the form opens empty, to paste it into.
-        const form = 'https://github.com/benestasio2/Ascesa/issues/new?template=contributo.yml&title=' + encodeURIComponent('Contributo anonimo');
+        const form = 'https://github.com/benestasio2/Ascesa/issues/new?template=contributo.yml&title=' + encodeURIComponent(L('Contributo anonimo', 'Anonymous contribution'));
         const url = form + '&contribution=' + encodeURIComponent(JSON.stringify(JSON.parse(el.textContent)));
         if (url.length <= 7500) { window.open(url, '_blank', 'noopener'); return; }
-        copy('Il riepilogo è lungo: l’ho copiato. Incollalo nel campo «Riepilogo» del modulo che si è aperto.', 'Il riepilogo è lungo e la copia non è riuscita: apri «Cosa invii», copia il contenuto esatto e incollalo nel modulo.');
+        copy(L('Il riepilogo è lungo: l’ho copiato. Incollalo nel campo «Riepilogo» del modulo che si è aperto.', 'The summary is long: it has been copied. Paste it in the field “Summary” of the form that has opened.'), L('Il riepilogo è lungo e la copia non è riuscita: apri «Cosa invii», copia il contenuto esatto e incollalo nel modulo.', 'The summary is long and the copy did not work: open “What you send”, copy the exact content and paste it in the form.'));
         window.open(form, '_blank', 'noopener');
       }
     });
@@ -186,10 +188,10 @@ window.ascesaGraph = function () {
     nodes[key] = nodes[key] || { id: key, kind: 'secret', n: 0, refs: [], tainted: false };
     nodes[key].n++; nodes[key].refs.push(x.label); nodes[key].tainted = nodes[key].tainted || x.tainted;
   }
-  for (const k in nodes) if (nodes[k].kind === 'secret') nodes[k].label = nodes[k].n === 1 ? nodes[k].refs[0] : nodes[k].n + ' credenziali';
+  for (const k in nodes) if (nodes[k].kind === 'secret') nodes[k].label = nodes[k].n === 1 ? nodes[k].refs[0] : nodes[k].n + L(' credenziali', ' credentials');
   D.graph.nodes.filter(n => n.kind !== 'grantee' && n.kind !== 'secret').forEach(n => { nodes[n.id] = Object.assign({}, n); });
   const direct = D.agents.filter(a => a.ingress === 'direct');
-  if (direct.length) nodes.ext = { id: 'ext', kind: 'source', label: 'Contenuti non fidati', tainted: true };
+  if (direct.length) nodes.ext = { id: 'ext', kind: 'source', label: L('Contenuti non fidati', 'Untrusted content'), tainted: true };
   const seen = new Set();
   const addE = (from, to, type) => { const k = from + '>' + to + '>' + type; if (!seen.has(k)) { seen.add(k); edges.push({ from, to, type }); } };
   direct.forEach(a => addE('ext', a.id, 'untrusted'));
@@ -221,11 +223,11 @@ window.ascesaGraph = function () {
   const alone = n => (n.kind === 'agent' && A[n.id] && (A[n.id].runs_on || []).includes('cloud-routine')) || (n.kind === 'grantee' && n.gkind === 'routine');
   const subOf = n => {
     const sev = n.kind === 'agent' ? sevOf(n.id) : null;
-    return (n.kind === 'agent' ? (A[n.id].parent ? 'agente su ' + name(A[n.id].parent) : (D.products && D.products[n.id]) || 'piattaforma') + (sev ? ' · ' + D.sevIt[sev].toLowerCase() : '')
-      : n.kind === 'store' ? (n.tainted ? 'raggiungibile da contenuti non fidati' : 'spazio')
-      : n.kind === 'grantee' ? 'accesso dal cloud' : n.kind === 'source' ? 'pagine web, email, file'
-      : n.kind === 'secret' ? (n.tainted ? 'leggibile da un componente esposto' : 'credenziale leggibile')
-      : n.kind === 'identity' ? 'account usato da più agenti' : ({ 'exit:web': 'richieste a qualsiasi indirizzo', 'exit:message': 'email, chat, commenti, inviti', 'exit:share': 'permessi, link pubblici, pubblicazione' }[n.id] || 'invio all’esterno, canale non noto')) + (alone(n) ? ' · lavora da solo, senza nessuno davanti allo schermo' : '');
+    return (n.kind === 'agent' ? (A[n.id].parent ? L('agente su ', 'agent on ') + name(A[n.id].parent) : (D.products && D.products[n.id]) || L('piattaforma', 'platform')) + (sev ? ' · ' + D.sevIt[sev].toLowerCase() : '')
+      : n.kind === 'store' ? (n.tainted ? L('raggiungibile da contenuti non fidati', 'within reach of untrusted content') : L('spazio', 'space'))
+      : n.kind === 'grantee' ? L('accesso dal cloud', 'access from the cloud') : n.kind === 'source' ? L('pagine web, email, file', 'web pages, email, files')
+      : n.kind === 'secret' ? (n.tainted ? L('leggibile da un componente esposto', 'readable by an exposed component') : L('credenziale leggibile', 'readable credential'))
+      : n.kind === 'identity' ? L('account usato da più agenti', 'account used by more than one agent') : ({ 'exit:web': L('richieste a qualsiasi indirizzo', 'requests to any address'), 'exit:message': L('email, chat, commenti, inviti', 'email, chat, comments, invitations'), 'exit:share': L('permessi, link pubblici, pubblicazione', 'permissions, public links, publishing') }[n.id] || L('invio all’esterno, canale non noto', 'sending data out, unknown channel'))) + (alone(n) ? L(' · lavora da solo, senza nessuno davanti allo schermo', ' · works alone, with nobody in front of the screen') : '');
   };
 
   // Views
@@ -271,9 +273,10 @@ window.ascesaGraph = function () {
   // one row per element; curved lines coloured by kind of relation, each kind can be switched off. Dark panel.
   const NW = 178, NH = 46, GAP = 18, TOP = 40, GUT = 92;
   const SC = { critical: 'crit', high: 'high', medium: 'med', low: 'info', review: 'info' };
-  const COLS = ['Da dove entra', 'Piattaforme', 'Spazi', 'Agenti', 'Dove esce'];
+  const COLS = L(['Da dove entra', 'Piattaforme', 'Spazi', 'Agenti', 'Dove esce'], ['Where it gets in', 'Platforms', 'Spaces', 'Agents', 'Where it gets out']);
   const colOf = n => (n.kind === 'source' || n.kind === 'grantee' ? 0 : n.kind === 'store' || n.kind === 'secret' ? 2 : n.kind === 'egress' || n.kind === 'identity' ? 4 : n.kind === 'agent' && A[n.id] && A[n.id].parent ? 3 : 1);
-  const ET = { unt: 'contenuti non fidati', scr: 'scrive', let: 'viene letta da', ins: 'dà istruzioni', del: 'esegue l’agente', egr: 'invia all’esterno', syn: 'sincronizzata con', cred: 'può leggere la credenziale', act: 'agisce come' };
+  const ET = L({ unt: 'contenuti non fidati', scr: 'scrive', let: 'viene letta da', ins: 'dà istruzioni', del: 'esegue l’agente', egr: 'invia all’esterno', syn: 'sincronizzata con', cred: 'può leggere la credenziale', act: 'agisce come' },
+    { unt: 'untrusted content', scr: 'writes', let: 'is read by', ins: 'gives instructions', del: 'runs the agent', egr: 'sends data out', syn: 'in sync with', cred: 'can read the credential', act: 'acts as' });
   const kindOf = e => ({ untrusted: 'unt', writes: 'scr', reads: 'let', instructs: 'ins', delegates: 'del', egress: 'egr', syncs: 'syn', reaches: 'cred', 'acts-as': 'act' }[e.type] || 'let');
   const off = window.ascesaOff = window.ascesaOff || new Set();
   const sevRank = n => (n.kind === 'agent' && sevOf(n.id) ? D.sevOrder.indexOf(sevOf(n.id)) : 9);
@@ -349,11 +352,11 @@ window.ascesaGraph = function () {
       el('text', { x: x - nw / 2 + 22, y: o.mini ? y + 4 : y - 4, class: 'gt' }, g, fit(n.label, nw - 32, o.mini ? '600 11.5px' : '600 12.5px'));
       if (!o.mini) {
         const caps = n.kind === 'agent' && A[n.id] ? CAPS.filter(c => A[n.id].caps.includes(c)) : [];
-        if (alone(n)) { const bx = x + nw / 2 - 52; el('rect', { x: bx, y: y + 3, width: 46, height: 14, rx: 3, class: 'alone' }, g); el('text', { x: bx + 23, y: y + 13.5, 'text-anchor': 'middle', class: 'alonet' }, g, 'da solo'); }
+        if (alone(n)) { const bx = x + nw / 2 - 52; el('rect', { x: bx, y: y + 3, width: 46, height: 14, rx: 3, class: 'alone' }, g); el('text', { x: bx + 23, y: y + 13.5, 'text-anchor': 'middle', class: 'alonet' }, g, L('da solo', 'alone')); }
         if (caps.length) caps.forEach((c, i) => { const cx = x - nw / 2 + 22 + i * 19; el('rect', { x: cx, y: y + 3, width: 16, height: 14, rx: 3, class: 'cap c-' + c.toLowerCase() }, g); el('text', { x: cx + 8, y: y + 13.5, 'text-anchor': 'middle', class: 'capt' }, g, c); });
         else el('text', { x: x - nw / 2 + 22, y: y + 14, class: 'gs' }, g, fit(subOf(n).split(' · ')[0], nw - 32 - (alone(n) ? 50 : 0), '400 10.5px'));
       }
-      el('title', {}, g, (n.kind === 'grantee' || (n.kind === 'secret' && n.n > 1) ? n.label + ': ' + n.refs.join(', ') : n.label) + ' · ' + subOf(n) + (n.kind === 'agent' && A[n.id] && A[n.id].caps.length ? ' · capacità: ' + A[n.id].caps.join(' ') : ''));
+      el('title', {}, g, (n.kind === 'grantee' || (n.kind === 'secret' && n.n > 1) ? n.label + ': ' + n.refs.join(', ') : n.label) + ' · ' + subOf(n) + (n.kind === 'agent' && A[n.id] && A[n.id].caps.length ? L(' · capacità: ', ' · capabilities: ') + A[n.id].caps.join(' ') : ''));
     });
     return { pos, items, W, H };
   }
@@ -389,7 +392,7 @@ window.ascesaGraph = function () {
   }
 
   // The text list of the connections (E6) mirrors the drawn edges; hovering or focusing an item lights its edge.
-  const verb = (e, two) => (two ? (e.type === 'syncs' ? 'si sincronizza con' : 'legge e scrive') : D.edgeIt[e.type] || e.type);
+  const verb = (e, two) => (two ? (e.type === 'syncs' ? L('si sincronizza con', 'is in sync with') : L('legge e scrive', 'reads and writes')) : D.edgeIt[e.type] || e.type);
   function draw() {
     const vis = visible(), on = lit(vis), svg = $('graph');
     const all = drawable(vis, on), es = all.filter(e => !off.has(kindOf(e)));
@@ -413,44 +416,45 @@ window.ascesaGraph = function () {
     svg.querySelectorAll('.gn').forEach(g => {
       const id = g.dataset.id;
       g.onmouseenter = () => focus(id); g.onmouseleave = () => focus(null);
-      g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button'); g.setAttribute('aria-label', `${name(id)}, ${subOf(nodes[id])}. ${A[id] ? 'Apri la sua vista' : 'Mostra da dove riceve e dove arriva'}.`);
+      g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button'); g.setAttribute('aria-label', `${name(id)}, ${subOf(nodes[id])}. ${A[id] ? L('Apri la sua vista', 'Open its view') : L('Mostra da dove riceve e dove arriva', 'Show where it receives from and where it gets to')}.`);
       const act = () => { stopPlay(); if (A[id]) { setLens(null); setView(id); pick(); } else setLens(lens && lens.kind === 'node' && lens.id === id ? null : { kind: 'node', id }); marks(); draw(); };
       g.onclick = act; g.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); act(); } };
     });
     // The lens: what it lights, the edges a change cuts (red, with a cross), the level after a simulated change.
-    const L = lensSets();
-    if (L) {
+    const ls = lensSets();
+    if (ls) {
       svg.classList.add('lens');
       const has = (p, s) => s.has(p.dataset.k) || (!!p.dataset.k2 && s.has(p.dataset.k2));
-      svg.querySelectorAll('.ge').forEach(p => { p.classList.toggle('on', has(p, L.k)); p.classList.toggle('unc', !!L.unc && has(p, L.k)); p.classList.toggle('cut', has(p, L.cut)); });
-      svg.querySelectorAll('.gn').forEach(g => g.classList.toggle('on', L.n.has(g.dataset.id)));
-      svg.querySelectorAll('.ge.cut').forEach(p => { const len = p.getTotalLength ? p.getTotalLength() : 0; if (!len) return; const m = p.getPointAtLength(len / 2), g = el('g', { class: 'gx' }, svg); el('circle', { cx: m.x, cy: m.y, r: 10 }, g); el('text', { x: m.x, y: m.y + 4.5, 'text-anchor': 'middle' }, g, '×'); el('title', {}, g, 'Collegamento tolto dalla modifica'); });
+      svg.querySelectorAll('.ge').forEach(p => { p.classList.toggle('on', has(p, ls.k)); p.classList.toggle('unc', !!ls.unc && has(p, ls.k)); p.classList.toggle('cut', has(p, ls.cut)); });
+      svg.querySelectorAll('.gn').forEach(g => g.classList.toggle('on', ls.n.has(g.dataset.id)));
+      svg.querySelectorAll('.ge.cut').forEach(p => { const len = p.getTotalLength ? p.getTotalLength() : 0; if (!len) return; const m = p.getPointAtLength(len / 2), g = el('g', { class: 'gx' }, svg); el('circle', { cx: m.x, cy: m.y, r: 10 }, g); el('text', { x: m.x, y: m.y + 4.5, 'text-anchor': 'middle' }, g, '×'); el('title', {}, g, L('Collegamento tolto dalla modifica', 'Link removed by the change')); });
     }
     const lv = $('glevel');
     if (lv && D.level) { const c = lens && lens.kind === 'choke' ? D.chokes.find(x => x.id === lens.id) : null, l = c ? c.level : D.level;
-      lv.replaceChildren(l ? D.levelIt[l] : 'Nessuno');
-      if (l && (c ? c.tentative : D.tentative)) { const t = document.createElement('small'); t.className = 'tent-i'; t.textContent = 'da confermare'; lv.append(' ', t); }
-      if (c || !l) lv.append(' · simulato');
+      lv.replaceChildren(l ? D.levelIt[l] : L('Nessuno', 'None'));
+      if (l && (c ? c.tentative : D.tentative)) { const t = document.createElement('small'); t.className = 'tent-i'; t.textContent = L('da confermare', 'to be confirmed'); lv.append(' ', t); }
+      if (c || !l) lv.append(L(' · simulato', ' · simulated'));
       lv.className = l ? D.levelClass[l] : 'ok'; }
     // Around a node: where things come from and where they can go.
-    const sel = $('gsel'), around = L && L.f ? L : A[view] && !lens ? { f: reachOf(view, 1), b: reachOf(view, -1) } : null;
+    const sel = $('gsel'), around = ls && ls.f ? ls : A[view] && !lens ? { f: reachOf(view, 1), b: reachOf(view, -1) } : null;
     if (sel) { sel.hidden = !around; sel.replaceChildren();
-      if (around) [['Ci arrivano', around.b], ['Può arrivare a', around.f]].forEach(([h, s]) => { const d = document.createElement('div'), t = document.createElement('div'); t.className = 'gh2'; t.textContent = h; d.append(t, [...s].map(name).sort().join(' · ') || 'nessuno'); sel.append(d); }); }
+      if (around) [[L('Ci arrivano', 'What gets here'), around.b], [L('Può arrivare a', 'Where it can get to'), around.f]].forEach(([h, s]) => { const d = document.createElement('div'), t = document.createElement('div'); t.className = 'gh2'; t.textContent = h; d.append(t, [...s].map(name).sort().join(' · ') || L('nessuno', 'none')); sel.append(d); }); }
 
-    svg.setAttribute('aria-label', `Grafo: ${Object.keys(pos).length} elementi e ${items.length} collegamenti. L’elenco dei collegamenti segue in testo.`);
+    svg.setAttribute('aria-label', L(`Grafo: ${Object.keys(pos).length} elementi e ${items.length} collegamenti. L’elenco dei collegamenti segue in testo.`, `Graph: ${Object.keys(pos).length} elements and ${items.length} links. The list of the links follows as text.`));
     // The same graph in words (E6), for screen readers and for whoever prefers to read: one line per element.
     const gtx = $('gtext');
     if (gtx) {
       gtx.replaceChildren();
-      const h = document.createElement('p'); h.textContent = `Il grafo in testo (${caption()}):`; gtx.append(h);
+      const h = document.createElement('p'); h.textContent = L(`Il grafo in testo (${caption()}):`, `The graph as text (${caption()}):`); gtx.append(h);
       const ul = document.createElement('ul');
       // Each connection once, under the element it starts from; an element with none says where it is reached from.
-      const OUT = { untrusted: 'arriva a', writes: 'scrive in', reads: 'viene letto da', instructs: 'dà istruzioni a', delegates: 'delega il compito a', egress: 'invia dati a', syncs: 'si sincronizza con', reaches: 'può leggere la credenziale', 'acts-as': 'agisce come' };
+      const OUT = L({ untrusted: 'arriva a', writes: 'scrive in', reads: 'viene letto da', instructs: 'dà istruzioni a', delegates: 'delega il compito a', egress: 'invia dati a', syncs: 'si sincronizza con', reaches: 'può leggere la credenziale', 'acts-as': 'agisce come' },
+        { untrusted: 'gets to', writes: 'writes in', reads: 'is read by', instructs: 'gives instructions to', delegates: 'delegates the task to', egress: 'sends data to', syncs: 'is in sync with', reaches: 'can read the credential', 'acts-as': 'acts as' });
       Object.keys(pos).sort((x, y) => (name(x) < name(y) ? -1 : 1)).forEach(id => {
         const out = es.filter(e => e.from === id), inn = es.filter(e => e.to === id);
         const li = document.createElement('li');
-        li.textContent = `${name(id)} (${subOf(nodes[id])}): ` + (out.length ? out.map(e => `${both(e) ? (e.type === 'syncs' ? 'si sincronizza con' : 'legge e scrive') : OUT[e.type] || e.type} ${name(e.to)}`).join('; ')
-          : inn.length ? 'lo raggiungono ' + list(inn.map(e => name(e.from))) : 'nessun collegamento') + '.';
+        li.textContent = `${name(id)} (${subOf(nodes[id])}): ` + (out.length ? out.map(e => `${both(e) ? (e.type === 'syncs' ? L('si sincronizza con', 'is in sync with') : L('legge e scrive', 'reads and writes')) : OUT[e.type] || e.type} ${name(e.to)}`).join('; ')
+          : inn.length ? L('lo raggiungono ', 'it is reached from ') + list(inn.map(e => name(e.from))) : L('nessun collegamento', 'no link')) + '.';
         ul.append(li);
       });
       gtx.append(ul);
@@ -458,40 +462,40 @@ window.ascesaGraph = function () {
     const KIND = ET;
     // With a single kind of line, a sentence says it.
     const present = new Set(items.map(it => it.kind));
-    const one = present.size === 1 ? `Tutti i collegamenti di questa vista sono di tipo “${KIND[[...present][0]]}”. ` : '';
-    $('gisol').textContent = one + (isolated.length ? `Senza collegamenti in questa vista: ${list(isolated.map(name))}. Non leggono né scrivono spazi usati da altri componenti${view === ALL ? ', oppure le loro capacità non sono visibili dal PC' : ''}.` : '');
+    const one = present.size === 1 ? L(`Tutti i collegamenti di questa vista sono di tipo “${KIND[[...present][0]]}”. `, `All the links of this view are of the kind “${KIND[[...present][0]]}”. `) : '';
+    $('gisol').textContent = one + (isolated.length ? L(`Senza collegamenti in questa vista: ${list(isolated.map(name))}. Non leggono né scrivono spazi usati da altri componenti${view === ALL ? ', oppure le loro capacità non sono visibili dal PC' : ''}.`, `Without links in this view: ${list(isolated.map(name))}. They neither read nor write spaces used by other components${view === ALL ? ', or what they can do cannot be seen from the computer' : ''}.`) : '');
     stopPlay(); steps = null;
     $('playbar').hidden = !A[view] || !!lens;
-    $('pstep').textContent = A[view] ? `Premi Play per seguire, passo dopo passo, cosa potrebbe fare ${A[view].parent ? 'questo agente' : 'questa piattaforma'} quando lavora.` : '';
+    $('pstep').textContent = A[view] ? L(`Premi Play per seguire, passo dopo passo, cosa potrebbe fare ${A[view].parent ? 'questo agente' : 'questa piattaforma'} quando lavora.`, `Press Play to follow, step by step, what this ${A[view].parent ? 'agent' : 'platform'} could do while it works.`) : '';
     $('gcap').textContent = caption();
   }
   const itemName = id => { for (const a of D.agents) { const it = a.items.find(i => i.id === id); if (it) return it.name; } return id; };
   function caption() {
     if (lens && lens.kind === 'paths') {
       const ps = D.paths.filter(x => lens.ids.includes(x.id));
-      if (ps.length > 1) return `${ps.length} percorsi: ${ps.map(p => p.nodes.map(x => name(gm(x))).join(' → ')).join(' · ')}.`;
+      if (ps.length > 1) return L(`${ps.length} percorsi: ${ps.map(p => p.nodes.map(x => name(gm(x))).join(' → ')).join(' · ')}.`, `${ps.length} paths: ${ps.map(p => p.nodes.map(x => name(gm(x))).join(' → ')).join(' · ')}.`);
     }
     if (lens && (lens.kind === 'path' || lens.kind === 'paths')) {
       const p = D.paths.find(x => lens.kind === 'path' ? x.id === lens.id : lens.ids.includes(x.id));
-      return `${D.ruleIt[p.rule] || p.rule}: ${p.nodes.map(x => name(gm(x))).join(' → ')}.` + (p.entry.length ? ` Entra con ${list(p.entry.map(itemName))}.` : '') + (p.exit.length ? ` Esce con ${list(p.exit.map(itemName))}.` : '')
-        + (p.counted ? '' : ` Non conta nel livello: ${p.experimental ? 'la regola è sperimentale' : 'poggia sul caso peggiore di un componente sconosciuto'}.`);
+      return `${D.ruleIt[p.rule] || p.rule}: ${p.nodes.map(x => name(gm(x))).join(' → ')}.` + (p.entry.length ? L(` Entra con ${list(p.entry.map(itemName))}.`, ` It gets in with ${list(p.entry.map(itemName))}.`) : '') + (p.exit.length ? L(` Esce con ${list(p.exit.map(itemName))}.`, ` It gets out with ${list(p.exit.map(itemName))}.`) : '')
+        + (p.counted ? '' : L(` Non conta nel livello: ${p.experimental ? 'la regola è sperimentale' : 'poggia sul caso peggiore di un componente sconosciuto'}.`, ` It does not count in the level: ${p.experimental ? 'the rule is experimental' : 'it rests on the worst case of an unknown component'}.`));
     }
     if (lens && lens.kind === 'choke') {
       const c = D.chokes.find(x => x.id === lens.id), n = D.paths.filter(p => p.counted).length;
-      return `Simulazione: ${c.label}. Chiude ${c.counted} ${c.counted === 1 ? 'percorso' : 'percorsi'} su ${n}${c.closes.length > c.counted ? ` (e ${c.closes.length - c.counted} che non contano)` : ''}${c.lowers.length ? `, ne attenua ${c.lowers.length}` : ''}; ${!c.level ? 'dopo non resta nessun rischio' : c.level === D.level ? `il livello resta ${D.levelIt[c.level].toLowerCase()}` : `il livello scende a ${D.levelIt[c.level].toLowerCase()}`}.`
-        + (c.cuts.length ? ' Con la croce rossa i collegamenti che la modifica toglie; illuminati i percorsi che chiude o attenua.' : ' Non toglie collegamenti: cambia cosa può fare un componente. Illuminati i percorsi che chiude o attenua.');
+      return L(`Simulazione: ${c.label}. Chiude ${c.counted} ${c.counted === 1 ? 'percorso' : 'percorsi'} su ${n}${c.closes.length > c.counted ? ` (e ${c.closes.length - c.counted} che non contano)` : ''}${c.lowers.length ? `, ne attenua ${c.lowers.length}` : ''}; ${!c.level ? 'dopo non resta nessun rischio' : c.level === D.level ? `il livello resta ${D.levelIt[c.level].toLowerCase()}` : `il livello scende a ${D.levelIt[c.level].toLowerCase()}`}.`, `Simulation: ${c.label}. It closes ${c.counted} ${c.counted === 1 ? 'path' : 'paths'} out of ${n}${c.closes.length > c.counted ? ` (and ${c.closes.length - c.counted} that do not count)` : ''}${c.lowers.length ? `, makes ${c.lowers.length} less severe` : ''}; ${!c.level ? 'after it no risk is left' : c.level === D.level ? `the level stays ${D.levelIt[c.level].toLowerCase()}` : `the level goes down to ${D.levelIt[c.level].toLowerCase()}`}.`)
+        + (c.cuts.length ? L(' Con la croce rossa i collegamenti che la modifica toglie; illuminati i percorsi che chiude o attenua.', ' With the red cross the links the change removes; lit the paths it closes or makes less severe.') : L(' Non toglie collegamenti: cambia cosa può fare un componente. Illuminati i percorsi che chiude o attenua.', ' It removes no links: it changes what a component can do. Lit the paths it closes or makes less severe.'));
     }
-    if (lens && lens.kind === 'node') return `${name(lens.id)}: può arrivare a ${plural(reachOf(lens.id, 1).size)}, ci arrivano ${plural(reachOf(lens.id, -1).size)}. Clicca di nuovo per tornare alla vista.`;
-    if (view === ALL) return (D.paths && D.paths.length ? `${D.paths.length} ${D.paths.length === 1 ? 'percorso pericoloso' : 'percorsi pericolosi'}: sceglilo nell’elenco sotto il grafo, o simula una modifica. ` : '') + 'Tutte le piattaforme e gli agenti con i loro flussi. Clicca un nodo, o scegli una vista qui sopra.';
+    if (lens && lens.kind === 'node') return L(`${name(lens.id)}: può arrivare a ${plural(reachOf(lens.id, 1).size)}, ci arrivano ${plural(reachOf(lens.id, -1).size)}. Clicca di nuovo per tornare alla vista.`, `${name(lens.id)}: it can get to ${plural(reachOf(lens.id, 1).size)}, it is reached by ${plural(reachOf(lens.id, -1).size)}. Click again to go back to the view.`);
+    if (view === ALL) return (D.paths && D.paths.length ? L(`${D.paths.length} ${D.paths.length === 1 ? 'percorso pericoloso' : 'percorsi pericolosi'}: sceglilo nell’elenco sotto il grafo, o simula una modifica. `, `${D.paths.length} dangerous ${D.paths.length === 1 ? 'path' : 'paths'}: choose one in the list below the graph, or simulate a change. `) : '') + L('Tutte le piattaforme e gli agenti con i loro flussi. Clicca un nodo, o scegli una vista qui sopra.', 'All the platforms and the agents with their flows. Click a node, or choose a view above.');
     if (view === SHARED) {
       const sh = sharedStores(), ks = Object.keys(sh);
-      return ks.length ? ks.map(k => `${name(k)}: ci scrive ${list(sh[k].w.map(name))}, lo legge ${list(sh[k].r.map(name)) || 'nessun altro agente'}`).join(' · ') + '. Gli agenti non si parlano direttamente: si incontrano qui, e quello che uno scrive gli altri lo leggono.'
-        : 'Nessuno spazio è usato da più di un agente.';
+      return ks.length ? ks.map(k => L(`${name(k)}: ci scrive ${list(sh[k].w.map(name))}, lo legge ${list(sh[k].r.map(name)) || 'nessun altro agente'}`, `${name(k)}: written by ${list(sh[k].w.map(name))}, read by ${list(sh[k].r.map(name)) || 'no other agent'}`)).join(' · ') + L('. Gli agenti non si parlano direttamente: si incontrano qui, e quello che uno scrive gli altri lo leggono.', '. The agents do not talk to each other directly: they meet here, and what one writes the others read.')
+        : L('Nessuno spazio è usato da più di un agente.', 'No space is used by more than one agent.');
     }
     const a = A[view];
-    return `${a.name}: ${a.ingress === 'direct' ? 'legge direttamente contenuti non fidati' : a.ingress === 'indirect' ? 'riceve contenuti non fidati in modo indiretto' : 'nessun contenuto non fidato'}${a.caps.includes('E') ? ', può inviare dati all’esterno' : ''}. Sono mostrati solo i nodi dei suoi flussi.`;
+    return L(`${a.name}: ${a.ingress === 'direct' ? 'legge direttamente contenuti non fidati' : a.ingress === 'indirect' ? 'riceve contenuti non fidati in modo indiretto' : 'nessun contenuto non fidato'}${a.caps.includes('E') ? ', può inviare dati all’esterno' : ''}. Sono mostrati solo i nodi dei suoi flussi.`, `${a.name}: ${a.ingress === 'direct' ? 'it reads untrusted content directly' : a.ingress === 'indirect' ? 'it receives untrusted content indirectly' : 'no untrusted content'}${a.caps.includes('E') ? ', it can send data out' : ''}. Only the nodes of its flows are shown.`);
   }
-  const plural = n => n + (n === 1 ? ' elemento' : ' elementi');
+  const plural = n => n + (n === 1 ? L(' elemento', ' element') : L(' elementi', ' elements'));
   // The lists of paths and choke points under the graph: one pressed at a time, and it shows in the graph.
   function marks() { document.querySelectorAll('[data-path],[data-choke]').forEach(b => b.setAttribute('aria-pressed', String(!!lens && ((lens.kind === 'path' && b.dataset.path === lens.id) || (lens.kind === 'paths' && lens.ids.includes(b.dataset.path)) || (lens.kind === 'choke' && b.dataset.choke === lens.id))))); }
   document.querySelectorAll('[data-path],[data-choke]').forEach(b => {
@@ -505,7 +509,7 @@ window.ascesaGraph = function () {
   });
   function pick() {
     const p = $('pick'); p.replaceChildren();
-    [[ALL, 'Tutto'], [SHARED, 'Spazi condivisi'], ...D.agents.map(a => [a.id, a.name])].forEach(([k, t]) => {
+    [[ALL, L('Tutto', 'Everything')], [SHARED, L('Spazi condivisi', 'Shared spaces')], ...D.agents.map(a => [a.id, a.name])].forEach(([k, t]) => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', k === view);
       b.onclick = () => { setLens(null); setView(k); pick(); marks(); draw(); }; p.append(b);
     });
@@ -522,36 +526,36 @@ window.ascesaGraph = function () {
     const S = [], key = (f, t) => f + '>' + t;
     const ins = edges.filter(e => e.to === a.id && e.type === 'instructs');
     const r6 = D.findings.filter(f => f.agent === a.id && f.rule === 'R6');
-    if (ins.length) S.push({ k: ins.map(e => key(e.from, e.to)), n: [a.id, ...ins.map(e => e.from)], t: `All’avvio carica le istruzioni da ${list(ins.map(e => name(e.from)))}.` + (r6.length ? ` Attenzione: ci può scrivere anche ${list(r6.flatMap(f => f.evidence.slice(1)).map(x => name(gmap[x] || x)))}.` : '') });
+    if (ins.length) S.push({ k: ins.map(e => key(e.from, e.to)), n: [a.id, ...ins.map(e => e.from)], t: L(`All’avvio carica le istruzioni da ${list(ins.map(e => name(e.from)))}.`, `At start it loads its instructions from ${list(ins.map(e => name(e.from)))}.`) + (r6.length ? L(` Attenzione: ci può scrivere anche ${list(r6.flatMap(f => f.evidence.slice(1)).map(x => name(gmap[x] || x)))}.`, ` Watch out: ${list(r6.flatMap(f => f.evidence.slice(1)).map(x => name(gmap[x] || x)))} can write there too.`) : '') });
     const del = edges.filter(e => e.to === a.id && e.type === 'delegates');
-    if (del.length) S.push({ k: del.map(e => key(e.from, e.to)), n: [a.id, ...del.map(e => e.from)], t: `Riceve il compito da ${list(del.map(e => name(e.from)))}: quello che l’altro componente ha letto può arrivare fin qui.` });
-    if (a.ingress === 'direct') S.push({ k: [key('ext', a.id)], n: [a.id, 'ext'], t: `Può leggere contenuti non fidati con ${list(capItems(a, 'U'))}. Possono contenere istruzioni nascoste.` });
+    if (del.length) S.push({ k: del.map(e => key(e.from, e.to)), n: [a.id, ...del.map(e => e.from)], t: L(`Riceve il compito da ${list(del.map(e => name(e.from)))}: quello che l’altro componente ha letto può arrivare fin qui.`, `It receives its task from ${list(del.map(e => name(e.from)))}: what the other component has read can get here.`) });
+    if (a.ingress === 'direct') S.push({ k: [key('ext', a.id)], n: [a.id, 'ext'], t: L(`Può leggere contenuti non fidati con ${list(capItems(a, 'U'))}. Possono contenere istruzioni nascoste.`, `It can read untrusted content with ${list(capItems(a, 'U'))}. It can hold hidden instructions.`) });
     edges.filter(e => e.to === a.id && e.type === 'reads').forEach(e => {
       const by = edges.filter(x => x.to === e.from && x.type === 'writes' && x.from !== a.id).map(x => x.from);
       const bad = by.filter(x => nodes[x] && nodes[x].tainted);
-      S.push({ k: [key(e.from, e.to), ...bad.map(x => key(x, e.from))], n: [a.id, e.from, ...bad], t: `Può leggere ${name(e.from)}.` + (bad.length ? ` Ci scrive anche ${list(bad.map(name))}, che è esposto: i contenuti non fidati possono arrivare qui.` : '') });
+      S.push({ k: [key(e.from, e.to), ...bad.map(x => key(x, e.from))], n: [a.id, e.from, ...bad], t: L(`Può leggere ${name(e.from)}.`, `It can read ${name(e.from)}.`) + (bad.length ? L(` Ci scrive anche ${list(bad.map(name))}, che è esposto: i contenuti non fidati possono arrivare qui.`, ` ${list(bad.map(name))}, which is exposed, writes there too: untrusted content can get here.`) : '') });
     });
     edges.filter(e => e.from === a.id && e.type === 'writes').forEach(e => {
       const rd = edges.filter(x => x.from === e.to && (x.type === 'reads' || x.type === 'instructs') && x.to !== a.id);
-      S.push({ k: [key(e.from, e.to), ...rd.map(x => key(x.from, x.to))], n: [a.id, e.to, ...rd.map(x => x.to)], t: `Può scrivere in ${name(e.to)}.` + (rd.length ? ` Lo legge ${list(rd.map(x => name(x.to)))}${rd.some(x => x.type === 'instructs') ? ' come istruzioni' : ''}: così può influenzarl${rd.length > 1 ? 'i' : 'o'}.` : '') });
+      S.push({ k: [key(e.from, e.to), ...rd.map(x => key(x.from, x.to))], n: [a.id, e.to, ...rd.map(x => x.to)], t: L(`Può scrivere in ${name(e.to)}.`, `It can write in ${name(e.to)}.`) + (rd.length ? L(` Lo legge ${list(rd.map(x => name(x.to)))}${rd.some(x => x.type === 'instructs') ? ' come istruzioni' : ''}: così può influenzarl${rd.length > 1 ? 'i' : 'o'}.`, ` Read by ${list(rd.map(x => name(x.to)))}${rd.some(x => x.type === 'instructs') ? ' as instructions' : ''}: this way it can influence ${rd.length > 1 ? 'them' : 'it'}.`) : '') });
     });
     const cr = edges.filter(e => e.from === a.id && e.type === 'reaches');
-    if (cr.length) S.push({ k: cr.map(e => key(e.from, e.to)), n: [a.id, ...cr.map(e => e.to)], t: `Può leggere ${list(cr.map(e => name(e.to)))}: chi lo manipola può usarle.` });
+    if (cr.length) S.push({ k: cr.map(e => key(e.from, e.to)), n: [a.id, ...cr.map(e => e.to)], t: L(`Può leggere ${list(cr.map(e => name(e.to)))}: chi lo manipola può usarle.`, `It can read ${list(cr.map(e => name(e.to)))}: whoever manipulates it can use them.`) });
     const ac = edges.filter(e => e.from === a.id && e.type === 'acts-as');
-    if (ac.length) S.push({ k: ac.map(e => key(e.from, e.to)), n: [a.id, ...ac.map(e => e.to)], t: `Agisce come ${list(ac.map(e => name(e.to)))}, lo stesso account di altri agenti: non si potrebbe dire chi ha fatto cosa.` });
+    if (ac.length) S.push({ k: ac.map(e => key(e.from, e.to)), n: [a.id, ...ac.map(e => e.to)], t: L(`Agisce come ${list(ac.map(e => name(e.to)))}, lo stesso account di altri agenti: non si potrebbe dire chi ha fatto cosa.`, `It acts as ${list(ac.map(e => name(e.to)))}, the same account as other agents: nobody could say who did what.`) });
     if (a.caps.includes('E')) {
-      const ex = exitsOf(a.id), how = { 'exit:web': 'verso qualsiasi indirizzo web', 'exit:message': 'con messaggi a persone', 'exit:share': 'condividendo o pubblicando', internet: 'da un canale non noto' };
-      S.push({ k: ex.map(x => key(a.id, x)), n: [a.id, ...ex], t: `Può inviare dati all’esterno ${list(ex.map(x => how[x]))}, con ${list(capItems(a, 'E'))}.` });
+      const ex = exitsOf(a.id), how = { 'exit:web': L('verso qualsiasi indirizzo web', 'to any web address'), 'exit:message': L('con messaggi a persone', 'with messages to people'), 'exit:share': L('condividendo o pubblicando', 'by sharing or publishing'), internet: L('da un canale non noto', 'through an unknown channel') };
+      S.push({ k: ex.map(x => key(a.id, x)), n: [a.id, ...ex], t: L(`Può inviare dati all’esterno ${list(ex.map(x => how[x]))}, con ${list(capItems(a, 'E'))}.`, `It can send data out ${list(ex.map(x => how[x]))}, with ${list(capItems(a, 'E'))}.`) });
     }
     const sev = sevOf(a.id);
-    S.push({ k: S.flatMap(s => s.k), n: S.flatMap(s => s.n), t: `Fine. ${sev ? 'Esposizione ' + D.sevIt[sev].toLowerCase() + ': ' : ''}${a.ingress === 'none' ? 'nessun contenuto non fidato lo raggiunge' : a.ingress === 'direct' ? 'i contenuti non fidati lo raggiungono direttamente' : 'i contenuti non fidati lo raggiungono attraverso altri componenti'}${a.caps.includes('E') ? ' e può inviare dati all’esterno.' : ', ma non può inviare dati all’esterno.'}` });
+    S.push({ k: S.flatMap(s => s.k), n: S.flatMap(s => s.n), t: L(`Fine. ${sev ? 'Esposizione ' + D.sevIt[sev].toLowerCase() + ': ' : ''}${a.ingress === 'none' ? 'nessun contenuto non fidato lo raggiunge' : a.ingress === 'direct' ? 'i contenuti non fidati lo raggiungono direttamente' : 'i contenuti non fidati lo raggiungono attraverso altri componenti'}${a.caps.includes('E') ? ' e può inviare dati all’esterno.' : ', ma non può inviare dati all’esterno.'}`, `End. ${sev ? 'Exposure ' + D.sevIt[sev].toLowerCase() + ': ' : ''}${a.ingress === 'none' ? 'no untrusted content reaches it' : a.ingress === 'direct' ? 'untrusted content reaches it directly' : 'untrusted content reaches it through other components'}${a.caps.includes('E') ? ' and it can send data out.' : ', but it cannot send data out.'}`) });
     return S;
   }
   // Steps of a scenario: one per sentence; a sentence tied to an edge lights it, with the nodes at its ends.
   function scenarioSteps(sc) {
     const id = x => (x ? gmap[x] || x : null);
     const S = sc.steps.map(st => { const f = id(st.from), t = id(st.to); return { k: f && t ? xk(f, t) : [], n: [sc.agent, ...xn([f, t].filter(Boolean))], t: st.t }; });
-    S.push({ k: S.flatMap(s => s.k), n: S.flatMap(s => s.n), t: 'Fine dello scenario.' });
+    S.push({ k: S.flatMap(s => s.k), n: S.flatMap(s => s.n), t: L('Fine dello scenario.', 'End of the scenario.') });
     return S;
   }
   function step(i) {
@@ -568,7 +572,7 @@ window.ascesaGraph = function () {
   $('play').onclick = () => {
     if (timer) { stopPlay(); return; }
     if (!steps || at >= steps.length - 1) at = -1;
-    $('play').textContent = '❚❚ Pausa'; step(at + 1);
+    $('play').textContent = L('❚❚ Pausa', '❚❚ Pause'); step(at + 1);
     timer = window.ascesaTimer = setInterval(() => { if (at >= steps.length - 1) { stopPlay(); return; } step(at + 1); }, 3200);
   };
   $('pnext').onclick = () => { stopPlay(); step(steps ? at + 1 : 0); };

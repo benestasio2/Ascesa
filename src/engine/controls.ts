@@ -7,20 +7,28 @@
 import type { Answers } from './answers.ts';
 import type { Result } from './engine.ts';
 import { networkRestricted } from './engine.ts';
+import { L } from './lang.ts';
 import type { RuleSet, Snapshot } from './types.ts';
 
 export type Proof = 'approval-each-action' | 'network-restricted' | 'packages-pinned';
-export interface NormRef { ref: string; title: string; area?: string; scope?: 'organisation' | 'high-risk' }
+export interface NormRef { ref: string; title: string; title_en?: string; area?: string; scope?: 'organisation' | 'high-risk' }
 /* check: automatic check of numbering and titles on public sources; it never replaces verified (on the text of the edition). */
-export interface NormCheck { date: string; kind: 'official' | 'secondary' | 'none'; source: string; unchecked?: 'all' | 'clauses'; note?: string }
-export interface Norm { id: string; name: string; kind: string; edition: string; verified: string | null; check?: NormCheck; profile?: 'organisation'; refs: NormRef[] }
+export interface NormCheck { date: string; kind: 'official' | 'secondary' | 'none'; source: string; unchecked?: 'all' | 'clauses'; note?: string; en?: { source: string; note?: string } }
+export interface Norm { id: string; name: string; kind: string; edition: string; en?: { kind: string; edition: string }; verified: string | null; check?: NormCheck; profile?: 'organisation'; refs: NormRef[] }
 export interface CommonControl { id: string; area: string; title: string; rules: string[]; proof?: Proof; declared_from?: 'owners' | 'store-data'; question?: string;
-  maps: { norm: string; ref: string; why: string }[] }
+  en?: { area: string; title: string; question?: string }; maps: { norm: string; ref: string; why: string; why_en?: string }[] }
 export interface Review { norm: string; edition: string | null; reviewer: string | null; qualification: string | null; scheme: string | null; kind: 'auditor' | 'lawyer' | null;
   author_of_tool: boolean | null; date: string | null; outcome: 'approved' | 'approved-with-notes' | 'rejected' | null; notes: string | null;
   second?: { reviewer: string | null; qualification: string | null; kind: string | null; date: string | null; outcome: string | null };
   mappings?: { control: string; ref: string; outcome: string; note?: string }[] }
-export interface ControlSet { version: string; norms: Norm[]; controls: CommonControl[]; reviews: Review[] }
+/* areas_en: English of the areas of the norms, by their Italian name. */
+export interface ControlSet { version: string; norms: Norm[]; controls: CommonControl[]; reviews: Review[]; areas_en?: Record<string, string> }
+
+/* The set with the words of the language of the report only. Its fingerprint is taken on the file, with both. */
+const inLanguage = (set: ControlSet): ControlSet => ({ ...set,
+  controls: set.controls.map(({ en, ...c }) => ({ ...c, ...L({}, en ?? {}), maps: c.maps.map(({ why_en, ...m }) => ({ ...m, why: L(m.why, why_en ?? m.why) })) })),
+  norms: set.norms.map(({ en, check, ...n }) => ({ ...n, ...L({}, en ?? {}), ...(check ? { check: (({ en: e, ...k }) => ({ ...k, ...L({}, e ?? {}) }))(check) } : {}),
+    refs: n.refs.map(({ title_en, ...r }) => ({ ...r, title: L(r.title, title_en ?? r.title), ...(r.area ? { area: L(r.area, set.areas_en?.[r.area] ?? r.area) } : {}) })) })) });
 
 /* States of a control (5.2). */
 export type CState = 'evidence' | 'declared' | 'partial' | 'absent' | 'not-applicable' | 'not-evaluated';
@@ -54,7 +62,8 @@ export interface Context { use?: 'personal' | 'organisation'; personal_data?: bo
 
 const ORDER: CState[] = ['absent', 'partial', 'not-evaluated', 'declared', 'evidence', 'not-applicable'];
 
-export function assessControls(snap: Snapshot, res: Result, set: ControlSet, rules: RuleSet, answers: Answers | undefined, ctx: Context): { version: string; controls: ControlView[]; norms: NormView[] } {
+export function assessControls(snap: Snapshot, res: Result, given: ControlSet, rules: RuleSet, answers: Answers | undefined, ctx: Context): { version: string; controls: ControlView[]; norms: NormView[] } {
+  const set = inLanguage(given);
   const visible = res.agents.filter(a => !a.parent && a.items.some(i => i.entry !== 'declared'));
   const proofs: Record<Proof, () => boolean> = {
     'approval-each-action': () => visible.length > 0 && visible.every(a => a.approval.status === 'yes' && a.approval.evidence.length > 0),
@@ -105,40 +114,40 @@ export function assessControls(snap: Snapshot, res: Result, set: ControlSet, rul
   // Applicability of each norm from the gates (5.6).
   const org = ctx.use === 'organisation', personal = ctx.use === 'personal';
   const label = (id: string) => res.graph.nodes.find(n => n.id === id)?.label ?? id;
-  const role = ctx.ai_role === 'provider' || ctx.ai_role === 'both' ? ' Hai indicato che l’organizzazione è anche fornitore: gli obblighi di chi sviluppa o mette sul mercato un sistema AI sono altri, e ASCESA non li guarda.' : '';
+  const role = ctx.ai_role === 'provider' || ctx.ai_role === 'both' ? L(' Hai indicato che l’organizzazione è anche fornitore: gli obblighi di chi sviluppa o mette sul mercato un sistema AI sono altri, e ASCESA non li guarda.', ' You said that the organisation is a provider too: who develops an AI system or puts it on the market has other duties, and ASCESA does not look at them.') : '';
   const applies = (n: Norm): [Applies, string] => {
     switch (n.id) {
       case 'gdpr':
-        if (personal) return ['no', 'Dichiarato uso solo personale: esenzione domestica. Si applica appena gli agenti trattano dati di altre persone per lavoro.'];
-        if (ctx.personal_stores?.length) return ['yes', `Dichiarato: dati personali di altre persone in ${ctx.personal_stores.map(label).join(', ')}.`];
-        if (ctx.personal_data === true) return ['yes', 'Dichiarato: gli agenti trattano dati personali di altre persone.'];
-        if (ctx.personal_data === false) return ['no', 'Dichiarato: gli agenti non trattano dati personali di altre persone.'];
-        return ['unknown', 'Dipende da cosa trattano gli agenti: si applica se toccano dati di altre persone per lavoro.'];
+        if (personal) return ['no', L('Dichiarato uso solo personale: esenzione domestica. Si applica appena gli agenti trattano dati di altre persone per lavoro.', 'Declared personal use only: household exemption. It applies as soon as the agents process data of other people for work.')];
+        if (ctx.personal_stores?.length) return ['yes', L(`Dichiarato: dati personali di altre persone in ${ctx.personal_stores.map(label).join(', ')}.`, `Declared: personal data of other people in ${ctx.personal_stores.map(label).join(', ')}.`)];
+        if (ctx.personal_data === true) return ['yes', L('Dichiarato: gli agenti trattano dati personali di altre persone.', 'Declared: the agents process personal data of other people.')];
+        if (ctx.personal_data === false) return ['no', L('Dichiarato: gli agenti non trattano dati personali di altre persone.', 'Declared: the agents do not process personal data of other people.')];
+        return ['unknown', L('Dipende da cosa trattano gli agenti: si applica se toccano dati di altre persone per lavoro.', 'It depends on what the agents process: it applies if they touch data of other people for work.')];
       case 'aiact':
-        if (personal) return ['no', 'Dichiarato uso personale e non professionale: gli obblighi dell’utilizzatore non si applicano.'];
+        if (personal) return ['no', L('Dichiarato uso personale e non professionale: gli obblighi dell’utilizzatore non si applicano.', 'Declared personal, non-professional use: the duties of the deployer do not apply.')];
         // The role adds what ASCESA does not look at: the references mapped are the ones of who uses a system.
-        if (org && ctx.high_risk_area === true) return ['yes', 'Dichiarato: uso in un’area ad alto rischio. Valgono anche gli obblighi dell’utilizzatore di un sistema ad alto rischio.' + role];
-        if (org) return ['limited', 'Uso professionale fuori dalle aree ad alto rischio: valgono alfabetizzazione e trasparenza, non gli obblighi dell’articolo 26.' + role];
-        return ['unknown', 'Dipende dall’uso: personale, professionale, o in un’area ad alto rischio.'];
+        if (org && ctx.high_risk_area === true) return ['yes', L('Dichiarato: uso in un’area ad alto rischio. Valgono anche gli obblighi dell’utilizzatore di un sistema ad alto rischio.', 'Declared: use in a high-risk area. The duties of the deployer of a high-risk system apply too.') + role];
+        if (org) return ['limited', L('Uso professionale fuori dalle aree ad alto rischio: valgono alfabetizzazione e trasparenza, non gli obblighi dell’articolo 26.', 'Professional use outside the high-risk areas: AI literacy and transparency apply, not the duties of Article 26.') + role];
+        return ['unknown', L('Dipende dall’uso: personale, professionale, o in un’area ad alto rischio.', 'It depends on the use: personal, professional, or in a high-risk area.')];
       case 'dora':
-        if (org && ctx.sector === 'finance') return ['yes', 'Dichiarato: organizzazione del settore finanziario.'];
-        if (personal || (org && ctx.sector && ctx.sector !== 'unknown')) return ['no', 'Riguarda solo le entità finanziarie.'];
-        return ['unknown', 'Si applica alle entità del settore finanziario.'];
+        if (org && ctx.sector === 'finance') return ['yes', L('Dichiarato: organizzazione del settore finanziario.', 'Declared: organisation of the financial sector.')];
+        if (personal || (org && ctx.sector && ctx.sector !== 'unknown')) return ['no', L('Riguarda solo le entità finanziarie.', 'It is only about financial entities.')];
+        return ['unknown', L('Si applica alle entità del settore finanziario.', 'It applies to the entities of the financial sector.')];
       case 'nis2': {
         const big = ctx.size === 'medium' || ctx.size === 'large', inSector = ctx.sector === 'essential' || ctx.sector === 'important';
-        if (org && inSector && big) return ['yes', 'Dichiarato: settore e dimensione rientrano nel perimetro.'];
-        if (personal || (org && ((ctx.sector && ctx.sector !== 'unknown' && !inSector) || ctx.size === 'micro' || ctx.size === 'small'))) return ['no', 'Settore o dimensione fuori dal perimetro.'];
-        return ['unknown', 'Dipende da settore e dimensione dell’organizzazione.'];
+        if (org && inSector && big) return ['yes', L('Dichiarato: settore e dimensione rientrano nel perimetro.', 'Declared: sector and size are in scope.')];
+        if (personal || (org && ((ctx.sector && ctx.sector !== 'unknown' && !inSector) || ctx.size === 'micro' || ctx.size === 'small'))) return ['no', L('Settore o dimensione fuori dal perimetro.', 'Sector or size out of scope.')];
+        return ['unknown', L('Dipende da settore e dimensione dell’organizzazione.', 'It depends on the sector and size of the organisation.')];
       }
       case 'pci':
-        if (ctx.card_data === true) return ['yes', 'Dichiarato: dati di carte di pagamento raggiungibili dagli agenti.'];
-        if (ctx.card_data === false) return ['no', 'Dichiarato: nessun dato di carte di pagamento raggiungibile.'];
-        return ['unknown', 'Si applica se gli agenti raggiungono dati di carte di pagamento.'];
+        if (ctx.card_data === true) return ['yes', L('Dichiarato: dati di carte di pagamento raggiungibili dagli agenti.', 'Declared: the agents can reach payment card data.')];
+        if (ctx.card_data === false) return ['no', L('Dichiarato: nessun dato di carte di pagamento raggiungibile.', 'Declared: no payment card data within reach.')];
+        return ['unknown', L('Si applica se gli agenti raggiungono dati di carte di pagamento.', 'It applies if the agents can reach payment card data.')];
       case 'iso42001':
-        return ['voluntary', 'Norma di riferimento di ASCESA per la gestione dell’AI. Volontaria: vincolante solo se sei certificato o vuoi certificarti.'];
+        return ['voluntary', L('Norma di riferimento di ASCESA per la gestione dell’AI. Volontaria: vincolante solo se sei certificato o vuoi certificarti.', 'The standard ASCESA takes as a reference for the management of AI. Voluntary: binding only if you are certified or want to be.')];
       default:
-        if (n.profile === 'organisation' && personal) return ['no', 'Norma per organizzazioni: fuori dal profilo personale.'];
-        return ['voluntary', 'Norma volontaria: vincolante solo se sei certificato o vuoi certificarti.'];
+        if (n.profile === 'organisation' && personal) return ['no', L('Norma per organizzazioni: fuori dal profilo personale.', 'A standard for organisations: outside the personal profile.')];
+        return ['voluntary', L('Norma volontaria: vincolante solo se sei certificato o vuoi certificarti.', 'Voluntary standard: binding only if you are certified or want to be.')];
     }
   };
   const full = answers?.meta?.level === 'extended' && controls.some(c => c.declarationOnly && c.declared);
@@ -171,6 +180,6 @@ export function assessControls(snap: Snapshot, res: Result, set: ControlSet, rul
 /* Declaration-only controls, asked in the extended level. In every profile: ISO/IEC 42001 is the reference for the
    management of AI also for one person; the gates have already switched off the laws that do not apply. */
 export function controlQuestions(set: ControlSet, off: string[], _profile: string) {
-  return set.controls.filter(c => c.question && c.maps.some(m => !off.includes(m.norm)))
+  return inLanguage(set).controls.filter(c => c.question && c.maps.some(m => !off.includes(m.norm)))
     .map(c => ({ id: c.id, area: c.area, text: c.question!, title: c.title, norms: [...new Set(c.maps.map(m => m.norm))] }));
 }

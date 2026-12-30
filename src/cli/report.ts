@@ -1,4 +1,4 @@
-/* Usage: ascesa report <snapshot.json> [<out.html>] [--answers <file>] [--prev <prev.json|result.json>] [--history <file>] [--redact]
+/* Usage: ascesa report <snapshot.json> [<out.html>] [--answers <file>] [--prev <prev.json|result.json>] [--history <file>] [--lang it|en] [--redact]
    Builds the report from a saved snapshot (for example the fictitious examples). --redact hides personal identifiers
    behind stable placeholders, with the salt of the output folder (<folder>/.salt, created if missing).
    Next to the page: <name>.result.json, <name>.assessment.json (everything the report shows) and <name>.sarif. */
@@ -17,12 +17,14 @@ import { cleanSnapshot } from '../collect/clean.ts';
 import { loadSnapshot } from '../engine/load.ts';
 import { readAnswers, readJsonIf, reports } from '../report/build.ts';
 import { historyEntries, withSchema } from '../report/export.ts';
+import { chooseLanguage } from './language.ts';
 
 const args = process.argv.slice(2);
 const opt = (k: string) => (args.includes(k) ? args[args.indexOf(k) + 1] : undefined);
 const answersFile = opt('--answers');
-const [file, out = 'report.html'] = args.filter((a, i) => !a.startsWith('--') && !['--answers', '--prev', '--history'].includes(args[i - 1]));
-if (!file) { console.error('usage: ascesa report <snapshot.json> [<out.html>] [--answers <file>] [--prev <file>] [--history <file>] [--redact]'); process.exit(2); }
+const [file, out = 'report.html'] = args.filter((a, i) => !a.startsWith('--') && !['--answers', '--prev', '--history', '--lang'].includes(args[i - 1]));
+if (!file) { console.error('usage: ascesa report <snapshot.json> [<out.html>] [--answers <file>] [--prev <file>] [--history <file>] [--lang it|en] [--redact]'); process.exit(2); }
+const language = chooseLanguage(args);
 // --prev takes a prev.json or a whole result.json of an earlier run.
 const p = readJsonIf<Previous & { meta?: unknown }>(opt('--prev'));
 const prev = p?.meta ? prevOf(p as unknown as Result) : p;
@@ -35,8 +37,8 @@ const built = reports(snap, answersFile ? readAnswers(answersFile) : undefined, 
 writeFileSync(out, built.html);
 const base = out.replace(/\.html?$/i, '');
 if (built.ai) writeFileSync(base + '.ai.md', built.ai);
-writeFileSync(base + '.ai-anonimo.md', built.aiAnon);
+writeFileSync(base + '.ai-anonymous.md', built.aiAnon);
 writeFileSync(base + '.result.json', JSON.stringify(withSchema('result', built.res), null, 2) + '\n');
 writeFileSync(base + '.assessment.json', JSON.stringify(built.doc, null, 2) + '\n');
 writeFileSync(base + '.sarif', JSON.stringify(sarif(built.res, loadRules(), ENGINE_VERSION), null, 2) + '\n');
-console.log(out);
+console.log(`${out} (${language})`);

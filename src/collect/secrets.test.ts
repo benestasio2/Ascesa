@@ -109,11 +109,11 @@ test('0.6.1: the real command writes no secret in any file, and keeps the folder
   const x = secretHome('generated'), out = join(x.home, 'uscita');
   try {
     const env = { ...process.env, HOME: x.home, USERPROFILE: x.home, APPDATA: x.env.appData, LOCALAPPDATA: x.env.localAppData, ProgramData: x.env.programData, ProgramFiles: x.env.programFiles };
-    const run = () => spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', join(root, 'src', 'cli', 'main.ts'), 'scan', '--out', out, '--no-open', '--summary'], { env, encoding: 'utf8' });
+    const run = () => spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', join(root, 'src', 'cli', 'main.ts'), 'scan', '--out', out, '--lang', 'it', '--no-open', '--summary'], { env, encoding: 'utf8' });
     const first = run();
     assert.equal(first.status, 0, first.stderr);
     const files = readdirSync(out).filter(f => f !== '.salt');
-    assert.ok(['snapshot.json', 'report.html', 'result.json', 'assessment.json', 'findings.sarif', 'prev.json', 'history.json', 'per-assistente-ai.md', 'per-assistente-ai-anonimo.md', 'summary.json'].every(f => files.includes(f)), files.join(', '));
+    assert.ok(['snapshot.json', 'report.html', 'result.json', 'assessment.json', 'findings.sarif', 'prev.json', 'history.json', 'for-ai-assistant.md', 'for-ai-assistant-anonymous.md', 'summary.json'].every(f => files.includes(f)), files.join(', '));
     for (const f of files) assert.deepEqual(leaks(x.where, readFileSync(join(out, f), 'utf8')), [], f);
     assert.deepEqual(leaks(x.where, first.stdout + first.stderr), [], 'terminal');
     assert.match(readFileSync(join(out, '.gitignore'), 'utf8'), /^\*$/m);

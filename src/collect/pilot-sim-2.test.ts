@@ -187,7 +187,7 @@ test('first real use: the page saves the redacted text for an AI assistant; cont
     const html = buildReport(snap, answers, undefined, {}, { ai, aiAnon }).html;
     assert.ok(html.includes('Scarica il report ottimizzato per AI') && !html.includes('versione anonima') && !html.includes('Stampa la sintesi'));
     const m = /<script type="application\/json" id="ai-doc">([\s\S]*?)<\/script>/.exec(html);
-    assert.ok(m && JSON.parse(m[1]) === ai, 'the same text as per-assistente-ai.md');
+    assert.ok(m && JSON.parse(m[1]) === ai, 'the same text as for-ai-assistant.md');
     // Real names in one, placeholders in the other; the warning on secret values in both.
     assert.ok(ai.includes('Progetto Zeta') && !aiAnon.includes('Progetto Zeta'), 'real folder name only in the version with the names');
     for (const t of [ai, aiAnon]) assert.ok(t.includes('valori di password o token') && !t.includes(h) && !t.includes(h.replace(/\\/g, '/')) && !t.includes('ghp_FAKE2222'));

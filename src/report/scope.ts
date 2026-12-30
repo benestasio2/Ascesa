@@ -2,33 +2,37 @@
    a reader stopped at the word "critico" and took the assessment for a complete audit). One text for the report and
    the document for an assistant, so that the two never say different things. Pure. */
 import type { Analysis } from '../engine/analysis.ts';
+import { L, list, words } from '../engine/lang.ts';
 
 /* What the level leaves out, in one sentence that starts in the middle ("di Cursor vede solo…"): the same in the page, in
    the terminal and in the document for an assistant. Empty when nothing is missing. */
-const joined = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} e ${xs[xs.length - 1]}` : xs[0] ?? '');
-const UNREAD_IT: Record<string, string> = { unreadable: 'non leggibile', unparsable: 'scritto in modo che non si interpreta', unsupported: 'non letto in questa versione' };
+const UNREAD_IT = words<Record<string, string>>({ unreadable: 'non leggibile', unparsable: 'scritto in modo che non si interpreta', unsupported: 'non letto in questa versione' }, { unreadable: 'not readable', unparsable: 'written in a way that cannot be understood', unsupported: 'not read in this version' });
 export function gapsOf(a: Analysis['assessed'], name: (id: string) => string): string {
-  const of = (gap: string) => joined(a.partial.filter(p => p.gap === gap).map(p => name(p.client)));
+  const of = (gap: string) => list(a.partial.filter(p => p.gap === gap).map(p => name(p.client)));
   const files = a.unread.slice(0, 4).map(f => `${f.location} (${UNREAD_IT[f.status] ?? f.status})`);
-  return joined([
-    of('servers-only') ? `di ${of('servers-only')} vede solo i server MCP, non gli strumenti propri, i permessi e la sandbox` : '',
-    of('connectors') ? `di ${of('connectors')} non vede i connettori dell’account (Gmail, Drive…)` : '',
-    of('account') ? `di ${of('account')} non vede strumenti e permessi` : '',
-    files.length ? `non ha potuto leggere ${joined(files)}${a.unread.length > 4 ? ` e altri ${a.unread.length - 4}` : ''}` : '',
+  return list([
+    of('servers-only') ? L(`di ${of('servers-only')} vede solo i server MCP, non gli strumenti propri, i permessi e la sandbox`, `of ${of('servers-only')} sees only the MCP servers, not the built-in tools, the permissions and the sandbox`) : '',
+    of('connectors') ? L(`di ${of('connectors')} non vede i connettori dell’account (Gmail, Drive…)`, `does not see the account connectors of ${of('connectors')} (Gmail, Drive…)`) : '',
+    of('account') ? L(`di ${of('account')} non vede strumenti e permessi`, `does not see the tools and permissions of ${of('account')}`) : '',
+    files.length ? L(`non ha potuto leggere ${list(files)}${a.unread.length > 4 ? ` e altri ${a.unread.length - 4}` : ''}`, `could not read ${list(files)}${a.unread.length > 4 ? ` and ${a.unread.length - 4} more` : ''}`) : '',
   ].filter(Boolean));
 }
 /* The sentence next to the level: not assessable, or a minimum (nothing is higher than critical: there can be more risks). */
 export function gapNote(an: Analysis, name: (id: string) => string): string {
   const gaps = gapsOf(an.assessed, name);
-  if (an.risk.level) return gaps ? `${an.risk.level === 'critical' ? 'I rischi possono essere di più' : 'Il livello può essere più alto'}: ASCESA ${gaps}.` : '';
-  if (!an.assessed.platforms && !gaps) return 'ASCESA non ha trovato nessuna piattaforma di agenti su questo computer: non c’è niente da valutare.';
-  return gaps ? `ASCESA non ha trovato rischi, ma ${gaps}: per questo non dice «nessun rischio».` : '';
+  if (an.risk.level) return gaps ? L(`${an.risk.level === 'critical' ? 'I rischi possono essere di più' : 'Il livello può essere più alto'}: ASCESA ${gaps}.`, `${an.risk.level === 'critical' ? 'There can be more risks' : 'The level can be higher'}: ASCESA ${gaps}.`) : '';
+  if (!an.assessed.platforms && !gaps) return L('ASCESA non ha trovato nessuna piattaforma di agenti su questo computer: non c’è niente da valutare.', 'ASCESA found no agent platform on this computer: there is nothing to assess.');
+  return gaps ? L(`ASCESA non ha trovato rischi, ma ${gaps}: per questo non dice «nessun rischio».`, `ASCESA found no risks, but it ${gaps}: this is why it does not say “no risk”.`) : '';
 }
 
-export const SCOPE_IS = 'Un’autovalutazione della configurazione degli agenti AI di questo computer, alla data della scansione: dice cosa la configurazione consente, a partire dai file letti.';
-export const SCOPE_NOT = 'Non è un penetration test (nessun attacco viene tentato), non osserva cosa fanno davvero gli agenti e non è un audit di conformità né una certificazione.';
-export const SCOPE_NORMS = 'Le norme sono indicatori tecnici: se una norma si applica dipende dalle risposte sul contesto (uso personale o professionale, dati di altre persone), non dalla configurazione, e va confermato da chi conosce il contesto.';
-export const SCORE_RULE = 'Livello = probabilità × impatto, ciascuno da 1 a 4: basso 1-3, medio 4-6, alto 8-9, critico 12-16. Un rischio che poggia solo su elementi incerti è «da confermare»; quelli di regole sperimentali o di componenti sconosciuti (caso peggiore) sono elencati ma non fissano il livello.';
+export const SCOPE = words({ is: 'Un’autovalutazione della configurazione degli agenti AI di questo computer, alla data della scansione: dice cosa la configurazione consente, a partire dai file letti.',
+  not: 'Non è un penetration test (nessun attacco viene tentato), non osserva cosa fanno davvero gli agenti e non è un audit di conformità né una certificazione.',
+  norms: 'Le norme sono indicatori tecnici: se una norma si applica dipende dalle risposte sul contesto (uso personale o professionale, dati di altre persone), non dalla configurazione, e va confermato da chi conosce il contesto.',
+  score: 'Livello = probabilità × impatto, ciascuno da 1 a 4: basso 1-3, medio 4-6, alto 8-9, critico 12-16. Un rischio che poggia solo su elementi incerti è «da confermare»; quelli di regole sperimentali o di componenti sconosciuti (caso peggiore) sono elencati ma non fissano il livello.' },
+{ is: 'A self-assessment of the configuration of the AI agents on this computer, at the date of the scan: it says what the configuration allows, starting from the files read.',
+  not: 'It is not a penetration test (no attack is attempted), it does not watch what the agents really do, and it is neither a compliance audit nor a certification.',
+  norms: 'The norms are technical indicators: whether a norm applies depends on the answers on the context (personal or professional use, data of other people), not on the configuration, and has to be confirmed by someone who knows the context.',
+  score: 'Level = likelihood × impact, each from 1 to 4: low 1-3, medium 4-6, high 8-9, critical 12-16. A risk that rests only on uncertain elements is “to be confirmed”; the ones of experimental rules or of unknown components (worst case) are listed but do not set the level.' });
 
 /* The risks in three groups: confirmed by the configuration, to be verified (uncertain elements, experimental rules,
    worst case of unknown components), and what could not be assessed (areas not seen, rules not evaluated). */

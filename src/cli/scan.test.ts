@@ -17,7 +17,7 @@ async function inHome(files: Record<string, unknown>, body: (h: { home: string; 
   };
   const env = { ...process.env, HOME: home, USERPROFILE: home, APPDATA: join(home, 'AppData', 'Roaming'), LOCALAPPDATA: join(home, 'AppData', 'Local'), ProgramData: join(home, 'ProgramData'), ProgramFiles: join(home, 'Program Files'), CLAUDE_CONFIG_DIR: '', CODEX_HOME: '' };
   const run = (...args: string[]) => new Promise<{ status: number | null; stdout: string; stderr: string }>(done => {
-    const p = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', join(root, 'src', 'cli', 'main.ts'), 'scan', '--out', out, '--no-open', ...args], { env, cwd: home });
+    const p = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', join(root, 'src', 'cli', 'main.ts'), 'scan', '--out', out, '--no-open', ...(args.includes('--lang') ? [] : ['--lang', 'it']), ...args], { env, cwd: home });
     let stdout = '', stderr = '';
     p.stdout.on('data', d => { stdout += d; }); p.stderr.on('data', d => { stderr += d; });
     p.on('close', status => done({ status, stdout, stderr }));
@@ -38,6 +38,19 @@ describe('the scan command', { concurrency: true }, () => {
     assert.doesNotMatch(r.stdout, /no risk found/i);
     assert.equal((json('summary.json') as { risk: { assessable?: boolean } }).risk.assessable, false);
     assert.equal((json('history.json') as { entries: { assessable?: boolean }[] }).entries[0].assessable, false);
+  }));
+
+  test('--lang chooses the language of the report; the files for an assistant take their new name', () => inHome(CLAUDE, async ({ out, run, read }) => {
+    mkdirSync(out); writeFileSync(join(out, 'per-assistente-ai.md'), 'written by 0.8');
+    const r = await run('--lang', 'en');
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /report\.html \(in English; --lang it for Italian\)/);
+    assert.match(read('report.html'), /<html lang="en">/);
+    assert.match(read('for-ai-assistant.md'), /^# Assessment of the AI agents/);
+    assert.ok(!existsSync(join(out, 'per-assistente-ai.md')), 'no copy of the last scan under the old name');
+    assert.match((await run()).stdout, /in Italian; --lang en for English/);
+    const wrong = await run('--lang', 'fr');
+    assert.equal(wrong.status, 2); assert.match(wrong.stderr, /--lang takes it or en/);
   }));
 
   test('a level is a minimum when something was not read, and the terminal says what', () => inHome({ ...CLAUDE, '.codex/config.toml': 'approval_policy = [', '.cursor/mcp.json': { mcpServers: {} } }, async ({ run }) => {
@@ -84,10 +97,10 @@ describe('the scan command', { concurrency: true }, () => {
     put('.claude.json', { projects: { [join(home, 'lavoro', 'cliente-rossi')]: {} } });
     const plain = await run();
     assert.equal(plain.status, 0, plain.stderr);
-    assert.ok(read('per-assistente-ai.md').includes('cliente-rossi') && read('report.html').includes('cliente-rossi'));
-    rmSync(join(out, 'per-assistente-ai.md'));
+    assert.ok(read('for-ai-assistant.md').includes('cliente-rossi') && read('report.html').includes('cliente-rossi'));
+    rmSync(join(out, 'for-ai-assistant.md'));
     assert.equal((await run('--redact')).status, 0);
-    assert.ok(!existsSync(join(out, 'per-assistente-ai.md')));
-    for (const f of ['report.html', 'per-assistente-ai-anonimo.md']) assert.ok(!read(f).includes('cliente-rossi'), f);
+    assert.ok(!existsSync(join(out, 'for-ai-assistant.md')));
+    for (const f of ['report.html', 'for-ai-assistant-anonymous.md']) assert.ok(!read(f).includes('cliente-rossi'), f);
   }));
 });

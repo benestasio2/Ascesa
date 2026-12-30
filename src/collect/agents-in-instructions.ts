@@ -10,6 +10,7 @@
    - routine-mentioned: an instruction line names the agent together with a schedule or a routine id
    At least two independent signals, one of them specific to agents, make an agent; one signal makes a
    "possible agent", reported for confirmation and not assessed. Note contents stay in memory, never in the snapshot. */
+import { ACCOUNT_NAME } from '../engine/lang.ts';
 import type { Builder } from './builder.ts';
 import { basename, dirname, isAbsolute, isDir, isFile, join, list, read, slash } from './util.ts';
 
@@ -146,7 +147,7 @@ export function agentsInInstructions(b: Builder, client: string, docs: Doc[]) {
   }
   cov.log('claude-code', docs[0]?.file ?? '', 'found', `agents in instructions: ${found} recognised, ${possible} possible (generic signals; folders searched: ${roots.length} and their subfolders)`);
   if (cloud && !b.clients.some(c => c.id === 'claude-account')) {
-    b.clients.push({ id: 'claude-account', kind: 'claude-account', label: 'Account Claude (cloud)', config_files: [] });
+    b.clients.push({ id: 'claude-account', kind: 'claude-account', label: ACCOUNT_NAME, config_files: [] });
     cov.not_covered.push({ area: 'Agents running in the Claude account', reason: 'Routines and web-chat skills are known from the instructions only: their tools and permissions are not visible from this machine.' });
   }
 }

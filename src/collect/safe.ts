@@ -137,7 +137,7 @@ export const safeMatcher = (m: string) => m.split('|').map(p => (/^[\w.*+?^$()[\
 
 /* A value in the list of the keys read (appendix of the evidence): numbers, switches, single plain words, paths, and the
    lists of rules and hosts in their safe form. Anything else is not recorded. */
-export const NOT_RECORDED = '(non registrato)';
+export const NOT_RECORDED = '(not recorded)';
 export function safeValue(key: string, value: unknown): string {
   if (Array.isArray(value)) {
     const xs = value.map(v => safeValue(key, v));

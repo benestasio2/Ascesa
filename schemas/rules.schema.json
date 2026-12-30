@@ -29,15 +29,20 @@
             "type": "object", "additionalProperties": false, "required": ["condition", "evidence", "exceptions", "rationale"],
             "properties": { "condition": { "type": "string" }, "evidence": { "type": "string" }, "exceptions": { "type": "string" }, "rationale": { "type": "string" } }
           },
+          "en": {
+            "description": "English texts for the report, in plain language for readers outside the field: the same as in Italian.",
+            "type": "object", "additionalProperties": false, "required": ["title", "summary", "remediation", "fix", "check"],
+            "properties": { "title": { "type": "string" }, "summary": { "type": "string" }, "remediation": { "type": "string" }, "fix": { "type": "string", "maxLength": 60 }, "check": { "type": "string" } }
+          },
           "it": {
-            "description": "Italian texts for the report, in plain language for readers outside the field.",
+            "description": "Italian texts for the report, in plain language for readers outside the field, and the remedies by platform.",
             "type": "object", "additionalProperties": false, "required": ["title", "summary", "remediation"],
             "properties": { "title": { "type": "string" }, "summary": { "type": "string" }, "remediation": { "type": "string" }, "fix": { "description": "The action in a few words, for the executive summary.", "type": "string", "maxLength": 60 },
               "effort": { "description": "Effort of the remedy.", "enum": ["low", "medium", "high"] },
               "check": { "description": "What the next scan checks to call the remedy applied (the cause is gone).", "type": "string" },
               "fixes": { "description": "Concrete remedies, by platform. {spazio} in the note is replaced by the space involved; file is matched against the configuration files read.",
                 "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["note"],
-                  "properties": { "clients": { "type": "array", "items": { "type": "string" } }, "file": { "type": "string" }, "key": { "type": "string" }, "value": { "type": "string" }, "block": { "type": "string" }, "note": { "type": "string" },
+                  "properties": { "clients": { "type": "array", "items": { "type": "string" } }, "file": { "type": "string" }, "key": { "type": "string" }, "value": { "type": "string" }, "block": { "type": "string" }, "note": { "type": "string" }, "note_en": { "description": "The note in English.", "type": "string" },
                     "os": { "description": "Operating systems the remedy applies to; all when absent.", "type": "array", "items": { "enum": ["windows", "macos", "linux"] } },
                     "docs": { "description": "The key was checked on the product documentation (2.6): when and where. Absent: not checked.", "type": "object", "additionalProperties": false, "required": ["checked", "source"], "properties": { "checked": { "type": "string" }, "source": { "type": "string" } } },
                     "patch": { "description": "The same remedy as a change of the snapshot, so that the engine can check that it closes the cause (1.3). Applied to the platforms of the cause that match clients, and to its space.",

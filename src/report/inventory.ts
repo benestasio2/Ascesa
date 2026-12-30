@@ -3,7 +3,7 @@
    The "declared" column comes with the questionnaire (discrepancies: declared not found, found not declared). */
 import type { Result } from '../engine/engine.ts';
 import { L, spaceName, words } from '../engine/lang.ts';
-import { CLIENT_IT, detailIt, esc, GRANTEE_IT, STORE_IT } from './glossary.ts';
+import { ADDRESS_IT, addressFrom, CLIENT_IT, detailIt, esc, GRANTEE_IT, PLACE_IT, STORE_IT } from './glossary.ts';
 
 type R = Record<string, unknown>;
 const arr = (v: unknown) => (Array.isArray(v) ? v as R[] : []);
@@ -44,6 +44,7 @@ export function inventory(snap: R, res: Result): string {
   const external: Row[] = [
     ...clients.flatMap(c => arr(c.account_connectors).map(k => ({ item: String(k.name), detail: L(`connettore dell’account, visto da ${name.get(String(c.id)) ?? c.id}`, `account connector, seen from ${name.get(String(c.id)) ?? c.id}`),
       state: (k.evidence === 'trace' ? 'trace' : k.evidence === 'declared' ? 'declared' : 'found') as Row['state'] }))),
+    ...clients.flatMap(c => arr(c.endpoints).map(e => ({ item: String(e.host), detail: `${ADDRESS_IT[String(e.kind)] ?? e.kind} ${L('di', 'of')} ${name.get(String(c.id)) ?? c.id} · ${PLACE_IT[String(e.place)] ?? e.place} · ${addressFrom(e as never)}`, state: 'found' as const }))),
     ...arr(snap.grants).filter(g => (g.grantee as R).kind === 'other').map(g => ({ item: L('altri scrittori', 'other writers'), detail: `${String((g.grantee as R).ref).replace(/^declared: /, '').replace('people', L('altre persone', 'other people')).replace('cloud', L('routine o automazioni nel cloud', 'routines or automations in the cloud'))} ${L('scrivono in', 'write in')} ${(g.folders as string[]).join(', ')}`, state: 'declared' as const })),
     // Sessions and routines with the same kind and the same folders: one row, with their references.
     ...[...arr(snap.grants).filter(g => (g.grantee as R).kind !== 'other').reduce((m, g) => { const k = `${(g.grantee as R).kind}|${(g.folders as string[]).join(', ')}`; m.set(k, [...(m.get(k) ?? []), g]); return m; }, new Map<string, R[]>()).values()]

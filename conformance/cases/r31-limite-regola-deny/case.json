@@ -1,0 +1,12 @@
+{
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
+  "id": "r31-limite-regola-deny",
+  "title": "Una regola deny delle impostazioni ferma prima il comando che la skill si permette",
+  "rule": "R31",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R31"
+    ]
+  }
+}

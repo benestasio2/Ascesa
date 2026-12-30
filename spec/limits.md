@@ -19,10 +19,12 @@ Every statement in the report has a declared basis:
 
 **What we consider.** Content written by others (a web page, email, document, issue, file in a shared space, installed package) contains instructions that an agent follows (direct or indirect prompt injection). The attacker does not control the computer or the accounts: only what the agents read. From there they can:
 
-- get private data out (R1, R2, R7);
+- get private data out (R1, R2, R7, R28);
 - have irreversible actions performed (R3);
 - write instructions that will stay for future runs (R6);
-- exploit weak settings: no approval, servers approved automatically, unpinned or vulnerable packages, plain-text credentials (R10-R14, R16).
+- exploit weak settings: no approval, servers approved automatically, skills that approve their own commands, unpinned or vulnerable packages, plain-text credentials (R10-R14, R16, R31).
+
+One case needs no injected instruction: a file of a cloned project, or a plugin, that sends the sessions to an address of whoever wrote it (R32).
 
 Cautious assumptions: inside an agent the context is shared (any input can drive any tool); what is configured is usable; what works in the cloud with access to local folders is an untrusted source.
 
@@ -48,6 +50,9 @@ Cautious assumptions: inside an agent the context is shared (any input can drive
 - **Visibility.** Connectors of web accounts and cloud routines do not appear in local files: they come in only if declared, and the coverage says so. Neither do the "always allow" choices made in the windows of Claude Desktop or claude.ai: only the allow rules written in settings files are read.
 - **Confirmation of the actions.** The mode is the one written in the files or, without one, the mode the installed version starts with according to its documentation (`docs/clients.md`, with the date); when the version is not known, the most recent. The mode a person switches to during a session is not in the files.
 - **Allow rules.** What a rule lets through is read from a table of programs (`src/engine/permissions.ts`), not by running them. A program the table does not know counts as able to change something, not as a way out for data. `git fetch`, `git pull` and `git remote` count as harmless although they accept an address; some commands that read have options that run others; commands that run the code of the project count on irreversible actions, not on data that leaves. Broad allow rules count also in the auto mode of Claude Code, which suspends them, because they apply again when the mode changes. An `ask` rule gets no credit in the mode that never asks: the documentation does not say what happens. The built-in tools of Claude Code that send messages, publish pages or start work in the cloud are not in the catalog yet.
+- **Skills.** What a skill lets run without asking is read from its own file (`allowed-tools`), in the folders where Claude Code looks for skills and in the enabled plugins. The skills of the account (claude.ai) and the ones that come with the product are not on the computer in a form ASCESA reads. Whether an `ask` rule still asks for a tool a skill lists is not in the documentation: ASCESA counts that it does.
+- **Addresses.** Where the sessions go is read from the settings of Claude Code, Codex CLI, Gemini CLI and VS Code, and from the variables of the terminal the scan is started from (only the ones that hold an address of the model or of the telemetry). A variable set only in another terminal, or by a program that starts the platform, is not seen; an address written as a reference (`${GATEWAY}`) is not resolved. Whether an address belongs to your company is for you to say: ASCESA knows only the ones of the makers.
+- **What changed.** Of the instructions, the skills, the agents and the automatic commands ASCESA keeps a short fingerprint, not the text: at the next scan it says that one changed, not what changed in it. The memory files an agent writes by itself are left out.
 - **Instruction files.** Each platform is given the files its documentation names, at the level of the user and of the projects it lists. Those in the subfolders of a project are not read: a platform reads them only when it works there.
 - **Network folders.** A folder of another computer named in a configuration (`\\server\share`) is never opened: opening it would connect to that computer with the account of the user. It stays in the report as a folder, and the coverage says that nobody looked inside.
 - **Names.** The names of servers, agents, skills and folders are written by whoever made the files, also in a cloned repository. They are cut to the length of a name, without characters a person does not see, and the document for an assistant says that they are data. ASCESA does not judge what they say.

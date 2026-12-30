@@ -1,4 +1,4 @@
-# Client census (12/11/2026, checked again on 29/12/2026)
+# Client census (12/11/2026, checked again on 30/12/2026)
 
 Where each agent client keeps what ASCESA reads. **Read by ASCESA** = what the current collector reads (see Scope in the README). **Verified** = checked on a real Windows machine during the census; the other paths come from documentation and experience and must be checked before the collector relies on them.
 Nothing here is read from the network; nothing is executed; values of env, headers and tokens are never kept. A folder of another computer (`\\server\share`) named in a file is recorded and never opened.
@@ -12,7 +12,9 @@ Nothing here is read from the network; nothing is executed; values of env, heade
 | Permissions: default mode, allow/deny/ask rules | human approval as compensating control; broad allows |
 | Sandbox: enabled, filesystem and network rules | whether Bash is P/E; **a sandbox configured but disabled protects nothing** |
 | Instruction files: user and project CLAUDE.md, AGENTS.md, rules | instruction stores (R6) |
-| Skills, plugins, sub-agents, commands | supply chain; instruction stores |
+| Skills, plugins, sub-agents, commands | supply chain; instruction stores. Since collector 0.15.0 also the tools a skill approves by itself (`allowed-tools`), who can start it and what it runs while it loads (R31, R27) |
+| Where the sessions go, since collector 0.15.0 | the address the model answers from, the one of a telemetry that holds the text of the prompts, the one of an HTTP hook: only the name of the host, the file and the key (R32). An address of this computer or of the local network is told apart |
+| Fingerprints of what the agents obey, since collector 0.15.0 | instruction files, skills with the files of their folder, agents, automatic commands with their script: one salted fingerprint each, to tell at the next scan that a text changed. Not of the automatic memory, which the agent writes itself |
 | Traces of account connectors | egress and U invisible in local config (see below) |
 | Remote access and folder grants | cloud agents reaching local folders |
 | Browser tools, web search, scheduled tasks | U and E; autonomy |
@@ -39,11 +41,11 @@ Nothing here is read from the network; nothing is executed; values of env, heade
 | Goose | no | `%APPDATA%\Block\goose\config\config.yaml` | `~/.config/goose/config.yaml` | same | absent here | |
 | LM Studio | MCP servers only | `~\.lmstudio\mcp.json` | same | same | absent here | |
 
-## Facts checked on the official documentation (29/12/2026)
+## Facts checked on the official documentation (29 and 30/12/2026)
 The rules of the engine and of the collector rest on these. When a page does not say something, the line says so and the collector takes the more open reading.
 
 ### Claude Code
-Pages of `code.claude.com/docs/en`: permissions, permission-modes, auto-mode-config, sandboxing, sandbox-setup, settings, memory, sub-agents, skills, mcp, managed-mcp, tools-reference, env-vars.
+Pages of `code.claude.com/docs/en`: permissions, permission-modes, auto-mode-config, sandboxing, sandbox-setup, settings, memory, sub-agents, skills, mcp, managed-mcp, tools-reference, env-vars, hooks, llm-gateway, monitoring-usage, network-config.
 
 | Topic | What the documentation says | What ASCESA does |
 |---|---|---|
@@ -61,6 +63,12 @@ Pages of `code.claude.com/docs/en`: permissions, permission-modes, auto-mode-con
 | Automatic memory | on by default: `~/.claude/projects/<project>/memory/MEMORY.md`, written by Claude and read at every session. Off with `autoMemoryEnabled: false` or `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` | an instruction store the agent writes itself |
 | Sub-agents | no `tools` = all the tools; a name in `disallowedTools` removes the tool, with its brackets too; `permissionMode` counts unless the session is in bypass, acceptEdits or auto. `tools: ["*"]` and `Bash(git *)` in `tools`: not stated | the first as "all", the second as Bash |
 | MCP and connectors | `mcp__server` and `mcp__server__*` name the whole server; every sign of the name that is not a letter, a digit, `-` or `_` is written `_`, so the name can hold `__` too. Connectors of the account are available unless `disableClaudeAiConnectors` is true, `ENABLE_CLAUDEAI_MCP_SERVERS` is false, or `disabledMcpServers` or `deniedMcpServers` names them | denied and disabled ones do not count |
+| Permissions of a skill | `allowed-tools`, a text with spaces or commas or a list, lets Claude use those tools without asking while the skill is in use, until the next message of the person. It holds for a skill of a project too, also in a folder never trusted with `-p`. In auto mode the reviewing model can still stop a command. A `deny` rule wins; whether an `ask` rule still asks: not stated. `allowManagedPermissionRulesOnly` switches it off in personal and project skills. An allow rule with a wildcard before the brackets (`*`, `mcp__*`) approves nothing | the confirmation of the platform holds in part when the model can start such a skill; `deny` and `ask` rules are taken to come first |
+| Who starts a skill | the model too, unless `disable-model-invocation: true` | one only the person starts counts when it can run any command |
+| Commands of a skill | the ones in the text (`` !`command` ``) run while it loads, without asking; `disableSkillShellExecution` stops them, except in the ones of an administrator | automatic commands, like the hooks |
+| Hooks | types `command`, `http`, `mcp_tool`, `prompt`, `agent`; in the settings, in a plugin, in the header of a skill or of an agent. An `http` hook sends the whole event as a POST request; `allowedHttpHookUrls` limits the addresses. `disableAllHooks` and `allowManagedHooksOnly` turn them off, not the commands of the skills. A plugin agent cannot have `hooks`, `mcpServers` or `permissionMode` | hooks turned off are not counted; an `http` one is an address the sessions go to |
+| Address of the model | `ANTHROPIC_BASE_URL` and the ones for the cloud services (`ANTHROPIC_BEDROCK_BASE_URL`, `ANTHROPIC_VERTEX_BASE_URL`…), from the terminal or from any settings file, one of a repository included | read from the files and, by name, from the environment |
+| Telemetry | OpenTelemetry, off by default; the text of prompts and answers is left out unless `OTEL_LOG_USER_PROMPTS`, `OTEL_LOG_ASSISTANT_RESPONSES`, `OTEL_LOG_TOOL_DETAILS`, `OTEL_LOG_TOOL_CONTENT` or `OTEL_LOG_RAW_API_BODIES` ask for it. The exporter variables are ignored in the files of a project | an address only when it receives text |
 | Folder | `CLAUDE_CONFIG_DIR` replaces `~/.claude`. Whether `~/.claude.json` moves: not stated | followed when the variable is set |
 
 ### Codex CLI
@@ -71,13 +79,14 @@ Pages of `learn.chatgpt.com/docs` (the old `developers.openai.com/codex` redirec
 | No `approval_policy`, no `sandbox_mode` | in a folder under version control the `Auto` preset (workspace-write, on-request); elsewhere, or until the folder is trusted, read-only. No network by default | counts the more open of the two: workspace-write without network |
 | `on-request` | in the sandbox it reads, edits and runs commands without asking; it asks to write elsewhere or to use the network | no approval of each action |
 | Asking before every command | no setting does it; an untrusted project does | - |
-| Native Windows | a sandbox exists (`mxc`, `elevated`, `unelevated`); what happens without `[windows] sandbox`: not stated | counted as running only when the key is there |
+| Native Windows | `[windows] sandbox` takes `mxc` (recommended where Windows supports it, and it fails where it does not), `elevated` (preferred otherwise; an administrator approves its setup) or `unelevated`; what happens without the key: not stated | counted as running only when the key is there; the text of the plan proposes `elevated` |
+| Address of the model, telemetry | `model_provider` with `model_providers.<id>.base_url`, `openai_base_url`; `[otel]` sends the events to `exporter`, without the prompts unless `log_user_prompt = true`. The files of a project cannot set them | read since collector 0.15.0 |
 | Rules | `~/.codex/rules/*.rules`: a `prefix_rule` with decision `allow` runs the command outside the sandbox without asking; approvals given for good are written to `default.rules` | read since collector 0.14.0 |
 | Instructions | `~/.codex/AGENTS.override.md`, otherwise `AGENTS.md`, then the same names in the folders of the project | read since collector 0.14.0 |
 | Folder | `CODEX_HOME`, `~/.codex` by default | followed when the variable is set |
 
 ### Visual Studio Code
-Page `code.visualstudio.com/docs/agents/approvals`.
+Pages of `code.visualstudio.com/docs/agents`: approvals, guides/monitoring-agents.
 
 | Topic | What the documentation says | What ASCESA does |
 |---|---|---|
@@ -85,6 +94,15 @@ Page `code.visualstudio.com/docs/agents/approvals`.
 | Assisted | a model decides which actions need a person: "The reviewer can make mistakes" | `filtered`, as `auto` of Claude Code |
 | Allow all, `chat.tools.global.autoApprove` | skips the confirmations | `bypass` |
 | `chat.tools.terminal.autoApprove`, `chat.tools.urls.autoApprove` | commands and addresses that run without asking | read as `allow` rules since collector 0.14.0 |
+| `github.copilot.chat.otel.*` | telemetry off by default; `otlpEndpoint` is this computer unless changed; the content of the messages only with `captureContent` | read since collector 0.15.0 |
+
+### Gemini CLI
+Documentation in the repository `google-gemini/gemini-cli`.
+
+| Topic | What the documentation says | What ASCESA does |
+|---|---|---|
+| Telemetry | off by default; `telemetry.otlpEndpoint` is this computer unless changed; the prompts are in it unless `logPrompts` is false | an address when it is on and the prompts are not taken out |
+| Address of the model | `GOOGLE_GEMINI_BASE_URL`, `GOOGLE_VERTEX_BASE_URL`, `CODE_ASSIST_ENDPOINT` in the environment | read by name from the environment, since collector 0.15.0 |
 
 ### Clients that changed name
 Gemini CLI: its page says it is replaced by Antigravity CLI since 18/06/2026. The documentation of Windsurf now covers Devin Desktop (`~/.config/devin/`, `.devin/`), that of Cursor redirects to Grok Build. ASCESA still reads the old places; the census has to be redone.

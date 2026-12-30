@@ -215,7 +215,7 @@ ol.actions li{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-ite
 ol.actions li .small{grid-column:2}
 table.plan{min-width:760px}
 table.plan td{white-space:normal;vertical-align:top}
-table.plan td.num{width:2em;color:var(--ink-2)}
+table.plan td.num{width:2.4em;color:var(--ink-2);white-space:nowrap;overflow-wrap:normal}
 table.plan td:nth-child(2){width:20%}
 table.plan td:nth-child(3){width:20%}
 table.plan td:nth-child(4){width:24%}
@@ -313,6 +313,8 @@ code.fid{font-size:.78em;color:var(--ink-2)}
 ul.fixes{margin:6px 0 0;padding-left:1.1em}
 ul.fixes li{margin-bottom:6px}
 pre.block{background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:8px 10px;margin:6px 0 0;overflow-x:auto;font-size:.85rem;white-space:pre}
+.news{margin:6px 0 0;padding-left:18px}.news li{margin:3px 0;overflow-wrap:anywhere}
+.paste{margin-top:16px}.paste p{margin:0 0 4px}.paste p .btn{margin-left:8px}.paste ul{margin:4px 0 12px}
 p.expand{display:flex;gap:6px;margin:8px 0}
 dl.method dt,dl.gloss dt{font-weight:600;margin-top:8px}
 dl.method dd,dl.gloss dd{margin:0 0 4px}
@@ -614,7 +616,7 @@ body[data-planf=no] tr[data-dec=yes],body[data-planf=yes] tr[data-dec=no]{displa
 /* Risk matrix with numbered dots. */
 .dgrid.rk{grid-template-columns:minmax(300px,.8fr) minmax(0,1.4fr)}
 .dotmx{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:4px;margin-top:10px}
-.dotmx .ax{font-size:.72rem;color:var(--ink-2);display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 6px 2px 0}
+.dotmx .ax{font-size:.72rem;color:var(--ink-2);display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 3px 2px 0;white-space:nowrap}
 .dotmx .cell{min-height:58px;border-radius:5px;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:4px;padding:4px}
 .dotmx .cell.crit{background:color-mix(in srgb,var(--s-crit) 26%,var(--surface))}.dotmx .cell.high{background:color-mix(in srgb,var(--s-high) 26%,var(--surface))}
 .dotmx .cell.med{background:color-mix(in srgb,var(--s-med) 26%,var(--surface))}.dotmx .cell.info,.dotmx .cell.ok{background:var(--s-none)}

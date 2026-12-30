@@ -90,6 +90,24 @@ test('approval of each action lowers the trifecta, a broad shell allow cancels i
   assert.deepEqual(rulesOf(base({ permissions: { mode: 'ask', allow: ['Bash'], evidence: proof } })), ['R1:cc:critical', 'R3:cc:high']);
 });
 
+test('a skill that approves its own tools: the confirmation of the platform holds in part, unless a rule stops it first', () => {
+  const ask = (more: object = {}) => ({ mode: 'ask' as const, evidence: [{ file: '~/.claude/settings.json', key: 'permissions.defaultMode', value: 'default' }], ...more });
+  const status = (skill: object, permissions = ask()) => { const s = base({ permissions }); s.skills = [{ id: 'sk', client: 'cc', name: 'publish', path: '~/.claude/skills/publish/SKILL.md', source: 'user', ...skill }] as never; const r = run(s);
+    return [r.agents.find(a => a.id === 'cc')!.approval.status, r.findings.find(f => f.rule === 'R31')?.severity ?? null]; };
+  assert.deepEqual(status({}), ['yes', null]);
+  assert.deepEqual(status({ allowed_tools: ['Read', 'Bash(git status *)'] }), ['yes', null]);
+  assert.deepEqual(status({ allowed_tools: ['Bash(curl *)'] }), ['partial', 'high']);
+  assert.deepEqual(status({ allowed_tools: ['Bash(curl *)'] }, ask({ deny: ['Bash(curl:*)'] })), ['yes', null]);
+  assert.deepEqual(status({ allowed_tools: ['Bash(curl *)'] }, ask({ ask: ['Bash'] })), ['yes', null]);
+  // Only the person can start it: the confirmation holds; a precise command is theirs to choose, any command is a finding.
+  assert.deepEqual(status({ allowed_tools: ['Bash(git push *)'], only_user_starts: true }), ['yes', null]);
+  assert.deepEqual(status({ allowed_tools: ['Bash'], only_user_starts: true }), ['yes', 'medium']);
+  // Set by an administrator: not a finding for the person, and the confirmation is partial all the same.
+  assert.deepEqual(status({ allowed_tools: ['Bash'], source: 'managed' }), ['partial', null]);
+  // Names with wildcards approve nothing, as the platform says.
+  assert.deepEqual(status({ allowed_tools: ['*', 'mcp__*'] }), ['yes', null]);
+});
+
 test('approval without a file and key that prove it is not verified and lowers nothing', () => {
   const res = run(base({ permissions: { mode: 'ask' } }));
   assert.equal(res.agents.find(a => a.id === 'cc')!.approval.status, 'unverified');

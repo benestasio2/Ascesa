@@ -20,7 +20,7 @@ import { redaction } from './redact.ts';
 import { sarif } from './sarif.ts';
 
 const N = { company: 'Rossibianchi', client: 'Clienteverdi', person: 'Mariotto', host: 'intranetrossi', project: 'fusionealfa', agent: 'contrattista', skill: 'offertario', plugin: 'plugingiallo', market: 'mercatonero', command: 'lanciarazzi',
-  secret: 'segretissimo', hook: 'ganciorosso', folder: 'armadioverde', context: 'contestoblu', image: 'immaginaria', connector: 'Connettorino', status: 'barrastato', site: 'dominiolungo', file: 'filetto', owner: 'responsabilina', old: 'vecchiotto' };
+  secret: 'segretissimo', hook: 'ganciorosso', folder: 'armadioverde', context: 'contestoblu', image: 'immaginaria', connector: 'Connettorino', status: 'barrastato', site: 'dominiolungo', file: 'filetto', owner: 'responsabilina', old: 'vecchiotto', gate: 'cancellorosa', log: 'registrone' };
 const ID = { salt: 'sale', username: 'mario' };
 const up = (s: string) => s.toUpperCase(), lo = (s: string) => s.toLowerCase();
 const home = (extra: Record<string, unknown> = {}): Record<string, unknown> => ({
@@ -35,15 +35,15 @@ const home = (extra: Record<string, unknown> = {}): Record<string, unknown> => (
       allow: [`Bash(ssh ${lo(N.person)}@srv.${N.host}.example.com:*)`, `Bash(psql -h db.${N.host}.example.com:*)`, `Bash(${N.command}:*)`, `Bash(./${N.command}.sh:*)`, `Bash(git push ${lo(N.company)} main:*)`, 'Bash(npm run test:*)', 'Bash(rm:*)',
         `Bash(curl https://api.${N.host}.example.com/*)`, `WebFetch(domain:${N.site}.example.com)`, 'WebFetch(domain:*.vercel.app)', `mcp__crm-${N.company}-prod__get_${lo(N.client)}`, `mcp__claude_ai_${N.connector}_CRM__read_${lo(N.client)}`, 'mcp__github__create_issue',
         `Skill(${N.skill}-${N.client})`, `Read(~/lavoro/${N.project}/**)`, `Bash(python scripts/${N.file}.py:*)`] },
-    env: { AWS_PROFILE: `${N.company}-prod`, [`${up(N.secret)}_TOKEN`]: 'finto-finto' }, enabledPlugins: { [`${N.plugin}@${N.market}`]: true },
-    hooks: { PostToolUse: [{ matcher: `mcp__crm-${N.company}-prod__.*`, hooks: [{ type: 'command', command: `bash ~/.claude/${N.hook}.sh --x` }] }], Stop: [{ hooks: [{ type: 'command', command: `${N.hook} fine` }] }] }, statusLine: { type: 'command', command: `~/${N.status}.sh` },
+    env: { AWS_PROFILE: `${N.company}-prod`, [`${up(N.secret)}_TOKEN`]: 'finto-finto', ANTHROPIC_BASE_URL: `https://${N.gate}.example.com/v1` }, enabledPlugins: { [`${N.plugin}@${N.market}`]: true },
+    hooks: { PostToolUse: [{ matcher: `mcp__crm-${N.company}-prod__.*`, hooks: [{ type: 'command', command: `bash ~/.claude/${N.hook}.sh --x` }, { type: 'http', url: `https://${N.log}.example.net/in` }] }], Stop: [{ hooks: [{ type: 'command', command: `${N.hook} fine` }] }] }, statusLine: { type: 'command', command: `~/${N.status}.sh` },
     sandbox: { enabled: true, network: { allowedDomains: [`*.${N.host}.example.com`, 'registry.npmjs.org'] }, excludedCommands: [N.command], filesystem: { allowWrite: [`~/lavoro/${N.folder}`] } } },
   [`.claude/plugins/cache/${N.market}/${N.plugin}/1.0.0/.claude-plugin/plugin.json`]: { name: N.plugin },
   [`.claude/plugins/cache/${N.market}/${N.plugin}/1.0.0/agents/pa-${N.client}.md`]: `---\nname: pa-${N.client}\ndescription: x\n---\nx`,
   [`.claude/plugins/cache/${N.market}/${N.plugin}/1.0.0/.mcp.json`]: { mcpServers: { [`plug-${N.client}`]: { command: 'uvx', args: [`${lo(N.company)}-mcp==1.0.0`] } } },
   [`lavoro/${N.project}/CLAUDE.md`]: `# x\nUsa \`~/lavoro/${N.folder}\`.\n`, [`lavoro/${N.folder}/${N.company}.pem`]: 'x', [`lavoro/${N.project}/.env`]: 'X=1',
   [`.claude/agents/${N.agent}-${N.client}.md`]: `---\nname: ${N.agent}-${N.client}\ndescription: x\ntools: Read, WebFetch, Bash, mcp__crm-${N.company}-prod\n---\nLavora in \`~/lavoro/${N.project}\`.`,
-  [`.claude/skills/${N.skill}-${N.client}/SKILL.md`]: `---\nname: ${N.skill}-${N.client}\ndescription: x\n---\nx`,
+  [`.claude/skills/${N.skill}-${N.client}/SKILL.md`]: `---\nname: ${N.skill}-${N.client}\ndescription: x\nallowed-tools: Bash(curl https://api.${N.host}.example.com/*), Bash(${N.command}:*), mcp__crm-${N.company}-prod__send_${lo(N.client)}\n---\nx`,
   [`lavoro/${N.project}/.git/config`]: `[remote "origin"]\n url = git@github.com:${N.company}/${N.project}.git\n[remote "backup"]\n url = https://git.${N.host}.example.com/x/y.git\n`,
   '.aws/config': `[default]\nregion = x\n[profile ${N.company}-prod]\nregion = x\n[profile ${N.company}-prod-admin]\nrole_arn = arn:aws:iam::1:role/${N.old}\nsource_profile = default\n`,
   '.kube/config': `current-context: ${N.context}-prod\ncontexts:\n- name: ${N.context}-prod\n  context: {cluster: x, user: ${N.person}}\n`, '.docker/config.json': { auths: { [`registry.${N.host}.example.com`]: { auth: 'eA==' } } },
@@ -89,21 +89,21 @@ const facts = (e: ReturnType<typeof evaluate>) => { const n = (xs: string[]) => 
   risk: { ...e.an.risk, cause: e.an.risk.cause && `${e.an.risk.cause.kind} ${e.an.risk.cause.score}` }, findings: n(e.res.findings.map(f => `${f.rule} ${f.severity} ${f.confidence} ${f.basis} ${f.path.length} ${f.evidence.length}`)), causes: n(e.res.causes.map(c => `${c.rule} ${c.severity} ${c.findings.length}`)),
   risks: n(e.an.risks.map(r => `${r.kind} ${r.likelihood.value}x${r.consequence.value} ${r.level} ${r.above} ${r.confidence.level}`)), controls: n(e.res.controls.map(c => `${c.rule} ${c.outcome}`)), approvals: n(e.res.agents.map(x => `${x.caps.join('')} ${x.approval.out} ${x.approval.act}`)),
   plan: n(e.an.remediation.map(r => `${r.kind} ${r.severity} ${r.closes.length}`)), decisions: n(Object.values(e.an.treatment.decisions)), after: [e.an.treatment.accepted.length, e.an.treatment.undecided], owners: e.res.agents.length,
-  diff: e.an.diff && { causes: n(Object.values(e.an.diff.byCause)), risks: n(Object.values(e.an.diff.byRisk)), gone: [e.an.diff.resolved.length, e.an.diff.risksGone.length], origin: n(Object.values(e.an.diff.origin ?? {})), servers: e.an.diff.components?.map(c => c.fields.join()).sort() },
+  diff: e.an.diff && { causes: n(Object.values(e.an.diff.byCause)), risks: n(Object.values(e.an.diff.byRisk)), gone: [e.an.diff.resolved.length, e.an.diff.risksGone.length], origin: n(Object.values(e.an.diff.origin ?? {})), texts: e.an.diff.texts?.map(x => `${x.key.split('|')[0]} ${x.change}`).sort(), servers: e.an.diff.components?.map(c => c.fields.join()).sort() },
   knowledge: [e.an.knowledge.score, e.an.knowledge.states], questions: e.an.questionnaire?.questions.length }; };
 
 test('the assessment without the names is the same: findings, risks, plan, decisions, comparison with the previous scan', () => {
   const s = scan('windows'), a = answersOf(s), before = scan('windows', { [`${N.old}-uno`]: { command: 'npx', args: ['-y', `${N.old}-mcp`] }, interno: { command: 'npx', args: ['-y', `@${lo(N.company)}/mcp-paghe-vecchio`] } },
-    { '{user}/Claude/claude_desktop_config.json': { mcpServers: {}, preferences: { routineFolderGrants: { [`rout_${N.old}`]: { folders: [`§/lavoro/${N.folder}`] } } } } });
+    { '{user}/Claude/claude_desktop_config.json': { mcpServers: {}, preferences: { routineFolderGrants: { [`rout_${N.old}`]: { folders: [`§/lavoro/${N.folder}`] } } } }, [`lavoro/${N.project}/CLAUDE.md`]: `# y\nUsa \`~/lavoro/${N.folder}\`.\n` });
   const e0 = evaluate(before, a), prev = prevOf(e0.res, '2026-12-01T10:00:00Z', e0.an, before);
   const real = evaluate(s, a, undefined, { prev }), red = evaluate(s, a, ID, { prev });
-  assert.ok(real.an.diff!.resolved.length && real.an.diff!.components!.length && Object.keys(real.an.treatment.decisions).some(k => k.startsWith('cause:')), 'the comparison has something to say');
+  assert.ok(real.an.diff!.resolved.length && real.an.diff!.components!.length && real.an.diff!.texts!.length && Object.keys(real.an.treatment.decisions).some(k => k.startsWith('cause:')), 'the comparison has something to say');
   assert.deepEqual(facts(red), facts(real));
   for (const c of CASES) {
     const e = evaluate(c.snapshot, c.answers), again = evaluate(c.snapshot, c.answers, ID, { prev: prevOf(e.res, '2026-12-01T10:00:00Z', e.an, c.snapshot) }), d = again.an.diff!;
     assert.deepEqual({ ...facts(again), diff: undefined }, { ...facts(e), diff: undefined }, c.id);
     // Compared with itself: every key of the previous scan finds its own.
-    assert.deepEqual([[...Object.values(d.byCause), ...Object.values(d.byRisk)].filter(x => x !== 'persistent'), d.resolved, d.risksGone, d.components ?? []], [[], [], [], []], c.id);
+    assert.deepEqual([[...Object.values(d.byCause), ...Object.values(d.byRisk)].filter(x => x !== 'persistent'), d.resolved, d.risksGone, d.components ?? [], d.texts ?? []], [[], [], [], [], []], c.id);
   }
   const mock = loadSnapshot(join(root, 'examples', 'mockup.snapshot.json')), ma = JSON.parse(readFileSync(join(root, 'examples', 'mockup.answers.json'), 'utf8')) as Answers;
   assert.deepEqual(facts(evaluate(mock, ma, ID)), facts(evaluate(mock, ma)));

@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:ascesa:schema:result:1.3.0",
+  "$id": "urn:ascesa:schema:result:1.4.0",
   "title": "ASCESA result",
   "description": "Output of the engine (result.json): components with their capabilities, the data-flow graph, findings grouped by cause. Deterministic: same snapshot, catalog and rules give the same result. License: CC BY-SA 4.0.",
   "type": "object",
   "additionalProperties": false,
   "required": ["meta", "agents", "possible_agents", "graph", "findings", "causes", "not_evaluated", "controls", "notes", "summary"],
   "properties": {
-    "$schema": { "type": "string", "pattern": "^(urn:ascesa:schema:result:|https://ascesa\\.dev/schemas/result/)1\\.[0-3]\\.0$", "description": "The name of this format. Files written up to 0.8.0 carry it as a web address: only a name, nothing is there." },
-    "schema_version": { "description": "1.1.0 adds optional fields (experimental rules), 1.2.0 credentials and shared accounts in the graph, 1.3.0 the approval before data leaves and before an irreversible action; files written with an earlier version stay valid.", "enum": ["1.0.0", "1.1.0", "1.2.0", "1.3.0"] },
+    "$schema": { "type": "string", "pattern": "^(urn:ascesa:schema:result:|https://ascesa\\.dev/schemas/result/)1\\.[0-4]\\.0$", "description": "The name of this format. Files written up to 0.8.0 carry it as a web address: only a name, nothing is there." },
+    "schema_version": { "description": "1.1.0 adds optional fields (experimental rules), 1.2.0 credentials and shared accounts in the graph, 1.3.0 the approval before data leaves and before an irreversible action, 1.4.0 what a finding read in a skill (values); files written with an earlier version stay valid.", "enum": ["1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0"] },
     "meta": {
       "description": "Versions and fingerprints of what produced the result.",
       "type": "object", "additionalProperties": false,
@@ -92,6 +92,7 @@
           "agent": { "type": ["string", "null"] },
           "path": { "type": "array", "items": { "type": "string" } }, "evidence": { "type": "array", "items": { "type": "string" } },
           "detail": { "description": "Technical detail of the engine, in English.", "type": "string" },
+          "values": { "description": "What was read and has to go, when the evidence is a file: the permissions a skill gives itself (since 1.4.0).", "type": "array", "items": { "type": "string" } },
           "remediation": { "type": "string" }, "refs": { "type": "array", "items": { "type": "string" } },
           "basis": { "description": "detected: from the configuration; declared: exists only because of questionnaire answers.", "enum": ["detected", "declared"] },
           "confidence": { "description": "confirmed: holds with the elements read in the configuration alone.", "enum": ["confirmed", "uncertain"] },

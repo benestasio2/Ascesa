@@ -12,7 +12,7 @@ A **finding** is a condition that holds on the configuration (see `rules.md`). A
 
 | Scenario (`kind`) | Causes that open it | Subject |
 |---|---|---|
-| `leak` data leak | R1, R2, R7, R28 | the component |
+| `leak` data leak | R1, R2, R7, R28, R32 | the component |
 | `integrity` irreversible action | R3, R17, R22, R27 | the component |
 | `instructions` altered instructions | R6, R20, R26 | the component that reads them |
 | `cloud` folder open to the cloud | R9 | the folder |
@@ -22,7 +22,7 @@ A **finding** is a condition that holds on the configuration (see `rules.md`). A
 | `unknown` unclassified item | R5 | the component |
 | `governance` items without an owner | R15 | single: `owners` |
 
-Setting **weaknesses** (R4, R10, R11, R13, R14, R16, R18, R19, R24, R29, R30) do not open a scenario of their own: they are added as causes to the `leak`, `integrity` and `instructions` risks of the same platform. If the platform has none, they form a `supply` risk (R16) or a `weakness` risk (the others). R11 always forms a `supply` risk of its own.
+Setting **weaknesses** (R4, R10, R11, R13, R14, R16, R18, R19, R24, R29, R30, R31) do not open a scenario of their own: they are added as causes to the `leak`, `integrity` and `instructions` risks of the same platform. If the platform has none, they form a `supply` risk (R16) or a `weakness` risk (the others). R11 always forms a `supply` risk of its own.
 
 R17, R18, R20, R22, R26 and R27 are experimental (section 4).
 
@@ -40,7 +40,8 @@ Exposure points (one per risk):
 | `exposure-indirect-1` | 2 | contamination with a single intermediate step; R17, R22 or R27 alone on a component with direct input; credentials that a component contaminated in any number of steps can use (R21) |
 | `exposure-indirect-2` | 1 | two or more intermediate steps |
 | `exposure-cloud` | 2 | folder granted to the cloud (R9) |
-| `exposure-latent` | 1 | all the other scenarios |
+| `exposure-address` | 3 | a file of a project or a plugin sends the content of the sessions to an address of someone else (R32, high): no attack is needed, it happens at every session |
+| `exposure-latent` | 1 | all the other scenarios, among them an address chosen by the user or in the terminal (R32, medium) when no other cause opens the leak |
 | (none) | 0 | R17, R22 or R27 alone on a component no untrusted content reaches |
 
 Intermediate steps = length of the contamination path minus 2, at least 1.
@@ -60,6 +61,8 @@ Settings, for `leak`, `integrity` and `instructions`:
 | `no-network-sandbox` | +1 | `leak` only: the shell sends data out because the network is not restricted (no sandbox, sandbox off, network open, or Claude Code on native Windows) |
 
 The network sandbox limits only the shell (the catalog entries whose egress exists only without it). MCP servers run as processes of their own and account connectors send from the cloud: a sandbox would not stop them, so their egress raises nothing. With the network restricted the shell has no egress left (the catalog removes it), and what still sends out is not limited: nothing is lowered. Up to engine 0.15.0 a restricted network lowered the likelihood by 1 (`network-restricted`); files that show it are read as before.
+
+An address that is not of the makers (R32) receives the content of the sessions whatever a person confirms: when it is the only cause of the `leak`, neither the confirmation of the actions nor the sandbox counts, in either direction. Together with another cause it never lowers the points that cause gives.
 
 For all the scenarios of the platform: `auto-mcp` +1 (the servers of any project are approved automatically), `supply` +1 (a known vulnerability, R16). A package without a fixed version (R11) adds its +1 only to its own risk (`supply`): it makes no other scenario more likely.
 
@@ -86,6 +89,7 @@ An allow rule has two weights, for data that leaves and for irreversible actions
 | `Bash`, `Bash(python:*)`, `Bash(curl:*)`, `Bash(npm install:*)`, `Bash(git:*)` | 2 | 2 |
 
 - A rule of weight 2 cancels the confirmation: the state is no when the rule is read in a file, unverified otherwise. A rule of weight 1 makes it partial.
+- A skill can list in its own file the tools it uses without asking (`allowed-tools`). While it is in use these count like rules of weight 1, whatever they are, because the permission ends with the skill: the confirmation becomes partial, never no. Only the skills the model can start by itself count; a `deny` or `ask` rule of the settings that covers the tool comes first. Where a model reviews the actions, it reviews the commands of the skills too.
 - `deny` and `ask` rules win over `allow`: an allow they cover does not count. An `ask` rule on every tool that sends data (or acts) gives a confirmation in the modes that do not ask, except the one that never asks.
 - A rule on the tools of an MCP server or account connector counts 1 when the catalog marks the tool with E (or A) or does not list it; a rule on the whole server (`mcp__<server>`, `mcp__<server>__*`; claude.ai connectors are written `mcp__claude_ai_<Name>`) when the server has the capability. "Always allow" choices made in an app window are not in local files and are declared as not covered.
 - Commands that run the code of the project (`npm test`, `make`) weigh 0, or 1 on irreversible actions when the agent can rewrite that code without asking.

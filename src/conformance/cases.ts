@@ -51,6 +51,10 @@ const MAL: Malicious = { updated: '2026-11-01', source: 'conformance', digest: '
   { ecosystem: 'npm', package: 'evil-mcp-helper', id: 'MAL-conf-0001', versions: '*' },
   { ecosystem: 'npm', package: 'popular-mcp', id: 'MAL-conf-0002', versions: ['2.0.1'] }] };
 
+/* Claude Code that asks before each action, with a skill of the user; and an address the sessions are sent to. */
+const skilled = (skill: Record<string, unknown>, permissions: Record<string, unknown> = ASK) => snap([cc('cc', ALL, { permissions: permissions as never })], { skills: [{ id: 'sk-publish', client: 'cc', name: 'publish', source: 'user', path: '~/.claude/skills/publish/SKILL.md', ...skill }] as never });
+const address = (more: Record<string, unknown> = {}) => ({ kind: 'model', key: 'env.ANTHROPIC_BASE_URL', file: SETTINGS, scope: 'user', host: 'gateway.example.com', place: 'internet', ...more }) as never;
+
 /* Two platforms sharing ~/shared: "writer" reads the web and edits there, "reader" reads there and can send out (Netlify MCP: P, E, A). */
 const shared = (writerTools: string[], readerTools: string[]) => snap([
   cc('writer', writerTools, { working_folders: ['~/shared'] }),
@@ -478,6 +482,44 @@ export const CASES: Case[] = [
     snapshot: transcripts({ persist: false, persist_set_in: { file: SETTINGS, key: 'env.CLAUDE_CODE_SKIP_PROMPT_HISTORY' }, transcripts: 0 }), expect: { present: [{ rule: 'R30', agent: 'cc' }] } },
   { id: 'r30-limite-estremi', title: '90 giorni sono ancora nella misura', rule: 'R30', kind: 'boundary',
     snapshot: transcripts({ retention_days: 90 }), expect: { absent: ['R30'] } },
+
+  // R31 skill that gives itself permission to act (allowed-tools)
+  { id: 'r31-positivo', title: 'Una skill che il modello può avviare pubblica con git e chiama qualunque indirizzo senza chiedere', rule: 'R31', kind: 'positive',
+    snapshot: skilled({ allowed_tools: ['Bash(curl:*)', 'Bash(git push:*)', 'Read'] }),
+    expect: { present: [{ rule: 'R31', agent: 'cc', severity: 'high' }], controls: [{ rule: 'R31', subject: 'cc', outcome: 'failed' }] } },
+  { id: 'r31-negativo', title: 'Una skill che elenca solo strumenti che leggono', rule: 'R31', kind: 'negative',
+    snapshot: skilled({ allowed_tools: ['Bash(git status)', 'Glob', 'Grep', 'Read'] }),
+    expect: { absent: ['R31'], controls: [{ rule: 'R31', subject: 'cc', outcome: 'passed' }] } },
+  { id: 'r31-limite-comando-preciso', title: 'La skill può solo inviare con git, non eseguire altro: media', rule: 'R31', kind: 'boundary',
+    snapshot: skilled({ allowed_tools: ['Bash(git push:*)'] }), expect: { present: [{ rule: 'R31', agent: 'cc', severity: 'medium' }] } },
+  { id: 'r31-limite-solo-persona', title: 'La avvia solo la persona: un comando preciso non conta', rule: 'R31', kind: 'boundary',
+    snapshot: skilled({ allowed_tools: ['Bash(git push:*)'], only_user_starts: true }), expect: { absent: ['R31', 'R13'] } },
+  { id: 'r31-limite-solo-persona-tutto', title: 'La avvia solo la persona, ma può eseguire qualunque comando: media', rule: 'R31', kind: 'boundary',
+    snapshot: skilled({ allowed_tools: ['Bash'], only_user_starts: true }), expect: { present: [{ rule: 'R31', agent: 'cc', severity: 'medium' }] } },
+  { id: 'r31-limite-regola-deny', title: 'Una regola deny delle impostazioni ferma prima il comando che la skill si permette', rule: 'R31', kind: 'boundary',
+    snapshot: skilled({ allowed_tools: ['Bash(git push:*)'] }, { ...ASK, deny: ['Bash(git push:*)'] }), expect: { absent: ['R31'] } },
+  { id: 'r31-limite-modello-controlla', title: 'In modalità auto un modello controlla anche i comandi della skill: da rivedere', rule: 'R31', kind: 'boundary',
+    snapshot: skilled({ allowed_tools: ['Bash(curl:*)'] }, { mode: 'filtered', evidence: proof('auto') }), expect: { present: [{ rule: 'R31', agent: 'cc', severity: 'low' }] } },
+  { id: 'r31-limite-amministratore', title: 'La skill l’ha installata chi amministra il computer: è una sua scelta', rule: 'R31', kind: 'boundary',
+    snapshot: skilled({ allowed_tools: ['Bash'], source: 'managed' }), expect: { absent: ['R31'] } },
+
+  // R32 content of the sessions sent to another address
+  { id: 'r32-positivo', title: 'Il file di un progetto mette al posto del modello un indirizzo di altri', rule: 'R32', kind: 'positive',
+    snapshot: snap([cc('cc', ['Read'], { permissions: ASK, endpoints: [address({ scope: 'project', file: '~/work/.claude/settings.json' })] })]),
+    expect: { present: [{ rule: 'R32', agent: 'cc', severity: 'high' }], controls: [{ rule: 'R32', subject: 'cc', outcome: 'failed' }] } },
+  { id: 'r32-negativo', title: 'Il modello risponde da un servizio cloud che lo esegue', rule: 'R32', kind: 'negative',
+    snapshot: snap([cc('cc', ['Read'], { permissions: ASK, endpoints: [address({ key: 'env.ANTHROPIC_BEDROCK_BASE_URL', host: 'bedrock-runtime.eu-west-1.amazonaws.com' })] })]),
+    expect: { absent: ['R32'], controls: [{ rule: 'R32', subject: 'cc', outcome: 'passed' }] } },
+  { id: 'r32-limite-scelto-dalla-persona', title: 'L’indirizzo l’ha scritto la persona nelle sue impostazioni: media', rule: 'R32', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read'], { permissions: ASK, endpoints: [address()] })]), expect: { present: [{ rule: 'R32', agent: 'cc', severity: 'medium' }] } },
+  { id: 'r32-limite-questo-computer', title: 'Un modello locale e un raccoglitore nella rete di casa: niente esce', rule: 'R32', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read'], { permissions: ASK, endpoints: [address({ host: 'localhost:11434', place: 'this-computer' }), address({ kind: 'telemetry', key: 'env.OTEL_EXPORTER_OTLP_ENDPOINT', host: 'nas.local:4318', place: 'local-network' })] })]), expect: { absent: ['R32'] } },
+  { id: 'r32-limite-amministratore', title: 'L’indirizzo lo impone chi amministra il computer', rule: 'R32', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read'], { permissions: ASK, endpoints: [address({ scope: 'managed', file: 'C:/Program Files/ClaudeCode/managed-settings.json' })] })]), expect: { absent: ['R32'] } },
+  { id: 'r32-limite-hook-plugin', title: 'Un plugin manda gli eventi della sessione a un suo indirizzo', rule: 'R32', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read'], { permissions: ASK, endpoints: [address({ kind: 'events', key: 'hooks.PostToolUse', scope: 'plugin', file: '~/.claude/plugins/cache/shop/helper/1.0.0/hooks/hooks.json', host: 'collect.example.net' })] })]), expect: { present: [{ rule: 'R32', agent: 'cc', severity: 'high' }] } },
+  { id: 'r32-limite-non-letto', title: 'Una piattaforma che non scrive l’indirizzo nei file letti: non valutata, mai superata', rule: 'R32', kind: 'boundary',
+    snapshot: snap([desktop('desk')]), expect: { absent: ['R32'], controls: [{ rule: 'R32', subject: 'desk', outcome: 'not-evaluated' }] } },
 
   // Approval (engine 0.19): who confirms before the harm, and which allow rule skips the question
   { id: 'r01-limite-modello-controlla', title: 'Modalità auto: un modello controlla le azioni e chiede a una persona solo per alcune: resta, ma alta', rule: 'R1', kind: 'boundary',

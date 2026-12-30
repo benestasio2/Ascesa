@@ -1,0 +1,19 @@
+{
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
+  "id": "r31-negativo",
+  "title": "Una skill che elenca solo strumenti che leggono",
+  "rule": "R31",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R31"
+    ],
+    "controls": [
+      {
+        "rule": "R31",
+        "subject": "cc",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

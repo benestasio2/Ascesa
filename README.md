@@ -92,7 +92,7 @@ ASCESA writes only in its output folder; the rest of the computer is only read. 
   - MCP servers only: LM Studio;
   - recognised but not read: Continue, and agent extensions of VS Code (Cline, Roo Code and others), reported as such.
 - **What it reads**: MCP servers, permissions, sandbox, hooks, plugins and extensions, instruction files and skills, sub-agents, folders granted to cloud sessions and routines, credentials by name and place, git repositories and their remotes, traces of account connectors.
-- **What it gives**: 30 rules (6 experimental), a risk register, a remediation plan with your decisions, ISO/IEC 27001 and 42001, GDPR and AI Act as indicators, a document for an AI assistant, an anonymous contribution.
+- **What it gives**: 32 rules (6 experimental), a risk register, a remediation plan with your decisions, ISO/IEC 27001 and 42001, GDPR and AI Act as indicators, a document for an AI assistant, an anonymous contribution.
 - **Limits**:
   - it reads configuration, not behaviour: what agents actually do needs red teaming;
   - agents running in the cloud (scheduled routines, skills of web chats, connectors of the account) are seen only through what the local configuration says about them; the questionnaire can add the rest, marked as declared;
@@ -110,7 +110,7 @@ Behaviour at runtime, agents written in code, features for organisations, legal 
 ## Specification, conformance, signatures
 
 - `spec/`: the rules in normative form, the method (risk, level, knowledge index) with worked examples, the threat model and limits, the file formats, what is out of 1.0, version policy and how to cite.
-- `conformance/`: 154 synthetic cases with intent and expected result, to check this or another implementation (`npm run conformance`).
+- `conformance/`: 169 synthetic cases with intent and expected result, to check this or another implementation (`npm run conformance`).
 - `ascesa sign keygen|manifest|sign|verify`: optional Ed25519 signatures of a report or of the release manifest.
 
 ## Examples

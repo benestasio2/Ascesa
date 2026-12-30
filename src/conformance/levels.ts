@@ -16,7 +16,7 @@ export type Os = 'windows' | 'macos' | 'linux';
 export interface Reference { id: string; title: string; os: Os[]; files: Record<string, unknown>; level: 'not-assessable' | 'none' | 'low' | 'medium' | 'high' | 'critical'; why: string }
 export const references = (): Reference[] => (parse(readFileSync(join(root, 'spec', 'levels.yaml'), 'utf8')) as { levels: Reference[] }).levels;
 
-const USER: Record<Os, string> = { windows: 'AppData/Roaming', macos: 'Library/Application Support', linux: '.config' };
+export const USER: Record<Os, string> = { windows: 'AppData/Roaming', macos: 'Library/Application Support', linux: '.config' };
 export function homeEnv(home: string, os: Os): Env {
   return { home, os, appData: join(home, 'AppData', 'Roaming'), localAppData: join(home, 'AppData', 'Local'), programData: join(home, 'ProgramData'), programFiles: join(home, 'Program Files') };
 }

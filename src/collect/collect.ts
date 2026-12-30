@@ -10,21 +10,22 @@ import { claudeCode } from './claude-code.ts';
 import { claudeDesktop, codexCli, plainMcpClients, vscode } from './desktop-and-others.ts';
 import { SYNC_NAME, exists, isDir, isFile, list, obj, onNetwork, ownHome, readJson, tilde, untilde } from './util.ts';
 import { credentialStores, gitTrust, projectsAround } from './credentials.ts';
+import { ADDRESS_VARS, endpointOf } from './endpoints.ts';
 import { instructionFiles } from './instructions.ts';
 import { isName, readable, sweeper } from './safe.ts';
 import type { Env } from './util.ts';
 import { shortName } from '../engine/engine.ts';
 import { root } from '../engine/load.ts';
 
-export const COLLECTOR_VERSION = '0.14.1';
+export const COLLECTOR_VERSION = '0.15.0';
 
 export function currentEnv(): Env {
-  const home = homedir();
+  const home = homedir(), vars = Object.fromEntries(Object.entries(process.env).filter((x): x is [string, string] => ADDRESS_VARS.test(x[0]) && !!x[1]));
   const os = platform() === 'win32' ? 'windows' : platform() === 'darwin' ? 'macos' : 'linux';
   return { home, os, appData: process.env.APPDATA ?? join(home, 'AppData', 'Roaming'),
     localAppData: process.env.LOCALAPPDATA ?? join(home, 'AppData', 'Local'), programData: process.env.ProgramData ?? 'C:\\ProgramData',
     programFiles: process.env.ProgramFiles ?? 'C:\\Program Files',
-    ...(process.env.CLAUDE_CONFIG_DIR ? { claudeDir: process.env.CLAUDE_CONFIG_DIR } : {}), ...(process.env.CODEX_HOME ? { codexDir: process.env.CODEX_HOME } : {}) };
+    ...(process.env.CLAUDE_CONFIG_DIR ? { claudeDir: process.env.CLAUDE_CONFIG_DIR } : {}), ...(process.env.CODEX_HOME ? { codexDir: process.env.CODEX_HOME } : {}), vars };
 }
 
 /* The salt is random, created once and kept in the output folder (<out>/.salt), the only place ASCESA writes:
@@ -66,6 +67,12 @@ export function collect(env: Env, salt: string, now: Date): Record<string, unkno
   credentialStores(b);
   const gitTrustAll = gitTrust(b);
   for (const c of b.clients) { const sel = b.clientSelectors.get(String(c.id)); if (sel?.length) c.credential_selectors = sel; }
+  // The addresses the sessions are sent to: once each, and only their host.
+  if (env.vars) b.cov.log('environment', 'environment variables', Object.keys(env.vars).length ? 'found' : 'absent', 'addresses of the model and of the telemetry: no other variable is read');
+  for (const c of b.clients) {
+    const its = b.addresses.filter(a => a.client === c.id).map(endpointOf).filter(x => !!x);
+    if (its.length) c.endpoints = [...new Map(its.map(x => [JSON.stringify(x), x])).entries()].sort((x, y) => (x[0] < y[0] ? -1 : 1)).map(x => x[1]);
+  }
   // A folder named by a configuration that is not on disk any more (a grant left behind after the folder was deleted):
   // nothing is exposed today, but whoever creates a folder with that name gets the grant back.
   for (const s of b.stores) if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(String(s.location)) && !onNetwork(untilde(env, String(s.location))) && !exists(untilde(env, String(s.location)))) s.missing = true;
@@ -90,11 +97,11 @@ export function collect(env: Env, salt: string, now: Date): Record<string, unkno
   const scrub = (v: unknown, at = ''): unknown => typeof v === 'string' ? (b.ids.has(v) ? v : isName(at) ? shortName(clean(v)) : clean(v))
     : Array.isArray(v) ? v.map(x => scrub(x, at)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [clean(k), scrub(x, `${at}.${k}`)])) : v;
   return scrub({
-    schema_version: '0.2.0',
+    schema_version: '0.3.0',
     collector: { name: 'ascesa', version: COLLECTOR_VERSION },
     collected_at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'),
     host: { os: env.os, os_version: release() },
-    ...(b.identities.some(i => i.fingerprint) ? { fingerprints: { scheme: 'sha256-salted', salt_id: sha(salt).slice(0, 8) } } : {}),
+    fingerprints: { scheme: 'sha256-salted', salt_id: sha(salt).slice(0, 8) },
     clients: b.clients,
     ...nonEmpty('agents', b.agents), ...nonEmpty('mcp_servers', b.mcp_servers), ...nonEmpty('instructions', b.instructions),
     ...nonEmpty('skills', b.skills), ...nonEmpty('stores', b.stores), ...nonEmpty('grants', b.grants),

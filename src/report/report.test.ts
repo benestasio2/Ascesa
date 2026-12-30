@@ -457,8 +457,8 @@ test('phase D: the comparison lists the servers whose package or version changed
   const m = (changed.mcp_servers ?? []).find(x => x.package)!;
   m.version = '9.9.9';
   const html = buildReport(changed, undefined, undefined, { prev }).html;
-  const part = html.slice(html.indexOf('<h2>Cosa è cambiato</h2>'), html.indexOf('</section>', html.indexOf('<h2>Cosa è cambiato</h2>')));
-  assert.ok(part.includes('Componenti cambiati') && part.includes('versione'));
+  const part = html.slice(html.indexOf('id="novita"'), html.indexOf('</section>', html.indexOf('id="novita"')));
+  assert.ok(part.includes(m.name) && part.includes('ora con un’altra versione'));
   assert.ok(!part.includes('9.9.9'), 'the value is not shown');
 });
 

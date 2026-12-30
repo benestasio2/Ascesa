@@ -7,8 +7,8 @@ import { join } from 'node:path';
 import { root } from '../engine/load.ts';
 
 const MODULES: [string, string][] = [
-  ['lang', 'src/engine/lang.ts'], ['rule-words', 'src/engine/rule-words.ts'], ['sha256', 'src/engine/sha256.ts'], ['permissions', 'src/engine/permissions.ts'], ['engine', 'src/engine/engine.ts'], ['questions', 'src/engine/questions.ts'], ['answers', 'src/engine/answers.ts'], ['risk', 'src/engine/risk.ts'], ['controls', 'src/engine/controls.ts'], ['analysis', 'src/engine/analysis.ts'], ['schema-name', 'src/engine/schema-name.ts'], ['contribution', 'src/engine/contribution.ts'],
-  ...['glossary', 'basis', 'scope', 'view', 'inventory', 'questionnaire-view', 'summary-view', 'plan-view', 'risks-view', 'findings-view', 'state-view', 'knowledge-view', 'norms-view', 'contribute-view', 'about-view', 'render'].map((m): [string, string] => [m, `src/report/${m}.ts`]),
+  ['lang', 'src/engine/lang.ts'], ['rule-words', 'src/engine/rule-words.ts'], ['sha256', 'src/engine/sha256.ts'], ['permissions', 'src/engine/permissions.ts'], ['engine', 'src/engine/engine.ts'], ['questions', 'src/engine/questions.ts'], ['answers', 'src/engine/answers.ts'], ['risk', 'src/engine/risk.ts'], ['controls', 'src/engine/controls.ts'], ['settings', 'src/engine/settings.ts'], ['analysis', 'src/engine/analysis.ts'], ['schema-name', 'src/engine/schema-name.ts'], ['contribution', 'src/engine/contribution.ts'],
+  ...['glossary', 'basis', 'scope', 'view', 'changes', 'inventory', 'questionnaire-view', 'summary-view', 'plan-view', 'risks-view', 'evidence', 'findings-view', 'state-view', 'knowledge-view', 'norms-view', 'contribute-view', 'about-view', 'render'].map((m): [string, string] => [m, `src/report/${m}.ts`]),
 ];
 
 /* stripTypeScriptTypes prints an "experimental" warning on every run: not useful to someone running a scan. */

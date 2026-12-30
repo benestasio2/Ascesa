@@ -1,0 +1,16 @@
+{
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
+  "id": "r32-limite-scelto-dalla-persona",
+  "title": "L’indirizzo l’ha scritto la persona nelle sue impostazioni: media",
+  "rule": "R32",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R32",
+        "agent": "cc",
+        "severity": "medium"
+      }
+    ]
+  }
+}

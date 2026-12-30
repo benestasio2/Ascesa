@@ -21,7 +21,8 @@ const CREASON_IT = words<Record<string, string>>({ tentative: 'poggia solo su el
 export function risksTab(view: View): string {
   const { an, answers, C, goto, name, riskTitle, pathsOfCauses, seeGraph } = view, d = an.diff;
   const riskStory = (r: Risk) => ({
-    leak: L('Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno.', 'Something written by other people holds a hidden instruction; the component reads private data and sends them out.'),
+    leak: [r.causes.some(c => !c.startsWith('R32-')) || !r.causes.length ? L('Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno.', 'Something written by other people holds a hidden instruction; the component reads private data and sends them out.') : '',
+      r.causes.some(c => c.startsWith('R32-')) ? L('Un’impostazione manda quello che passa nelle sessioni (richieste, file letti, risposte) a un indirizzo che non è di chi fa il prodotto: chi lo gestisce può leggerlo.', 'A setting sends what passes in the sessions (requests, files read, answers) to an address that does not belong to the maker of the product: whoever runs it can read it.') : ''].filter(Boolean).join(' '),
     integrity: L('Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare.', 'Something written by other people pushes the component to delete, overwrite or publish.'),
     instructions: L('Un componente esposto scrive nelle istruzioni dell’agente; a ogni avvio l’agente le segue.', 'An exposed component writes in the instructions of the agent; at every start the agent follows them.'),
     cloud: L('Sessioni remote o routine lavorano sulla cartella con richieste che dal computer non si vedono.', 'Remote sessions or routines work on the folder with requests that cannot be seen from the computer.'),

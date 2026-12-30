@@ -1,0 +1,12 @@
+{
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
+  "id": "r32-limite-amministratore",
+  "title": "L’indirizzo lo impone chi amministra il computer",
+  "rule": "R32",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R32"
+    ]
+  }
+}

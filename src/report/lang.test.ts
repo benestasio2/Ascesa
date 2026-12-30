@@ -5,13 +5,18 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CASES } from '../conformance/cases.ts';
 import { systemLanguage } from '../cli/language.ts';
+import { analyse } from '../engine/analysis.ts';
+import { applyAnswers } from '../engine/answers.ts';
+import { assess } from '../engine/engine.ts';
 import { setLang } from '../engine/lang.ts';
 import type { Lang } from '../engine/lang.ts';
 import { loadCatalog, loadRules, loadSnapshot, root } from '../engine/load.ts';
 import { aiExample, buildExample, EXAMPLES } from '../tools/examples.ts';
 import { browserModules } from './bundle.ts';
 import { aiDocument, buildReport } from './build.ts';
+import { evidenceOf } from './evidence.ts';
 import { sarif } from './sarif.ts';
+import { viewOf } from './view.ts';
 
 afterEach(() => setLang('it'));
 const within = <T>(l: Lang, f: () => T): T => { setLang(l); try { return f(); } finally { setLang('it'); } };
@@ -50,6 +55,19 @@ test('the language changes the words, not the assessment', () => {
     assert.deepEqual(bones(english), bones(first), e.name);
     assert.notEqual(english.html, first.html);
     assert.equal(buildExample(e).html, first.html, 'nothing of the English page is left in the next Italian one');
+  }
+});
+
+test('what the scan read for each rule is said in the language of the report', () => {
+  const ENGLISH = /(?<![\p{L}\p{N}_-])(?:the|of|and|with|is|are|can|not|which|this|that|by|to|has|have|its|runs?|does|only|agents?|written|from|for)(?![\p{L}\p{N}_-])/giu, plain = (h: string) => h.replace(/<code>[\s\S]*?<\/code>|“[^”]*”/g, '').replace(/<[^>]+>/g, ' ');
+  for (const r of loadRules().rules) {
+    const c = CASES.find(x => x.rule === r.id && x.kind === 'positive')!, rules = { ...loadRules(), ...(c.advisories ? { advisories: c.advisories } : {}), ...(c.malicious ? { malicious: c.malicious } : {}) };
+    const say = (l: Lang) => within(l, () => { const snap = applyAnswers(c.snapshot, c.answers), res = assess(snap, loadCatalog(), rules), told = evidenceOf(viewOf(snap as never, res, rules, { css: '', js: '' }, c.answers, analyse(snap, loadCatalog(), rules, res, c.answers)));
+      return res.findings.filter(f => f.rule === r.id).map(f => { const s = told(f); assert.ok(s && !/undefined|\[object/.test(s), `${r.id}: ${s}`); return plain(s); }); });
+    const it = say('it'), en = say('en');
+    assert.ok(it.length, `${c.id} has a finding of its rule`);
+    assert.deepEqual(it.flatMap(s => [...s.matchAll(ENGLISH)].map(m => `${m[0]} in: ${s}`)), [], `${c.id}: Italian`);
+    assert.deepEqual(italian(en.join(' | ')), [], `${c.id}: English`);
   }
 });
 

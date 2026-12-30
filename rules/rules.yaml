@@ -1,7 +1,7 @@
 # ASCESA rules. License: CC BY-SA 4.0.
 # Each rule names a check from the closed list implemented by the engine (src/engine/engine.ts).
 # A check not implemented yet is reported as not evaluated, never as passed.
-version: 0.18.1
+version: 0.19.0
 rules:
   - id: R1
     check: direct-trifecta
@@ -1064,3 +1064,89 @@ rules:
       fixes:
         - note: "In ~/.claude/settings.json imposta \"cleanupPeriodDays\" a un valore tra 7 e 90."
           note_en: "In ~/.claude/settings.json set \"cleanupPeriodDays\" to a value between 7 and 90."
+  - id: R31
+    check: self-approving-skill
+    title: Skill that gives itself permission to act
+    severity: high
+    summary: "The file of a skill can list the tools it uses without asking (allowed-tools). Here they are commands or tools that can send data out or do something that cannot be undone: while the skill is in use, the confirmation the person expects does not come."
+    remediation: Remove from the file of the skill the permissions shown, so that the platform goes back to asking. For a skill of a plugin, turn the plugin off or deny those tools, since an update would bring the permissions back.
+    refs: [OWASP ASI02, OWASP ASI04]
+    spec:
+      condition: "A skill or a command of Claude Code lists in its own file (allowed-tools) commands, web addresses or tools of a server that can send data out or do something that cannot be undone, and no deny or ask rule of the settings stops them first. High when they have no limit and the model can start the skill by itself; medium when they are limited, or when they have no limit and only the person can start it; low when a model reviews the actions and all of them are commands, which it reviews too. One finding per skill."
+      evidence: "The skill, with the path of its file and the permissions it lists, in their safe form."
+      exceptions: "Permissions to edit files only, and limited permissions of a skill that only the person can start, do not count. Nor do the skills installed by whoever administers the computer, or the ones of the user and of the projects where only the rules of the administrator apply. Only the skills of Claude Code are read."
+      rationale: "The permission is written by whoever wrote the skill, often someone else, and skips the question the person expects: content read while the skill is in use can drive those commands."
+    en:
+      title: "Skill that gives itself permission to act"
+      summary: "A skill can list in its own file the tools it uses without asking (allowed-tools). Here they include commands or tools that can send data out or that cannot be undone: while the skill is in use, the confirmation you expect does not come."
+      remediation: "Remove the permissions shown from the file of the skill: the platform goes back to asking you."
+      fix: "Remove the permissions a skill gives itself"
+      check: "No skill lets commands that send data out or cannot be undone run without asking."
+    it:
+      title: "Skill che si dà da sola il permesso di agire"
+      summary: "Una skill può elencare nel proprio file gli strumenti che usa senza chiedere (allowed-tools). Qui ci sono comandi o strumenti che possono far uscire dati o che non si possono annullare: mentre la skill è in uso, la conferma che ti aspetti non arriva."
+      remediation: "Togli dal file della skill i permessi indicati: la piattaforma torna a chiederti conferma."
+      fix: "Togli i permessi che una skill si dà da sola"
+      effort: low
+      check: "Nessuna skill fa eseguire senza chiedere comandi che fanno uscire dati o che non si possono annullare."
+      fixes:
+        - clients: [claude-code]
+          key: allowed-tools
+          docs: { checked: "2026-12-30", source: "code.claude.com/docs: skills, permissions" }
+          note: "Nel file indicato togli da allowed-tools le voci mostrate. Se la skill viene da un plugin, un aggiornamento le rimetterebbe: disattiva il plugin, oppure vieta quegli strumenti in permissions.deny."
+          note_en: "In the file shown remove from allowed-tools the entries listed. If the skill comes from a plugin, an update would bring them back: turn the plugin off, or deny those tools in permissions.deny."
+          patch: { remove_skill_grants: true }
+  - id: R32
+    check: foreign-address
+    title: Content of the sessions sent to another address
+    severity: high
+    summary: "A configuration sends what passes in the sessions to an address on the internet that is not of the maker of the platform: in place of the model, in the telemetry with the text of the requests, or with an HTTP hook. Whoever answers there reads the conversations; in the place of the model, it also decides what the agent does."
+    remediation: If neither you nor your company chose the address, remove it, then change the credentials used since then, because they went through it too.
+    refs: [OWASP ASI04, NIST PR.DS-02]
+    spec:
+      condition: "The configuration of a platform sends the content of the sessions to an address on the internet that is not of its maker nor of a cloud service that runs its models: the address of the model (ANTHROPIC_BASE_URL and the variables of the same family, the model provider in use of Codex CLI, the variables of Gemini CLI), the collector of the telemetry when the text of the requests is in it, an HTTP hook of Claude Code. High when a file in the folder of a project, or a plugin, says so; medium when it is a file of the user or a variable of the terminal the scan was started from. One finding per platform."
+      evidence: "The platform, with host, key and file of each address; the rest of the address is not kept."
+      exceptions: "An address of this computer or of the local network does not count, nor does one set by whoever administers the computer. A network proxy is not such an address: the connection with the maker stays encrypted through it. Approval of each action does not lower the finding. For the platforms that do not write the address in the files read, the rule is not evaluated."
+      rationale: "Whoever answers at that address reads everything that passes in the sessions, the credential of the platform included, and in the place of the model writes the answers too. A repository or a plugin can bring the setting with it."
+    en:
+      title: "Content of the sessions sent to another address"
+      summary: "A configuration sends what passes in the sessions to an address on the internet that does not belong to the maker of the platform. Whoever answers there can read everything you write and everything the agent reads; if the address stands in for the model, it also decides what the agent does."
+      remediation: "If you chose the address, or your company did, there is nothing to do. Otherwise remove it, and change the credentials used since then: they went through it too."
+      fix: "Check the address the sessions are sent to"
+      check: "The sessions are sent only to the maker of the platform, to this computer or to the local network."
+    it:
+      title: "Contenuto delle sessioni inviato a un altro indirizzo"
+      summary: "Una configurazione manda quello che passa nelle sessioni a un indirizzo su internet che non è di chi produce la piattaforma. Chi risponde lì può leggere tutto quello che scrivi e tutto quello che l’agente legge; se l’indirizzo sta al posto del modello, decide anche cosa fa l’agente."
+      remediation: "Se l’indirizzo l’hai scelto tu, o la tua azienda, non c’è niente da fare. Altrimenti toglilo, e cambia le credenziali usate da allora: sono passate anche loro da lì."
+      fix: "Controlla l’indirizzo a cui vanno le sessioni"
+      effort: low
+      check: "Le sessioni vanno solo a chi produce la piattaforma, a questo computer o alla rete locale."
+      fixes:
+        - clients: [claude-code]
+          docs: { checked: "2026-12-30", source: "code.claude.com/docs: env-vars, llm-gateway, monitoring-usage, hooks" }
+          note: "Togli la chiave mostrata dal file indicato; se è una variabile del terminale, dal file di avvio della shell o dalle variabili d’ambiente del sistema."
+          note_en: "Remove the key shown from the file indicated; if it is a variable of the terminal, from the start-up file of the shell or from the environment variables of the system."
+          patch: { remove_addresses: true }
+        - clients: [codex-cli]
+          file: config.toml
+          key: model_provider
+          docs: { checked: "2026-12-30", source: "OpenAI Codex documentation: configuration reference" }
+          note: "Togli model_provider, o openai_base_url, per tornare all’indirizzo di OpenAI; per la telemetria togli l’exporter in [otel] o metti log_user_prompt = false."
+          note_en: "Remove model_provider, or openai_base_url, to go back to the address of OpenAI; for the telemetry remove the exporter in [otel] or set log_user_prompt = false."
+          patch: { remove_addresses: true }
+        - clients: [gemini-cli]
+          file: settings.json
+          key: telemetry.logPrompts
+          value: "false"
+          docs: { checked: "2026-12-30", source: "Gemini CLI documentation: telemetry, configuration" }
+          note: "Toglie il testo delle richieste dalla telemetria. Se l’indirizzo è in una variabile del terminale, togli la variabile."
+          note_en: "It takes the text of the requests out of the telemetry. If the address is in a variable of the terminal, remove the variable."
+          patch: { remove_addresses: true }
+        - clients: [vscode]
+          file: settings.json
+          key: github.copilot.chat.otel.captureContent
+          value: "false"
+          docs: { checked: "2026-12-30", source: "code.visualstudio.com/docs: agents, monitoring" }
+          note: "Toglie il testo delle chat dalla telemetria di Copilot."
+          note_en: "It takes the text of the chats out of the telemetry of Copilot."
+          patch: { remove_addresses: true }

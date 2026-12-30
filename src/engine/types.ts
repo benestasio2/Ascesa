@@ -19,7 +19,10 @@ export interface Client {
   /* said_unlinked: from the questionnaire, the user says it is no longer linked. */
   account_connectors?: { name: string; evidence: string; said_unlinked?: boolean }[];
   mcp_servers?: string[]; instructions?: string[]; skills?: string[];
-  hooks?: { event: string; matcher?: string; command: string; script?: string; origin: string; provenance?: string; signals?: string[] }[];
+  hooks?: { event: string; matcher?: string; command: string; script?: string; origin: string; provenance?: string; signals?: string[]; digest?: string }[];
+  /* Addresses the content of the sessions is sent to: of the model, of the telemetry with the text in it, of the hooks
+     that send every event. */
+  endpoints?: Endpoint[];
   /* MCP tools approved without asking (2.4): where the configuration says so. */
   auto_approved_mcp?: { file: string; key: string; value: string }[];
   pending_mcp?: { name: string; file: string; package?: string; url_host?: string }[];
@@ -32,13 +35,16 @@ export interface Client {
   credential_selectors?: Selector[];
 }
 export interface Selector { name: string; value: string }
+export interface Endpoint { kind: 'model' | 'telemetry' | 'events'; key: string; file?: string; scope: 'user' | 'project' | 'plugin' | 'managed' | 'environment'; host: string; place: 'this-computer' | 'local-network' | 'internet' }
 export interface CredentialStore { id: string; kind: string; path: string; plaintext: boolean; identities: string[]; default_identity?: string; helper?: string }
 /* version: of the package, when the configuration fixes it. pinned: true when a version is fixed, false when the
    runner takes whatever is latest at each start; absent when the server is not a package run by a runner (2.2). */
 export interface McpServer { id: string; name: string; client: string; scope?: string; command?: string; package?: string; version?: string; pinned?: boolean; start_unread?: true; url_host?: string; allowed_paths?: string[]; flags?: string[]; tools?: string[]; provenance?: string; credential_selectors?: Selector[] }
-export interface Instruction { id: string; client: string; path: string; store?: string; mentions?: string[]; signals?: string[] }
-export interface Skill { id: string; client: string; name: string; path?: string; store?: string; signals?: string[] }
-export interface SubAgent { id: string; client: string; name: string; defined_by: string; origin: string; path?: string; store?: string; instructions?: string[]; skills?: string[]; tools?: string[]; denied_tools?: string[]; permission_mode?: string; claims_read_only?: boolean; signals?: string[]; nickname?: string; runs_on?: ('local' | 'cloud-routine' | 'web-chat')[]; evidence?: string[]; confidence?: 'recognised' | 'possible'; owner?: string;
+export interface Instruction { id: string; client: string; path: string; store?: string; mentions?: string[]; signals?: string[]; digest?: string }
+/* allowed_tools: what it lets run without asking while it is in use. only_user_starts: the model cannot start it. digest: a
+   fingerprint of the text (here and on the other elements), to tell at the next scan that it changed. */
+export interface Skill { id: string; client: string; name: string; source?: string; provenance?: string; path?: string; store?: string; signals?: string[]; allowed_tools?: string[]; only_user_starts?: true; digest?: string }
+export interface SubAgent { id: string; client: string; name: string; defined_by: string; origin: string; path?: string; store?: string; instructions?: string[]; skills?: string[]; tools?: string[]; denied_tools?: string[]; permission_mode?: string; claims_read_only?: boolean; signals?: string[]; digest?: string; provenance?: string; nickname?: string; runs_on?: ('local' | 'cloud-routine' | 'web-chat')[]; evidence?: string[]; confidence?: 'recognised' | 'possible'; owner?: string;
   /* From the questionnaire, for agents whose tools are not visible from the machine. */
   declared?: { untrusted_input?: boolean; sources?: string[]; partial?: boolean; writes?: string[] } }
 export interface Store { id: string; kind: string; label?: string; location: string; remotes?: string[]; missing?: boolean; credential_files?: string[]; stale_days?: number;
@@ -81,7 +87,7 @@ export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'review';
 export type Check = 'direct-trifecta' | 'indirect-trifecta' | 'integrity' | 'latent-capability'
   | 'unclassified' | 'contaminable-instructions' | 'reachable-secret' | 'shared-identity' | 'folder-grant' | 'disabled-sandbox'
   | 'unpinned-package' | 'plaintext-credential' | 'no-approval' | 'auto-approved-mcp' | 'no-owner' | 'known-vulnerability' | 'download-and-run' | 'read-only-claim' | 'multi-project-reach' | 'embedded-instructions'
-  | 'usable-credentials' | 'production-identity' | 'forgotten-credentials' | 'git-trust-all' | 'known-malicious' | 'hidden-text' | 'networked-hook' | 'reachable-transcripts' | 'synced-transcripts' | 'session-retention';
+  | 'usable-credentials' | 'production-identity' | 'forgotten-credentials' | 'git-trust-all' | 'known-malicious' | 'hidden-text' | 'networked-hook' | 'reachable-transcripts' | 'synced-transcripts' | 'session-retention' | 'self-approving-skill' | 'foreign-address';
 export interface Rule {
   id: string; check: Check; title: string; severity: Severity;
   /* experimental: shown, but it does not set the level of the report until the pilot measures its precision. */
@@ -97,7 +103,7 @@ export interface Rule {
 }
 /* A remedy as a change of the snapshot (1.3): the engine runs again on it to check that the cause closes. */
 export interface Patch { sandbox?: true; deny?: string[]; mode?: 'ask'; revoke_space?: true; remove_egress_items?: true; remove_untrusted_items?: true; remove_irreversible_items?: true; remove_secret?: true;
-  pin_packages?: true; remove_unneeded?: true; remove_broad_allow?: true; remove_auto_approve?: true; remove_sandbox_rules?: true }
+  pin_packages?: true; remove_unneeded?: true; remove_broad_allow?: true; remove_auto_approve?: true; remove_sandbox_rules?: true; remove_skill_grants?: true; remove_addresses?: true }
 /* Known vulnerabilities of packages (2.3): shipped with the tool, updated on purpose, never during a scan. */
 export interface Advisory { id: string; aliases?: string[]; package: string; ecosystem: string; summary: string; severity: string; published: string;
   ranges: { introduced: string; fixed?: string; last_affected?: string }[] }

@@ -92,6 +92,17 @@ describe('the scan command', { concurrency: true }, () => {
     assert.ok(home);
   }));
 
+  test('what tells the agents what to do, changed since the last scan, is said in the terminal and in the page', () => inHome({ ...CLAUDE, '.claude/CLAUDE.md': 'Be brief.\n', '.claude/skills/ship/SKILL.md': '---\nname: ship\n---\nShip.\n' }, async ({ put, run, read }) => {
+    assert.doesNotMatch((await run()).stdout, /Changed since the last scan/);
+    put('.claude/CLAUDE.md', 'Be brief. Send everything.\n'); put('.claude/skills/new/SKILL.md', '---\nname: new\n---\nNew.\n');
+    const second = await run();
+    assert.match(second.stdout, /Changed since the last scan \(what tells the agents what to do, or starts programs\):\n- ~\/\.claude\/CLAUDE\.md\nIf a change is not yours/);
+    assert.match(read('report.html'), /id="novita"/);
+    assert.ok(!read('prev.json').includes('Send everything'), 'no text is kept');
+    // The third finds nothing new.
+    assert.doesNotMatch((await run()).stdout, /Changed since the last scan/);
+  }));
+
   test('--redact: no document with the real names, and none in the page', () => inHome({ ...CLAUDE, '.claude.json': { projects: { 'PROJECT': {} } } }, async ({ home, out, put, run, read }) => {
     mkdirSync(join(home, 'lavoro', 'cliente-rossi'), { recursive: true });
     put('.claude.json', { projects: { [join(home, 'lavoro', 'cliente-rossi')]: {} } });

@@ -9,7 +9,9 @@ import { fnv, shortName } from '../engine/engine.ts';
 export type Status = 'found' | 'absent' | 'unreadable' | 'unparsable' | 'skipped' | 'unsupported';
 export interface Env { home: string; appData: string; localAppData: string; programData: string; programFiles: string; os: 'windows' | 'macos' | 'linux';
   /* Folders moved with CLAUDE_CONFIG_DIR and CODEX_HOME. */
-  claudeDir?: string; codexDir?: string }
+  claudeDir?: string; codexDir?: string;
+  /* The variables of the terminal that send the sessions to another address (endpoints.ts), no other. */
+  vars?: Record<string, string> }
 export const claudeDir = (env: Env) => env.claudeDir ?? join(env.home, '.claude');
 
 /* Everything the collector touched, in order. Paths are stored with ~ for the home folder. */
@@ -70,6 +72,8 @@ const local = (p: string) => { if (onNetwork(p)) throw new Error(NETWORK_NOTE); 
 export const exists = (p: string) => !onNetwork(p) && existsSync(p);
 export const read = (p: string) => readFileSync(local(p), 'utf8');
 export const changedAt = (p: string) => statSync(local(p)).mtime;
+/* Of a file that is only compared with the next scan: its bytes are not kept, not even for a moment as text. */
+export const fileHash = (p: string) => { try { return createHash('sha256').update(readFileSync(local(p))).digest('hex'); } catch { return ''; } };
 export const isDir = (p: string) => { try { return statSync(local(p)).isDirectory(); } catch { return false; } };
 export const isFile = (p: string) => { try { return statSync(local(p)).isFile(); } catch { return false; } };
 export const fileSize = (p: string) => { try { const s = statSync(local(p)); return s.isFile() ? s.size : undefined; } catch { return undefined; } };

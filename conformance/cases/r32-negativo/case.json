@@ -1,0 +1,19 @@
+{
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
+  "id": "r32-negativo",
+  "title": "Il modello risponde da un servizio cloud che lo esegue",
+  "rule": "R32",
+  "kind": "negative",
+  "expect": {
+    "absent": [
+      "R32"
+    ],
+    "controls": [
+      {
+        "rule": "R32",
+        "subject": "cc",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

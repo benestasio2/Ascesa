@@ -11,9 +11,9 @@ import { schemaName } from '../engine/schema-name.ts';
 import { sha256 } from '../engine/sha256.ts';
 import type { RuleSet, Snapshot } from '../engine/types.ts';
 
-export const ASSESSMENT_SCHEMA_VERSION = '1.7.0';
+export const ASSESSMENT_SCHEMA_VERSION = '1.8.0';
 /* Version of the files written next to the report (7.1): result, previous scan, history. */
-export const FILE_SCHEMA_VERSION = '1.3.0';
+export const FILE_SCHEMA_VERSION = '1.4.0';
 
 export interface Integrity {
   algorithm: 'sha256';

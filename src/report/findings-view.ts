@@ -5,14 +5,13 @@ import type { Severity } from '../engine/types.ts';
 import { LEVELS } from '../engine/risk.ts';
 import { L, list, plural, words } from '../engine/lang.ts';
 import { basisOf, basisParts, notProven, toConfirm } from './basis.ts';
-import { esc, GRANTEE_IT, groupNotes, prepA, SEV_PLURAL } from './glossary.ts';
+import { evidenceOf } from './evidence.ts';
+import { archive, esc, GRANTEE_IT, groupNotes, SEV_PLURAL } from './glossary.ts';
 import { chip, ORIG_IT, RL_IT, SEV, SEV_CLASS, SEV_IT, uniqS } from './view.ts';
-import type { Agent, View } from './view.ts';
+import type { View } from './view.ts';
 
 const SIGNAL_IT = words<Record<string, string>>({ collection: 'in una raccolta di agenti', registry: 'in un elenco di agenti', 'routine-mentioned': 'citato come routine', 'skill-mentioned': 'citato come skill', 'skill-package': 'pacchetto di skill', 'role-content': 'descrive un ruolo', 'role-section': 'sezione di ruolo', 'trigger-phrase': 'frase di attivazione' },
   { collection: 'in a collection of agents', registry: 'in a list of agents', 'routine-mentioned': 'mentioned as a routine', 'skill-mentioned': 'mentioned as a skill', 'skill-package': 'skill package', 'role-content': 'describes a role', 'role-section': 'section about a role', 'trigger-phrase': 'trigger phrase' });
-/* Configuration keys of the folder grants, by kind of grantee (Claude Desktop). */
-const GRANT_KEY: Record<string, string> = { 'remote-session': 'preferences.remoteSessionFolderGrants', routine: 'preferences.routineFolderGrants' };
 const OUTC = words<Record<string, [string, string]>>({ passed: ['superato', 'ok'], failed: ['fallito', 'crit'], 'not-applicable': ['non applicabile', 'info'], 'not-evaluated': ['non valutato', 'med'] }, { passed: ['passed', 'ok'], failed: ['failed', 'crit'], 'not-applicable': ['not applicable', 'info'], 'not-evaluated': ['not assessed', 'med'] });
 const CH_IT = words<Record<string, [string, string]>>({ new: ['nuova', 'crit'], worse: ['peggiorata', 'high'], persistent: ['persistente', 'info'], better: ['migliorata', 'ok'] }, { new: ['new', 'crit'], worse: ['worse', 'high'], persistent: ['still there', 'info'], better: ['better', 'ok'] });
 const REMEDY_IT = words<Record<string, [string, string]>>({ closes: ['rimedio verificato: chiude la causa', 'ok'], partial: ['parziale: riduce, non chiude', 'med'],
@@ -23,7 +22,7 @@ const REMEDY_IT = words<Record<string, [string, string]>>({ closes: ['rimedio ve
   applied: ['remedy already applied: the severity shown takes it into account', 'ok'] });
 
 export function findingsTab(view: View): string {
-  const { snap, res, rules, an, f, C, byId, clients, grants, t, name, goto, withCap, edgeOf, reasoning, approvalWhy, pathText, originOf, scenarios, pathsOfCauses, seeGraph, platforms, ctlRules, fullR, partR, noneR } = view;
+  const { snap, res, rules, an, f, C, byId, clients, grants, t, name, goto, reasoning, pathText, originOf, scenarios, pathsOfCauses, seeGraph, platforms, ctlRules, fullR, partR, noneR } = view;
   const d = an.diff, ctl = res.controls;
   const fromAnswers = C.filter(c => c.basis === 'declared').length;
   const storeOf = (id: string) => (snap.stores ?? []).find(s => s.id === id);
@@ -48,51 +47,7 @@ ${deducedOn.length ? `<p class="small basis deduced-note">${L(`Le capacità di $
     const pl = parallel(x);
     return pl ? `<ul class="ents">${pl[0].map(s => `<li><b>${esc(name(s))}</b> → <b>${esc(name(pl[1]))}</b></li>`).join('')}</ul>` : `<span class="path">${pathText(x.path)}</span>`;
   };
-  // Writers: components by name; sessions and routines grouped by kind, their original references in small type.
-  const writers = (ids: string[]) => {
-    const own = ids.filter(id => !grants.has(id)).map(id => esc(name(id)));
-    const kinds = [...new Set(ids.filter(id => grants.has(id)).map(id => grants.get(id)!.grantee.kind))];
-    const groups = kinds.map(k => { const gs = ids.filter(id => grants.get(id)?.grantee.kind === k).map(id => grants.get(id)!);
-      return k === 'other' ? L('altri scrittori dichiarati nel questionario', 'other writers declared in the questionnaire') : `${gs.length} ${esc((GRANTEE_IT[k] ?? [k, k])[gs.length === 1 ? 0 : 1])} <span class="small">(${gs.map(g => `<code>${esc(g.grantee.ref)}</code>`).join(', ')})</span>`; });
-    return list([...own, ...groups]);
-  };
-  const ACT_IT: Record<string, string> = L({ yes: 'ognuna chiede conferma', filtered: 'le controlla un modello, che chiede a te solo per alcune', partial: 'alcune non chiedono conferma', no: 'nessuna chiede conferma', unverified: 'dalla configurazione non risulta se chiedono conferma' },
-    { yes: 'each one asks for confirmation', filtered: 'a model checks them and asks you only about some', partial: 'some do not ask for confirmation', no: 'none asks for confirmation', unverified: 'the configuration does not say whether they ask for confirmation' });
-  const evidenceIt = (x: Finding, who?: string[]): string => {
-    const a = x.agent ? byId.get(x.agent) : undefined, c = a ? clients.get(a.client) : undefined;
-    const legsOf = (ag: Agent | undefined) => L(`dati privati: ${esc(list(withCap(ag, 'P')) || '—')}; invio all’esterno: ${esc(list(withCap(ag, 'E')) || '—')}`, `private data: ${esc(list(withCap(ag, 'P')) || '—')}; sending data out: ${esc(list(withCap(ag, 'E')) || '—')}`);
-    switch (x.rule) {
-      case 'R1': return L(`Contenuti non fidati: ${esc(list(withCap(a, 'U')) || '—')}; ${legsOf(a)}.`, `Untrusted content: ${esc(list(withCap(a, 'U')) || '—')}; ${legsOf(a)}.`);
-      case 'R2': return L(`Contenuti non fidati attraverso ${pathText(a?.indirect_path.slice(0, -1) ?? [])}; ${legsOf(a)}.`, `Untrusted content through ${pathText(a?.indirect_path.slice(0, -1) ?? [])}; ${legsOf(a)}.`);
-      case 'R3': return L(`Azioni irreversibili: ${esc(list(withCap(a, 'A')))}; ${ACT_IT[a?.approval.act ?? 'unverified']}${a?.confined ? '; la sandbox tiene i comandi nella cartella di lavoro, senza rete' : ''}.`, `Irreversible actions: ${esc(list(withCap(a, 'A')))}; ${ACT_IT[a?.approval.act ?? 'unverified']}${a?.confined ? '; the sandbox keeps the commands in the working folder, without network' : ''}.`);
-      case 'R5': return L(`“${esc(name(x.evidence[0]))}” non è nel catalogo.`, `“${esc(name(x.evidence[0]))}” is not in the catalog.`);
-      case 'R6': {
-        const s = x.evidence[0], hop = x.path[x.path.indexOf(s) - 1], sync = hop && edgeOf(hop, s)?.type === 'syncs';
-        return L(`${esc(name(s))} <code>${esc(storeOf(s)?.location ?? '')}</code> dà istruzioni ${esc(prepA(list(who ?? [name(x.agent)])))} e ci può scrivere ${writers(x.evidence.slice(1))}${sync ? ` (attraverso ${esc(name(hop))}, sincronizzata con lo stesso repository remoto)` : ''}.`, `${esc(name(s))} <code>${esc(storeOf(s)?.location ?? '')}</code> gives instructions to ${esc(list(who ?? [name(x.agent)]))} and can be written by ${writers(x.evidence.slice(1))}${sync ? ` (through ${esc(name(hop))}, in sync with the same remote repository)` : ''}.`);
-      }
-      case 'R7': { const s = (snap.secrets ?? []).find(y => y.id === x.evidence[0]) as { name: string; kind: string; file?: string } | undefined; return s ? L(`Credenziale <code>${esc(s.name)}</code>${s.file ? ` in <code>${esc(s.file)}</code>` : ''}, valore non conservato.`, `Credential <code>${esc(s.name)}</code>${s.file ? ` in <code>${esc(s.file)}</code>` : ''}, value not kept.`) : esc(x.detail); }
-      case 'R8': return L(`${plural(x.path.length - 1, 'piattaforma usa', 'piattaforme usano')} lo stesso account: ${esc(name(x.path[0]))}.`, `${plural(x.path.length - 1, 'platform uses', 'platforms use')} the same account: ${esc(name(x.path[0]))}.`);
-      case 'R9': {
-        const gs = x.evidence.map(id => grants.get(id)!).filter(Boolean), g = gs[0], cl = clients.get(x.agent ?? '');
-        const folder = g?.folders.find(fo => storeOf(x.path[x.path.length - 1])?.location === fo) ?? g?.folders[0] ?? '';
-        const key = g && cl?.kind === 'claude-desktop' ? GRANT_KEY[g.grantee.kind] : undefined;
-        return L(`${gs.length} ${esc((GRANTEE_IT[g?.grantee.kind ?? ''] ?? ['accesso', 'accessi'])[gs.length === 1 ? 0 : 1])} su <code>${esc(folder)}</code>${key ? `: <code>${esc(cl?.config_files?.[0] ?? '')}</code> → <code>${esc(key)}</code>` : ''}. Riferimenti: ${gs.map(y => `<code>${esc(y.grantee.ref)}</code>`).join(', ')}.${cl?.declared_grants?.[folder] === 'yes' ? ' Hai indicato che serve ancora: accesso voluto.' : ''}`, `${gs.length} ${esc((GRANTEE_IT[g?.grantee.kind ?? ''] ?? ['grant', 'grants'])[gs.length === 1 ? 0 : 1])} on <code>${esc(folder)}</code>${key ? `: <code>${esc(cl?.config_files?.[0] ?? '')}</code> → <code>${esc(key)}</code>` : ''}. References: ${gs.map(y => `<code>${esc(y.grantee.ref)}</code>`).join(', ')}.${cl?.declared_grants?.[folder] === 'yes' ? ' You said it is still needed: intended access.' : ''}`);
-      }
-      case 'R10': { const n = Object.values(c?.sandbox?.filesystem ?? {}).flat().length; return `<code>${esc(c?.config_files?.[0] ?? '')}</code> → <code>sandbox.enabled</code> = <code>false</code>${n ? L(`, con ${n} regole sui file scritte`, `, with ${n} rules on files written`) : ''}.`; }
-      case 'R11': { const m = (snap.mcp_servers ?? []).find(y => y.id === x.evidence[0]); return L(`Il server <code>${esc(m?.name ?? '')}</code> avvia il pacchetto <code>${esc(m?.package ?? '')}</code> senza una versione fissata.`, `The server <code>${esc(m?.name ?? '')}</code> starts the package <code>${esc(m?.package ?? '')}</code> without a fixed version.`); }
-      case 'R12': { const sec = (snap.secrets ?? []).find(y => y.id === x.evidence[0]); return L(`Credenziale <code>${esc(sec?.name ?? '')}</code> scritta in <code>${esc(x.evidence[1] || 'un file di configurazione')}</code>; il valore non viene conservato.${sec?.kind === 'permission-rule' ? ' È dentro un comando salvato tra i permessi.' : ''}`, `Credential <code>${esc(sec?.name ?? '')}</code> written in <code>${esc(x.evidence[1] || 'a configuration file')}</code>; the value is not kept.${sec?.kind === 'permission-rule' ? ' It is inside a command saved among the permissions.' : ''}`); }
-      case 'R13': return approvalWhy(a);
-      case 'R14': return (c?.auto_approved_mcp ?? []).map(e => `<code>${esc(e.file)}</code> → <code>${esc(e.key)}</code> = <code>${esc(e.value)}</code>`).join('; ') || esc(x.detail);
-      case 'R15': return L(`${esc(name(x.path[0]))}: nessun responsabile dichiarato nel questionario.`, `${esc(name(x.path[0]))}: no owner declared in the questionnaire.`);
-      case 'R16': { const m = (snap.mcp_servers ?? []).find(y => y.id === x.evidence[0]), ad = rules.advisories?.advisories.find(y => y.id === x.evidence[1]);
-        return `<code>${esc(m?.package ?? '')}</code> ${esc(m?.version ?? '')}${L(`: avviso <code>${esc(x.evidence[1])}</code>${ad?.aliases?.length ? ` (${esc(ad.aliases.join(', '))})` : ''}${ad?.ranges[0]?.fixed ? `, corretto dalla versione ${esc(ad.ranges[0].fixed)}` : ''}. Archivio ${esc(rules.advisories?.source ?? '')}, aggiornato al ${esc(rules.advisories?.updated ?? '')}.`, `: advisory <code>${esc(x.evidence[1])}</code>${ad?.aliases?.length ? ` (${esc(ad.aliases.join(', '))})` : ''}${ad?.ranges[0]?.fixed ? `, fixed from version ${esc(ad.ranges[0].fixed)}` : ''}. Archive ${esc(rules.advisories?.source ?? '')}, updated on ${esc(rules.advisories?.updated ?? '')}.`)}`; }
-      case 'R25': { const m = (snap.mcp_servers ?? []).find(y => y.id === x.evidence[0]), e = rules.malicious?.entries.find(y => y.id === x.evidence[1]);
-        return `<code>${esc(m?.package ?? '')}</code>${m?.version ? ` ${esc(m.version)}` : ''}${L(`: segnalato come malevolo in <code>${esc(x.evidence[1])}</code>${e ? (e.versions === '*' ? ', in tutte le versioni' : ', in questa versione') : ''}. Elenco ${esc(rules.malicious?.source ?? '')}, aggiornato al ${esc(rules.malicious?.updated ?? '')}.`, `: reported as malicious in <code>${esc(x.evidence[1])}</code>${e ? (e.versions === '*' ? ', in every version' : ', in this version') : ''}. List ${esc(rules.malicious?.source ?? '')}, updated on ${esc(rules.malicious?.updated ?? '')}.`)}`; }
-      case 'R17': { const f = [...(snap.instructions ?? []), ...(snap.skills ?? [])].find(y => y.id === x.evidence[0]); return `<code>${esc(f?.path ?? x.evidence[0])}${L('</code> dice di scaricare codice ed eseguirlo; il testo non è stato conservato.', '</code> says to download code and run it; the text was not kept.')}`; }
-      case 'R18': { const ag = (snap.agents ?? []).find(y => y.id === x.agent); return L(`${esc(ag?.name ?? x.agent ?? '')} si descrive di sola lettura, ma ${ag?.tools ? `ha gli strumenti <code>${esc(ag.tools.join(', '))}</code>` : 'ha tutti gli strumenti della piattaforma'}.`, `${esc(ag?.name ?? x.agent ?? '')} describes itself as read-only, but ${ag?.tools ? `has the tools <code>${esc(ag.tools.join(', '))}</code>` : 'has all the tools of the platform'}.`); }
-      default: return esc(x.detail);
-    }
-  };
+  const evidenceIt = evidenceOf(view);
   // Concrete remedies (F1): the platform's file, key, value and block; the space involved by name.
   const kindOf = (id: string | null) => { if (!id) return undefined; const a = byId.get(id), g = grants.get(id); return a ? clients.get(a.client)?.kind : g ? clients.get(g.client)?.kind : clients.get(id)?.kind; };
   const fileFor = (file: string, kinds: string[] | undefined) => snap.clients.filter(c => !kinds || kinds.includes(c.kind)).flatMap(c => (clients.get(c.id)?.config_files ?? [])).find(p => p.endsWith(file)) ?? file;
@@ -170,7 +125,7 @@ ${L('<dt>Riferimenti</dt>', '<dt>References</dt>')}<dd>${esc(fs[0].refs.join(', 
   // Controls run (2.1): every rule with the outcome on each subject. No findings means something only next to this list.
   const adv = rules.advisories;
   const controlsBox = `<section id="controlli">${L(`<h2>Controlli eseguiti</h2><p class="lead">${coverageLine} I controlli falliti sono le cause elencate sopra. “Superato” vale solo per ciò che la configurazione mostra; un componente non visibile dal computer è “non valutato”, mai superato.</p>`, `<h2>Checks run</h2><p class="lead">${coverageLine} The checks that failed are the causes listed above. “Passed” holds only for what the configuration shows; a component that cannot be seen from the computer is “not assessed”, never passed.</p>`)}
-<p class="small">${adv ? L(`Vulnerabilità note: archivio ${esc(adv.source)}, aggiornato al ${esc(adv.updated)}, ${plural(adv.advisories.length, 'avviso', 'avvisi')} per ${plural(adv.packages_checked.length, 'pacchetto', 'pacchetti')} del catalogo. Un avviso pubblicato dopo quella data non è nel confronto.`, `Known vulnerabilities: archive ${esc(adv.source)}, updated on ${esc(adv.updated)}, ${plural(adv.advisories.length, 'advisory', 'advisories')} for ${plural(adv.packages_checked.length, 'package', 'packages')} of the catalog. An advisory published after that date is not in the comparison.`) : L('Archivio delle vulnerabilità note non disponibile: il confronto delle versioni non è stato fatto.', 'The archive of known vulnerabilities is not available: versions were not compared.')} ${rules.malicious ? L(`Pacchetti malevoli noti: elenco ${esc(rules.malicious.source)}, aggiornato al ${esc(rules.malicious.updated)}, controllato su tutti i pacchetti dei server, anche fuori dal catalogo.`, `Known malicious packages: list ${esc(rules.malicious.source)}, updated on ${esc(rules.malicious.updated)}, checked against all the packages of the servers, also the ones outside the catalog.`) : L('Elenco dei pacchetti malevoli non disponibile: il controllo non è stato fatto.', 'The list of malicious packages is not available: the check was not made.')}</p>
+<p class="small">${adv ? L(`Vulnerabilità note: archivio ${esc(archive(adv.source))}, aggiornato al ${esc(adv.updated)}, ${plural(adv.advisories.length, 'avviso', 'avvisi')} per ${plural(adv.packages_checked.length, 'pacchetto', 'pacchetti')} del catalogo. Un avviso pubblicato dopo quella data non è nel confronto.`, `Known vulnerabilities: archive ${esc(archive(adv.source))}, updated on ${esc(adv.updated)}, ${plural(adv.advisories.length, 'advisory', 'advisories')} for ${plural(adv.packages_checked.length, 'package', 'packages')} of the catalog. An advisory published after that date is not in the comparison.`) : L('Archivio delle vulnerabilità note non disponibile: il confronto delle versioni non è stato fatto.', 'The archive of known vulnerabilities is not available: versions were not compared.')} ${rules.malicious ? L(`Pacchetti malevoli noti: elenco ${esc(archive(rules.malicious.source))}, aggiornato al ${esc(rules.malicious.updated)}, controllato su tutti i pacchetti dei server, anche fuori dal catalogo.`, `Known malicious packages: list ${esc(archive(rules.malicious.source))}, updated on ${esc(rules.malicious.updated)}, checked against all the packages of the servers, also the ones outside the catalog.`) : L('Elenco dei pacchetti malevoli non disponibile: il controllo non è stato fatto.', 'The list of malicious packages is not available: the check was not made.')}</p>
 <details class="plain">${L('<summary>Esito di ogni controllo</summary>', '<summary>Outcome of every check</summary>')}<div class="tablewrap"><table class="scale"><thead><tr>${L('<th>Regola</th><th>Controllo</th><th>Esito per elemento</th>', '<th>Rule</th><th>Check</th><th>Outcome for each element</th>')}</tr></thead><tbody>${rules.rules.map(r => {
     const mine = ctl.filter(k => k.rule === r.id);
     const groups = new Map<string, { o: string; note?: string; subs: string[] }>();

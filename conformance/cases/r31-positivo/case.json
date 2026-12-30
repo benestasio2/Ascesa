@@ -1,0 +1,23 @@
+{
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
+  "id": "r31-positivo",
+  "title": "Una skill che il modello può avviare pubblica con git e chiama qualunque indirizzo senza chiedere",
+  "rule": "R31",
+  "kind": "positive",
+  "expect": {
+    "present": [
+      {
+        "rule": "R31",
+        "agent": "cc",
+        "severity": "high"
+      }
+    ],
+    "controls": [
+      {
+        "rule": "R31",
+        "subject": "cc",
+        "outcome": "failed"
+      }
+    ]
+  }
+}

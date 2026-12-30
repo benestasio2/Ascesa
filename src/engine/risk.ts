@@ -58,11 +58,13 @@ export const SCENARIO: Record<string, RiskKind> = { R1: 'leak', R2: 'leak', R7: 
   // Hidden text in instructions changes what the agent does; a command run at every event can bring code in or data out.
   R26: 'instructions', R27: 'integrity',
   // Session transcripts another exposed platform can read: one more way for what the sessions saw to leave.
-  R28: 'leak' };
+  R28: 'leak',
+  // What passes in the sessions goes to an address of someone else because a configuration says so: no attack needed.
+  R32: 'leak' };
 /* Every factor of the likelihood and its points: the exposure, then the settings (approval-*: from nothing asked to every
    action confirmed). The register and the method in the page read this table; a test compares it with spec/method.md and
    with the schema of the export. */
-export const FACTORS: Record<string, number> = { 'exposure-direct': 3, 'exposure-indirect-1': 2, 'exposure-indirect-2': 1, 'exposure-cloud': 2, 'exposure-latent': 1, 'known-malicious': 3,
+export const FACTORS: Record<string, number> = { 'exposure-direct': 3, 'exposure-indirect-1': 2, 'exposure-indirect-2': 1, 'exposure-cloud': 2, 'exposure-address': 3, 'exposure-latent': 1, 'known-malicious': 3,
   'approval-no': 1, 'approval-partial': 0.5, 'approval-unverified': 0.5, 'approval-filtered': -0.5, 'approval-yes': -1, 'sandbox-confined': -1, 'no-network-sandbox': 1, 'auto-mcp': 1, supply: 1 };
 
 /* Entries with a shell that sends data out: only without a network sandbox (Claude Code, Codex), or always (VS Code). They
@@ -155,7 +157,11 @@ function register(snap: Snapshot, res: Picture, opts: RiskOptions): Risk[] {
     // Exposure: direct trifecta 3; indirect by number of intermediate steps (one: 2, more: 1).
     const hops = (p: string[]) => Math.max(1, p.length - 2);
     let cap: number | undefined;
-    if (g.kind === 'leak' || g.kind === 'integrity') {
+    // A leak through an address written in a configuration (R32) needs no untrusted content, and no confirmation stops it.
+    // Written by a project or a plugin it is under way; chosen by the user it is only possible.
+    const others = ['R1', 'R2', 'R7', 'R28'].some(r => rules.has(r)), sent = fs.some(f => f.rule === 'R32' && f.severity === 'high'), apart = g.kind === 'leak' && (sent || !others);
+    if (apart) add(sent ? 'exposure-address' : 'exposure-latent');
+    else if (g.kind === 'leak' || g.kind === 'integrity') {
       const direct = rules.has('R1') || (a?.ingress === 'direct' && (rules.has('R3') || rules.has('R7') || rules.has('R28')));
       if (direct) add('exposure-direct');
       else if (a && a.ingress !== 'none') {
@@ -174,14 +180,14 @@ function register(snap: Snapshot, res: Picture, opts: RiskOptions): Risk[] {
     // Settings of the platform.
     // The approval that counts: before data leave for a leak, before an irreversible action for the others.
     const approval = a?.approval ?? (cl ? res.agents.find(x => x.id === cl.id)?.approval : undefined), acting = ['leak', 'integrity', 'instructions'].includes(g.kind);
-    if (acting && approval) add(`approval-${g.kind === 'leak' ? approval.out : approval.act}`);
+    if (acting && approval && (!apart || (others && ['no', 'partial', 'unverified'].includes(approval.out)))) add(`approval-${g.kind === 'leak' ? approval.out : approval.act}`);
     // Commands closed in the work folder, without network: what they can break stays there.
     if (g.kind === 'integrity' && a?.confined) add('sandbox-confined');
     // The network sandbox limits only the shell: MCP servers run as processes of their own, account connectors send
     // from the cloud. Without it, a shell that can send data out raises the likelihood; with it, the shell has no
     // egress left (the catalog removes it), so what still sends out is not limited by the sandbox and nothing is
     // lowered. Without the catalog, any egress that does not come from an account connector counts as the shell's.
-    if (g.kind === 'leak' && a?.caps.includes('E') && !networkRestricted(snap.host.os, cl)) {
+    if (g.kind === 'leak' && others && a?.caps.includes('E') && !networkRestricted(snap.host.os, cl)) {
       const cloud = new Set((cl?.account_connectors ?? []).map(x => x.name));
       const out = a.items.filter(it => it.caps.includes('E'));
       if (out.some(it => boxed ? boxed.has(it.entry ?? '') : !cloud.has(it.name))) add('no-network-sandbox');

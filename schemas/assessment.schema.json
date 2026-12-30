@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:ascesa:schema:assessment:1.7.0",
+  "$id": "urn:ascesa:schema:assessment:1.8.0",
   "title": "ASCESA assessment",
   "description": "Complete export of one assessment (assessment.json): everything the report shows. The result of the engine, the analysis (risks, common controls and norms, knowledge, plan, comparison with the previous scan, history, questionnaire), the versions and the SHA-256 fingerprints of every input. Deterministic: same inputs, same file. License: CC BY-SA 4.0.",
   "type": "object",
   "additionalProperties": false,
   "required": ["$schema", "schema_version", "versions", "integrity", "redacted", "result", "analysis"],
   "properties": {
-    "$schema": { "type": "string", "pattern": "^(urn:ascesa:schema:assessment:|https://ascesa\\.dev/schemas/assessment/)1\\.[0-7]\\.0$", "description": "The name of this format. Files written up to 0.8.0 carry it as a web address: only a name, nothing is there." },
-    "schema_version": { "description": "1.1.0 adds optional fields (experimental rules), 1.2.0 the attack paths and choke points, 1.3.0 the choke points together, 1.4.0 the confidence of each risk, 1.5.0 the exit channels of leak risks, 1.6.0 more settings in the likelihood and the remedies already in place, 1.7.0 the actions to begin with; files written with an earlier version stay valid.", "enum": ["1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0", "1.6.0", "1.7.0"] },
+    "$schema": { "type": "string", "pattern": "^(urn:ascesa:schema:assessment:|https://ascesa\\.dev/schemas/assessment/)1\\.[0-8]\\.0$", "description": "The name of this format. Files written up to 0.8.0 carry it as a web address: only a name, nothing is there." },
+    "schema_version": { "description": "1.1.0 adds optional fields (experimental rules), 1.2.0 the attack paths and choke points, 1.3.0 the choke points together, 1.4.0 the confidence of each risk, 1.5.0 the exit channels of leak risks, 1.6.0 more settings in the likelihood and the remedies already in place, 1.7.0 the actions to begin with, 1.8.0 the changes of the plan as text, what is already in place and the texts that changed since the previous scan; files written with an earlier version stay valid.", "enum": ["1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0", "1.6.0", "1.7.0", "1.8.0"] },
     "versions": {
       "type": "object", "additionalProperties": false, "required": ["engine", "rules", "controls", "questions", "report", "collector"],
       "properties": {
@@ -29,7 +29,7 @@
       }
     },
     "redacted": { "description": "Personal identifiers replaced by stable placeholders (--redact).", "type": "boolean" },
-    "result": { "$ref": "urn:ascesa:schema:result:1.3.0" },
+    "result": { "$ref": "urn:ascesa:schema:result:1.4.0" },
     "analysis": {
       "type": "object", "additionalProperties": false,
       "required": ["calibration", "knowledge", "interventions", "plan", "remediation", "treatment", "impact", "history", "level", "remedies", "inventory", "risks", "risk", "threshold", "blindRisks"],
@@ -66,6 +66,21 @@
             "after": { "type": "object", "additionalProperties": false, "required": ["level", "tentative", "above", "count"],
               "properties": { "level": { "type": ["string", "null"] }, "tentative": { "type": "boolean" }, "above": { "type": "integer" }, "count": { "type": "integer" }, "worst_case_level": { "description": "The higher level an unknown component still in place could lead to (since 1.7.0).", "type": "string" } } } }
         },
+        "paste": {
+          "description": "The rows of the plan that are settings, as text to merge into the files (since 1.8.0): one block for each file, what has to go by file and key (no values: the whole key; no file: a variable of the terminal), the rows left to do by hand and the ones that take a tool away, in the text only when chosen. rows: keys of the rows of the plan.",
+          "type": "object", "additionalProperties": false, "required": ["files", "remove", "by_hand", "optional"],
+          "properties": {
+            "files": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["file", "values", "text", "rows"], "properties": { "file": { "type": "string" }, "values": { "type": "object" }, "text": { "type": "string" }, "rows": { "type": "array", "items": { "type": "string" } } } } },
+            "remove": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["file", "key", "values", "rows"], "properties": { "file": { "type": "string" }, "key": { "type": "string" }, "values": { "type": "array", "items": { "type": "string" } }, "rows": { "type": "array", "items": { "type": "string" } } } } },
+            "by_hand": { "type": "array", "items": { "type": "string" } }, "optional": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "defences": {
+          "description": "What already protects the person, only as read in the configuration (since 1.8.0): platforms where a person confirms each action, with all their agents (asks), platforms whose commands run in the sandbox with a limited network (confined), MCP servers a verified entry of the catalog says can only read (read_only), servers installed as packages with a fixed version (fixed).",
+          "type": "object", "additionalProperties": false, "required": ["asks", "confined", "read_only", "fixed"],
+          "properties": { "asks": { "type": "array", "items": { "type": "string" } }, "confined": { "type": "array", "items": { "type": "string" } }, "read_only": { "type": "array", "items": { "type": "string" } },
+            "fixed": { "type": "object", "additionalProperties": false, "required": ["count", "of"], "properties": { "count": { "type": "integer", "minimum": 0 }, "of": { "type": "integer", "minimum": 0 } } } }
+        },
         "impact": {
           "type": "object", "additionalProperties": false, "required": ["byFinding", "byCause", "data"],
           "properties": {
@@ -75,7 +90,7 @@
           }
         },
         "diff": { "$ref": "#/$defs/diff" },
-        "history": { "type": "array", "items": { "$ref": "urn:ascesa:schema:history:1.3.0#/$defs/entry" } },
+        "history": { "type": "array", "items": { "$ref": "urn:ascesa:schema:history:1.4.0#/$defs/entry" } },
         "level": {
           "description": "Worst open cause, by severity of the findings.",
           "type": "object", "required": ["severity", "confirmed", "tentative", "open"],
@@ -148,7 +163,7 @@
           "properties": {
             "points": { "type": "number" }, "value": { "type": "integer", "minimum": 1, "maximum": 4 }, "cap": { "type": "integer", "minimum": 1, "maximum": 4 },
             "factors": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["code", "points"],
-              "properties": { "code": { "enum": ["exposure-direct", "exposure-indirect-1", "exposure-indirect-2", "exposure-cloud", "exposure-latent", "known-malicious", "approval-no", "approval-partial", "approval-unverified", "approval-filtered", "approval-yes", "sandbox-confined", "no-network-sandbox", "network-restricted", "auto-mcp", "supply"] }, "points": { "type": "number" } } } }
+              "properties": { "code": { "enum": ["exposure-direct", "exposure-indirect-1", "exposure-indirect-2", "exposure-cloud", "exposure-address", "exposure-latent", "known-malicious", "approval-no", "approval-partial", "approval-unverified", "approval-filtered", "approval-yes", "sandbox-confined", "no-network-sandbox", "network-restricted", "auto-mcp", "supply"] }, "points": { "type": "number" } } } }
           }
         },
         "consequence": {
@@ -210,6 +225,7 @@
         "risksUnknown": { "description": "The previous scan did not keep its risks (files written before ASCESA 0.5): byRisk and risksGone are empty and say nothing (since 1.7.0).", "const": true },
         "tool": { "description": "ASCESA between the two scans: same engine, rules and catalog, changed, or unknown.", "enum": ["same", "changed", "unknown"] },
         "components": { "description": "MCP servers in both scans whose package, version, command or address changed: only the fields, never the values.", "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "fields"], "properties": { "id": { "type": "string" }, "fields": { "type": "array", "items": { "enum": ["package", "version", "command", "address"] } } } } },
+        "texts": { "description": "Texts the agents obey (instruction files, skills, agents) and commands a platform starts by itself, changed or not there before (since 1.8.0): only which ones, never the content. key: kind, platform and file, or the event.", "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["key", "change"], "properties": { "key": { "type": "string" }, "change": { "enum": ["changed", "new"] } } } },
         "origin": { "description": "Where each change comes from: the configuration of a component it involves (environment), an update of ASCESA with nothing changed in those components (ascesa), or neither, for example the answers (other).", "type": "object", "additionalProperties": { "enum": ["environment", "ascesa", "other"] } }
       }
     },

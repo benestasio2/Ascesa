@@ -1,0 +1,13 @@
+{
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
+  "id": "r31-limite-solo-persona",
+  "title": "La avvia solo la persona: un comando preciso non conta",
+  "rule": "R31",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R31",
+      "R13"
+    ]
+  }
+}

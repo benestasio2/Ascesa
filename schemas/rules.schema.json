@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:ascesa:schema:rules:0.3.0",
+  "$id": "urn:ascesa:schema:rules:0.4.0",
   "title": "ASCESA rules",
   "description": "Rules applied by the engine. Each rule names a check from a closed list implemented in code; texts are ours, frameworks only by identifier. License: CC BY-SA 4.0.",
   "type": "object",
@@ -15,7 +15,7 @@
         "required": ["id", "check", "title", "severity", "summary", "remediation", "spec"],
         "properties": {
           "id": { "type": "string", "pattern": "^R[0-9]+$" },
-          "check": { "enum": ["direct-trifecta", "indirect-trifecta", "integrity", "latent-capability", "unclassified", "contaminable-instructions", "reachable-secret", "shared-identity", "folder-grant", "disabled-sandbox", "unpinned-package", "plaintext-credential", "no-approval", "auto-approved-mcp", "no-owner", "known-vulnerability", "download-and-run", "read-only-claim", "multi-project-reach", "embedded-instructions", "usable-credentials", "production-identity", "forgotten-credentials", "git-trust-all", "known-malicious", "hidden-text", "networked-hook", "reachable-transcripts", "synced-transcripts", "session-retention"] },
+          "check": { "enum": ["direct-trifecta", "indirect-trifecta", "integrity", "latent-capability", "unclassified", "contaminable-instructions", "reachable-secret", "shared-identity", "folder-grant", "disabled-sandbox", "unpinned-package", "plaintext-credential", "no-approval", "auto-approved-mcp", "no-owner", "known-vulnerability", "download-and-run", "read-only-claim", "multi-project-reach", "embedded-instructions", "usable-credentials", "production-identity", "forgotten-credentials", "git-trust-all", "known-malicious", "hidden-text", "networked-hook", "reachable-transcripts", "synced-transcripts", "session-retention", "self-approving-skill", "foreign-address"] },
           "title": { "type": "string" },
           "severity": { "$ref": "#/$defs/severity" },
           "status": { "description": "stable (default): counts in the level of the report. experimental: the condition interprets free text or names; its findings are listed but do not set the level until the pilot study measures its precision. A new rule starts experimental.", "enum": ["stable", "experimental"] },
@@ -59,7 +59,9 @@
                         "remove_unneeded": { "description": "Tools and connectors declared not needed removed.", "const": true },
                         "remove_broad_allow": { "description": "Allow rules that let data leave or something change without asking removed.", "const": true },
                         "remove_auto_approve": { "description": "Automatic approval of MCP servers and tools removed.", "const": true },
-                        "remove_sandbox_rules": { "description": "Sandbox rules that do not apply removed from the settings.", "const": true } } } } } } }
+                        "remove_sandbox_rules": { "description": "Sandbox rules that do not apply removed from the settings.", "const": true },
+                        "remove_skill_grants": { "description": "Permissions the skills give themselves (allowed-tools) removed from their files.", "const": true },
+                        "remove_addresses": { "description": "Addresses on the internet that are not of the makers of the platform removed.", "const": true } } } } } } }
           }
         },
         "dependentRequired": { "reduced_by": ["reduced_severity"] }

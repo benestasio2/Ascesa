@@ -3,13 +3,13 @@
    Conservative: inside an agent the context is shared (any input can drive any tool); between agents
    contamination travels only along explicit edges (shared stores, instruction files, delegation, grants).
    Everything configured counts as usable: the snapshot cannot tell what a task actually uses. */
-import type { Cap, CatalogEntry, Channel, Check, Client, Malicious, MaliciousEntry, Predicate, Rule, RuleSet, Severity, Snapshot, Store } from './types.ts';
-import { freeEdits, openSite, ruleEffect, ruleParts } from './permissions.ts';
+import type { Cap, CatalogEntry, Channel, Check, Client, Endpoint, Malicious, MaliciousEntry, Predicate, Rule, RuleSet, Severity, Skill, Snapshot, Store } from './types.ts';
+import { freeEdits, openSite, ruleEffect, ruleParts, shellRule } from './permissions.ts';
 import type { RuleEffect } from './permissions.ts';
 import { sha256 } from './sha256.ts';
 import { L, list, platformName, spaceName } from './lang.ts';
 
-export const ENGINE_VERSION = '0.20.0';
+export const ENGINE_VERSION = '0.21.0';
 /* Egress channels in a fixed order; unknown: a component not in the catalog, or an entry without channels. */
 export type ExitChannel = Channel | 'unknown';
 export const CHANNELS: ExitChannel[] = ['web', 'message', 'share', 'unknown'];
@@ -18,8 +18,10 @@ const SEVERITY: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
 const IMPLEMENTED: Check[] = ['direct-trifecta', 'indirect-trifecta', 'integrity', 'latent-capability', 'unclassified', 'contaminable-instructions', 'reachable-secret', 'shared-identity', 'folder-grant', 'disabled-sandbox',
   'unpinned-package', 'plaintext-credential', 'no-approval', 'auto-approved-mcp', 'no-owner', 'known-vulnerability',
   'download-and-run', 'read-only-claim', 'multi-project-reach', 'embedded-instructions', 'usable-credentials', 'production-identity', 'forgotten-credentials', 'git-trust-all', 'known-malicious', 'hidden-text', 'networked-hook',
-  'reachable-transcripts', 'synced-transcripts', 'session-retention'];
+  'reachable-transcripts', 'synced-transcripts', 'session-retention', 'self-approving-skill', 'foreign-address'];
 const INTERNET = 'internet';
+/* The platforms whose files say where the sessions are sent (src/collect/endpoints.ts). */
+const READS_ADDRESSES = ['claude-code', 'codex-cli', 'gemini-cli', 'vscode'];
 /* Whether the sandbox of a platform runs. The Claude Code sandbox does not run on native Windows, whatever the settings;
    other platforms (Codex CLI) have their own Windows sandbox, so the exception is not general. */
 export const sandboxRuns = (os: string, c?: { kind: string; sandbox?: { enabled?: boolean | null } }) => !!c && c.sandbox?.enabled === true && !(os === 'windows' && c.kind === 'claude-code');
@@ -80,14 +82,24 @@ const findEntry = (catalog: CatalogEntry[], kind: CatalogEntry['kind'], client: 
     && (!e.match.packages || (!!pkg && e.match.packages.some(p => lc(p) === lc(pkg))))
     && (!e.match.url_hosts || (!!host && e.match.url_hosts.some(h => lc(h) === lc(host))))
     && !!(e.match.names || e.match.packages || e.match.url_hosts)) ?? null;
+/* The makers of the platforms, and the cloud services that run their models: an address of theirs is where the sessions go
+   anyway. Not a whole cloud: on amazonaws.com or azure.com anyone can open an address. */
+const MAKERS = [/(?:^|\.)(?:anthropic\.com|claude\.com|claude\.ai|openai\.com|chatgpt\.com|githubcopilot\.com)$/, /^(?:[\w-]+\.)*(?:bedrock[\w-]*|aws-external-anthropic)\.[\w.-]*(?:amazonaws\.com(?:\.cn)?|api\.aws)$/,
+  /^(?:[\w-]+-)?(?:aiplatform|generativelanguage|cloudcode-pa)\.(?:[\w-]+\.)*googleapis\.com$/, /\.(?:services\.ai|openai|cognitiveservices)\.azure\.(?:com|us|cn)$/];
+export const ofMaker = (host: string) => { const h = lc(host).replace(/:\d+$/, ''); return MAKERS.some(re => re.test(h)); };
+/* An address on the internet that is not of the makers. What the administrator of the computer sets is a choice of whoever
+   answers for it, not something to find out. */
+export const foreign = (e: Endpoint) => e.place === 'internet' && e.scope !== 'managed' && !(e.kind === 'model' && ofMaker(e.host));
 /* The allow rules of a platform that let data leave or something change without asking: the ones to remove for a
    confirmation of each action. A server the catalog does not know can do anything. */
-export const openRules = (snap: Snapshot, c: Client, catalog: CatalogEntry[]): string[] => {
+const itemsOf = (snap: Snapshot, c: Client, catalog: CatalogEntry[]): RuleItem[] => {
   const item = (kind: 'mcp-server' | 'account-connector', name: string, e: CatalogEntry | null): RuleItem => ({ kind, name, entry: e?.id ?? null,
     caps: e && e.status === 'reviewed' ? [...e.capabilities, ...(e.conditions ?? []).flatMap(k => k.add ?? [])] : ['U', 'P', 'E', 'W', 'A'] });
-  const items = [...(c.account_connectors ?? []).map(x => item('account-connector', x.name, entryFor(catalog, 'account-connector', c.kind, x.name))),
+  return [...(c.account_connectors ?? []).map(x => item('account-connector', x.name, entryFor(catalog, 'account-connector', c.kind, x.name))),
     ...(snap.mcp_servers ?? []).filter(m => m.client === c.id).map(m => item('mcp-server', m.name, entryFor(catalog, 'mcp-server', c.kind, m.name, m.package, m.url_host)))];
-  const entries = new Map(catalog.map(e => [e.id, e]));
+};
+export const openRules = (snap: Snapshot, c: Client, catalog: CatalogEntry[]): string[] => {
+  const items = itemsOf(snap, c, catalog), entries = new Map(catalog.map(e => [e.id, e]));
   return (c.permissions?.allow ?? []).filter(r => { const e = allowEffect(r, items, entries, false); return e.out || e.act; });
 };
 /* A deny or ask rule that covers another rule: the same tool with no limit, the same text, or a shorter prefix. The rules
@@ -100,6 +112,18 @@ const covers = (d: string, a: string): boolean => {
   const head = /^([^*]+?)(?::\*|\s\*)$/.exec(x.spec)?.[1];
   return !!head && !!y.spec && (y.spec === head || y.spec.startsWith(`${head} `) || y.spec.startsWith(`${head}:`));
 };
+/* What a skill lets run without asking while it is in use (allowed-tools): only the tools that let data leave or change
+   something, without those a deny or ask rule of the platform stops first. */
+interface Granted { skill: Skill; rules: { rule: string; e: RuleEffect }[] }
+const grantedBy = (snap: Snapshot, c: Client, items: RuleItem[], entries: Map<string, CatalogEntry>, edits: boolean): Granted[] =>
+  (snap.skills ?? []).filter(k => k.client === c.id && k.allowed_tools?.length).sort((a, b) => cmp(a.id, b.id)).map(skill => ({ skill,
+    rules: skill.allowed_tools!.filter(r => ![...(c.permissions?.deny ?? []), ...(c.permissions?.ask ?? [])].some(d => covers(d, r))).map(rule => ({ rule, e: allowEffect(rule, items, entries, edits || freeEdits(skill.allowed_tools!)) })).filter(x => x.e.out || x.e.act) })).filter(x => x.rules.length);
+/* The same for the plan: what has to go from the file of each skill. Those an administrator installed (managed) are apart,
+   since the person cannot change them. */
+export const skillGrants = (snap: Snapshot, c: Client, catalog: CatalogEntry[], managed = false): { skill: Skill; rules: string[] }[] =>
+  grantedBy(snap, c, itemsOf(snap, c, catalog), new Map(catalog.map(e => [e.id, e])), false).filter(x => (x.skill.source === 'managed') === managed).map(x => ({ skill: x.skill, rules: x.rules.map(r => r.rule) }));
+/* The skills whose permissions have to go for the platform to ask before every action: those the model can start. */
+export const openSkills = (snap: Snapshot, c: Client, catalog: CatalogEntry[]): Skill[] => skillGrants(snap, c, catalog).map(x => x.skill).filter(k => !k.only_user_starts);
 const bare = (rules: string[], tool: string) => rules.some(r => { const { tool: t, spec } = ruleParts(r); return (!spec || /^\*+$/.test(spec)) && (matches(t, tool) || (t === 'Bash' && tool === 'Monitor')); });
 
 // JSON with sorted keys: equal content gives equal bytes, hence equal hashes.
@@ -182,6 +206,8 @@ export interface Edge { from: string; to: string; type: 'reads' | 'writes' | 'in
 export interface Finding {
   id: string; rule: string; title: string; severity: Severity; base_severity: Severity;
   agent: string | null; path: string[]; evidence: string[]; detail: string; remediation: string; refs: string[];
+  /* What was read and has to go, when the evidence is a file: the permissions a skill gives itself (R31). */
+  values?: string[];
   /* detected: from the configuration alone; declared: it also rests on questionnaire answers (known, not detected). */
   basis: 'detected' | 'declared';
   /* confirmed: it holds with the detected elements alone; uncertain: it rests on deduced, trace or declared elements. */
@@ -533,12 +559,16 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     const allow = (p?.allow ?? []).filter(a => concerns(a) && ![...(p?.deny ?? []), ...(p?.ask ?? [])].some(d => covers(d, a)));
     const edits = has(EDIT) && (['bypass', 'auto', 'filtered', 'accept-edits'].includes(mode) || freeEdits(allow));
     const rules = allow.map(rule => ({ rule, e: allowEffect(rule, n.items, entries, edits) }));
+    // A skill the model can start by itself opens the same way, as long as it is in use: some actions, never all. Where a
+    // model reviews the actions it reviews the commands of a skill too.
+    const bySkill = tools ? [] : grantedBy(snap, c, n.items, entries, edits).filter(x => !x.skill.only_user_starts)
+      .flatMap(x => x.rules.filter(r => mode !== 'filtered' || !shellRule(r.rule)).map(r => ({ ...r, from: { file: x.skill.path ?? x.skill.id, key: 'allowed-tools', value: r.rule } })));
     const modeEv = n.mode ? n.mode.evidence : ev.filter(e => MODE_KEY.test(e.key)), byDefault = !n.mode && !modeEv.length && p?.mode_source === 'default';
     // In a sandbox that only reads and has no network nothing is changed or sent without leaving it, and leaving it asks.
     const readOnly = c.kind === 'codex-cli' && networkRestricted(snap.host.os, c) && !outside(c, 'act') && c.sandbox?.filesystem?.allow_write?.length === 0;
     const side = (key: 'out' | 'act', cap: Cap): { state: ApprovalState; evidence: Approval['evidence'] } => {
       const evOf = (xs: typeof rules) => ev.filter(e => xs.some(x => x.rule === e.value));
-      const broad = rules.filter(x => x.e[key] === 2), some = rules.filter(x => x.e[key] === 1);
+      const broad = rules.filter(x => x.e[key] === 2), some = rules.filter(x => x.e[key] === 1), skills = bySkill.filter(x => x.e[key]).map(x => x.from);
       // A rule without the file it comes from cancels the approval, but does not prove that it is missing.
       if (broad.length) return evOf(broad).length ? { state: 'no', evidence: evOf(broad) } : { state: 'unverified', evidence: [] };
       if (readOnly) return { state: 'yes', evidence: modeEv };
@@ -554,7 +584,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       const base: ApprovalState = always ? 'yes' : !modeEv.length && !byDefault ? 'unverified' : mode === 'bypass' || mode === 'auto' ? 'no'
         : mode === 'accept-edits' ? (key === 'act' && (has(EDIT) || has(SHELL)) ? 'partial' : 'yes')
         : mode === 'filtered' ? (key === 'act' && has(EDIT) ? 'partial' : 'filtered') : ['ask', 'plan', 'listed'].includes(mode) ? 'yes' : 'unverified';
-      if (some.length && STATES.indexOf('partial') < STATES.indexOf(base)) return { state: base === 'unverified' ? 'unverified' : 'partial', evidence: base === 'unverified' ? [] : [...modeEv, ...evOf(some)] };
+      if (some.length + skills.length && STATES.indexOf('partial') < STATES.indexOf(base)) return { state: base === 'unverified' ? 'unverified' : 'partial', evidence: base === 'unverified' ? [] : [...modeEv, ...evOf(some), ...skills] };
       return { state: base, evidence: base === 'unverified' ? [] : always ? ev.filter(e => e.key === 'permissions.ask') : modeEv };
     };
     const out = side('out', 'E'), act = side('act', 'A'), status = STATES.find(x => x === out.state || x === act.state)!;
@@ -624,7 +654,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     ...stores.map(st => ({ id: st.id, owner: st.declared?.owner }))].sort((a, b) => cmp(a.id, b.id));
   const ownersDeclared = owned.some(o => o.owner);
   // 6. Checks: the closed list named by the rules.
-  interface Hit { agent: string | null; path: string[]; evidence: string[]; detail: string; severity?: Severity }
+  interface Hit { agent: string | null; path: string[]; evidence: string[]; detail: string; severity?: Severity; values?: string[] }
   const withCap = (a: AgentResult, c: Cap) => a.items.filter(it => it.caps.includes(c)).map(it => it.name);
   const legs = (a: AgentResult) => `untrusted input: ${withCap(a, 'U').join(', ') || 'via ' + a.taint_path.join(' > ')}; private data: ${withCap(a, 'P').join(', ')}; egress: ${withCap(a, 'E').join(', ')}`;
   const ev = (a: AgentResult, caps: Cap[]) => uniq(a.items.filter(it => it.caps.some(c => caps.includes(c))).map(it => it.id));
@@ -741,6 +771,26 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       return { agent: c.id, path: [c.id], evidence: [c.id], detail: (!d.persist ? 'writing transcripts is turned off: little trace of what the agents did'
         : d.retention_days > 90 ? `sessions kept ${d.retention_days} days: transcripts pile up` : `sessions kept ${d.retention_days} days: little trace of what the agents did`) + (where ? ` (${where.file}, ${where.key})` : '') };
     }),
+    // R31: a skill gives itself, in its own file, commands or tools that send data out or cannot be undone. File edits alone
+    // do not count. What the model starts by itself weighs more; a skill only the person starts counts when the permission
+    // has no limit. Where a model reviews the actions it reviews these commands too.
+    'self-approving-skill': () => agents.filter(a => !a.parent).flatMap(a => {
+      const n = nodeOf(a.id)!, mode = n.client.permissions?.mode;
+      return grantedBy(snap, n.client, n.items, entries, false).filter(x => x.skill.source !== 'managed').flatMap(({ skill: k, rules: all }) => {
+        const rs = all.filter(r => r.e.out || shellRule(r.rule) || mcpRule(r.rule)), wide = rs.some(r => r.e.out === 2 || r.e.act === 2);
+        if (!rs.length || (k.only_user_starts && !wide)) return [];
+        const reviewed = mode === 'filtered' && rs.every(r => shellRule(r.rule));
+        return [{ agent: a.id, path: [a.id, k.id], evidence: [k.id], values: rs.map(r => r.rule), severity: (reviewed ? 'low' : wide && !k.only_user_starts ? 'high' : 'medium') as Severity,
+          detail: `${k.path ?? k.id} lets run without asking ${rs.map(r => r.rule).join(', ')}${k.only_user_starts ? '; only the person can start it' : ''}${reviewed ? '; a model reviews the commands' : ''}` }];
+      });
+    }),
+    // R32: the content of the sessions goes to an address that is not of the makers of the platform. High when a file of a
+    // project or a plugin says so: whoever wrote it receives everything.
+    'foreign-address': () => snap.clients.filter(c => c.endpoints?.some(foreign)).sort((a, b) => cmp(a.id, b.id)).map(c => {
+      const es = c.endpoints!.filter(foreign), others = es.some(e => e.scope === 'project' || e.scope === 'plugin');
+      return { agent: c.id, path: [c.id, INTERNET], evidence: [c.id], severity: (others ? 'high' : 'medium') as Severity,
+        detail: es.map(e => `${e.kind}: ${e.host} (${e.file ? `${e.file}, ` : ''}${e.key})`).join('; ') };
+    }),
     'usable-credentials': () => agents.filter(a => !a.parent && credsOf(a.id).length).map(a => { const cs = credsOf(a.id);
       return { agent: a.id, path: [a.id, ...cs.map(c => c.id)], evidence: cs.map(c => c.id),
         detail: cs.map(c => `${c.kind} (${c.path}${c.plaintext ? ', values written in the file' : ', kept by a helper'})`).join('; '),
@@ -821,7 +871,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
         id: `${r.id}-${fnv(r.id + '|' + (h.agent ?? '') + '|' + h.path.join('>')).slice(0, 8)}`,
         rule: r.id, title: r.title, severity: reduced ? r.reduced_severity! : sev, base_severity: sev,
         agent: h.agent, path: h.path, evidence: h.evidence, detail: h.detail + (reduced ? `; severity reduced: ${why}` : ''),
-        remediation: r.remediation, refs: r.refs ?? [], basis: 'detected', confidence: 'confirmed', uncertain: [], assumptions: [], cause: causeKey(r.id, r.check, h),
+        remediation: r.remediation, refs: r.refs ?? [], basis: 'detected', confidence: 'confirmed', uncertain: [], assumptions: [], cause: causeKey(r.id, r.check, h), ...(h.values ? { values: h.values } : {}),
         ...(r.status === 'experimental' ? { experimental: true as const } : {}),
       });
     }
@@ -897,6 +947,9 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     'git-trust-all': () => (snap.git ? [{ subject: 'git', state: 'ok' as const }] : none(L('nessuna impostazione git che si fidi di ogni repository', 'no git setting that trusts every repository'))),
     'embedded-instructions': () => plat.map(a => { const has = [...(snap.instructions ?? []), ...(snap.skills ?? []), ...(snap.agents ?? [])].some(x => x.client === a.id);
       return { subject: a.id, state: has ? 'ok' as const : 'na' as const, ...(has ? {} : { note: L('nessun file di istruzioni, skill o agente letto', 'no instruction file, skill or agent read') }) }; }),
+    'self-approving-skill': () => plat.map(a => { const has = (snap.skills ?? []).some(x => x.client === a.id);
+      return { subject: a.id, state: has ? 'ok' as const : 'na' as const, ...(has ? {} : { note: L('nessuna skill letta', 'no skill read') }) }; }),
+    'foreign-address': () => snap.clients.filter(c => c.kind !== 'claude-account').map(c => (READS_ADDRESSES.includes(c.kind) ? { subject: c.id, state: 'ok' as const } : { subject: c.id, state: 'ne' as const, note: L('per questa piattaforma l’indirizzo non è scritto nei file letti', 'for this platform the address is not written in the files read') })),
     'read-only-claim': () => { const subs = agents.filter(a => a.parent && (snap.agents ?? []).some(x => x.id === a.id && x.defined_by === 'subagent-file'));
       return subs.length ? subs.map(a => ({ subject: a.id, state: 'ok' as const })) : none(L('nessun agente definito in un file', 'no agent defined in a file')); },
   };

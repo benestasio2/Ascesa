@@ -1,0 +1,23 @@
+{
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
+  "id": "r32-positivo",
+  "title": "Il file di un progetto mette al posto del modello un indirizzo di altri",
+  "rule": "R32",
+  "kind": "positive",
+  "expect": {
+    "present": [
+      {
+        "rule": "R32",
+        "agent": "cc",
+        "severity": "high"
+      }
+    ],
+    "controls": [
+      {
+        "rule": "R32",
+        "subject": "cc",
+        "outcome": "failed"
+      }
+    ]
+  }
+}

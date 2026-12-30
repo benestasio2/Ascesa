@@ -21,6 +21,7 @@ import { sarif } from '../report/sarif.ts';
 import { createHash } from 'node:crypto';
 import { summaryOf } from '../engine/summary.ts';
 import { REPORT_VERSION } from '../report/render.ts';
+import { changesOf } from '../report/changes.ts';
 import { historyEntries, historyFile, withSchema } from '../report/export.ts';
 import { chooseLanguage } from './language.ts';
 
@@ -111,6 +112,9 @@ const gaps = missing(an.assessed);
 console.log(`\nLevel: ${an.risk.level ?? (an.assessed.complete ? 'no risk found' : 'cannot be assessed')}${an.risk.tentative ? ' (to be confirmed)' : ''}`);
 if (!an.assessed.platforms) console.log('No agent platform found on this computer: nothing to assess.');
 if (gaps.length) console.log(`${!an.risk.level ? 'No risk found, but not seen' : an.risk.level === 'critical' ? 'There may be more risks: not seen' : 'It may be higher: not seen'}:\n- ${gaps.join('\n- ')}`);
+// What the agents obey, changed since the last scan: whether a change is theirs, only the person knows.
+const news = changesOf(snap as unknown as Snapshot, an), changed = (news?.texts ?? []).filter(x => x.change === 'changed').map(x => x.path ?? x.name).concat((news?.servers ?? []).map(x => `MCP server ${x.name}`));
+if (changed.length) console.log(`\nChanged since the last scan (what tells the agents what to do, or starts programs):\n- ${changed.slice(0, 8).join('\n- ')}${changed.length > 8 ? `\n- and ${changed.length - 8} more, in the report` : ''}\nIf a change is not yours, look at it before you use the agents again.\n`);
 console.log(Object.entries(res.summary).map(([k, v]) => `${k}: ${v}`).join('  '));
 for (const f of res.findings) console.log(`${f.severity.padEnd(8)} ${f.title} (${f.agent ?? '-'})\n         ${f.path.join(' > ')}`);
 // Files written until 0.6.0 (engine 0.18.0) could hold the credentials of rules and start commands: say it once, to who has them.

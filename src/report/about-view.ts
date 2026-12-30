@@ -29,7 +29,7 @@ export function aboutTab(view: View): string {
     if (detail && !r.details.includes(detail)) r.details.push(detail);
     rows.set(location, r);
   };
-  snap.coverage.searched.forEach(s => addRow(CLIENT_IT[s.source] ?? s.source, s.location, s.status, s.detail ? detailIt(s.detail) : undefined));
+  snap.coverage.searched.forEach(s => addRow(CLIENT_IT[s.source] ?? s.source, detailIt(s.location), s.status, s.detail ? detailIt(s.detail) : undefined));
   (snap.instructions ?? []).forEach(i => addRow(name(i.client), i.path, 'found', L('file di istruzioni', 'instruction file')));
   (snap.agents ?? []).forEach(a => a.path && addRow(name(a.client), a.path, 'found', L(`istruzioni dell’agente ${a.name}${a.confidence === 'possible' ? ' (possibile)' : ''}`, `instructions of the agent ${a.name}${a.confidence === 'possible' ? ' (possible)' : ''}`)));
   (snap.skills ?? []).forEach(k => k.path && addRow(name(k.client), k.path, 'found', `skill ${k.name}`));

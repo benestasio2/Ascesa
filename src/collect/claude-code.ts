@@ -1,12 +1,16 @@
 /* Claude Code: settings (managed > local > user), state file (only projects, MCP servers, connector traces,
    account email as fingerprint), instruction files, sub-agents and skills, user level and per project. */
 import { agentsInInstructions } from './agents-in-instructions.ts';
-import { commandFieldsFrom, enabledPlugins, hooksFrom, plugins, toolList } from './plugins.ts';
+import { claudeAddresses } from './endpoints.ts';
+import { RUN_ANYWAY, commandFieldsFrom, hooksFrom } from './hooks.ts';
+import { enabledPlugins, plugins, toolList } from './plugins.ts';
+import { commandName, header, skill } from './skills.ts';
+import type { SkillSource } from './skills.ts';
 import type { Builder } from './builder.ts';
 import { filesUnder, imported, instruction } from './instructions.ts';
 import type { Doc, InstructionKind } from './instructions.ts';
 import { safeHost, safeRule } from './safe.ts';
-import { SYNC_NAME, basename, claimsReadOnly, claudeDir, dirname, fileSize, frontmatter, installedVersion, instructionSignals, isDir, isFile, join, list, obj, onNetwork, read, readJson, readText, strs, tilde } from './util.ts';
+import { SYNC_NAME, basename, claimsReadOnly, claudeDir, dirname, fileSize, frontmatter, installedVersion, instructionSignals, isDir, isFile, join, list, obj, onNetwork, read, readJson, strs, tilde, untilde } from './util.ts';
 
 import { connectorKey, mcpRule } from '../engine/engine.ts';
 import { ruleEffect, ruleParts } from '../engine/permissions.ts';
@@ -97,7 +101,7 @@ export function claudeCode(b: Builder) {
   };
   const pending: Record<string, unknown>[] = [];
   for (const [n, raw] of Object.entries(obj(state?.mcpServers)).sort()) addServer(n, raw, 'user', statePath);
-  const instr: string[] = [], skills: string[] = [];
+  const instr: string[] = [], skills: string[] = [], hooks: Record<string, unknown>[] = [];
   // Instruction texts stay in memory only, to recognise the agents they define; they are never written out.
   const docs: Doc[] = [];
   const addInstruction = (file: string, scope: 'user' | 'project' | 'managed', store?: string, kind: InstructionKind = 'claude-md') => {
@@ -108,14 +112,12 @@ export function claudeCode(b: Builder) {
     if (kind === 'claude-md') for (const f of imported(b, file, docs.at(-1)!.text)) addInstruction(f, scope, b.storeOf(f), /AGENTS\.md$/.test(f) ? 'agents-md' : 'other');
   };
   /* The instruction files of one level: CLAUDE.md, the rules folder, the commands (they are skills). */
-  const addCommands = (folder: string, source: 'user' | 'project', store?: string) => {
-    for (const file of filesUnder(folder, /\.md$/i)) {
-      const name = basename(file).replace(/\.md$/i, ''), signals = instructionSignals(readText(cov, SRC, file) ?? '');
-      const sid = b.ids.make('sk', `${SRC}-${name}`);
-      b.skills.push({ id: sid, client: id, name, source, path: tilde(env, file), ...(store ? { store } : {}), ...(signals.length ? { signals } : {}) });
-      skills.push(sid);
-    }
+  const quiet = managed?.allowManagedPermissionRulesOnly === true, still = settings.some(s => s.disableSkillShellExecution === true);
+  const addSkill = (file: string, name: string, source: SkillSource, whole: boolean, store?: string) => {
+    const k = skill(b, id, file, name, source, { store, whole, quiet, still, vars: source === 'project' && store ? { CLAUDE_PROJECT_DIR: untilde(env, String(b.stores.find(s => s.id === store)?.location ?? '')) } : {} });
+    skills.push(k.id); hooks.push(...k.hooks);
   };
+  const addCommands = (folder: string, source: 'user' | 'project', store?: string) => filesUnder(folder, /\.md$/i).forEach(file => addSkill(file, commandName(file), source, false, store));
   const addAgents = (folder: string, origin: 'user' | 'project', store?: string) => {
     for (const file of filesUnder(folder, /\.md$/i)) {
       const f = basename(file);
@@ -125,21 +127,15 @@ export function claudeCode(b: Builder) {
       const signals = instructionSignals(body);
       b.agents.push({ id: b.ids.make('ag', fm.name || f.replace(/\.md$/, '')), client: id, name: fm.name || f.replace(/\.md$/, ''),
         defined_by: 'subagent-file', origin, path: tilde(env, file), ...(store ? { store } : {}), ...(tools ? { tools } : {}), ...(without ? { denied_tools: without } : {}),
-        ...(fm.permissionMode ? { permission_mode: MODES[fm.permissionMode] ?? 'unknown' } : {}), ...(claimsReadOnly(body) ? { claims_read_only: true } : {}), ...(signals.length ? { signals } : {}) });
+        ...(fm.permissionMode ? { permission_mode: MODES[fm.permissionMode] ?? 'unknown' } : {}), ...(claimsReadOnly(body) ? { claims_read_only: true } : {}), ...(signals.length ? { signals } : {}), digest: b.print(body) });
+      hooks.push(...hooksFrom(b, file, header(body), origin, {}, `agent ${fm.name || commandName(file)}`));
     }
   };
-  const addSkills = (folder: string, source: 'user' | 'project', store?: string) => {
-    for (const d of list(folder).filter(d => isFile(join(folder, d, 'SKILL.md')))) {
-      const sid = b.ids.make('sk', `${SRC}-${d}`);
-      // The text stays in memory, only to look for generic signals.
-      const signals = instructionSignals(readText(cov, SRC, join(folder, d, 'SKILL.md')) ?? '');
-      b.skills.push({ id: sid, client: id, name: d, source, path: tilde(env, join(folder, d, 'SKILL.md')), ...(store ? { store } : {}), ...(signals.length ? { signals } : {}) });
-      skills.push(sid);
-    }
-  };
+  const addSkills = (folder: string, source: SkillSource, store?: string) => list(folder).filter(d => isFile(join(folder, d, 'SKILL.md'))).forEach(d => addSkill(join(folder, d, 'SKILL.md'), d, source, true, store));
 
   // Policy of the machine and user level.
   if (isFile(join(managedDir, 'CLAUDE.md'))) addInstruction(join(managedDir, 'CLAUDE.md'), 'managed');
+  addSkills(join(managedDir, '.claude', 'skills'), 'managed');
   addInstruction(join(dir, 'CLAUDE.md'), 'user');
   filesUnder(join(dir, 'rules'), /\.md$/i).forEach(f => addInstruction(f, 'user', undefined, 'rules'));
   addAgents(join(dir, 'agents'), 'user');
@@ -150,10 +146,11 @@ export function claudeCode(b: Builder) {
     const own = settings.map(s => s.autoMemoryDirectory).find((x): x is string => typeof x === 'string');
     for (const f of (own ? [join(own.replace(/^~(?=[\\/])/, env.home), 'MEMORY.md')] : list(join(dir, 'projects')).map(p => join(dir, 'projects', p, 'memory', 'MEMORY.md'))).filter(isFile)) addInstruction(f, 'user', undefined, 'memory');
   }
-  const hooks: Record<string, unknown>[] = [
-    ...hooksFrom(b, managed, 'managed', {}), ...hooksFrom(b, local, 'user', {}), ...hooksFrom(b, user, 'user', {}),
-    ...commandFieldsFrom(b, managed, 'managed', {}), ...commandFieldsFrom(b, local, 'user', {}), ...commandFieldsFrom(b, user, 'user', {})];
+  hooks.unshift(...hooksFrom(b, files[0], managed, 'managed', {}), ...hooksFrom(b, files[1], local, 'user', {}), ...hooksFrom(b, files[2], user, 'user', {}),
+    ...commandFieldsFrom(b, managed, 'managed', {}), ...commandFieldsFrom(b, local, 'user', {}), ...commandFieldsFrom(b, user, 'user', {}));
   const allSettings: (Record<string, unknown> | undefined)[] = [...settings];
+  // The variables of the settings, managed first, to find the addresses the sessions are sent to.
+  const sends: Parameters<typeof claudeAddresses>[2] = [managed, local, user].flatMap((s, i) => (s ? [{ env: obj(s.env), file: files[i], scope: i ? 'user' as const : 'managed' as const }] : []));
 
   // Projects: only the folders Claude Code lists, never a disk walk.
   const working: string[] = [];
@@ -173,7 +170,8 @@ export function claudeCode(b: Builder) {
     const projSettings = projFiles.map(x => x.s);
     if (!projectRules.some(x => x.file === p)) projectRules.push({ file: p, deny: [], ask: [] });
     projFiles.forEach(({ file, s }) => { addPerms(obj(s.permissions), file, p); autoAll(s, file); b.settingsSecrets(id, s.env, file); });
-    projSettings.forEach(s => hooks.push(...hooksFrom(b, s, 'project', { CLAUDE_PROJECT_DIR: p }), ...commandFieldsFrom(b, s, 'project', { CLAUDE_PROJECT_DIR: p })));
+    projFiles.forEach(({ file, s }) => hooks.push(...hooksFrom(b, file, s, 'project', { CLAUDE_PROJECT_DIR: p }), ...commandFieldsFrom(b, s, 'project', { CLAUDE_PROJECT_DIR: p })));
+    projFiles.forEach(({ file, s }) => sends.push({ env: obj(s.env), file, scope: 'project' }));
     allSettings.push(...projSettings);
     // Project servers in .mcp.json run only once approved: configured is not enabled.
     const mcpFile = join(p, '.mcp.json');
@@ -199,8 +197,18 @@ export function claudeCode(b: Builder) {
   }
 
   agentsInInstructions(b, id, docs);
-  const fromPlugins = plugins(b, id, enabledPlugins(allSettings));
+  const fromPlugins = plugins(b, id, enabledPlugins(allSettings), still);
   servers.push(...fromPlugins.servers); skills.push(...fromPlugins.skills); hooks.push(...fromPlugins.hooks);
+  // Hooks turned off, or only those of the administrator: the others do not run. The HTTP ones only towards the addresses
+  // a list allows, when there is one.
+  const off = [managed, local, user].findIndex((s, i) => !!s && (typeof s.disableAllHooks === 'boolean' || (i === 0 && s.allowManagedHooksOnly === true)));
+  const onlyManaged = off >= 0 && ([managed, local, user][off]!.disableAllHooks === true || (off === 0 && managed!.allowManagedHooksOnly === true));
+  const running = hooks.filter(h => !onlyManaged || h.origin === 'managed' || RUN_ANYWAY.has(String(h.event)));
+  const lists = allSettings.filter(s => Array.isArray(s?.allowedHttpHookUrls)).map(s => strs(s!.allowedHttpHookUrls)), before = b.addresses.length;
+  b.addresses = b.addresses.filter(a => a.kind !== 'events' || ((!onlyManaged || a.scope === 'managed') && (!lists.length || lists.flat().some(u => address(u, a.url)))));
+  const stopped = hooks.length - running.length + before - b.addresses.length;
+  if (stopped) cov.log(SRC, files[Math.max(0, off)], 'skipped', `${stopped} hooks turned off in the settings: not counted`);
+  claudeAddresses(b, id, [...sends, ...(env.vars ? [{ env: env.vars, scope: 'environment' as const }] : [])]);
 
   // Connectors of the claude.ai account ever connected from this machine: a trace, not the current state.
   const noConnectors = settings.some(s => s.disableClaudeAiConnectors === true || /^(0|false)$/i.test(String(obj(s.env).ENABLE_CLAUDEAI_MCP_SERVERS ?? '')));
@@ -287,7 +295,7 @@ export function claudeCode(b: Builder) {
     ...(servers.length ? { mcp_servers: servers } : {}),
     ...(instr.length ? { instructions: instr } : {}),
     ...(skills.length ? { skills } : {}),
-    ...(hooks.length ? { hooks } : {}),
+    ...(running.length ? { hooks: running } : {}),
   });
   b.clients.push(client);
 }

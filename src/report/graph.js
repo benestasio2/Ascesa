@@ -130,6 +130,16 @@ window.ascesaGraph = function () {
       const a = Object.assign(document.createElement('a'), { href: url, download: 'ascesa-for-ai-assistant.md' });
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
+    // Text to the clipboard, also where the page is a local file and the browser refuses the newer way.
+    const copyText = (text, said) => {
+      const fallback = () => { const ta = Object.assign(document.createElement('textarea'), { value: text }); document.body.appendChild(ta); ta.select(); const done = document.execCommand('copy'); ta.remove(); said(done); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => said(true), fallback); else fallback();
+    };
+    // The changes of the plan as text.
+    document.addEventListener('click', e => {
+      const b = e.target.closest && e.target.closest('[data-copy]'), el = b && document.getElementById(b.dataset.copy), msg = document.getElementById('copy-msg');
+      if (el) copyText(el.textContent, done => { if (msg) msg.textContent = done ? L('Copiato.', 'Copied.') : L('Copia non riuscita: seleziona il testo e copialo a mano.', 'The copy did not work: select the text and copy it by hand.'); });
+    });
     // Anonymous contribution: nothing leaves the page and no file is written unless the person clicks.
     document.addEventListener('click', e => {
       const b = e.target.closest && e.target.closest('[data-contrib]');
@@ -137,10 +147,7 @@ window.ascesaGraph = function () {
       if (!b || !el) return;
       const text = JSON.stringify(JSON.parse(el.textContent), null, 2), msg = document.getElementById('contrib-msg');
       const say = t => { if (msg) msg.textContent = t; };
-      const copy = (ok, ko) => {
-        const fallback = () => { const ta = Object.assign(document.createElement('textarea'), { value: text }); document.body.appendChild(ta); ta.select(); const done = document.execCommand('copy'); ta.remove(); say(done ? ok : ko); };
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => say(ok), fallback); else fallback();
-      };
+      const copy = (ok, ko) => copyText(text, done => say(done ? ok : ko));
       if (b.dataset.contrib === 'copy') {
         copy(L('Riepilogo copiato.', 'Summary copied.'), L('Copia non riuscita: apri «Cosa invii» e copia a mano il contenuto esatto.', 'The copy did not work: open “What you send” and copy the exact content by hand.'));
       } else if (b.dataset.contrib === 'download') {

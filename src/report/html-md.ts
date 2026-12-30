@@ -34,10 +34,10 @@ function table(html: string): string {
 export function htmlToMarkdown(html: string, depth = 3): string {
   let s = html
     .replace(/<!--[\s\S]*?-->|<wbr>/g, '')
+    // Not part of the assessment: the thanks and the anonymous contribution. The text to paste is already in the document, with the plan.
+    .replace(/<section id="(grazie|contribuisci|testo-unico)"[\s\S]*?<\/section>/g, '')
     // A block to paste is code: «<path of the file>» in it is a word to fill in, not a tag.
     .replace(/<pre\b[^>]*>([\s\S]*?)<\/pre>/gi, (_m, t: string) => ` \`${t.replace(/<[^>]+>/g, '')}\` `)
-    // Not part of the assessment: the thanks and the anonymous contribution.
-    .replace(/<section id="(grazie|contribuisci)"[\s\S]*?<\/section>/g, '')
     .replace(/<(script|style|svg|template)\b[\s\S]*?<\/\1>/gi, '')
     // A menu shows the choice made; other controls are left out (buttons of the lists of paths and choke points hold text).
     .replace(/<select\b[\s\S]*?<\/select>/gi, m => { const o = /<option[^>]*\sselected[^>]*>([\s\S]*?)<\/option>/i.exec(m); return o ? ` ${flat(o[1])} ` : ''; })

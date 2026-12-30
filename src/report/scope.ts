@@ -27,6 +27,16 @@ export function gapNote(an: Analysis, name: (id: string) => string): string {
   return gaps ? L(`ASCESA non ha trovato rischi, ma ${gaps}: per questo non dice «nessun rischio».`, `ASCESA found no risks, but it ${gaps}: this is why it does not say “no risk”.`) : '';
 }
 
+/* What is already in place, one sentence each: said next to the level, so that the report is not only what is missing. */
+export function protects(an: Analysis, name: (id: string) => string): string[] {
+  const { asks, confined, read_only, fixed } = an.defences, names = (ids: string[]) => list(ids.map(name));
+  return [asks.length ? L(`${names(asks)} ${asks.length === 1 ? 'chiede' : 'chiedono'} una conferma prima di ogni azione`, `${names(asks)} ${asks.length === 1 ? 'asks' : 'ask'} for a confirmation before every action`) : '',
+    confined.length ? L(`i comandi di ${names(confined)} girano in un ambiente chiuso, con la rete limitata`, `the commands of ${names(confined)} run in a closed environment, with a limited network`) : '',
+    read_only.length ? L(`${names(read_only)} ${read_only.length === 1 ? 'può' : 'possono'} solo leggere`, `${names(read_only)} can only read`) : '',
+    fixed.count ? (fixed.count === fixed.of ? L(fixed.of === 1 ? 'il server MCP installato come pacchetto ha la versione fissata' : `i ${fixed.of} server MCP installati come pacchetto hanno la versione fissata`, fixed.of === 1 ? 'the MCP server installed as a package has a fixed version' : `the ${fixed.of} MCP servers installed as packages have a fixed version`)
+      : L(`${fixed.count} server MCP su ${fixed.of} ${fixed.count === 1 ? 'ha' : 'hanno'} la versione fissata`, `${fixed.count} of ${fixed.of} MCP servers ${fixed.count === 1 ? 'has' : 'have'} a fixed version`)) : ''].filter(Boolean);
+}
+
 export const SCOPE = words({ is: 'Un’autovalutazione della configurazione degli agenti AI di questo computer, alla data della scansione: dice cosa la configurazione consente, a partire dai file letti.',
   not: 'Non è un penetration test (nessun attacco viene tentato), non osserva cosa fanno davvero gli agenti e non è un audit di conformità né una certificazione.',
   norms: 'Le norme sono indicatori tecnici: se una norma si applica dipende dalle risposte sul contesto (uso personale o professionale, dati di altre persone), non dalla configurazione, e va confermato da chi conosce il contesto.',

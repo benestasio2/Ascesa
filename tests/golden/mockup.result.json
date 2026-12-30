@@ -1,10 +1,10 @@
 {
   "meta": {
-    "engine_version": "0.20.0",
-    "rules_version": "0.18.1",
+    "engine_version": "0.21.0",
+    "rules_version": "0.19.0",
     "snapshot_hash": "aed4360f8a5f669e9fda158f103e0ab7163ddfe6b3559052cdd8d24f9546e1e8",
     "catalog_hash": "c4e19f7f092bd4daf803ca036a29f7d2dd2fa037051f3795147fc074bb4493e0",
-    "rules_hash": "2b351c59fcd8e67a0b59593962e61fa06410733b774955b61fd6000e6c90c3eb"
+    "rules_hash": "fd11d041669684ff7b95404994f1a36419a7a4ef6baa21b9ea42ba7d98d5cdba"
   },
   "agents": [
     {
@@ -1734,6 +1734,52 @@
       "subject": "-",
       "outcome": "not-applicable",
       "note": "nessuna piattaforma che conserva le sessioni letta"
+    },
+    {
+      "rule": "R31",
+      "subject": "claude-code",
+      "outcome": "not-applicable",
+      "note": "nessuna skill letta"
+    },
+    {
+      "rule": "R31",
+      "subject": "claude-desktop",
+      "outcome": "not-applicable",
+      "note": "nessuna skill letta"
+    },
+    {
+      "rule": "R31",
+      "subject": "cursor",
+      "outcome": "not-applicable",
+      "note": "nessuna skill letta"
+    },
+    {
+      "rule": "R31",
+      "subject": "vscode",
+      "outcome": "not-applicable",
+      "note": "nessuna skill letta"
+    },
+    {
+      "rule": "R32",
+      "subject": "claude-desktop",
+      "outcome": "not-evaluated",
+      "note": "per questa piattaforma l’indirizzo non è scritto nei file letti"
+    },
+    {
+      "rule": "R32",
+      "subject": "cursor",
+      "outcome": "not-evaluated",
+      "note": "per questa piattaforma l’indirizzo non è scritto nei file letti"
+    },
+    {
+      "rule": "R32",
+      "subject": "claude-code",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R32",
+      "subject": "vscode",
+      "outcome": "passed"
     }
   ],
   "notes": [],

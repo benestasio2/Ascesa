@@ -65,6 +65,8 @@ export function viewOf(snap: Snap, res: Result, rules: RuleSet, assets: Assets, 
   (snap.secrets ?? []).forEach(s => names.set(s.id, s.name));
   (snap.mcp_servers ?? []).forEach(m => names.set(m.id, L(`server MCP ${m.name}`, `MCP server ${m.name}`)));
   res.agents.forEach(a => a.items.forEach(it => { if (!names.has(it.id)) names.set(it.id, it.name); }));
+  (snap.skills ?? []).forEach(k => { if (!names.has(k.id)) names.set(k.id, `skill ${k.name}`); });
+  (snap.instructions ?? []).forEach(i => { if (!names.has(i.id)) names.set(i.id, i.path); });
   // The elements without an owner are one risk of the whole environment, not of a component.
   names.set('owners', L('Tutto l’ambiente', 'The whole environment'));
   const name = (id: string | null) => (id ? names.get(id) ?? id : '—');

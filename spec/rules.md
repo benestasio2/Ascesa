@@ -1,4 +1,4 @@
-# Rules 0.18.1
+# Rules 0.19.0
 
 Normative text of the rules. Page generated from `rules/rules.yaml` with `npm run spec-doc`: do not edit it by hand. License CC BY-SA 4.0.
 
@@ -397,3 +397,29 @@ Check: `session-retention`
 - **Rationale.** Retention is a balance: too long piles up data to protect, too short leaves no trace to investigate an incident.
 - **Sources.** NIST PR.PS-04
 - **Remedy.** Set cleanupPeriodDays between 7 and 90 days in the settings, to keep enough to look back without piling up data.
+
+## R31 · Skill that gives itself permission to act
+
+Check: `self-approving-skill`
+
+- **Condition.** A skill or a command of Claude Code lists in its own file (allowed-tools) commands, web addresses or tools of a server that can send data out or do something that cannot be undone, and no deny or ask rule of the settings stops them first. High when they have no limit and the model can start the skill by itself; medium when they are limited, or when they have no limit and only the person can start it; low when a model reviews the actions and all of them are commands, which it reviews too. One finding per skill.
+- **Evidence required.** The skill, with the path of its file and the permissions it lists, in their safe form.
+- **Severity.** High.
+- **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** Permissions to edit files only, and limited permissions of a skill that only the person can start, do not count. Nor do the skills installed by whoever administers the computer, or the ones of the user and of the projects where only the rules of the administrator apply. Only the skills of Claude Code are read.
+- **Rationale.** The permission is written by whoever wrote the skill, often someone else, and skips the question the person expects: content read while the skill is in use can drive those commands.
+- **Sources.** OWASP ASI02, OWASP ASI04
+- **Remedy.** Remove from the file of the skill the permissions shown, so that the platform goes back to asking. For a skill of a plugin, turn the plugin off or deny those tools, since an update would bring the permissions back.
+
+## R32 · Content of the sessions sent to another address
+
+Check: `foreign-address`
+
+- **Condition.** The configuration of a platform sends the content of the sessions to an address on the internet that is not of its maker nor of a cloud service that runs its models: the address of the model (ANTHROPIC_BASE_URL and the variables of the same family, the model provider in use of Codex CLI, the variables of Gemini CLI), the collector of the telemetry when the text of the requests is in it, an HTTP hook of Claude Code. High when a file in the folder of a project, or a plugin, says so; medium when it is a file of the user or a variable of the terminal the scan was started from. One finding per platform.
+- **Evidence required.** The platform, with host, key and file of each address; the rest of the address is not kept.
+- **Severity.** High.
+- **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
+- **Exceptions.** An address of this computer or of the local network does not count, nor does one set by whoever administers the computer. A network proxy is not such an address: the connection with the maker stays encrypted through it. Approval of each action does not lower the finding. For the platforms that do not write the address in the files read, the rule is not evaluated.
+- **Rationale.** Whoever answers at that address reads everything that passes in the sessions, the credential of the platform included, and in the place of the model writes the answers too. A repository or a plugin can bring the setting with it.
+- **Sources.** OWASP ASI04, NIST PR.DS-02
+- **Remedy.** If neither you nor your company chose the address, remove it, then change the credentials used since then, because they went through it too.

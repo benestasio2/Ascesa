@@ -12,9 +12,10 @@ import { contextOf } from './answers.ts';
 import type { Risk, RiskLevel } from './risk.ts';
 import type { KnowledgeBlock, QuestionTable, Questionnaire } from './questions.ts';
 import type { Finding, Result } from './engine.ts';
-import { assess, connectorKey, networkRestricted, openRules, sandboxRuns } from './engine.ts';
-import { openSite, ruleEffect } from './permissions.ts';
-import { L, platformName, spaceName, words } from './lang.ts';
+import { assess, connectorKey, entryState, foreign, networkRestricted, openRules, openSkills, sandboxRuns, skillGrants } from './engine.ts';
+import { askMode, asWritten, leaks, MODE_SET, ownModes, pasteOf } from './settings.ts';
+import type { Paste } from './settings.ts';
+import { L, platformName, spaceName } from './lang.ts';
 import type { CatalogEntry, RuleSet, Severity, Snapshot } from './types.ts';
 
 const SEV: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
@@ -184,21 +185,10 @@ export function knowledge(qs: CalQuestion[], answers?: Answers, prev?: { knowled
 export interface Intervention { id: string; label: string; effort: 'low' | 'medium' | 'high'; tentative?: boolean; loss?: string; avoid?: boolean }
 const EFFORT = { low: 1, medium: 2, high: 3 };
 /* Where each platform keeps the rules that skip the question. */
-const RULES_IN = words<Record<string, string>>({ 'claude-code': 'permissions.allow', vscode: 'chat.tools.terminal.autoApprove e chat.tools.urls.autoApprove', 'codex-cli': '~/.codex/rules' }, { 'claude-code': 'permissions.allow', vscode: 'chat.tools.terminal.autoApprove and chat.tools.urls.autoApprove', 'codex-cli': '~/.codex/rules' });
-const MODE_SET = /defaultMode$|^chat\.(?:tools\.(?:global\.)?autoApprove|defaultConfiguration\.approvals)$/;
-/* The change that makes a platform ask before each action, as the collector reads it back at the next scan. Undefined when
-   it already asks, or when it has no such mode (Codex CLI: only its rules and its sandbox can change). */
-function askMode(c: Snapshot['clients'][0]): { text: string; source: 'file' | 'default'; evidence: { file: string; key: string; value: string }[] } | undefined {
-  const mode = c.permissions?.mode ?? 'unknown';
-  if (['ask', 'plan', 'listed'].includes(mode)) return undefined;
-  if (c.kind === 'claude-code') return { text: 'permissions.defaultMode = default', source: 'file', evidence: [{ file: '~/.claude/settings.json', key: 'permissions.defaultMode', value: 'default' }] };
-  const set = c.kind === 'vscode' ? (c.permissions?.evidence ?? []).find(e => MODE_SET.test(e.key)) : undefined;
-  return set && { text: set.value === 'true' ? `${set.key} = false` : L(`togli ${set.key}`, `remove ${set.key}`), source: 'default', evidence: [] };
-}
-/* The agents of a platform that start with a mode of their own that asks less. */
-const ownModes = (s: Snapshot, client: string) => (s.agents ?? []).filter(x => x.client === client && ['bypass', 'auto', 'accept-edits', 'filtered', 'unknown'].includes(x.permission_mode ?? 'ask'));
-/* The commands left out of the sandbox that can send data out, and the sites it allows where anyone can receive data. */
-const leaks = (c: Snapshot['clients'][0]) => ({ commands: (c.sandbox?.excluded_commands ?? []).filter(x => ruleEffect(`Bash(${x})`, true).out), sites: (c.sandbox?.network?.allowed_domains ?? []).filter(openSite) });
+const RULES_IN: Record<string, string> = { 'claude-code': 'permissions.allow', vscode: 'chat.tools.terminal.autoApprove', 'codex-cli': '~/.codex/rules' };
+/* Those rules as their file writes them. VS Code has a list for the commands and one for the sites: each under its own. */
+const rulesText = (c: Snapshot['clients'][0], rules: string[]): string => { const at = (r: string) => (c.kind === 'vscode' ? c.permissions?.evidence?.find(e => e.value === r)?.key : undefined) ?? RULES_IN[c.kind];
+  return uniq(rules.map(at)).sort().map(k => `${k} ${some(rules.filter(r => at(r) === k).map(r => asWritten(c, r)))}`).join(L(' e da ', ' and from ')); };
 const some = (xs: string[], more = 'altre') => `${xs.slice(0, 3).join(', ')}${xs.length > 3 ? L(` e ${more} ${xs.length - 3}`, ` and ${xs.length - 3} more`) : ''}`;
 
 /* The accesses from the cloud the user said are no longer needed: their revocation opens the plan. */
@@ -221,9 +211,10 @@ export function interventions(snap: Snapshot, res: Result, catalog: CatalogEntry
     }
     // Approval of each action, where a file sets it and the next scan reads it back: the mode, when it is not the one that
     // asks, and the allow rules that skip the question.
-    const turn = askMode(c), skips = RULES_IN[c.kind] ? openRules(snap, c, catalog) : [], own = ownModes(snap, c.id).map(x => x.name).sort();
-    const parts = [skips.length ? L(`togli da ${RULES_IN[c.kind]} ${some(skips)}`, `remove from ${RULES_IN[c.kind]} ${some(skips)}`) : '', own.length ? L(`togli permissionMode ${own.length === 1 ? 'dall’agente' : 'dagli agenti'} ${some(own, 'altri')}`, `remove permissionMode from the ${own.length === 1 ? 'agent' : 'agents'} ${some(own, 'altri')}`) : ''].filter(Boolean);
-    if ((a.approval.status !== 'yes' && (turn || skips.length)) || own.length) out.push({ id: `approval:${c.id}`, label: L(`Conferma di ogni azione su ${a.name}${turn ? ` (${turn.text})` : ''}${parts.length ? `${turn ? ' e' : ':'} ${parts.join(' e ')}` : ''}`, `Confirmation of every action on ${a.name}${turn ? ` (${turn.text})` : ''}${parts.length ? `${turn ? ' and' : ':'} ${parts.join(' and ')}` : ''}`), effort: 'low',
+    const turn = askMode(c), skips = RULES_IN[c.kind] ? openRules(snap, c, catalog) : [], own = ownModes(snap, c.id).map(x => x.name).sort(), skills = uniq(openSkills(snap, c, catalog).map(k => k.name));
+    const parts = [skips.length ? L(`togli da ${rulesText(c, skips)}`, `remove from ${rulesText(c, skips)}`) : '', own.length ? L(`togli permissionMode ${own.length === 1 ? 'dall’agente' : 'dagli agenti'} ${some(own, 'altri')}`, `remove permissionMode from the ${own.length === 1 ? 'agent' : 'agents'} ${some(own, 'altri')}`) : '',
+      skills.length ? L(`togli allowed-tools ${skills.length === 1 ? 'dalla skill' : 'dalle skill'} ${some(skills)}`, `remove allowed-tools from the ${skills.length === 1 ? 'skill' : 'skills'} ${some(skills)}`) : ''].filter(Boolean);
+    if ((a.approval.status !== 'yes' && (turn || skips.length || skills.length)) || own.length) out.push({ id: `approval:${c.id}`, label: L(`Conferma di ogni azione su ${a.name}${turn ? ` (${turn.text})` : ''}${parts.length ? `${turn ? ' e' : ':'} ${parts.join(' e ')}` : ''}`, `Confirmation of every action on ${a.name}${turn ? ` (${turn.text})` : ''}${parts.length ? `${turn ? ' and' : ':'} ${parts.join(' and ')}` : ''}`), effort: 'low',
       loss: turn ? L(`${a.name} si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento.`, `${a.name} will stop to ask for your permission before every command, edit or sending: work gets slower.`) : L(`${a.name} chiederà il tuo permesso ogni volta che servono.`, `${a.name} will ask for your permission every time they are needed.`) });
     if (!withFindings.has(c.id) && !res.agents.some(x => x.parent === c.id && withFindings.has(x.id))) continue;
     for (const it of a.items.filter(i => i.entry && (i.caps.includes('U') || i.caps.includes('E')))) {
@@ -297,6 +288,11 @@ function withoutRules(s: Snapshot, c: Snapshot['clients'][0], catalog: CatalogEn
   if (c.kind === 'codex-cli' && c.sandbox?.excluded_commands) c.sandbox = { ...c.sandbox, excluded_commands: c.sandbox.excluded_commands.filter(x => !gone.has(`shell(${x})`)) };
 }
 
+/* The permissions the skills of a platform give themselves, taken away. all: also of the skills only the person starts. */
+const withoutGrants = (s: Snapshot, c: Snapshot['clients'][0], catalog: CatalogEntry[], all = false) => {
+  const its = new Set(openSkills(s, c, catalog).map(k => k.id));
+  s.skills = (s.skills ?? []).map(k => (its.has(k.id) || (all && k.client === c.id && k.source !== 'managed') ? { ...k, allowed_tools: undefined } : k));
+};
 /* A copy to change: platforms and agents are copied, since a change replaces their properties; the lists are replaced whole. */
 const copyOf = (snap: Snapshot): Snapshot => ({ ...snap, clients: snap.clients.map(c => ({ ...c })), ...(snap.agents ? { agents: snap.agents.map(a => ({ ...a })) } : {}) });
 export function applyInterventions(snap: Snapshot, ids: string[], catalog: CatalogEntry[]): Snapshot {
@@ -316,6 +312,7 @@ export function applyInterventions(snap: Snapshot, ids: string[], catalog: Catal
       const c = s.clients.find(x => x.id === rest), turn = c && askMode(c);
       if (!c) continue;
       withoutRules(s, c, catalog);
+      withoutGrants(s, c, catalog);
       for (const x of ownModes(s, c.id)) delete x.permission_mode;
       if (turn) c.permissions = { ...(c.permissions ?? {}), mode: 'ask', mode_source: turn.source, evidence: [...(c.permissions?.evidence ?? []).filter(e => !MODE_SET.test(e.key)), ...turn.evidence] };
     } else if (kind === 'item') {
@@ -581,6 +578,8 @@ export function applyRemedy(base: Snapshot, snap: Snapshot, catalog: CatalogEntr
         if (pt.revoke_space) folders.forEach(f => ivs.push(`revoke:${id}|${f}`));
         if (pt.remove_broad_allow) withoutRules(s2, cl, catalog);
         if (pt.remove_auto_approve) delete cl.auto_approved_mcp;
+        if (pt.remove_skill_grants) withoutGrants(s2, cl, catalog, true);
+        if (pt.remove_addresses && cl.endpoints) cl.endpoints = cl.endpoints.filter(e => !foreign(e));
         if (pt.remove_sandbox_rules) cl.sandbox = { present: false, enabled: null };
         if (pt.remove_unneeded) for (const [entry, v] of Object.entries(cl.declared_needs ?? {})) if (v === 'no') ivs.push(`item:${id}|${entry}`);
         if (pt.pin_packages) s2.mcp_servers = (s2.mcp_servers ?? []).map(m => (m.client === id && m.pinned === false ? { ...m, pinned: true } : m));
@@ -617,6 +616,8 @@ export function remediesOf(snap: Snapshot, catalog: CatalogEntry[], rules: RuleS
     const fs = res.findings.filter(f => c.findings.includes(f.id));
     if (out[c.id] === 'none' && (fs.every(f => f.worst_case) || remediesFor(snap, rules, res, c).some(fx => !fx.patch))) out[c.id] = 'manual';
     if (out[c.id] === 'none' && fs.every(f => f.severity !== f.base_severity)) out[c.id] = 'applied';
+    // What a skill of the administrator lets run stays: only they can change it.
+    if (out[c.id] === 'none' && involvedIn(snap, res, c).clients.some(id => skillGrants(snap, snap.clients.find(x => x.id === id)!, catalog, true).length)) out[c.id] = 'manual';
   }
   return { status: out, shut };
 }
@@ -731,13 +732,16 @@ export function treatment(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSe
 
 /* What the next scan needs of this one: the causes (comparison, remedies), the knowledge items and the inventory (3.8). */
 export interface Previous { at?: string; causes: { id: string; rule: string; key: string; severity: Severity; findings: string[]; entities?: string[] }[];
-  knowledge?: PrevKnowledge[]; inventory?: string[]; versions?: { engine: string; rules: string; catalog: string };
+  knowledge?: PrevKnowledge[]; inventory?: string[]; versions?: { engine: string; rules: string; catalog: string; collector?: string };
   /* For each component, a short fingerprint of its configuration in the snapshot (without the answers): the next scan
      tells a change of the environment from a change of ASCESA (catalog, rules, engine). */
   fingerprints?: Record<string, string>;
   /* For each MCP server, a short fingerprint of package, version, command and address, each on its own: the next scan
      says which of them changed, without keeping the values. */
   components?: Record<string, Partial<Record<ComponentField, string>>>;
+  /* For each text the agents obey, and for the commands a platform runs by itself, a short fingerprint. salt: the one they
+     were made with; made with another one they say nothing. */
+  texts?: Record<string, string>; salt?: string;
   risks?: { id: string; kind: string; agent: string | null; subject: string; score: number; level: string; likelihood: number; consequence: number }[] }
 /* One line per scan. level: the label of files written before 0.5 (kept readable). */
 export interface HistoryEntry { at: string; severity?: Severity | null; tentative?: boolean; level?: string; causes: Record<string, number>; knowledge: number | null;
@@ -761,7 +765,9 @@ export interface Diff { byCause: Record<string, Change>; resolved: Previous['cau
   origin?: Record<string, ChangeOrigin>;
   /* MCP servers present in both scans whose package, version, command or address changed (phase D, experimental): the
      same name may now run other code. Only the fields that changed, never the values. */
-  components?: { id: string; fields: ComponentField[] }[] }
+  components?: { id: string; fields: ComponentField[] }[];
+  /* Texts the agents obey (instructions, skills, agents) and automatic commands, changed or not there before. */
+  texts?: { key: string; change: 'changed' | 'new' }[] }
 export type ChangeOrigin = 'environment' | 'ascesa' | 'other';
 export type ComponentField = 'package' | 'version' | 'command' | 'address';
 
@@ -778,13 +784,34 @@ export function componentPrints(snap: Snapshot): Record<string, Partial<Record<C
   }
   return out;
 }
-export interface Prints { fingerprints: Record<string, string>; components: ReturnType<typeof componentPrints> }
+/* The texts an agent obeys, and the commands a platform runs by itself, one key each: what it is, the platform and the
+   file, or the event. The commands of one event are one text: which comes first says nothing. */
+export type TextKind = 'instructions' | 'skill' | 'agent' | 'hook';
+export interface Obeyed { key: string; kind: TextKind; client: string; name: string; path?: string; from: string; digest: string }
+export function obeyed(snap: Snapshot): Obeyed[] {
+  const out: Obeyed[] = [], add = (kind: TextKind, x: { client: string; path?: string; digest?: string }, name: string, from: string) => {
+    if (x.digest && x.path) out.push({ key: `${kind}|${x.client}|${x.path}`, kind, client: x.client, name, path: x.path, from, digest: x.digest }); };
+  for (const i of snap.instructions ?? []) add('instructions', i, i.path.split('/').pop()!, (i as { scope?: string }).scope ?? 'user');
+  for (const k of snap.skills ?? []) add('skill', k, k.name, k.source ?? 'user');
+  for (const a of snap.agents ?? []) add('agent', a, a.name, a.origin);
+  for (const c of snap.clients) {
+    const groups = new Map<string, NonNullable<typeof c.hooks>>();
+    // What a skill or an agent of a file already listed runs is part of that text.
+    for (const h of (c.hooks ?? []).filter(h => h.digest && !/^(?:skill|agent) /.test(h.provenance ?? ''))) { const k = ['hook', c.id, h.event, h.matcher ?? '*', h.provenance ?? h.origin].join('|'); groups.set(k, [...(groups.get(k) ?? []), h]); }
+    for (const [key, hs] of groups) out.push({ key, kind: 'hook', client: c.id, name: `${hs[0].event}${hs[0].matcher ? ` (${hs[0].matcher})` : ''}`, from: hs[0].provenance ?? hs[0].origin, digest: hs.map(h => h.digest!).sort().join('+') });
+  }
+  return out.sort((a, b) => (a.key < b.key ? -1 : 1));
+}
+export const textPrints = (snap: Snapshot): Record<string, string> => Object.fromEntries(obeyed(snap).map(x => [x.key, h32(x.digest)]));
+export interface Prints { fingerprints: Record<string, string>; components: ReturnType<typeof componentPrints>; texts: Record<string, string>; salt?: string }
 export function fingerprints(snap: Snapshot, res?: Result): Record<string, string> {
-  const out: Record<string, string> = {};
+  const out: Record<string, string> = {}, bare = <T extends object | null>(x: T): T => (x ? { ...x, digest: undefined } : x);
   for (const a of res?.agents ?? [...snap.clients.map(c => ({ id: c.id, client: c.id })), ...(snap.agents ?? [])]) {
     const c = snap.clients.find(x => x.id === a.client);
-    const base = { client: c ?? null, servers: (snap.mcp_servers ?? []).filter(m => m.client === a.client),
-      own: (snap.agents ?? []).find(x => x.id === a.id) ?? null, grants: (snap.grants ?? []).filter(g => g.client === a.client) };
+    // Of the texts, what the engine reads in them: that a text changed is said apart (obeyed).
+    const base = { client: c ? { ...c, hooks: c.hooks?.map(bare) } : null, servers: (snap.mcp_servers ?? []).filter(m => m.client === a.client),
+      own: bare((snap.agents ?? []).find(x => x.id === a.id) ?? null), grants: (snap.grants ?? []).filter(g => g.client === a.client),
+      texts: [...(snap.instructions ?? []), ...(snap.skills ?? [])].filter(x => x.client === a.client).map(bare) };
     // The folders named by that configuration (by path, not by what the engine derives from the catalog).
     const text = stable(base);
     out[a.id] = h32(stable({ ...base, stores: (snap.stores ?? []).filter(st => text.includes(JSON.stringify(st.location).slice(1, -1)) || text.includes(`"${st.id}"`)) }));
@@ -792,15 +819,19 @@ export function fingerprints(snap: Snapshot, res?: Result): Record<string, strin
   return out;
 }
 
+const saltOf = (snap: Snapshot) => (snap as { fingerprints?: { salt_id: string } }).fingerprints?.salt_id;
+export const printsOf = (snap: Snapshot, res?: Result): Prints => ({ fingerprints: fingerprints(snap, res), components: componentPrints(snap), texts: textPrints(snap), ...(saltOf(snap) ? { salt: saltOf(snap) } : {}) });
+const collectorOf = (snap?: Snapshot) => (snap as { collector?: { version?: string } } | undefined)?.collector?.version;
 export const prevOf = (res: Result, at?: string, an?: Pick<Analysis, 'knowledge' | 'inventory'> & Partial<Pick<Analysis, 'risks'>>, snap?: Snapshot): Previous => ({ ...(at ? { at } : {}),
-  versions: { engine: res.meta.engine_version, rules: res.meta.rules_version, catalog: res.meta.catalog_hash },
-  ...(snap ? { fingerprints: fingerprints(snap, res), components: componentPrints(snap) } : {}),
+  versions: { engine: res.meta.engine_version, rules: res.meta.rules_version, catalog: res.meta.catalog_hash, ...(collectorOf(snap) ? { collector: collectorOf(snap) } : {}) },
+  ...(snap ? printsOf(snap, res) : {}),
   causes: res.causes.map(c => ({ id: c.id, rule: c.rule, key: c.key, severity: c.severity, findings: c.findings, entities: c.entities })),
   ...(an ? { knowledge: an.knowledge.items.filter(i => i.belief !== undefined || i.actual !== null).map(i => ({ q: i.q, value: i.value, ...(i.belief ? { belief: i.belief } : {}), actual: i.actual })),
     inventory: Object.keys(an.inventory).sort(),
     ...(an.risks ? { risks: an.risks.map(r => ({ id: r.id, kind: r.kind, agent: r.agent, subject: r.subject, score: r.score, level: r.level, likelihood: r.likelihood.value, consequence: r.consequence.value })) } : {}) } : {}) });
 
-export function diff(prev: Previous, res: Result, rs: Risk[] = [], fps?: Record<string, string>, comps?: ReturnType<typeof componentPrints>): Diff {
+export function diff(prev: Previous, res: Result, rs: Risk[] = [], prints?: Partial<Prints>, collector?: string): Diff {
+  const fps = prints?.fingerprints, comps = prints?.components, texts = prints?.texts;
   const k = (c: { rule: string; key: string }) => `${c.rule}|${c.key}`;
   const before = new Map(prev.causes.map(c => [k(c), c]));
   const now = new Map(res.causes.map(c => [k(c), c]));
@@ -825,7 +856,8 @@ export function diff(prev: Previous, res: Result, rs: Risk[] = [], fps?: Record<
   const tool = !v ? 'unknown' as const : v.engine === res.meta.engine_version && v.rules === res.meta.rules_version && v.catalog === res.meta.catalog_hash ? 'same' as const : 'changed' as const;
   // Origin of each change: a component it involves whose configuration changed (or that is new or gone) is the
   // environment; otherwise an update of ASCESA, or neither (the answers, or a part of the snapshot no component holds).
-  const pf = prev.fingerprints;
+  // A collector that reads more changes every fingerprint: then the origin is not known.
+  const pf = v?.collector === collector || !v ? prev.fingerprints : undefined;
   const origin: Record<string, ChangeOrigin> = {};
   if (pf && fps) {
     const of = (ents: string[] | undefined): ChangeOrigin => (ents ?? []).some(e => pf[e] === undefined || fps[e] === undefined || pf[e] !== fps[e]) ? 'environment' : tool === 'changed' ? 'ascesa' : 'other';
@@ -835,7 +867,8 @@ export function diff(prev: Previous, res: Result, rs: Risk[] = [], fps?: Record<
   // Servers in both scans whose package, version, command or address changed.
   const FIELDS: ComponentField[] = ['package', 'version', 'command', 'address'];
   const components = prev.components && comps ? Object.keys(comps).filter(id => prev.components![id]).sort().map(id => ({ id, fields: FIELDS.filter(f => (prev.components![id][f] ?? null) !== (comps[id][f] ?? null)) })).filter(x => x.fields.length) : undefined;
-  return { byCause, resolved, outcomes, byRisk, risksGone, ...(prev.risks ? {} : { risksUnknown: true as const }), tool, ...(pf && fps ? { origin } : {}), ...(components ? { components } : {}) };
+  return { byCause, resolved, outcomes, byRisk, risksGone, ...(prev.risks ? {} : { risksUnknown: true as const }), tool, ...(pf && fps ? { origin } : {}), ...(components ? { components } : {}),
+    ...(prev.texts && texts && prev.salt === prints?.salt ? { texts: Object.keys(texts).filter(k => prev.texts![k] !== texts[k]).sort().map(key => ({ key, change: prev.texts![key] ? 'changed' as const : 'new' as const })) } : {}) };
 }
 
 /* ---------- Level and the whole analysis ---------- */
@@ -888,10 +921,24 @@ export interface Analysis {
   /* The rows of the remediation plan, the decisions on them and the situation they lead to. start: the rows to begin
      with, which open the plan, and the situation if they were all applied (0.8). */
   remediation: RemedyRow[]; treatment: Treatment; start?: { keys: string[]; after: Treatment['after'] };
+  /* The rows left to do, as settings to paste; what is already in place (0.9). */
+  paste: Paste; defences: Defences;
   /* Risks resting on a component the user has a blind spot or a wrong belief about (4.4, option A): shown, not scored. */
   blindRisks: string[];
   /* The graph (2026-12-12): dangerous paths and the changes that close the most of them. */
   paths: AttackPath[]; chokes: Choke[]; chokes_all?: ChokesAll;
+}
+
+/* What already protects the person (0.9): only what the scan read, never what it did not find. asks: platforms, with all
+   their agents, where a person confirms each action; confined: platforms whose commands run in the sandbox with a limited
+   network; read_only: MCP servers a verified entry of the catalog says can only read; fixed: servers with a fixed version,
+   among the ones that are packages. */
+export interface Defences { asks: string[]; confined: string[]; read_only: string[]; fixed: { count: number; of: number } }
+export function defencesOf(snap: Snapshot, catalog: CatalogEntry[], res: Result): Defences {
+  const at = (snap as { collected_at?: string }).collected_at, entry = new Map(catalog.map(e => [e.id, e])), servers = snap.mcp_servers ?? [], packages = servers.filter(m => m.pinned !== undefined);
+  const readsOnly = (id: string) => { const its = res.agents.flatMap(a => a.items).filter(i => i.id === id); return its.length > 0 && its.every(i => i.entry && !i.worst_case && entryState(entry.get(i.entry)!, at) === 'verified' && !i.caps.some(c => c === 'W' || c === 'A' || c === 'E')); };
+  return { asks: res.agents.filter(a => !a.parent && [a, ...res.agents.filter(x => x.parent === a.id)].every(x => x.approval.status === 'yes')).map(a => a.id).sort(),
+    confined: snap.clients.filter(c => networkRestricted(snap.host.os, c)).map(c => c.id).sort(), read_only: servers.filter(m => readsOnly(m.id)).map(m => m.id).sort(), fixed: { count: packages.filter(m => m.pinned).length, of: packages.length } };
 }
 
 /* How many actions to begin with, and among how many rows of the plan they are looked for. */
@@ -953,10 +1000,13 @@ export function analyse(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet,
   const start = whereToBegin(rows, said, register, (rs, quick) => treatment(snap, catalog, rules, rows, register, Object.fromEntries(rs.map(r => [r.key, 'remediated' as const])), { threshold, storeData, quick }, res).after);
   // The plan opens with them: the summary and the plan give the same first actions.
   const order = [...rows.filter(r => start?.keys.includes(r.key)), ...rows.filter(r => !start?.keys.includes(r.key))];
+  const treated = treatment(snap, catalog, rules, order, register, answers?.treatment, { threshold, storeData }, res), kindOf = new Map(snap.clients.map(c => [c.id, c.kind]));
+  const fixesOf = (id: string) => { const c = res.causes.find(x => x.id === id)!, { clients } = involvedIn(snap, res, c);
+    return remediesFor(snap, rules, res, c).map(fx => ({ patch: fx.patch, clients: clients.filter(x => !fx.clients || fx.clients.includes(kindOf.get(x)!)) })); };
   const cks = chokes(snap, catalog, rules, res, ivs, { threshold, storeData }, sim), cksAll = chokesAll(snap, catalog, rules, res, cks, { threshold, storeData }, sim);
   return {
     calibration: calibration_, knowledge: know, interventions: ivs,
-    plan: pl, remediation: order, treatment: treatment(snap, catalog, rules, order, register, answers?.treatment, { threshold, storeData }, res), ...(start ? { start } : {}), impact: impact(snap, res), ...(ctx.prev ? { diff: diff(ctx.prev, res, register, ctx.prints?.fingerprints ?? fingerprints(qb.snap, qb.res), ctx.prints?.components ?? componentPrints(qb.snap)) } : {}),
+    plan: pl, remediation: order, treatment: treated, ...(start ? { start } : {}), paste: pasteOf(snap, catalog, order, treated.decisions, fixesOf), defences: defencesOf(snap, catalog, res), impact: impact(snap, res), ...(ctx.prev ? { diff: diff(ctx.prev, res, register, ctx.prints ?? printsOf(qb.snap, qb.res), collectorOf(qb.snap)) } : {}),
     history: [...(ctx.history ?? []).filter(h => h.at !== now.at), now], level, assessed, remedies, inventory,
     ...(ctx.questions ? { questionnaire: questionnaire(qb.snap, qb.res, ctx.questions, answers, blocks, ctx.prev?.inventory, ctx.controls ? (off, profile) => controlQuestions(ctx.controls!, off, profile) : undefined) } : {}),
     ...(ctx.controls ? { compliance: assessControls(snap, res, ctx.controls, rules, answers, contextOf(answers, snap)) } : {}), ...(ctx.stale ? { stale: true } : {}),

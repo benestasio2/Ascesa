@@ -7,16 +7,20 @@ import type { Cap, Severity } from '../engine/types.ts';
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 /* Products and systems, as their makers write them. */
 const PRODUCTS = { 'claude-code': 'Claude Code', 'claude-desktop': 'Claude Desktop', vscode: 'VS Code', cursor: 'Cursor', cline: 'Cline', windsurf: 'Windsurf', continue: 'Continue', 'gemini-cli': 'Gemini CLI', 'codex-cli': 'Codex CLI', zed: 'Zed', goose: 'Goose', 'lm-studio': 'LM Studio' };
-export const CLIENT_IT = words<Record<string, string>>({ ...PRODUCTS, 'claude-account': 'Account Claude' }, { ...PRODUCTS, 'claude-account': 'Claude account' });
+export const CLIENT_IT = words<Record<string, string>>({ ...PRODUCTS, 'claude-account': 'Account Claude', environment: 'Terminale' }, { ...PRODUCTS, 'claude-account': 'Claude account', environment: 'Terminal' });
+/* Addresses the sessions are sent to: what goes there, and where they are. */
+export const ADDRESS_IT = words<Record<string, string>>({ model: 'indirizzo del modello', telemetry: 'telemetria con il testo delle richieste', events: 'eventi della sessione (hook HTTP)' }, { model: 'address of the model', telemetry: 'telemetry with the text of the requests', events: 'events of the session (HTTP hook)' });
+export const PLACE_IT = words<Record<string, string>>({ 'this-computer': 'questo computer', 'local-network': 'rete locale', internet: 'internet' }, { 'this-computer': 'this computer', 'local-network': 'local network', internet: 'internet' });
+export const addressFrom = (e: { file?: string; key: string }) => (e.file ? `${e.file} → ${e.key}` : L(`variabile del terminale ${e.key}`, `variable of the terminal ${e.key}`));
 export const OS_IT: Record<string, string> = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
 /* Factors of the likelihood (engine/risk.ts, FACTORS). */
 export const FACTOR_IT = words<Record<string, string>>({ 'exposure-direct': 'contenuti non fidati letti direttamente', 'exposure-indirect-1': 'contenuti non fidati attraverso un passaggio',
-  'exposure-indirect-2': 'contenuti non fidati attraverso due o più passaggi', 'exposure-cloud': 'accesso dal cloud', 'exposure-latent': 'esposizione latente', 'known-malicious': 'pacchetto malevolo noto',
+  'exposure-indirect-2': 'contenuti non fidati attraverso due o più passaggi', 'exposure-cloud': 'accesso dal cloud', 'exposure-address': 'sessioni inviate a un altro indirizzo', 'exposure-latent': 'esposizione latente', 'known-malicious': 'pacchetto malevolo noto',
   'approval-no': 'azioni senza conferma', 'approval-partial': 'alcune azioni non chiedono conferma', 'approval-filtered': 'le azioni le controlla un modello, che chiede a te solo per alcune',
   'approval-unverified': 'conferma delle azioni non letta nella configurazione', 'approval-yes': 'conferma di ogni azione', 'sandbox-confined': 'i comandi restano nella cartella di lavoro, senza rete',
   'no-network-sandbox': 'invio all’esterno senza sandbox di rete', 'auto-mcp': 'strumenti MCP approvati automaticamente',
   supply: 'pacchetti senza versione fissata o con vulnerabilità note' }, { 'exposure-direct': 'untrusted content read directly', 'exposure-indirect-1': 'untrusted content that arrives through one step',
-  'exposure-indirect-2': 'untrusted content that arrives through two steps or more', 'exposure-cloud': 'access from the cloud', 'exposure-latent': 'latent exposure', 'known-malicious': 'known malicious package',
+  'exposure-indirect-2': 'untrusted content that arrives through two steps or more', 'exposure-cloud': 'access from the cloud', 'exposure-address': 'sessions sent to another address', 'exposure-latent': 'latent exposure', 'known-malicious': 'known malicious package',
   'approval-no': 'actions without confirmation', 'approval-partial': 'some actions do not ask for confirmation', 'approval-filtered': 'a model checks the actions and asks you only about some',
   'approval-unverified': 'how actions are confirmed is not in the configuration read', 'approval-yes': 'every action is confirmed', 'sandbox-confined': 'commands stay in the working folder, without network',
   'no-network-sandbox': 'data can be sent out, with no network sandbox', 'auto-mcp': 'MCP tools approved automatically',
@@ -171,6 +175,10 @@ export const DETAILS: [RegExp, string][] = [
   [/^chat\.defaultConfiguration approvals = "(.+)" is not assessed in this version$/, 'chat.defaultConfiguration con approvals = "$1": non valutato in questa versione'],
   [/^approval_policy = "untrusted" is no longer accepted by Codex .*$/, 'approval_policy = "untrusted" non è più accettato da Codex (ritirato con la 0.149): Codex non parte, la conferma non è valutata'],
   [/^(\d+) profiles can change approval and sandbox when chosen: the top level is assessed$/, '$1 profili possono cambiare conferma e sandbox quando li scegli: valutate le impostazioni generali'],
+  [/^(\d+) other files of the skill: compared with the previous scan by fingerprint, not kept$/, 'altri $1 file della skill: confrontati con la scansione precedente tramite un’impronta, non conservati'],
+  [/^(\d+) hooks turned off in the settings: not counted$/, '$1 hook spenti nelle impostazioni: non contano'],
+  [/^addresses of the model and of the telemetry: no other variable is read$/, 'indirizzi del modello e della telemetria: nessun’altra variabile viene letta'],
+  [/^environment variables$/, 'variabili d’ambiente'],
   [/^version$/, 'versione'],
   [/^Claude account used by (.+)$/, 'Account Claude usato da $1'],
 ];
@@ -178,6 +186,8 @@ export const DETAILS: [RegExp, string][] = [
 export const valueIt = (v: string) => v.replace(/\(not recorded\)|\(non registrato\)/g, L('(non registrato)', '(not recorded)'));
 export const detailIt = (s: string) => { if (lang() === 'en') return s; for (const [re, to] of DETAILS) if (re.test(s)) return s.replace(re, to); return s; };
 
+/* The archives of advisories and of malicious packages, as the report names them. */
+export const archive = (source = ''): string => L(source.replace('ecosystems npm and PyPI', 'npm e PyPI').replace('MAL- entries of npm and PyPI', 'voci MAL- di npm e PyPI'), source);
 export const GRANTEE_IT = words<Record<string, [string, string]>>({ 'remote-session': ['sessione remota', 'sessioni remote'], routine: ['routine cloud', 'routine cloud'], extension: ['estensione', 'estensioni'], other: ['altri scrittori', 'altri scrittori'] },
   { 'remote-session': ['remote session', 'remote sessions'], routine: ['cloud routine', 'cloud routines'], extension: ['extension', 'extensions'], other: ['other writers', 'other writers'] });
 /* The comparison with the previous scan also moves when ASCESA itself changes (new rules, new catalog entries). */

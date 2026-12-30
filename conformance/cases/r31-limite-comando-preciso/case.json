@@ -1,0 +1,16 @@
+{
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
+  "id": "r31-limite-comando-preciso",
+  "title": "La skill può solo inviare con git, non eseguire altro: media",
+  "rule": "R31",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R31",
+        "agent": "cc",
+        "severity": "medium"
+      }
+    ]
+  }
+}

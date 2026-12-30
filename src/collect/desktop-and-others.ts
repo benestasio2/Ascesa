@@ -1,6 +1,7 @@
 /* Claude Desktop (servers, preferences, folder grants), VS Code and the clients that keep a plain MCP list. */
 import { fileURLToPath } from 'node:url';
 import type { Builder } from './builder.ts';
+import { codexAddresses, geminiAddresses, vscodeAddresses } from './endpoints.ts';
 import { ruleEffect } from '../engine/permissions.ts';
 import { safeRule } from './safe.ts';
 import { installedVersion, isDir, isFile, join, list, obj, readJson, readText, readToml, strs, tilde, untilde } from './util.ts';
@@ -136,6 +137,7 @@ export function vscode(b: Builder) {
 
   // VS Code is an agent through agent mode, its extensions or its own MCP list.
   if (!servers.length && !agentMode) return;
+  vscodeAddresses(b, id, s, settingsFile);
   if (!isDir(wsDir)) cov.not_covered.push({ area: 'VS Code project folders', reason: 'The list of the folders opened in VS Code (workspaceStorage) was not found: .vscode/mcp.json was read only in the project folders of the other platforms; other projects opened only in VS Code were not seen.' });
   // Approval: chat.tools.global.autoApprove (formerly chat.tools.autoApprove) = true runs every tool without asking.
   const auto = (['chat.tools.global.autoApprove', 'chat.tools.autoApprove'] as const).find(k => s[k] === true);
@@ -207,6 +209,7 @@ export function plainMcpClients(b: Builder) {
     const cfg = readJson(cov, kind, file);
     if (!cfg) continue;
     const servers = Object.entries(obj(cfg.mcpServers)).sort().map(([n, raw]) => b.mcp(kind, n, raw, 'user', file));
+    if (kind === 'gemini-cli') geminiAddresses(b, kind, cfg, file);
     const version = kind === 'cursor' ? installedVersion(cov, kind, app(env, 'cursor', 'Cursor.app', '/usr/share/cursor')) : undefined;
     b.clients.push({ id: kind, kind, label, ...(version ? { version } : {}), config_files: [tilde(env, file)], permissions: { mode: 'unknown' }, ...(servers.length ? { mcp_servers: servers } : {}) });
   }
@@ -232,6 +235,7 @@ export function codexCli(b: Builder) {
   if (!cfg) return;
   const id = 'codex-cli', rel = tilde(env, file);
   const servers = Object.entries(obj(cfg.mcp_servers)).sort().map(([n, raw]) => b.mcp(id, n, raw, 'user', file));
+  codexAddresses(b, id, cfg, file);
   const written = typeof cfg.sandbox_mode === 'string' ? cfg.sandbox_mode : undefined, mode = written ?? 'workspace-write';
   const ww = obj(cfg.sandbox_workspace_write);
   const roots = strs(ww.writable_roots);

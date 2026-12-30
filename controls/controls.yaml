@@ -9,7 +9,7 @@
 # en, why_en: the same in English, for the report in English.
 # Draft: every mapping is "not validated" until a review sheet (controls/reviews/) is filled in.
 # License: CC BY-SA 4.0.
-version: 0.5.0
+version: 0.6.0
 controls:
   - id: CC-01
     area: "Inventario"
@@ -92,7 +92,7 @@ controls:
   - id: CC-07
     area: "Fuga di dati"
     title: "Prevenzione dell’uscita non autorizzata di dati"
-    rules: [R1, R2, R28, R29]
+    rules: [R1, R2, R28, R29, R32]
     proof: network-restricted
     en: { area: "Data leaks", title: "Prevention of data going out without permission" }
     maps:
@@ -104,7 +104,7 @@ controls:
   - id: CC-08
     area: "Supervisione"
     title: "Supervisione umana delle azioni degli agenti"
-    rules: [R3, R13, R17, R27]
+    rules: [R3, R13, R17, R27, R31]
     proof: approval-each-action
     en: { area: "Oversight", title: "Human oversight of the actions of the agents" }
     maps:

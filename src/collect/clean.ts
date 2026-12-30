@@ -26,6 +26,7 @@ export function cleanSnapshot(snap: Snapshot): Snapshot {
   }
   ((s.mcp_servers ?? []) as Rec[]).forEach(server);
   for (const a of (s.agents ?? []) as Rec[]) if (a.tools) a.tools = (a.tools as string[]).map(safeRule);
+  for (const k of (s.skills ?? []) as Rec[]) if (k.allowed_tools) k.allowed_tools = uniq((k.allowed_tools as string[]).map(safeRule));
   // Values of the keys read: a list is written as JSON, cut when long; a cut one cannot be checked and is dropped.
   for (const f of (s.coverage?.searched ?? []) as Rec[]) for (const k of (f.keys ?? []) as Rec[]) {
     if (k.value === NOT_RECORDED || k.value === '(non registrato)') { k.value = NOT_RECORDED; continue; }

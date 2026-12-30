@@ -1,0 +1,16 @@
+{
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
+  "id": "r32-limite-hook-plugin",
+  "title": "Un plugin manda gli eventi della sessione a un suo indirizzo",
+  "rule": "R32",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R32",
+        "agent": "cc",
+        "severity": "high"
+      }
+    ]
+  }
+}

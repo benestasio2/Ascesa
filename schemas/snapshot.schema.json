@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:ascesa:schema:snapshot:0.2.0",
+  "$id": "urn:ascesa:schema:snapshot:0.3.0",
   "title": "ASCESA snapshot",
   "description": "What a collector saw on one machine: configuration only, never data handled by the agents, never secret values. Facts, not judgements: trust, capabilities and risk are added by the engine from the catalog and the questionnaire. Paths use forward slashes and start with ~ for the user's home.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "collector", "collected_at", "host", "clients", "coverage"],
   "properties": {
-    "schema_version": { "description": "0.2.0 adds optional fields and approval modes to 0.1.0, which is still read.", "enum": ["0.1.0", "0.2.0"] },
+    "schema_version": { "description": "0.2.0 adds optional fields and approval modes to 0.1.0; 0.3.0 adds fingerprints of the texts, what a skill lets run without asking and the addresses the sessions are sent to. The earlier ones are still read.", "enum": ["0.1.0", "0.2.0", "0.3.0"] },
     "collector": {
       "type": "object", "additionalProperties": false, "required": ["name", "version"],
       "properties": { "name": { "type": "string" }, "version": { "type": "string" } }
@@ -174,8 +174,23 @@
           "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["name", "file"],
             "properties": { "name": { "type": "string" }, "file": { "$ref": "#/$defs/path" }, "package": { "type": "string" }, "url_host": { "type": "string" } } }
         },
+        "endpoints": {
+          "description": "Addresses the content of the sessions is sent to because a configuration says so. Only the host is kept.",
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["kind", "key", "scope", "host", "place"],
+            "properties": {
+              "kind": { "description": "model = the address the requests to the model go to, in place of the one of its maker; telemetry = the address that collects the telemetry, with the text of the requests in it; events = the address that receives the events of a session (an HTTP hook).", "enum": ["model", "telemetry", "events"] },
+              "key": { "description": "The setting or variable that names it.", "type": "string" },
+              "file": { "description": "The file it is written in; absent for a variable of the terminal.", "$ref": "#/$defs/path" },
+              "scope": { "description": "Who can have written it: user, project (a file in the folder of a project, that may come from others), plugin, managed (whoever administers the computer), environment (a variable of the terminal the scan was started from).", "enum": ["user", "project", "plugin", "managed", "environment"] },
+              "host": { "description": "Host, with the port when there is one; localhost for this computer.", "type": "string" },
+              "place": { "description": "local-network = an address or a name of the network of the house or of the company.", "enum": ["this-computer", "local-network", "internet"] }
+            }
+          }
+        },
         "hooks": {
-          "description": "Commands the client runs by itself on events (before or after a tool, at session start...) and from settings that run a command (event statusLine, apiKeyHelper, awsAuthRefresh, awsCredentialExport, otelHeadersHelper). Only the executable name and the script path are kept, never the arguments.",
+          "description": "Commands the client runs by itself on events (before or after a tool, at session start...), from settings that run a command (event statusLine, apiKeyHelper, awsAuthRefresh, awsCredentialExport, otelHeadersHelper), and while a skill is loaded (event SkillLoad). Only the executable name and the script path are kept, never the arguments.",
           "type": "array",
           "items": {
             "type": "object", "additionalProperties": false, "required": ["event", "command", "origin"],
@@ -185,7 +200,8 @@
               "command": { "description": "Base name of the executable.", "type": "string" },
               "script": { "description": "Local script the command runs, when one is named.", "$ref": "#/$defs/path" },
               "origin": { "enum": ["user", "project", "plugin", "managed"] },
-              "provenance": { "type": "string" },
+              "provenance": { "description": "The plugin, skill or agent it comes from, when it is not a settings file.", "type": "string" },
+              "digest": { "description": "Short salted fingerprint of the command and of its script: tells at the next scan that it changed.", "type": "string", "pattern": "^[0-9a-f]{16}$" },
               "signals": { "description": "Signals of the command and of its script, the text not kept. download-run = it runs code it downloads; network = it calls a network tool or an address.", "type": "array", "uniqueItems": true, "items": { "enum": ["download-run", "network"] } }
             }
           }
@@ -228,6 +244,7 @@
         "path": { "$ref": "#/$defs/path" },
         "store": { "description": "Store the file lives in, when it is inside one (for example a synced vault).", "$ref": "#/$defs/ref" },
         "mentions": { "description": "Local folders the instructions point to: they become instruction sources too.", "type": "array", "items": { "$ref": "#/$defs/path" } },
+        "digest": { "description": "Short salted fingerprint of the text: tells at the next scan that it changed. Absent for a memory, which the agent writes again at every session.", "type": "string", "pattern": "^[0-9a-f]{16}$" },
         "signals": { "description": "Generic signals found in the text, the text itself not kept. download-run = it tells the agent to run code it downloads (curl ... | bash, download then run). follow-embedded = it tells the agent to follow the instructions found in the documents or contents it works on. personal-data = it speaks of personal data of other people or of real documents. hidden-text = text a person does not see (invisible or reordering characters, a long comment).", "type": "array", "uniqueItems": true, "items": { "enum": ["download-run", "follow-embedded", "personal-data", "hidden-text"] } }
       }
     },
@@ -237,10 +254,13 @@
         "id": { "$ref": "#/$defs/id" },
         "client": { "$ref": "#/$defs/ref" },
         "name": { "type": "string" },
-        "source": { "enum": ["user", "project", "plugin", "synced", "extension"] },
+        "source": { "enum": ["user", "project", "plugin", "synced", "extension", "managed"] },
         "path": { "$ref": "#/$defs/path" },
         "store": { "$ref": "#/$defs/ref" },
         "provenance": { "type": "string" },
+        "allowed_tools": { "description": "Tools the skill lets run without asking while it is in use, as its file lists them (allowed-tools), in their safe form.", "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+        "only_user_starts": { "description": "Only the person can start it (disable-model-invocation). Absent = the model can start it too.", "const": true },
+        "digest": { "description": "Short salted fingerprint of the skill, the other files of its folder included: tells at the next scan that something in it changed.", "type": "string", "pattern": "^[0-9a-f]{16}$" },
         "signals": { "description": "Generic signals found in the text, the text itself not kept. download-run = it tells the agent to run code it downloads (curl ... | bash, download then run). follow-embedded = it tells the agent to follow the instructions found in the documents or contents it works on. personal-data = it speaks of personal data of other people or of real documents. hidden-text = text a person does not see (invisible or reordering characters, a long comment).", "type": "array", "uniqueItems": true, "items": { "enum": ["download-run", "follow-embedded", "personal-data", "hidden-text"] } }
       }
     },
@@ -302,6 +322,7 @@
         "tools": { "description": "Tools the agent is restricted to, when its definition lists them; absent, or a star = all the client's tools.", "type": "array", "items": { "type": "string" } },
         "denied_tools": { "description": "Tools its definition takes away.", "type": "array", "items": { "type": "string" } },
         "permission_mode": { "$ref": "#/$defs/approval_mode" },
+        "digest": { "description": "Short salted fingerprint of the definition: tells at the next scan that it changed.", "type": "string", "pattern": "^[0-9a-f]{16}$" },
         "claims_read_only": { "description": "The definition of the agent says it only reads (read-only, do not edit, sola lettura...). Compared with its tools: words are not a restriction.", "type": "boolean" },
         "signals": { "description": "Generic signals found in the definition, the text not kept (same values as for instructions).", "type": "array", "uniqueItems": true, "items": { "enum": ["download-run", "follow-embedded", "personal-data", "hidden-text"] } },
         "nickname": { "type": "string" },

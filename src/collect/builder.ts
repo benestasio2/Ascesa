@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { Coverage, Ids, argSecrets, exists, isAbsolute, isDir, isFile, obj, probableSecret, read, readJson, strs, tilde, untilde } from './util.ts';
 import type { Env } from './util.ts';
 import { launched, serverArguments, startUnread } from './launcher.ts';
+import type { Address } from './endpoints.ts';
 import { MASK, oneLine, optionHolds, ruleSecrets, safeHost, safeProgram, startCommand, tokenShaped } from './safe.ts';
 import { shortName } from '../engine/engine.ts';
 import { HOME_NAME } from '../engine/lang.ts';
@@ -19,12 +20,18 @@ export class Builder {
   stores: Rec[] = []; grants: Rec[] = []; secrets: Rec[] = []; identities: Rec[] = []; credential_stores: Rec[] = [];
   /* Variables in a client's settings that choose a cloud identity (AWS_PROFILE, KUBECONFIG...), by client. */
   clientSelectors = new Map<string, { name: string; value: string }[]>();
+  /* Addresses the content of the sessions is sent to, whole and in memory only: collect() keeps their host. */
+  addresses: Address[] = [];
+  address(a: Address) { if (a.url.trim()) this.addresses.push({ ...a, ...(a.file ? { file: tilde(this.env, a.file) } : {}) }); }
   /* Values of the credentials met while reading, in memory only: the last pass of collect() removes them from every text
      of the snapshot, wherever they ended up. Never written, never logged. */
   secretValues = new Set<string>();
   /* Salted fingerprint of an account identifier (see collect.ts). */
   fp: (value: string) => string;
   constructor(env: Env, fp: (value: string) => string) { this.env = env; this.cov = new Coverage(env); this.fp = fp; }
+  /* Short fingerprint of a text the agents obey (instructions, skills, agents, automatic commands): it tells at the next
+     scan that the text changed, without keeping it. Salted: the same text gives another one on another computer. */
+  print(text: string): string { return this.fp(`text:${text}`).slice(0, 16); }
 
   /* A store per folder, deduplicated by path. Git repositories carry their remotes (host and path only). */
   store(path: string, label?: string): string {
@@ -110,6 +117,14 @@ export class Builder {
     const run = base ? launched(base, args) : undefined;
     this.serverSecrets(client, name, r, file);
     return { name, file: tilde(this.env, file), ...(run ? { package: run.name } : {}), ...(host ? { url_host: host } : {}) };
+  }
+
+  /* Credentials written in the headers of an HTTP hook: they go with every event. */
+  headerSecrets(client: string, headers: unknown, file: string) {
+    for (const [n, v] of Object.entries(obj(headers)).sort()) if (probableSecret(n, v)) {
+      this.secretValues.add(v.trim().replace(/^(?:Bearer|Basic|token)\s+/i, ''));
+      this.secrets.push({ id: this.ids.make('sec', n), name: called(n), kind: 'header', client, file: tilde(this.env, file) });
+    }
   }
 
   settingsSecrets(client: string, env: unknown, file: string) {

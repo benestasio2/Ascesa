@@ -2,15 +2,16 @@
    numbers. Names, never the codes of rules and controls: those are in the other tabs. */
 import type { Analysis } from '../engine/analysis.ts';
 import type { Risk } from '../engine/risk.ts';
-import { unknownOf } from '../engine/engine.ts';
+import { foreign, unknownOf } from '../engine/engine.ts';
 import { L, list, plural } from '../engine/lang.ts';
+import { changesCard } from './changes.ts';
 import { esc, few, inputKind, REMEDY_START, RISK_KIND } from './glossary.ts';
-import { riskSplit } from './scope.ts';
+import { protects, riskSplit } from './scope.ts';
 import { cap1, RL_CLASS, RL_IT, tentBelow, THR_IT, uniqS } from './view.ts';
 import type { View } from './view.ts';
 
 export function summaryTab(view: View): string {
-  const { an, res, C, answers, byId, goto, name, platforms, subagents, productLine, rowLabel, blank, unseen, ctlRules, fullR, partR, noneR, levelClass, levelWord, levelTent, levelFirst, worstNames, wcLevel, gaps, company } = view;
+  const { an, res, snap, C, answers, byId, goto, name, platforms, subagents, productLine, rowLabel, blank, unseen, ctlRules, fullR, partR, noneR, levelClass, levelWord, levelTent, levelFirst, worstNames, wcLevel, gaps, company } = view;
   const K = an.knowledge, remRows = an.remediation;
   // The risks in three groups (2026-12-12): the hero says the level with the confirmed risks only. What the report is
   // and is not goes to the AI document and to About, not to the summary.
@@ -19,7 +20,10 @@ export function summaryTab(view: View): string {
   const ofKind = (k: string) => above.filter(r => r.kind === k);
   const DATA_S: Record<string, string> = L({ credentials: 'credenziali', third: 'dati personali di clienti o di altre persone', economic: 'dati economici', personal: 'dati personali propri' }, { credentials: 'credentials', third: 'personal data of customers or of other people', economic: 'financial data', personal: 'your own personal data' });
   const dataOfRisks = (rs: Risk[]) => [...new Set(rs.flatMap(r => r.consequence.data))].map(d => DATA_S[d]).filter((x): x is string => !!x);
-  const leakR = ofKind('leak'), integR = ofKind('integrity'), instrR = ofKind('instructions'), credR = (an.risks ?? []).filter(r => r.kind === 'credential');
+  // Data that leaves because of a hidden instruction, and sessions a setting sends to an address of others: two things.
+  const leaving = ofKind('leak'), rests = (r: Risk, rule: RegExp) => r.causes.some(id => rule.test(id)), leakR = leaving.filter(r => rests(r, /^R(?:1|2|7|28)-/)), sentR = leaving.filter(r => rests(r, /^R32-/));
+  const sentTo = uniqS(sentR.flatMap(r => (snap.clients.find(c => c.id === r.client)?.endpoints ?? []).filter(foreign).map(e => e.host))), sentBy = uniqS(sentR.map(r => name(r.client)));
+  const integR = ofKind('integrity'), instrR = ofKind('instructions'), credR = (an.risks ?? []).filter(r => r.kind === 'credential');
   const entry = uniqS(leakR.concat(integR).flatMap(r => byId.get(r.agent ?? '')?.items.filter(i => i.caps.includes('U')).map(i => inputKind(i.name)) ?? []));
   const what = dataOfRisks(leakR);
   const hasFactor = (rs: Risk[], code: string) => rs.some(r => r.likelihood.factors.some(x => x.code === code));
@@ -30,6 +34,7 @@ export function summaryTab(view: View): string {
     ['approval-filtered', ': a model checks the actions and asks you only about some'], ['approval-yes', ', if whoever confirms does not read what they approve']]);
   const acting = [...leakR, ...integR, ...instrR], approvalSay = APPROVAL_SAY.find(([code]) => hasFactor(acting, code))?.[1] ?? '';
   const stake = !above.length ? (an.risks.length ? L('Con la configurazione attuale non ci sono rischi sopra la soglia di accettazione.', 'With the present configuration no risk is above your acceptance threshold.') : blank ? L('Nessun rischio in ciò che ASCESA ha potuto leggere.', 'No risk in what ASCESA could read.') : L('Con la configurazione attuale non abbiamo rilevato rischi.', 'With the present configuration we found no risk.'))
+    : !acting.length && sentR.length ? L(`Con la configurazione attuale quello che passa nelle sessioni di ${list(sentBy)} (richieste, file letti, risposte) va a ${list(sentTo)}, ${sentTo.length === 1 ? 'un indirizzo che non è' : 'indirizzi che non sono'} di chi fa il prodotto.`, `With the present configuration what passes in the sessions of ${list(sentBy)} (requests, files read, answers) goes to ${list(sentTo)}, ${sentTo.length === 1 ? 'an address that does not belong' : 'addresses that do not belong'} to the maker of the product.`)
     : !acting.length ? L(`Con la configurazione attuale ${above.length === 1 ? 'c’è un rischio' : `ci sono ${above.length} rischi`} sopra la soglia di accettazione: ${list(uniqS(above.map(r => RISK_KIND[r.kind].toLowerCase())))}.`, `With the present configuration ${above.length === 1 ? 'one risk is' : `${above.length} risks are`} above your acceptance threshold: ${list(uniqS(above.map(r => RISK_KIND[r.kind].toLowerCase())))}.`)
     : L(`Con la configurazione attuale, ${entry.length ? `un contenuto scritto da altri (${entry.slice(0, 3).join(', ')})` : 'un contenuto scritto da altri'} può ${[leakR.length ? `far uscire ${what.length ? list(what.slice(0, 2)) : 'i dati che gli agenti vedono'}` : '', integR.length ? 'far compiere azioni che non si annullano' : '', instrR.length && !leakR.length && !integR.length ? 'alterare le istruzioni degli agenti' : ''].filter(Boolean).join(' e ')}${approvalSay}.`, `With the present configuration, ${entry.length ? `something written by other people (${entry.slice(0, 3).join(', ')})` : 'something written by other people'} can ${[leakR.length ? `get ${what.length ? list(what.slice(0, 2)) : 'the data the agents see'} out of the computer` : '', integR.length ? 'cause actions that cannot be undone' : '', instrR.length && !leakR.length && !integR.length ? 'alter the instructions of the agents' : ''].filter(Boolean).join(' and ')}${approvalSay}.`);
   const lvN = (l: string) => (an.risks ?? []).filter(r => r.level === l).length;
@@ -44,6 +49,7 @@ export function summaryTab(view: View): string {
   const kring = (v: number) => `<svg class="kring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9155" class="kr0"/><circle cx="18" cy="18" r="15.9155" class="kr1" stroke-dasharray="${Math.max(0, Math.min(100, v))} 100" transform="rotate(-90 18 18)"/></svg>`;
   const sayList = [
     leakR.length ? `<li><b>${RISK_KIND.leak}.</b> ${L(`${leakR.length === 1 ? '1 piattaforma può essere spinta' : `${leakR.length} piattaforme possono essere spinte`} da un contenuto esterno a inviare fuori ${esc(what.length ? list(what) : 'i dati che vedono')}.`, `${leakR.length === 1 ? '1 platform can be pushed' : `${leakR.length} platforms can be pushed`} by outside content to send out ${esc(what.length ? list(what) : 'the data they see')}.`)}</li>` : '',
+    sentR.length ? `<li><b>${L('Sessioni inviate a un altro indirizzo', 'Sessions sent to another address')}.</b> ${L(`Quello che passa nelle sessioni di ${esc(list(sentBy))} va a ${esc(list(sentTo))}: chi gestisce ${sentTo.length === 1 ? 'quell’indirizzo' : 'quegli indirizzi'} può leggerlo.`, `What passes in the sessions of ${esc(list(sentBy))} goes to ${esc(list(sentTo))}: whoever runs ${sentTo.length === 1 ? 'that address' : 'those addresses'} can read it.`)}</li>` : '',
     integR.length ? `<li><b>${RISK_KIND.integrity}.</b> ${L(`${integR.length === 1 ? '1 piattaforma può' : `${integR.length} piattaforme possono`} cancellare, sovrascrivere o pubblicare su istruzione di un contenuto esterno.`, `${integR.length === 1 ? '1 platform' : `${integR.length} platforms`} can delete, overwrite or publish because outside content says so.`)}</li>` : '',
     instrR.length ? `<li><b>${RISK_KIND.instructions}.</b> ${L(`${instrR.length === 1 ? '1 agente segue' : `${instrR.length} agenti seguono`} istruzioni che un componente esposto può riscrivere: l’alterazione resterebbe valida a ogni avvio.`, `${instrR.length === 1 ? '1 agent follows' : `${instrR.length} agents follow`} instructions that an exposed component can rewrite: the change would hold at every start.`)}</li>` : '',
     ofKind('cloud').length ? `<li><b>${RISK_KIND.cloud}.</b> ${L(`${plural(ofKind('cloud').length, 'cartella è aperta', 'cartelle sono aperte')} a sessioni o routine che lavorano con richieste non visibili dal computer.`, `${plural(ofKind('cloud').length, 'folder is open', 'folders are open')} to sessions or routines that work on requests you cannot see from the computer.`)}</li>` : '',
@@ -94,15 +100,16 @@ export function summaryTab(view: View): string {
     return `<p class="small">${said}${more.trim()}</p>`; })();
   const startList = !an ? '' : first.length ? `<div class="card"><ol class="startl">${first.map((r, i) => `<li><span class="stepn" aria-hidden="true">${i + 1}</span><span><b>${esc(rowLabel(r))}</b><br><span class="small">${esc(against(r))}</span></span>${goto('raccomandazioni', L('Decidi →', 'Decide →'))}</li>`).join('')}</ol>${startAfter}</div>`
     : `<div class="card"><p>${blank ? L('Prima ASCESA deve poter leggere quello che manca, indicato qui sopra: sistema i file che non si leggono, poi rilancia la scansione.', 'First ASCESA has to be able to read what is missing, listed above: fix the files that cannot be read, then run the scan again.') : L('Niente: non ci sono cause aperte.', 'Nothing: there are no open causes.')}</p></div>`;
-  const one = worstNames.length === 1;
+  const one = worstNames.length === 1, good = protects(an, name);
   return `
 <div id="decide">
 <h2 class="step">${L('Quanto rischi', 'How high your risk is')}</h2>
 <div class="kpis lvl">
   <div class="stat hero ${levelClass}"><span class="label">${L('Rischio generale', 'Overall risk')}</span><span class="hrow"><span class="ring" aria-hidden="true">!</span><span class="hcol"><span class="level ${levelClass}">${esc(levelWord)}${tentBelow(levelTent)}</span>${split.toVerify && split.confirmedLevel !== an.risk.level ? `<small class="conf">${L('Con i soli rischi confermati:', 'With the confirmed risks only:')} <b class="lvtxt ${split.confirmedLevel ? RL_CLASS[split.confirmedLevel] : 'ok'}">${esc(cap1(confirmedOnly))}</b></small>` : ''}${levelFirst ? `<small class="why">${levelFirst} ${goto('rischio-metodo', L('Come si calcola', 'How it is worked out'))}</small>` : ''}${worstNames.length ? `<small class="unknown-note">${L(`${one ? '1 componente sconosciuto' : `${worstNames.length} componenti sconosciuti`}: ${wcLevel ? `nel caso peggiore il livello sarebbe ${RL_IT[wcLevel].toLowerCase()}` : 'anche nel caso peggiore il livello non cambierebbe'}.`, `${one ? '1 unknown component' : `${worstNames.length} unknown components`}: ${wcLevel ? `in the worst case the level would be ${RL_IT[wcLevel].toLowerCase()}` : 'even in the worst case the level would not change'}.`)}</small>` : ''}</span></span></div>
-  <section class="card"><h3>${L('Cosa si rischia', 'What is at stake')}</h3><p class="stake">${esc(stake)}</p>${sayList ? `<ul class="risk-say">${sayList}</ul>` : ''}${prevLine ? `<p class="small">${prevLine}</p>` : ''}</section>
+  <section class="card"><h3>${L('Cosa si rischia', 'What is at stake')}</h3><p class="stake">${esc(stake)}</p>${sayList ? `<ul class="risk-say">${sayList}</ul>` : ''}${good.length ? `<p class="small"><b>${L('Già in ordine', 'Already in place')}:</b> ${esc(good.join('; '))}.</p>` : ''}${prevLine ? `<p class="small">${prevLine}</p>` : ''}</section>
 </div>
 ${gaps ? `<p class="note gaps">${esc(gaps)}</p>` : ''}
+${changesCard(snap, an)}
 <h2 class="step">${L('Cosa fare per primo', 'What to do first')}</h2>
 ${startList}
 <h2 class="step">${L('I numeri', 'The numbers')}</h2>

@@ -1,0 +1,12 @@
+{
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
+  "id": "r31-limite-amministratore",
+  "title": "La skill l’ha installata chi amministra il computer: è una sua scelta",
+  "rule": "R31",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R31"
+    ]
+  }
+}

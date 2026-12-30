@@ -1,0 +1,16 @@
+{
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
+  "id": "r31-limite-solo-persona-tutto",
+  "title": "La avvia solo la persona, ma può eseguire qualunque comando: media",
+  "rule": "R31",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R31",
+        "agent": "cc",
+        "severity": "medium"
+      }
+    ]
+  }
+}

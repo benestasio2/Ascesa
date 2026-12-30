@@ -54,9 +54,9 @@ const IN_PAGE = String(async function () {
     }
   }
   (document.getElementById('qdone') as HTMLElement | null)?.click(); await wait();
-  const stat = [...document.querySelectorAll('#tab-sintesi .stat')].find(s => s.textContent!.toLowerCase().includes('indice di conoscenza'));
+  const stat = [...document.querySelectorAll('#tab-sintesi .stat')].find(s => /indice di conoscenza|knowledge index/i.test(s.textContent!));
   out.knowledge = stat ? stat.textContent!.replace(/\s+/g, ' ').trim() : 'missing';
-  if (/questionario non compilato/.test(out.knowledge)) out.problems.push('the summary says the questionnaire was not filled in');
+  if (!/\d\s*\/100/.test(out.knowledge)) out.problems.push(`no knowledge index in the summary after the whole questionnaire: ${out.knowledge}`);
   // After the redraw: the button for the AI text (in the header) is still there and the text is readable; the controls filter toggles.
   if (!document.querySelector('header [data-ai-download]')) out.problems.push('the button for the AI text is gone after the redraw');
   const ai = document.getElementById('ai-doc');

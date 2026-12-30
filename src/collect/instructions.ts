@@ -30,7 +30,9 @@ export function instruction(b: Builder, client: string, file: string, kind: Inst
   docs?.push({ file, text, dirs: named.map(m => untilde(b.env, m)) });
   // The folder of a project, as Claude Code names it, holds the name of the user: cleaned before it becomes an id.
   const id = b.ids.make('ins', `${client}-${b.cov.clean(path).replace(/^~\/?/, '')}`), signals = instructionSignals(text);
-  b.instructions.push({ id, client, kind, scope, path, ...(store ? { store } : {}), ...(mentions.length ? { mentions } : {}), ...(signals.length ? { signals } : {}) });
+  b.instructions.push({ id, client, kind, scope, path, ...(store ? { store } : {}), ...(mentions.length ? { mentions } : {}), ...(signals.length ? { signals } : {}),
+    // A memory is written again at every session: that it changed says nothing.
+    ...(kind === 'memory' ? {} : { digest: b.print(text) }) });
   return id;
 }
 

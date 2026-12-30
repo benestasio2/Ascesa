@@ -1,0 +1,16 @@
+{
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
+  "id": "r31-limite-modello-controlla",
+  "title": "In modalità auto un modello controlla anche i comandi della skill: da rivedere",
+  "rule": "R31",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R31",
+        "agent": "cc",
+        "severity": "low"
+      }
+    ]
+  }
+}

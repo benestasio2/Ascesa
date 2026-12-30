@@ -3,7 +3,8 @@
 import type { Cap } from '../engine/types.ts';
 import type { Risk } from '../engine/risk.ts';
 import { L, list, plural, words } from '../engine/lang.ts';
-import { CAP, esc } from './glossary.ts';
+import { eventName } from './evidence.ts';
+import { ADDRESS_IT, addressFrom, CAP, esc, PLACE_IT } from './glossary.ts';
 import { inventory } from './inventory.ts';
 import { ORIGIN_IT, RL_CLASS, RL_IT, SEV, SEV_CLASS, SEV_IT, stat, tentInline, uniqS } from './view.ts';
 import type { Agent, View } from './view.ts';
@@ -72,7 +73,12 @@ ${subagents.length ? `<h3 class="grp">${L('Agenti <span class="small">hanno istr
   // Hooks: commands the client runs by itself; the origin says who wrote them.
   const hooksOf = (id: string) => {
     const hs = snap.clients.find(c => c.id === id)?.hooks ?? [];
-    return hs.length ? `<p class="small">${L('<b>Comandi automatici (hook)</b>', '<b>Automatic commands (hooks)</b>')}</p><table class="items"><tbody>${hs.map(h => `<tr><td>${esc(h.event)}${h.matcher ? ` · ${esc(h.matcher)}` : ''}</td><td><code>${esc(h.command)}</code>${h.script ? ` <code>${esc(h.script)}</code>` : ''}</td><td>${esc(ORIGIN_IT[h.origin] ?? h.origin)}${h.provenance ? ` (${esc(h.provenance)})` : ''}</td></tr>`).join('')}</tbody></table>` : '';
+    return hs.length ? `<p class="small">${L('<b>Comandi automatici (hook)</b>', '<b>Automatic commands (hooks)</b>')}</p><table class="items"><tbody>${hs.map(h => `<tr><td>${esc(eventName(h.event))}${h.matcher ? ` · ${esc(h.matcher)}` : ''}</td><td><code>${esc(h.command)}</code>${h.script ? ` <code>${esc(h.script)}</code>` : ''}</td><td>${esc(ORIGIN_IT[h.origin] ?? h.origin)}${h.provenance ? ` (${esc(h.provenance)})` : ''}</td></tr>`).join('')}</tbody></table>` : '';
+  };
+  // Addresses chosen in a configuration: this computer and the local network too, which are not a finding.
+  const addressesOf = (id: string) => {
+    const es = snap.clients.find(c => c.id === id)?.endpoints ?? [];
+    return es.length ? `<p class="small">${L('<b>Indirizzi a cui vanno le sessioni</b>, scelti nella configurazione', '<b>Addresses the sessions are sent to</b>, chosen in the configuration')}</p><table class="items"><tbody>${es.map(e => `<tr><td>${esc(ADDRESS_IT[e.kind] ?? e.kind)}</td><td><code>${esc(e.host)}</code> ${esc(PLACE_IT[e.place] ?? e.place)}</td><td>${esc(addressFrom(e))}</td></tr>`).join('')}</tbody></table>` : '';
   };
   const approvalProof = (a: Agent) => a.approval.evidence.length || a.approval.source ? `<p class="small">${L(`Conferma delle azioni: ${approvalWhy(a)}`, `Confirmation of actions: ${approvalWhy(a)}`)}</p>`
     : a.parent ? '' : `<p class="small">${L('Conferma delle azioni: dalla configurazione non risulta se le azioni la chiedono.', 'Confirmation of actions: the configuration does not say whether they ask for it.')}</p>`;
@@ -84,7 +90,7 @@ ${subagents.length ? `<h3 class="grp">${L('Agenti <span class="small">hanno istr
 <details class="ag${a.ingress !== 'none' ? ' taint' : ''}"><summary><span class="nm">${esc(a.name)}${productLine(a) ? ` <span class="small">${esc(productLine(a))}</span>` : ''}${a.parent ? ` <span class="small">${L(`agente su ${esc(name(a.parent))}${a.origin ? `, costruito da ${esc(ORIGIN_IT[a.origin] ?? a.origin)}` : ''}`, `agent on ${esc(name(a.parent))}${a.origin ? `, built by ${esc(ORIGIN_IT[a.origin] ?? a.origin)}` : ''}`)}</span>` : ''}</span>${a.approval.status === 'unverified' ? '' : `<span class="st ${a.approval.status === 'yes' ? 'yes' : 'no'}">${esc(APPROVAL_IT[a.approval.status])}</span>`}</summary>
 <div class="body">${par ? '' : approvalProof(a)}${why.length ? `<p class="small">${L('<b>Perché:</b> ', '<b>Why:</b> ')}${esc(why.join(' '))}</p>` : ''}${par ? `<p class="small assume">${L(`<b>Assunzione:</b> usa gli strumenti di ${esc(par.name)}, elencati sopra, perché la sua definizione non li limita.${own.length ? ' In più:' : ''}`, `<b>Assumption:</b> it uses the tools of ${esc(par.name)}, listed above, because its definition does not limit them.${own.length ? ' In addition:' : ''}`)}</p>` : ''}${own.length ? `<table class="items"><thead><tr>${L('<th>Strumento</th><th>Voce del catalogo</th><th>Capacità</th><th>Origine</th>', '<th>Tool</th><th>Catalog entry</th><th>Capabilities</th><th>Origin</th>')}</tr></thead><tbody>
 ${own.map(it => `<tr><td>${esc(it.name)}</td><td>${it.entry ? `<code>${esc(it.entry)}</code>` : L('<b>non classificato</b>', '<b>not classified</b>')}</td><td>${esc(it.caps.join(' ') || '—')}</td><td>${srcChip(it.source)}</td></tr>`).join('')}
-</tbody></table>` : ''}${hooksOf(a.id)}${a.indirect_path.length ? `<p class="small">${L(`Percorso indiretto: ${pathText(a.indirect_path)}`, `Indirect path: ${pathText(a.indirect_path)}`)}</p>` : ''}</div></details>`;
+</tbody></table>` : ''}${hooksOf(a.id)}${addressesOf(a.id)}${a.indirect_path.length ? `<p class="small">${L(`Percorso indiretto: ${pathText(a.indirect_path)}`, `Indirect path: ${pathText(a.indirect_path)}`)}</p>` : ''}</div></details>`;
   }).join('');
   // Who reaches what (dashboard): each component against each folder it reads (L), writes (S) or takes instructions from (I).
   const storesUsed = (snap.stores ?? []).filter(st => res.graph.edges.some(e => e.from === st.id || e.to === st.id));

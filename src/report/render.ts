@@ -20,7 +20,7 @@ import { esc, OS_IT } from './glossary.ts';
 import { lcFirst, RL_CLASS, RL_IT, SEV, SEV_IT, tentInline, uniqS, viewOf } from './view.ts';
 import type { Assets, Snap } from './view.ts';
 
-export const REPORT_VERSION = '0.28.1';
+export const REPORT_VERSION = '0.29.0';
 const EDGE_IT = words<Record<string, string>>({ reads: 'legge', writes: 'scrive', instructs: 'dà istruzioni', delegates: 'delega il compito', egress: 'invia all’esterno', untrusted: 'legge contenuti non fidati', syncs: 'si sincronizza con (stesso repository remoto)', reaches: 'può leggere la credenziale', 'acts-as': 'agisce come' },
   { reads: 'reads', writes: 'writes', instructs: 'gives instructions', delegates: 'delegates the task', egress: 'sends data out', untrusted: 'reads untrusted content', syncs: 'is in sync with (same remote repository)', reaches: 'can read the credential', 'acts-as': 'acts as' });
 

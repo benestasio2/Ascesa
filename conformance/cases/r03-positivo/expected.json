@@ -1,6 +1,6 @@
 {
   "$schema": "urn:ascesa:schema:conformance-expected:1.1.0",
-  "rules_version": "0.18.1",
+  "rules_version": "0.19.0",
   "catalog_hash": "c4e19f7f092bd4daf803ca036a29f7d2dd2fa037051f3795147fc074bb4493e0",
   "findings": [
     {
@@ -164,6 +164,16 @@
       "rule": "R30",
       "subject": "-",
       "outcome": "not-applicable"
+    },
+    {
+      "rule": "R31",
+      "subject": "cc",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R32",
+      "subject": "cc",
+      "outcome": "passed"
     }
   ],
   "risks": [

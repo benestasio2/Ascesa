@@ -10,7 +10,7 @@
 import { createHash } from 'node:crypto';
 import { NOT_RECORDED } from '../collect/safe.ts';
 import type { Answers } from '../engine/answers.ts';
-import { componentPrints, fingerprints } from '../engine/analysis.ts';
+import { printsOf } from '../engine/analysis.ts';
 import type { Previous, Prints } from '../engine/analysis.ts';
 import { ADMIN_NAME, PROD_NAME, causeId } from '../engine/engine.ts';
 import type { Result } from '../engine/engine.ts';
@@ -35,6 +35,8 @@ const KEEP = new Set(words(`~ Users home Desktop Documents Downloads AppData Roa
 const COMMON = words(`
   ag srv sec cred conn
   claude ai code desktop codex cli vs vscode cursor cline windsurf continue gemini zed goose lm studio copilot chat openai anthropic microsoft google amazon apple llama ollama mistral
+  chatgpt githubcopilot bedrock runtime mantle amazonaws aiplatform generativelanguage cloudcode googleapis cognitiveservices services foundry vertex north south east west central northeast southeast global
+  provider providers model models telemetry otel otlp exporter endpoint gateway base log load enable
   mcp server servers local remote stdio http https sse ws ssh ftp tcp localhost api sdk app apps web site www com net org io dev it eu uk de fr es ch us int gov edu info cloud example invalid test internal lan
   prod production prd staging stage preprod qa uat sandbox demo default main master trunk develop development origin upstream head tags release latest stable beta alpha next
   admin administrator owner owners root superuser poweruser full access readonly read write only user users utente ruolo role guest system service account accounts identity profile profiles context region
@@ -157,17 +159,17 @@ function attempt(original: Snapshot, salt: string, username: string | undefined,
   const BY_PLACE: Record<string, (x: string, o: Record<string, unknown>) => string> = {};
   const put = (places: string, f: (x: string, o: Record<string, unknown>) => string) => words(places).forEach(p => { BY_PLACE[p] = f; });
   put(`schema_version collector.name collector.version collected_at host.os host.os_version clients.kind clients.version clients.permissions.mode clients.permissions.mode_source clients.account_connectors.evidence
-    clients.hooks.origin clients.hooks.signals mcp_servers.scope mcp_servers.transport mcp_servers.version mcp_servers.flags instructions.kind instructions.scope instructions.signals skills.source skills.signals
-    stores.kind grants.grantee.kind secrets.kind credential_stores.kind identities.kind identities.fingerprint agents.defined_by agents.origin agents.permission_mode agents.signals agents.runs_on agents.evidence
+    clients.hooks.origin clients.hooks.signals clients.hooks.digest clients.endpoints.kind clients.endpoints.scope clients.endpoints.place mcp_servers.scope mcp_servers.transport mcp_servers.version mcp_servers.flags instructions.kind instructions.scope instructions.signals instructions.digest skills.source skills.signals skills.digest
+    stores.kind grants.grantee.kind secrets.kind credential_stores.kind identities.kind identities.fingerprint agents.defined_by agents.origin agents.permission_mode agents.signals agents.digest agents.runs_on agents.evidence
     agents.confidence fingerprints.scheme fingerprints.salt_id coverage.searched.source coverage.searched.status coverage.searched.sha256 coverage.searched.modified`, same);
   put(`clients.id clients.identity clients.mcp_servers clients.instructions clients.skills mcp_servers.id mcp_servers.client instructions.id instructions.client instructions.store skills.id skills.client skills.store
     stores.id grants.id grants.client secrets.id secrets.client secrets.mcp_server credential_stores.id identities.id agents.id agents.client agents.store agents.instructions agents.skills`, ref);
   put(`clients.config_files clients.working_folders clients.permissions.evidence.file clients.sandbox.filesystem.allow_read clients.sandbox.filesystem.deny_read clients.sandbox.filesystem.allow_write
     clients.sandbox.filesystem.deny_write clients.auto_approved_mcp.file clients.session_data.folder clients.session_data.retention_set_in.file clients.session_data.persist_set_in.file clients.session_data.git_repo
-    clients.pending_mcp.file clients.hooks.script mcp_servers.allowed_paths instructions.path instructions.mentions skills.path stores.location grants.folders secrets.file credential_stores.path agents.path
+    clients.pending_mcp.file clients.hooks.script clients.endpoints.file mcp_servers.allowed_paths instructions.path instructions.mentions skills.path stores.location grants.folders secrets.file credential_stores.path agents.path
     coverage.searched.location`, path);
-  put('clients.permissions.allow clients.permissions.deny clients.permissions.ask agents.tools agents.denied_tools', rule);
-  put('clients.sandbox.network.allowed_domains mcp_servers.url_host clients.pending_mcp.url_host', host);
+  put('clients.permissions.allow clients.permissions.deny clients.permissions.ask agents.tools agents.denied_tools skills.allowed_tools', rule);
+  put('clients.sandbox.network.allowed_domains mcp_servers.url_host clients.pending_mcp.url_host clients.endpoints.host', host);
   put('mcp_servers.package clients.pending_mcp.package', pack);
   put('credential_stores.identities credential_stores.default_identity', identity);
   // A variable that chooses an identity holds its name, or the file it is in (KUBECONFIG).
@@ -214,7 +216,8 @@ function attempt(original: Snapshot, salt: string, username: string | undefined,
   };
   // The fingerprints that tell what changed since the previous scan are taken on the real names, in both scans, and hidden.
   const print = (x: string) => createHash('sha256').update(salt + ':print:' + x).digest('hex').slice(0, 12);
-  const hiddenPrints = (p: Partial<Prints>): Partial<Prints> => ({ ...(p.fingerprints ? { fingerprints: keys(p.fingerprints, ref, print)! } : {}), ...(p.components ? { components: keys(p.components, ref, v => keys(v as Record<string, string>, x => x, print)!)! } : {}) });
+  const hiddenPrints = (p: Partial<Prints>): Partial<Prints> => ({ ...(p.fingerprints ? { fingerprints: keys(p.fingerprints, ref, print)! } : {}), ...(p.components ? { components: keys(p.components, ref, v => keys(v as Record<string, string>, x => x, print)!)! } : {}),
+    ...(p.texts ? { texts: keys(p.texts, ref, print)! } : {}), ...(p.salt ? { salt: print(p.salt).slice(0, 8) } : {}) });
   const previous: Redaction['previous'] = p => p && {
     ...(p.at ? { at: p.at } : {}), ...(p.versions ? { versions: p.versions } : {}), ...hiddenPrints(p),
     causes: p.causes.map(c => ({ ...c, id: causeId(c.rule, ref(c.key)), key: ref(c.key), findings: c.findings.map(f => `${c.rule}-${print(f).slice(0, 8)}`), ...(c.entities ? { entities: c.entities.map(ref) } : {}) })),
@@ -226,7 +229,7 @@ function attempt(original: Snapshot, salt: string, username: string | undefined,
       return { ...r, id: i < 0 ? `RK-${r.kind}|${print(r.id)}` : riskId(keyOf(agent, subject)[i]), agent, subject };
     }) } : {}),
   };
-  const prints = hiddenPrints({ fingerprints: fingerprints(original), components: componentPrints(original) }) as Prints;
+  const prints = hiddenPrints(printsOf(original)) as Prints;
   return clash ? undefined : { snapshot, answers, previous, prints };
 }
 

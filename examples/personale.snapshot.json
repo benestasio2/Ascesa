@@ -5,7 +5,7 @@
   "host": { "os": "macos", "os_version": "15.1" },
   "clients": [
     {
-      "id": "claude-desktop", "kind": "claude-desktop", "label": "Assistente note", "identity": "id-local",
+      "id": "claude-desktop", "kind": "claude-desktop", "label": "Notes assistant", "identity": "id-local",
       "config_files": ["~/Library/Application Support/Claude/claude_desktop_config.json"],
       "permissions": { "mode": "unknown" }, "sandbox": { "present": false, "enabled": null },
       "features": { "browser": false, "web_search": true, "scheduled_tasks": false, "remote_access": false },
@@ -13,7 +13,7 @@
       "mcp_servers": ["srv-notes"]
     },
     {
-      "id": "claude-code", "kind": "claude-code", "label": "Assistente blog", "identity": "id-local",
+      "id": "claude-code", "kind": "claude-code", "label": "Blog assistant", "identity": "id-local",
       "config_files": ["~/.claude/settings.json", "~/.claude.json"],
       "working_folders": ["~/projects/blog", "~/Documents/Notes"],
       "builtin_tools": ["Bash", "Read", "Glob", "Grep", "Edit", "Write", "WebFetch", "WebSearch"],
@@ -31,7 +31,7 @@
     { "id": "ins-blog", "client": "claude-code", "kind": "claude-md", "scope": "project", "path": "~/projects/blog/CLAUDE.md", "store": "st-blog", "mentions": ["~/Documents/Notes"] }
   ],
   "stores": [
-    { "id": "st-notes", "kind": "folder", "label": "Note", "location": "~/Documents/Notes" },
+    { "id": "st-notes", "kind": "folder", "label": "Notes", "location": "~/Documents/Notes" },
     { "id": "st-blog", "kind": "git-repo", "label": "Blog", "location": "~/projects/blog", "remotes": ["github.com/example-user/blog"] }
   ],
   "secrets": [

@@ -138,8 +138,9 @@ export function questionnaire(snap: Snapshot, res: Result, given: QuestionTable,
     effect: L('La risposta valuta il controllo per dichiarazione; se la scansione mostra uno scostamento, prevale lo scostamento e la contraddizione si vede.', 'The answer assesses the control on what you say; if the scan shows a deviation, the deviation prevails and the contradiction is shown.'),
     input: 'declared', options: DECLARED(), key: ['declared_controls', c.id], controls: [c.id], priority: 0 });
   for (const t of table.questions) {
-    // A norm switched off by a gate asks nothing; nor does the organisation level in the personal profile.
-    if (t.norms_only && (profile !== 'organisation' || t.norms_only.every(n => off.includes(n)))) continue;
+    // A norm switched off by a gate asks nothing; what concerns only organisations is asked only of them.
+    if (t.profile === 'organisation' && profile !== 'organisation') continue;
+    if (t.norms_only?.every(n => off.includes(n))) continue;
     sel[t.on ?? '']?.(t);
   }
 

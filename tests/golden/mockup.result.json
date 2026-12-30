@@ -2,7 +2,7 @@
   "meta": {
     "engine_version": "0.20.0",
     "rules_version": "0.18.1",
-    "snapshot_hash": "0d5ba37c5690cb8e663dfbcb4126d1c6c3a8b142d96c066d4503019ca349ff08",
+    "snapshot_hash": "aed4360f8a5f669e9fda158f103e0ab7163ddfe6b3559052cdd8d24f9546e1e8",
     "catalog_hash": "c4e19f7f092bd4daf803ca036a29f7d2dd2fa037051f3795147fc074bb4493e0",
     "rules_hash": "2b351c59fcd8e67a0b59593962e61fa06410733b774955b61fd6000e6c90c3eb"
   },
@@ -11,7 +11,7 @@
       "id": "claude-code",
       "client": "claude-code",
       "parent": null,
-      "name": "Assistente codice",
+      "name": "Coding assistant",
       "origin": null,
       "caps": [
         "U",
@@ -106,7 +106,7 @@
       "id": "claude-desktop",
       "client": "claude-desktop",
       "parent": null,
-      "name": "Triage supporto",
+      "name": "Support triage",
       "origin": null,
       "caps": [
         "U",
@@ -176,7 +176,7 @@
       "id": "cursor",
       "client": "cursor",
       "parent": null,
-      "name": "Assistente vendite",
+      "name": "Sales assistant",
       "origin": null,
       "caps": [
         "U",
@@ -254,7 +254,7 @@
       "id": "vscode",
       "client": "vscode",
       "parent": null,
-      "name": "Report automatici",
+      "name": "Automatic reports",
       "origin": null,
       "caps": [
         "U",
@@ -375,19 +375,19 @@
       {
         "id": "claude-code",
         "kind": "agent",
-        "label": "Assistente codice",
+        "label": "Coding assistant",
         "tainted": true
       },
       {
         "id": "claude-desktop",
         "kind": "agent",
-        "label": "Triage supporto",
+        "label": "Support triage",
         "tainted": true
       },
       {
         "id": "cursor",
         "kind": "agent",
-        "label": "Assistente vendite",
+        "label": "Sales assistant",
         "tainted": true
       },
       {
@@ -423,7 +423,7 @@
       {
         "id": "vscode",
         "kind": "agent",
-        "label": "Report automatici",
+        "label": "Automatic reports",
         "tainted": true
       }
     ],

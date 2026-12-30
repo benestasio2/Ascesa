@@ -80,6 +80,8 @@
     if (fresh && ids(fresh) !== ids($('qtab'))) { $('qtab').innerHTML = fresh.innerHTML; bind(); }
     $('data').textContent = doc.getElementById('data').textContent;
     document.querySelector('header .meta').innerHTML = doc.querySelector('header .meta').innerHTML;
+    // Norms and company controls enter the menu when the answer is that the agents are for work, and leave it otherwise.
+    document.body.classList.toggle('company', doc.body.classList.contains('company'));
     steps(); count();
     if (window.ascesaGraph) window.ascesaGraph();
   }

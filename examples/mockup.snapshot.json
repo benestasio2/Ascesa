@@ -17,7 +17,7 @@
     {
       "id": "claude-desktop",
       "kind": "claude-desktop",
-      "label": "Triage supporto",
+      "label": "Support triage",
       "identity": "id-support-account",
       "config_files": [
         "~/AppData/Roaming/Claude/claude_desktop_config.json"
@@ -48,7 +48,7 @@
     {
       "id": "cursor",
       "kind": "cursor",
-      "label": "Assistente vendite",
+      "label": "Sales assistant",
       "identity": "id-local",
       "config_files": [
         "~/.cursor/mcp.json"
@@ -69,7 +69,7 @@
     {
       "id": "claude-code",
       "kind": "claude-code",
-      "label": "Assistente codice",
+      "label": "Coding assistant",
       "identity": "id-local",
       "config_files": [
         "~/.claude/settings.json",
@@ -121,7 +121,7 @@
     {
       "id": "vscode",
       "kind": "vscode",
-      "label": "Report automatici",
+      "label": "Automatic reports",
       "identity": "id-local",
       "config_files": [
         "~/AppData/Roaming/Code/User/mcp.json"

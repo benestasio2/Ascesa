@@ -175,11 +175,9 @@ export function assessControls(snap: Snapshot, res: Result, given: ControlSet, r
   return { version: set.version, controls, norms };
 }
 
-/* Questions of the extended level for the controls that rest on a declaration (5.3): only for norms not switched off,
-   and only in the organisation profile. */
-/* Declaration-only controls, asked in the extended level. In every profile: ISO/IEC 42001 is the reference for the
-   management of AI also for one person; the gates have already switched off the laws that do not apply. */
-export function controlQuestions(set: ControlSet, off: string[], _profile: string) {
-  return inLanguage(set).controls.filter(c => c.question && c.maps.some(m => !off.includes(m.norm)))
+/* Questions of the extended level for the controls that rest on a declaration (5.3): only for who uses the agents for
+   work (0.9), and only for norms not switched off. */
+export function controlQuestions(set: ControlSet, off: string[], profile: string) {
+  return profile !== 'organisation' ? [] : inLanguage(set).controls.filter(c => c.question && c.maps.some(m => !off.includes(m.norm)))
     .map(c => ({ id: c.id, area: c.area, text: c.question!, title: c.title, norms: [...new Set(c.maps.map(m => m.norm))] }));
 }

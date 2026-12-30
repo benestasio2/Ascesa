@@ -3,7 +3,7 @@
   "version": 2,
   "meta": {
     "date": "2026-11-11",
-    "responder": "Responsabile sicurezza (esempio)",
+    "responder": "Security officer (example)",
     "level": "extended",
     "locked": true
   },
@@ -76,8 +76,8 @@
     }
   },
   "owners": {
-    "claude-code": "Team sviluppo (esempio)",
-    "claude-desktop": "Assistenza clienti (esempio)"
+    "claude-code": "Development team (example)",
+    "claude-desktop": "Customer support (example)"
   },
   "declared_controls": {
     "CC-01": "partial",

@@ -8,7 +8,7 @@ import { assess } from '../engine/engine.ts';
 import { loadCatalog, loadRules, loadSnapshot, root } from '../engine/load.ts';
 import type { Snapshot } from '../engine/types.ts';
 import { browserModules } from './bundle.ts';
-import { buildReport } from './build.ts';
+import { aiDocument, buildReport } from './build.ts';
 
 const browser = () => { const w: { ASCESA?: Record<string, (...a: unknown[]) => unknown> } = {}; new Function('window', browserModules())(w); return w.ASCESA!; };
 
@@ -89,8 +89,8 @@ test('1.8 regression: every platform shows its product next to its name', () => 
   const s = mock();
   s.clients.find(c => c.kind === 'claude-code')!.version = '2.0.14';
   const sintesi = section(buildReport(s, { version: 1, context: { use: 'personal' } }).html, 'tab-stato', 'tab-rilievi');
-  assert.match(sintesi, /Assistente codice<\/span><span class="small">Claude Code 2\.0\.14</);
-  assert.match(sintesi, /Triage supporto<\/span><span class="small">Claude Desktop</);
+  assert.match(sintesi, /Coding assistant<\/span><span class="small">Claude Code 2\.0\.14</);
+  assert.match(sintesi, /Support triage<\/span><span class="small">Claude Desktop</);
 });
 
 test('1.9 regression: one scenario per kind of cause, citing only the inputs the component has', () => {
@@ -339,10 +339,19 @@ test('how the actions are confirmed is said once in the summary', () => {
   assert.equal((words(s).match(/conferm(?:i|a|ano)\b/g) ?? []).length, 1, words(s).match(/.{40}conferm(?:i|a|ano)\b.{20}/g)?.join(' | '));
 });
 
-test('the summary names the norms only when the use is known', () => {
-  const without = summaryOf(mock()).s, wi = summaryOf(mock(), mockAnswers()).s;
-  assert.ok(!/ISO\/IEC|GDPR|AI Act/.test(words(without)) && without.includes('quali norme ti riguardano lo dicono le risposte sul contesto'));
-  assert.ok(wi.includes('GDPR'));
+test('norms and company controls are only in the report of who uses the agents for work', () => {
+  const NORMS = /ISO\/IEC|GDPR|AI Act|NIS2|Controll[io] con scostamento/, body = (h: string) => h.slice(h.indexOf('<body'), h.indexOf('>', h.indexOf('<body')));
+  for (const answers of [undefined, { version: 2 as const, context: { use: 'personal' as const } }]) {
+    const { html, an } = buildReport(mock(), answers), tab = html.slice(html.indexOf('id="tab-norme"'), html.indexOf('id="tab-conoscenza"'));
+    assert.ok(!NORMS.test(words(summaryOf(mock(), answers).s)), 'not in the summary');
+    assert.ok(!/\bcompany\b/.test(body(html)) && /<button class="co" role="tab"[^>]*data-tab="norme"/.test(html), 'not in the menu');
+    assert.ok(!/id="norma-|class="ncard"|id="ctl-/.test(tab) && tab.includes('Per lavoro o per un’organizzazione'), 'one line says how to see them');
+    assert.ok(an.compliance!.controls.length > 0, 'the complete export keeps them');
+    assert.ok(!/## Controlli comuni e norme|- Norme:/.test(aiDocument(mock(), answers, null)), 'not in the document for an assistant');
+  }
+  const work = buildReport(mock(), mockAnswers()).html;
+  assert.ok(/\bcompany\b/.test(body(work)) && work.includes('id="norma-iso42001"') && summaryOf(mock(), mockAnswers()).s.includes('GDPR'));
+  assert.match(aiDocument(mock(), mockAnswers(), null), /## Controlli comuni e norme/);
 });
 
 test('the risk that would remain is in the summary only after a decision in the plan', () => {
@@ -418,7 +427,7 @@ test('findings: the level of the risk stands next to the severity of the rule wh
 });
 
 test('OWASP Agentic: each category says what it rests on; a category no rule checks is "not covered", not "no cause"', () => {
-  const html = buildReport(mock()).html;
+  const html = buildReport(mock(), mockAnswers()).html;
   const part = html.slice(html.indexOf('id="owasp"'), html.indexOf('</section>', html.indexOf('id="owasp"')));
   const row = (id: string) => part.slice(part.indexOf(`<b>OWASP ${id}</b>`), part.indexOf('<div class="asi', part.indexOf(`<b>OWASP ${id}</b>`)));
   assert.ok(row('ASI10').includes('non coperta') && row('ASI10').includes('non controllata'));

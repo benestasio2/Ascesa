@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "meta": { "date": "2026-11-11", "responder": "Responsabile sicurezza (esempio)", "level": "targeted", "locked": true },
+  "meta": { "date": "2026-11-11", "responder": "Security officer (example)", "level": "targeted", "locked": true },
   "context": { "use": "organisation", "sector": "other", "size": "small", "personal_data": "yes", "card_data": "no", "ai_role": "deployer", "high_risk_area": "no" },
   "calibration": {
     "untrusted": { "claude-desktop": "yes", "cursor": "yes", "claude-code": "no", "vscode": "no", "ag-shop-reviewer": "no" },
@@ -16,5 +16,5 @@
     "~/Shared/support/tickets.db": { "data": ["third"] }
   },
   "needs": { "claude-code": { "claude-code-web": "no", "claude-code-shell": "yes" } },
-  "owners": { "claude-code": "Team sviluppo (esempio)", "claude-desktop": "Assistenza clienti (esempio)" }
+  "owners": { "claude-code": "Development team (example)", "claude-desktop": "Customer support (example)" }
 }

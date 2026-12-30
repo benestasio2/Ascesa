@@ -8,11 +8,11 @@ import type { Analysis } from '../engine/analysis.ts';
 import type { Result } from '../engine/engine.ts';
 import { unknownIn, unknownOf } from '../engine/engine.ts';
 import type { RuleSet, Snapshot } from '../engine/types.ts';
-import { L, list, words } from '../engine/lang.ts';
+import { L, list, plural, words } from '../engine/lang.ts';
 import { remedyNote, ruleWords } from '../engine/rule-words.ts';
 import { basisOf, basisParts, toConfirm } from './basis.ts';
 import { causeAction, CLIENT_IT, FACTOR_IT, GRANTEE_IT, granteesIt, groupNotes, NOT_COVERED_IT, notCounted, OS_IT, planOrder, REMEDY_SAYS, RISK_KIND, TOOL_NOTE } from './glossary.ts';
-import { gapNote, riskSplit, SCOPE } from './scope.ts';
+import { checksOf, gapNote, placesOf, riskSplit, SCOPE } from './scope.ts';
 
 const LV = words<Record<string, string>>({ critical: 'critico', high: 'alto', medium: 'medio', low: 'basso' }, { critical: 'critical', high: 'high', medium: 'medium', low: 'low' });
 const PL = words<Record<number, string>>({ 1: 'bassa', 2: 'media', 3: 'alta', 4: 'critica' }, { 1: 'low', 2: 'medium', 3: 'high', 4: 'critical' });
@@ -49,11 +49,16 @@ export function quoteNames(text: string, snap: Snapshot): string {
 }
 
 export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSet, meta: { reportVersion: string; redacted: boolean; profile?: string; level?: string; tabs?: string }): string {
+  // Norms and company controls only for who uses the agents for work, as in the page.
+  const company = meta.profile === 'organisation';
   // Grantees in plain words: "una sessione remota", "scrittori dichiarati (cloud)", never the raw kind and id.
   const grantOf = new Map((snap.grants ?? []).map(g => [`grant:${g.id}`, g]));
   const granteeName = (g: { grantee: { kind: string; ref: string } }) => g.grantee.kind === 'other'
     ? L(`scrittori dichiarati nel questionario (${g.grantee.ref.replace(/^declared:\s*/, '')})`, `writers declared in the questionnaire (${g.grantee.ref.replace(/^declared:\s*/, '')})`) : L(`una ${(GRANTEE_IT[g.grantee.kind] ?? [g.grantee.kind])[0]}`, `a ${(GRANTEE_IT[g.grantee.kind] ?? [g.grantee.kind])[0]}`);
   const name = new Map<string, string>([...res.graph.nodes.map(n => [n.id, grantOf.has(n.id) ? granteeName(grantOf.get(n.id)!) : n.label] as [string, string]), ...res.agents.map(a => [a.id, a.name] as [string, string])]);
+  // Servers and tools are not nodes of the graph, but they are steps of some paths: their name, never the identifier.
+  (snap.mcp_servers ?? []).forEach(m => name.set(m.id, L(`server MCP ${m.name}`, `MCP server ${m.name}`)));
+  res.agents.forEach(a => a.items.forEach(x => { if (!name.has(x.id)) name.set(x.id, x.name); }));
   const nm = (id: string | null) => (id ? name.get(id) ?? id : '—');
   const rule = (id: string) => rules.rules.find(r => r.id === id)!;
   const it = (id: string) => ruleWords(rule(id));
@@ -73,7 +78,7 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
     L('- Una causa «incerta» o un rischio «da confermare» non è una vulnerabilità dimostrata: presentala come ipotesi, con la sua gravità, e indica cosa verificare per confermarla (è scritto accanto alla causa).', '- An “uncertain” cause or a risk “to be confirmed” is not a proven vulnerability: present it as a hypothesis, with its severity, and say what to check to confirm it (it is written next to the cause).'),
     L('- Ciò che non è stato visto (sezione «Cosa non è stato visto») non è sicuro né insicuro: non dire che l’ambiente è sicuro.', '- What was not seen (section “What was not seen”) is neither safe nor unsafe: do not say that the environment is safe.'),
     L('- Non presentarlo come penetration test, audit completo o verifica di conformità: è un’autovalutazione della configurazione locale, con il perimetro scritto qui sotto.', '- Do not present it as a penetration test, a complete audit or a compliance check: it is a self-assessment of the local configuration, with the scope written below.'),
-    L('- Gli indicatori sulle norme non sono pareri legali né certificazioni; l’applicabilità di una norma viene dalle risposte sul contesto, non dalla configurazione.', '- The indicators on the norms are neither legal advice nor certifications; whether a norm applies comes from the answers on the context, not from the configuration.'),
+    ...(company ? [L('- Gli indicatori sulle norme non sono pareri legali né certificazioni; l’applicabilità di una norma viene dalle risposte sul contesto, non dalla configurazione.', '- The indicators on the norms are neither legal advice nor certifications; whether a norm applies comes from the answers on the context, not from the configuration.')] : []),
     L('- Quando dai il livello, dai anche quello dei soli rischi confermati (sezione «Rischio generale»).', '- When you give the level, also give the one of the confirmed risks only (section “Overall risk”).'),
     L('- La «conoscenza» confronta ciò che la persona ha dichiarato con ciò che la scansione vede: non è un giudizio sulla persona.', '- “Knowledge” compares what the person declared with what the scan sees: it is not a judgement on the person.'),
     `- ${meta.redacted ? L('I nomi scelti dalla persona o dalla sua azienda sono sostituiti da segnaposto stabili (nome1a2b3c, cartella-1a2b3c, st-1a2b3c): usali così come sono, senza indovinare cosa nascondono.', 'The names chosen by the person or by their company are replaced by stable placeholders (name1a2b3c, folder-1a2b3c, st-1a2b3c): use them as they are, without guessing what they hide.') : L('Il documento non è oscurato: contiene nomi di cartelle e percorsi reali.', 'The document is not redacted: it holds real names of folders and real paths.')}`,
@@ -81,11 +86,12 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
     L('- Il documento ha due parti: un riepilogo ragionato e, in fondo, il report completo scheda per scheda. Hanno gli stessi dati: se trovi una differenza, segnalala invece di sceglierne una.', '- The document has two parts: a reasoned summary and, at the end, the complete report tab by tab. They hold the same data: if you find a difference, point it out instead of choosing one.'),
     L('- Rispondi in italiano, in modo semplice: prima il giudizio complessivo in due frasi, poi al massimo tre azioni, partendo dalle prime del piano di rimedio, con il file e l’impostazione da cambiare quando sono indicati.', '- Answer in the language of the person, in a simple way: first the overall judgement in two sentences, then at most three actions, starting from the first ones of the remediation plan, with the file and the setting to change when they are given.'), '');
 
-  const cov0 = snap.coverage as { searched?: { status: string }[]; not_covered?: unknown[] };
+  const cov0 = snap.coverage as { not_covered?: unknown[] };
+  const seen = placesOf(snap), places = L(`${plural(seen.read, 'posizione letta', 'posizioni lette')} su ${seen.checked} controllate`, `${plural(seen.read, 'place read', 'places read')} of the ${seen.checked} checked`);
   const split = riskSplit(an, (cov0.not_covered ?? []).length + res.not_evaluated.length);
   p(L('## Cosa è e cosa non è', '## What it is and what it is not'), '', L(`- Cosa è: ${SCOPE.is}`, `- What it is: ${SCOPE.is}`), L(`- Cosa non è: ${SCOPE.not}`, `- What it is not: ${SCOPE.not}`),
-    L(`- Perimetro: le piattaforme elencate nel contesto; posti controllati ${(cov0.searched ?? []).length}, trovati ${(cov0.searched ?? []).filter(s => s.status === 'found').length}; ciò che resta fuori è nella sezione «Cosa non è stato visto».`, `- Scope: the platforms listed in the context; places checked ${(cov0.searched ?? []).length}, found ${(cov0.searched ?? []).filter(s => s.status === 'found').length}; what stays out is in the section “What was not seen”.`),
-    L(`- Norme: ${SCOPE.norms}`, `- Norms: ${SCOPE.norms}`), '');
+    L(`- Perimetro: le piattaforme elencate nel contesto; ${places}; ciò che resta fuori è nella sezione «Cosa non è stato visto».`, `- Scope: the platforms listed in the context; ${places}; what stays out is in the section “What was not seen”.`),
+    ...(company ? [L(`- Norme: ${SCOPE.norms}`, `- Norms: ${SCOPE.norms}`)] : []), '');
   p(L('## Contesto', '## Context'), '',
     L(`- Scansione: ${at.slice(0, 16).replace('T', ' ')} UTC, sistema ${OS_IT[snap.host.os] ?? snap.host.os}.`, `- Scan: ${at.slice(0, 16).replace('T', ' ')} UTC, system ${OS_IT[snap.host.os] ?? snap.host.os}.`),
     L(`- Profilo: ${PROFILE[meta.profile ?? ''] ?? 'non dichiarato'}; questionario: ${LEVEL[meta.level ?? ''] ?? 'non compilato'}.`, `- Profile: ${PROFILE[meta.profile ?? ''] ?? 'not declared'}; questionnaire: ${LEVEL[meta.level ?? ''] ?? 'not filled in'}.`),
@@ -99,7 +105,7 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
   p(L('## Rischio generale', '## Overall risk'), '',
     `**${an.risk.level ? LV[an.risk.level] : an.assessed.complete ? L('nessun rischio rilevato', 'no risk found') : L('non valutabile', 'not assessable')}**${an.risk.tentative ? L(' (da confermare: il rischio peggiore poggia su elementi incerti)', ' (to be confirmed: the worst risk rests on uncertain elements)') : ''}${L(`. Rischi sopra la soglia (${LV[an.threshold]}): ${above.length} su ${an.risks.length}.`, `. Risks above the threshold (${LV[an.threshold]}): ${above.length} of ${an.risks.length}.`)}${an.risk.experimental ? L(` ${an.risk.experimental} rischi vengono solo da regole sperimentali (interpretano testi o nomi): sono elencati ma non contano nel livello; trattali come segnalazioni da verificare.`, ` ${an.risk.experimental} ${an.risk.experimental === 1 ? 'risk comes' : 'risks come'} only from experimental rules (they interpret texts or names): listed, but not counted in the level; treat them as signs to check.`) : ''}${unknown.length ? L(` Componenti che ASCESA non conosce: ${unknown.join(', ')}. Quello che potrebbero fare è calcolato nel caso peggiore: è elencato ma non conta nel livello. ${an.risk.worst_case_level ? `Nel caso peggiore il livello sarebbe ${LV[an.risk.worst_case_level]}` : 'Anche nel caso peggiore il livello non cambierebbe'}. Il primo passo è verificare cosa fanno.`, ` Components ASCESA does not know: ${unknown.join(', ')}. What they could do is worked out in the worst case: it is listed but does not count in the level. ${an.risk.worst_case_level ? `In the worst case the level would be ${LV[an.risk.worst_case_level]}` : 'Even in the worst case the level would not change'}. The first step is to find out what they do.`) : ''}`, '',
     ...(gapNote(an, nm) ? [gapNote(an, nm), ''] : []),
-    L(`Rischi confermati dalla configurazione: ${split.confirmed}; da verificare (elementi incerti, regole sperimentali o componenti sconosciuti): ${split.toVerify}; aree non valutabili perché non viste: ${split.unseen}. Con i soli rischi confermati il livello è ${split.confirmedLevel ? LV[split.confirmedLevel] : 'nessun rischio'}.`, `Risks confirmed by the configuration: ${split.confirmed}; to be checked (uncertain elements, experimental rules or unknown components): ${split.toVerify}; areas that cannot be assessed because they were not seen: ${split.unseen}. With the confirmed risks only the level is ${split.confirmedLevel ? LV[split.confirmedLevel] : 'no risk'}.`), '',
+    L(`Rischi confermati dalla configurazione: ${split.confirmed}; da verificare (elementi incerti, regole sperimentali o componenti sconosciuti): ${split.toVerify}; aree non valutabili perché non viste: ${split.unseen}. Con i soli rischi confermati il livello è ${split.confirmedLevel ? LV[split.confirmedLevel] : 'nessun rischio'}.`, `Risks confirmed by the configuration: ${split.confirmed}; to be checked (uncertain elements, experimental rules or unknown components): ${split.toVerify}; areas that cannot be assessed because they were not seen: ${split.unseen}. With the confirmed risks only, the level is ${split.confirmedLevel ? LV[split.confirmedLevel] : 'no risk'}.`), '',
     `${SCOPE.score}${L(' Probabilità solo dall’esposizione e dalle impostazioni lette; impatto dai dati dichiarati negli spazi toccati e dalle azioni irreversibili.', ' Likelihood only from the exposure and the settings read; impact from the data declared in the spaces touched and from the irreversible actions.')}`, '');
 
   const CONF: Record<string, string> = L({ high: 'alta', medium: 'media', low: 'bassa' }, { high: 'high', medium: 'medium', low: 'low' });
@@ -179,7 +185,7 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
     p('');
   }
 
-  if (an.compliance) {
+  if (an.compliance && company) {
     const dev = an.compliance.controls.filter(c => c.deviation || c.contradiction);
     p(L('## Controlli comuni e norme', '## Common controls and norms'), '', L(`Controlli comuni con scostamento rilevato: ${dev.length} su ${an.compliance.controls.length}.`, `Common controls with a deviation: ${dev.length} of ${an.compliance.controls.length}.`), '');
     for (const c of dev) p(`- ${c.id} ${c.title}: ${STATE[c.state]}${c.contradiction ? L('; la dichiarazione è contraddetta da un rilievo', '; what was declared is contradicted by a finding') : ''}.`);
@@ -191,7 +197,7 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
   }
 
   const K = an.knowledge;
-  p(L('## Conoscenza', '## Knowledge'), '', K.answered ? L(`Indice di conoscenza ${K.score ?? '—'}/100: ${K.states.known} voci conosciute, ${K.states.blind} punti ciechi («non so»), ${K.states.wrong} convinzioni errate.`, `Knowledge index ${K.score ?? '—'}/100: ${K.states.known} items known, ${K.states.blind} blind spots (“I don’t know”), ${K.states.wrong} wrong beliefs.`) : L('Il blocco di conoscenza del questionario non è stato compilato.', 'The knowledge block of the questionnaire was not filled in.'), '');
+  p(L('## Conoscenza', '## Knowledge'), '', K.answered ? L(`Indice di conoscenza ${K.score ?? '—'}/100: ${plural(K.states.known, 'voce conosciuta', 'voci conosciute')}, ${plural(K.states.blind, 'punto cieco', 'punti ciechi')} («non so»), ${plural(K.states.wrong, 'convinzione errata', 'convinzioni errate')}.`, `Knowledge index ${K.score ?? '—'}/100: ${plural(K.states.known, 'item known', 'items known')}, ${plural(K.states.blind, 'blind spot', 'blind spots')} (“I don’t know”), ${plural(K.states.wrong, 'wrong belief', 'wrong beliefs')}.`) : L('Il blocco di conoscenza del questionario non è stato compilato.', 'The knowledge block of the questionnaire was not filled in.'), '');
   // The wrong beliefs and the declarations to check, so that the assistant can say which ones (not only how many).
   const yn = (v: unknown) => (v === true || v === 'yes' ? L('sì', 'yes') : 'no');
   const wrongs = K.items.filter(i => i.quadrant === 'contradicted').sort((a, b) => b.weight - a.weight);
@@ -214,11 +220,11 @@ export function aiBrief(snap: Snapshot, res: Result, an: Analysis, rules: RuleSe
       : L(`Rischi nuovi: ${v.filter(x => x === 'new').length}; presenti anche prima: ${v.filter(x => x !== 'new').length} (peggiorati ${v.filter(x => x === 'worse').length}, migliorati ${v.filter(x => x === 'better').length}); non più presenti: ${an.diff.risksGone.length}.`, `New risks: ${v.filter(x => x === 'new').length}; there before too: ${v.filter(x => x !== 'new').length} (worse ${v.filter(x => x === 'worse').length}, better ${v.filter(x => x === 'better').length}); gone: ${an.diff.risksGone.length}.`)}${an.diff.origin ? originText(an.diff.origin) : TOOL_NOTE[an.diff.tool ?? 'same']}${an.diff.components?.length ? L(` Server MCP cambiati (pacchetto, versione, comando o indirizzo, controllo sperimentale): ${an.diff.components.length}.`, ` MCP servers that changed (package, version, command or address, experimental check): ${an.diff.components.length}.`) : ''}`, '');
   }
 
-  const cov = snap.coverage as { searched?: { status: string }[]; not_covered?: { area: string; reason: string }[] };
-  const ctl = res.controls;
+  const cov = snap.coverage as { not_covered?: { area: string; reason: string }[] };
+  const ctl = checksOf(res, rules);
   p(L('## Cosa non è stato visto', '## What was not seen'), '',
-    L(`- Controlli tecnici valutati: ${ctl.filter(c => c.outcome === 'passed' || c.outcome === 'failed').length} su ${ctl.filter(c => c.outcome !== 'not-applicable').length}; gli altri non sono visibili dalla configurazione.`, `- Technical checks assessed: ${ctl.filter(c => c.outcome === 'passed' || c.outcome === 'failed').length} of ${ctl.filter(c => c.outcome !== 'not-applicable').length}; the others cannot be seen from the configuration.`),
-    L(`- Posti controllati: ${(cov.searched ?? []).length}, trovati ${(cov.searched ?? []).filter(s => s.status === 'found').length}.`, `- Places checked: ${(cov.searched ?? []).length}, found ${(cov.searched ?? []).filter(s => s.status === 'found').length}.`),
+    L(`- Controlli tecnici valutati: ${ctl.full.length + ctl.part.length} su ${ctl.all.length}, uno per regola: ${ctl.part.length} solo in parte, ${ctl.none.length} non valutati. Dove manca la valutazione, la configurazione non mostra ciò che serve.`, `- Technical checks assessed: ${ctl.full.length + ctl.part.length} of ${ctl.all.length}, one per rule: ${ctl.part.length} only in part, ${ctl.none.length} not assessed. Where the assessment is missing, the configuration does not show what is needed.`),
+    `- ${places}.`,
     ...(cov.not_covered ?? []).map(n => L(`- Non coperto: ${NOT_COVERED_IT[n.area] ?? `${n.area}. ${n.reason}`}.`, `- Not covered: ${NOT_COVERED_IT[n.area] ?? `${n.area}. ${n.reason}`}.`)),
     ...res.not_evaluated.map(n => L(`- Regola non valutata: ${n.rule} ${n.title}.`, `- Rule not assessed: ${n.rule} ${n.title}.`)),
     ...res.notes.filter(n => /non approvato|not approved/.test(n)).map(n => `- ${n}`), '');

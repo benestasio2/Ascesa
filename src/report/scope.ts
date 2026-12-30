@@ -2,6 +2,8 @@
    a reader stopped at the word "critico" and took the assessment for a complete audit). One text for the report and
    the document for an assistant, so that the two never say different things. Pure. */
 import type { Analysis } from '../engine/analysis.ts';
+import type { Result } from '../engine/engine.ts';
+import type { RuleSet, Snapshot } from '../engine/types.ts';
 import { L, list, words } from '../engine/lang.ts';
 
 /* What the level leaves out, in one sentence that starts in the middle ("di Cursor vede solo…"): the same in the page, in
@@ -11,7 +13,7 @@ export function gapsOf(a: Analysis['assessed'], name: (id: string) => string): s
   const of = (gap: string) => list(a.partial.filter(p => p.gap === gap).map(p => name(p.client)));
   const files = a.unread.slice(0, 4).map(f => `${f.location} (${UNREAD_IT[f.status] ?? f.status})`);
   return list([
-    of('servers-only') ? L(`di ${of('servers-only')} vede solo i server MCP, non gli strumenti propri, i permessi e la sandbox`, `of ${of('servers-only')} sees only the MCP servers, not the built-in tools, the permissions and the sandbox`) : '',
+    of('servers-only') ? L(`di ${of('servers-only')} vede solo i server MCP, non gli strumenti propri, i permessi e la sandbox`, `sees only the MCP servers of ${of('servers-only')}, not its built-in tools, permissions and sandbox`) : '',
     of('connectors') ? L(`di ${of('connectors')} non vede i connettori dell’account (Gmail, Drive…)`, `does not see the account connectors of ${of('connectors')} (Gmail, Drive…)`) : '',
     of('account') ? L(`di ${of('account')} non vede strumenti e permessi`, `does not see the tools and permissions of ${of('account')}`) : '',
     files.length ? L(`non ha potuto leggere ${list(files)}${a.unread.length > 4 ? ` e altri ${a.unread.length - 4}` : ''}`, `could not read ${list(files)}${a.unread.length > 4 ? ` and ${a.unread.length - 4} more` : ''}`) : '',
@@ -33,6 +35,23 @@ export const SCOPE = words({ is: 'Un’autovalutazione della configurazione degl
   not: 'It is not a penetration test (no attack is attempted), it does not watch what the agents really do, and it is neither a compliance audit nor a certification.',
   norms: 'The norms are technical indicators: whether a norm applies depends on the answers on the context (personal or professional use, data of other people), not on the configuration, and has to be confirmed by someone who knows the context.',
   score: 'Level = likelihood × impact, each from 1 to 4: low 1-3, medium 4-6, high 8-9, critical 12-16. A risk that rests only on uncertain elements is “to be confirmed”; the ones of experimental rules or of unknown components (worst case) are listed but do not set the level.' });
+
+/* Coverage of the checks: a check is a rule and counts once, not once per element. It is assessed in full when every
+   element is, in part when some cannot be seen or have no answer. One count for the page and for the document. */
+export function checksOf(res: Result, rules: RuleSet) {
+  const all = rules.rules.map(r => { const ks = res.controls.filter(k => k.rule === r.id && k.outcome !== 'not-applicable');
+    return { id: r.id, n: ks.length, ev: ks.filter(k => k.outcome === 'passed' || k.outcome === 'failed').length, notes: [...new Set(ks.filter(k => k.outcome === 'not-evaluated').map(k => k.note ?? L('nessuna prova', 'no evidence')))] }; }).filter(r => r.n);
+  return { all, full: all.filter(r => r.ev === r.n), part: all.filter(r => r.ev && r.ev < r.n), none: all.filter(r => !r.ev) };
+}
+/* Every place of the computer the report speaks of, once: the ones the scan looked at, the files with instructions, the
+   spaces. */
+export function placesOf(snap: Snapshot): { checked: number; read: number } {
+  const at = new Map<string, string>(), add = (location: string | undefined, status: string) => { if (location && !at.has(location)) at.set(location, status); };
+  ((snap.coverage as { searched?: { location: string; status: string }[] }).searched ?? []).forEach(s => add(s.location, s.status));
+  [...(snap.instructions ?? []), ...(snap.agents ?? []), ...(snap.skills ?? [])].forEach(x => add(x.path, 'found'));
+  (snap.stores ?? []).forEach(s => add(s.location, 'found'));
+  return { checked: at.size, read: [...at.values()].filter(s => s === 'found').length };
+}
 
 /* The risks in three groups: confirmed by the configuration, to be verified (uncertain elements, experimental rules,
    worst case of unknown components), and what could not be assessed (areas not seen, rules not evaluated). */

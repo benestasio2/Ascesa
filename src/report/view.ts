@@ -10,7 +10,7 @@ import type { Contribution } from '../engine/contribution.ts';
 import { unknownIn, unknownOf } from '../engine/engine.ts';
 import { L, list, locale, platformName, words } from '../engine/lang.ts';
 import { causeAction, CLIENT_IT, dateOf, detailIt, esc, GRANTEE_IT, inputKind, NOT_COVERED_IT, prepA, SEV_LABEL, valueIt } from './glossary.ts';
-import { gapNote } from './scope.ts';
+import { checksOf, gapNote } from './scope.ts';
 import { ruleWords } from '../engine/rule-words.ts';
 
 /* Exit channels (2026-12-14), as the graph names them. */
@@ -68,7 +68,7 @@ export function viewOf(snap: Snap, res: Result, rules: RuleSet, assets: Assets, 
   // The elements without an owner are one risk of the whole environment, not of a component.
   names.set('owners', L('Tutto l’ambiente', 'The whole environment'));
   const name = (id: string | null) => (id ? names.get(id) ?? id : '—');
-  // Product and version of a platform, next to its name (1.8): "Assistente codice · Claude Code 2.0.14".
+  // Product and version of a platform, next to its name (1.8): "Coding assistant · Claude Code 2.0.14".
   const productOf = (clientId: string) => { const c = clients.get(clientId); return c ? `${CLIENT_IT[c.kind] ?? c.kind}${c.version ? ' ' + c.version : ''}` : ''; };
   const productLine = (a: { client: string; parent: string | null }) => (a.parent ? '' : productOf(a.client) || '');
   /* The exit of a path is named by the channels of the component before it (2026-12-14), as the graph draws them. */
@@ -130,11 +130,7 @@ export function viewOf(snap: Snap, res: Result, rules: RuleSet, assets: Assets, 
     }
     return out;
   };
-  // Coverage of the controls (first real use): a control is a rule and counts once, not once per element. It is
-  // evaluated in full when every element is, in part when some elements are not visible or have no answer.
-  const ctlRules = rules.rules.map(r => { const ks = res.controls.filter(k => k.rule === r.id && k.outcome !== 'not-applicable');
-    return { id: r.id, n: ks.length, ev: ks.filter(k => k.outcome === 'passed' || k.outcome === 'failed').length, notes: [...new Set(ks.filter(k => k.outcome === 'not-evaluated').map(k => k.note ?? L('nessuna prova', 'no evidence')))] }; }).filter(r => r.n);
-  const fullR = ctlRules.filter(r => r.ev === r.n), partR = ctlRules.filter(r => r.ev && r.ev < r.n), noneR = ctlRules.filter(r => !r.ev);
+  const { all: ctlRules, full: fullR, part: partR, none: noneR } = checksOf(res, rules);
   const causeTitle = (id: string) => { const c = C.find(x => x.id === id)!; return `${c.rule} ${t(c.rule).title} (${list(c.entities.map(name))})`; };
   // Scenarios (M8): the two or three worst causes with a chain, told in steps and played on the graph.
   const scenarioOf = (c: Result['causes'][0]) => {
@@ -168,6 +164,8 @@ export function viewOf(snap: Snap, res: Result, rules: RuleSet, assets: Assets, 
   // One list for what was not seen (C8): the same in the summary, the coverage and the method.
   const unseen = [...snap.coverage.not_covered.map(x => NOT_COVERED_IT[x.area] ?? x.area), ...res.not_evaluated.map(x => t(x.rule).title + L(' (regola non valutata)', ' (rule not evaluated)'))];
   const hasAnswers = !!answers && Object.keys(answers).length > 1;
+  // Norms and company controls only for who uses the agents for work (0.9): for one person they are noise.
+  const company = answers?.context?.use === 'organisation';
   const rowLabel = (r: Analysis['remediation'][0]) => r.kind === 'change' ? r.label : (() => { const c = C.find(x => x.id === r.cause)!; return causeAction(t(c.rule).fix, list(c.entities.map(name)), r.remedy, unknownOf(res, c)); })();
   const paths = an.paths, chokesL = an.chokes;
   // Linked views (phase 4): plan, risks and causes open the graph on their paths; paths and choke points lead back.
@@ -180,5 +178,5 @@ export function viewOf(snap: Snap, res: Result, rules: RuleSet, assets: Assets, 
       ...(a?.approval.source ? [L(`modalità predefinita di ${esc(c ? platformName(c) : '')}${c?.version ? ` ${esc(c.version)}` : ''}: nessun file la imposta`, `default mode of ${esc(c ? platformName(c) : '')}${c?.version ? ` ${esc(c.version)}` : ''}: no file sets it`)] : [])].join('; ');
   };
   return { snap, res, rules, assets, answers, an, rule, t, clients, grants, byId, name, productLine, pathNames, pathText, when, scanOf, f, withCap, goto, platforms, subagents, C,
-    riskTitle, blank, NONE_IT, levelClass, levelWord, levelTent, levelFirst, worstNames, wcLevel, gaps, edgeOf, reasoning, ctlRules, fullR, partR, noneR, causeTitle, scenarios, originOf, unseen, hasAnswers, rowLabel, paths, chokesL, pathsOfCauses, seeGraph, approvalWhy };
+    riskTitle, blank, NONE_IT, levelClass, levelWord, levelTent, levelFirst, worstNames, wcLevel, gaps, edgeOf, reasoning, ctlRules, fullR, partR, noneR, causeTitle, scenarios, originOf, unseen, hasAnswers, company, rowLabel, paths, chokesL, pathsOfCauses, seeGraph, approvalWhy };
 }

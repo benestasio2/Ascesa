@@ -1,17 +1,20 @@
 /* Public examples (7.11): fictitious environments, no real data, in the three levels of the questionnaire and the two
    profiles. Usage: npm run examples [-- --out <folder>]  ->  <folder>/<name>.html, <name>.assessment.json and index.html
-   (default folder: examples/report). The published copy is in docs/esempi/ (GitHub Pages). */
+   (default folder: examples/report). The published copy is in docs/examples/ (GitHub Pages): in English, and one also in
+   Italian. */
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { setLang } from '../engine/lang.ts';
 import { loadSnapshot, root } from '../engine/load.ts';
 import { aiDocument, buildReport } from '../report/build.ts';
 
 export const EXAMPLES = [
-  { name: 'personale-base', snapshot: 'personale.snapshot.json', answers: 'personale.base.answers.json', profile: 'personal', level: 'base' },
-  { name: 'personale-mirato', snapshot: 'personale.snapshot.json', answers: 'personale.mirato.answers.json', profile: 'personal', level: 'targeted' },
-  { name: 'organizzazione-mirato', snapshot: 'mockup.snapshot.json', answers: 'mockup.answers.json', profile: 'organisation', level: 'targeted', prev: 'mockup.prev.json', history: 'mockup.history.json' },
-  { name: 'organizzazione-esteso', snapshot: 'mockup.snapshot.json', answers: 'mockup.esteso.answers.json', profile: 'organisation', level: 'extended', prev: 'mockup.prev.json', history: 'mockup.history.json' },
+  { name: 'personal-base', snapshot: 'personale.snapshot.json', answers: 'personale.base.answers.json', profile: 'personal', level: 'base' },
+  { name: 'personal-targeted', snapshot: 'personale.snapshot.json', answers: 'personale.mirato.answers.json', profile: 'personal', level: 'targeted' },
+  { name: 'organisation-targeted', snapshot: 'mockup.snapshot.json', answers: 'mockup.answers.json', profile: 'organisation', level: 'targeted', prev: 'mockup.prev.json', history: 'mockup.history.json' },
+  { name: 'organisation-extended', snapshot: 'mockup.snapshot.json', answers: 'mockup.esteso.answers.json', profile: 'organisation', level: 'extended', prev: 'mockup.prev.json', history: 'mockup.history.json' },
+  { name: 'organisation-targeted-it', snapshot: 'mockup.snapshot.json', answers: 'mockup.answers.json', profile: 'organisation', level: 'targeted', prev: 'mockup.prev.json', history: 'mockup.history.json', lang: 'it' },
 ] as const;
 
 const ex = (f: string) => JSON.parse(readFileSync(join(root, 'examples', f), 'utf8'));
@@ -27,6 +30,7 @@ if (process.argv[1]?.endsWith('examples.ts')) {
   mkdirSync(out, { recursive: true });
   const rows: { e: typeof EXAMPLES[number]; level: string | null; risks: number; above: number; platforms: number; agents: number }[] = [];
   for (const e of EXAMPLES) {
+    setLang('lang' in e ? e.lang : 'en');
     const { html, doc } = buildExample(e);
     writeFileSync(join(out, `${e.name}.html`), html);
     writeFileSync(join(out, `${e.name}.assessment.json`), JSON.stringify(doc, null, 2) + '\n');
@@ -34,12 +38,12 @@ if (process.argv[1]?.endsWith('examples.ts')) {
     const ag = doc.result.agents;
     rows.push({ e, level: doc.analysis.risk.level, risks: doc.analysis.risks.length, above: doc.analysis.risks.filter(r => r.above).length,
       platforms: ag.filter(a => !a.parent).length, agents: ag.filter(a => a.parent).length });
-    console.log(`${e.name}.html  (${doc.analysis.risk.level ?? 'nessun rischio'}, ${doc.analysis.risks.length} rischi)`);
+    console.log(`${e.name}.html  (${doc.analysis.risk.level ?? 'no risk'}, ${doc.analysis.risks.length} risks)`);
   }
   writeFileSync(join(out, 'index.html'), indexPage(rows));
 }
 
-/* The index of the published examples (docs/esempi on GitHub Pages): one table, in English like the landing page. */
+/* The index of the published examples (docs/examples on GitHub Pages): one table, in English like the landing page. */
 function indexPage(rows: { e: typeof EXAMPLES[number]; level: string | null; risks: number; above: number; platforms: number; agents: number }[]): string {
   const LV: Record<string, string> = { base: 'Base', targeted: 'Targeted', extended: 'Extended' };
   const RISK: Record<string, string> = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' };
@@ -47,7 +51,7 @@ function indexPage(rows: { e: typeof EXAMPLES[number]; level: string | null; ris
   const n = (x: number, one: string, many: string) => `${x} ${x === 1 ? one : many}`;
   const tr = rows.map(({ e, level, risks, above, platforms, agents }) => `<tr>
 <td><a class="name" href="${e.name}.html">${ENV[e.profile]}</a><span class="sub">${n(platforms, 'platform', 'platforms')}${agents ? `, ${n(agents, 'agent', 'agents')}` : ''}</span></td>
-<td>${e.profile === 'personal' ? 'Personal use' : 'Organisation'}</td><td>${LV[e.level]}</td>
+<td>${e.profile === 'personal' ? 'Personal use' : 'Organisation'}${'lang' in e ? '<span class="sub">in Italian</span>' : ''}</td><td>${LV[e.level]}</td>
 <td><span class="lv ${level ?? 'none'}">${level ? RISK[level] : 'None'}</span><span class="sub">${above} of ${risks} above threshold</span></td>
 <td class="files"><a href="${e.name}.html">Report</a> · <a href="${e.name}.assessment.json">JSON</a></td></tr>`).join('\n');
   return `<!DOCTYPE html>

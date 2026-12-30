@@ -54,7 +54,7 @@ test('channels: the leak risk names its exits; findings, ids, risks and level do
 
 test('channels: the report names the exits of the leak risks and the exit each change of the plan closes', async () => {
   const { EXAMPLES, buildExample } = await import('../tools/examples.ts');
-  const { html } = buildExample(EXAMPLES.find(e => e.name === 'organizzazione-esteso')!);
+  const { html } = buildExample(EXAMPLES.find(e => e.name === 'organisation-extended')!);
   const page = html.slice(0, html.indexOf('<script'));
   assert.match(page, /Da dove escono i dati: [^<]*Web/);
   assert.match(page, /Scollega Gmail da [^<]*<\/b><\/td>\n<td class="desc">.*?Chiude l’uscita: Messaggi a persone</);

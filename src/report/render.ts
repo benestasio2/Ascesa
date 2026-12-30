@@ -26,7 +26,7 @@ const EDGE_IT = words<Record<string, string>>({ reads: 'legge', writes: 'scrive'
 
 export function render(snap: Snap, res: Result, rules: RuleSet, assets: Assets, answers: Answers | undefined, an: Analysis): string {
   const view = viewOf(snap, res, rules, assets, answers, an);
-  const { f, C, t, productLine, platforms, scenarios, paths, chokesL, scanOf, hasAnswers, blank, levelClass, levelWord, levelTent } = view;
+  const { f, C, t, productLine, platforms, scenarios, paths, chokesL, scanOf, hasAnswers, company, blank, levelClass, levelWord, levelTent } = view;
   // Data for the graph script: only what it draws. "<" escaped so the JSON cannot close the script element.
   const data = JSON.stringify({
     agents: res.agents, graph: res.graph, findings: f.map(x => ({ rule: x.rule, agent: x.agent, severity: x.severity, path: x.path, evidence: x.evidence })),
@@ -43,8 +43,10 @@ export function render(snap: Snap, res: Result, rules: RuleSet, assets: Assets, 
   const COUNT: Record<string, number> = { piano: an.remediation.length, rischi: an.risks.length, rilievi: C.length };
   const NAME: Record<string, string> = L({ questionario: 'Questionario', sintesi: 'Sintesi', piano: 'Piano di rimedio', rischi: 'Rischi', rilievi: 'Rilievi', stato: 'Stato attuale', conoscenza: 'Conoscenza', norme: 'Compliance', contribuisci: 'Contribuisci', metodo: 'About' },
     { questionario: 'Questionnaire', sintesi: 'Summary', piano: 'Remediation plan', rischi: 'Risks', rilievi: 'Findings', stato: 'Current state', conoscenza: 'Knowledge', norme: 'Compliance', contribuisci: 'Contribute', metodo: 'About' });
-  const tab = (id: string) => `<button role="tab" type="button" data-tab="${id}" aria-controls="tab-${id}"><span class="ic" aria-hidden="true">${ICON[id] ?? ''}</span>${NAME[id]}${COUNT[id] ? `<span class="n">${COUNT[id]}</span>` : ''}</button>`;
-  const sep = (label: string) => `<span class="sep" role="presentation">${label}</span>`;
+  // The part for companies is in the menu of who answered that the agents are for work: the class of the body decides, so
+  // that the menu follows the answers given in the page.
+  const tab = (id: string) => `<button${id === 'norme' ? ' class="co"' : ''} role="tab" type="button" data-tab="${id}" aria-controls="tab-${id}"><span class="ic" aria-hidden="true">${ICON[id] ?? ''}</span>${NAME[id]}${COUNT[id] ? `<span class="n">${COUNT[id]}</span>` : ''}</button>`;
+  const sep = (label: string, co = '') => `<span class="sep${co}" role="presentation">${label}</span>`;
   // Overall risk in the header, next to the date: redrawn with the meta line when the answers change.
   const hdrRisk = ` · <span class="hdr-risk ${levelClass}">${blank ? L('Rischio non valutabile', 'Risk not assessable') : an.risk.level ? L(`Rischio ${esc(lcFirst(levelWord))}`, `${esc(levelWord)} risk`) : L('Nessun rischio', 'No risk')}${tentInline(levelTent)}</span>`;
   return `<!DOCTYPE html>
@@ -56,11 +58,11 @@ export function render(snap: Snap, res: Result, rules: RuleSet, assets: Assets, 
 ${L('<title>Assessment agenti AI</title>', '<title>AI agents assessment</title>')}
 <style>${assets.css}</style>
 </head>
-<body${hasAnswers ? '' : ' class="gated"'}>
+<body class="${[hasAnswers ? '' : 'gated', company ? 'company' : ''].filter(Boolean).join(' ')}">
 <div class="app">
 <aside class="side">
 <div class="brand">ASCESA<small>Agent Security &amp; Compliance: Exposure Self-Assessment</small></div>
-<nav class="tabs" role="tablist" aria-orientation="vertical" data-start="${hasAnswers ? 'sintesi' : 'questionario'}">${tab('questionario')}${sep(L('Valutazione', 'Assessment'))}${tab('sintesi')}${tab('piano')}${tab('rischi')}${tab('rilievi')}${sep(L('Ambiente', 'Environment'))}${tab('stato')}${tab('conoscenza')}${sep(L('Conformità', 'Conformity'))}${tab('norme')}${sep(L('Altro', 'Other'))}${assets.contribution ? tab('contribuisci') : ''}${tab('metodo')}</nav>
+<nav class="tabs" role="tablist" aria-orientation="vertical" data-start="${hasAnswers ? 'sintesi' : 'questionario'}">${tab('questionario')}${sep(L('Valutazione', 'Assessment'))}${tab('sintesi')}${tab('piano')}${tab('rischi')}${tab('rilievi')}${sep(L('Ambiente', 'Environment'))}${tab('stato')}${tab('conoscenza')}${sep(L('Per lavoro', 'For work'), ' co')}${tab('norme')}${sep(L('Altro', 'Other'))}${assets.contribution ? tab('contribuisci') : ''}${tab('metodo')}</nav>
 <p class="side-foot">${esc(scanOf)}<br>Report ${REPORT_VERSION} · offline</p>
 </aside>
 <main>

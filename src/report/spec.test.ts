@@ -344,8 +344,8 @@ test('the documents give the numbers, the lists and the versions of the files', 
   for (const c of codes) assert.ok(c in points ? points[c] === FACTORS[c] : new RegExp('`' + c + '`,? (?:\\+)?' + FACTORS[c] + '\\b').test(method), `${c}: ${FACTORS[c]} points in spec/method.md`);
   assert.ok(Object.keys(points).every(c => codes.includes(c)), 'no factor in the method that the engine does not know');
   // The published examples come from these versions.
-  for (const f of readdirSync(join(root, 'docs', 'esempi')).filter(x => x.endsWith('.assessment.json'))) {
-    const a = JSON.parse(read('docs', 'esempi', f)) as { versions: Record<string, string> };
-    assert.deepEqual([a.versions.engine, a.versions.report], [ENGINE_VERSION, REPORT_VERSION], `${f}: npm run examples -- --out docs/esempi`);
+  for (const f of readdirSync(join(root, 'docs', 'examples')).filter(x => x.endsWith('.assessment.json'))) {
+    const a = JSON.parse(read('docs', 'examples', f)) as { versions: Record<string, string> };
+    assert.deepEqual([a.versions.engine, a.versions.report], [ENGINE_VERSION, REPORT_VERSION], `${f}: npm run examples -- --out docs/examples`);
   }
 });

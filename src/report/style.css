@@ -298,7 +298,7 @@ table.ctab td{white-space:normal}
 table.ctab td:first-child{width:34%}
 table.ctab td:nth-child(2){width:28%}
 /* Until "Vai al report", only the questionnaire tab is shown. */
-body.gated .tabs button:not([data-tab="questionario"]){display:none}
+body.gated .tabs button:not([data-tab="questionario"]),body:not(.company) .tabs .co{display:none}
 .linkbtn{font:inherit;background:none;border:0;padding:0;color:var(--observed);text-decoration:underline;cursor:pointer}
 
 .chip.observed{background:color-mix(in srgb,var(--observed) 14%,transparent);color:var(--observed)}
@@ -936,7 +936,7 @@ figure.tchart svg{width:100%;height:auto;display:block;margin-top:4px}
 #decide .kpis.lvl .card{margin:0}
 #decide .stake{font-size:1rem;line-height:1.5;margin:6px 0 10px}
 #decide .hcol small.why,#decide .hcol small.unknown-note{font-size:.84rem;line-height:1.45;margin-top:10px;color:var(--ink)}
-#decide .kpis.nums{grid-template-columns:repeat(6,minmax(0,1fr))}
+#decide .kpis.nums{grid-template-columns:repeat(5,minmax(0,1fr))}#decide .kpis.nums.six{grid-template-columns:repeat(6,minmax(0,1fr))}
 #decide .card>:last-child{margin-bottom:0}
 ol.startl{list-style:none;margin:0;padding:0}
 ol.startl li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--rule)}
@@ -955,10 +955,10 @@ ul.places li{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,2.6fr
 .rchip.crit{border-color:var(--s-crit)}.rchip.high{border-color:var(--s-high)}.rchip.med{border-color:var(--s-med)}
 .rchip.unc{border-style:dashed;border-left-style:solid}
 .rchip:hover{background:var(--s-none)}
-@media (max-width:1250px){#decide .kpis.nums{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1250px){#decide .kpis.nums,#decide .kpis.nums.six{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:900px){#decide .kpis.lvl{grid-template-columns:minmax(0,1fr)}ul.places li{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:600px){#decide .kpis.nums{grid-template-columns:repeat(2,minmax(0,1fr))}ol.startl li{grid-template-columns:auto minmax(0,1fr)}ol.startl li>a{grid-column:2;justify-self:start}}
-@media print{#decide .kpis.nums{grid-template-columns:repeat(3,minmax(0,1fr))}.rchip{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@media (max-width:600px){#decide .kpis.nums,#decide .kpis.nums.six{grid-template-columns:repeat(2,minmax(0,1fr))}ol.startl li{grid-template-columns:auto minmax(0,1fr)}ol.startl li>a{grid-column:2;justify-self:start}}
+@media print{#decide .kpis.nums,#decide .kpis.nums.six{grid-template-columns:repeat(3,minmax(0,1fr))}.rchip{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 /* Long tabs on a phone: the sections after the first are closed under their title (graph.js). */
 .foldb{all:unset;box-sizing:border-box;font:inherit;color:inherit}
 @media screen and (max-width:600px){

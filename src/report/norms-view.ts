@@ -17,7 +17,8 @@ const PROOF_IT = words<Record<string, string>>({ 'approval-each-action': 'confer
 const DEC_IT = words<Record<string, string>>({ yes: 'sì, attuato', partial: 'in parte', no: 'no', unknown: 'non so' }, { yes: 'yes, in place', partial: 'in part', no: 'no', unknown: 'I don’t know' });
 
 export function normsTab(view: View): string {
-  const { an, res, rules, C, goto, causeTitle } = view;
+  const { an, res, rules, C, goto, causeTitle, company } = view;
+  if (!company) return `<div class="card">${L('<p>Le norme (ISO/IEC 42001 e 27001, GDPR, AI Act, DORA, NIS2, PCI DSS), i controlli da azienda e le categorie OWASP servono a chi usa gli agenti per lavoro. Compaiono qui se nel <a href="#questionario" data-goto="questionario">questionario</a> rispondi “Per lavoro o per un’organizzazione”.</p>', '<p>The norms (ISO/IEC 42001 and 27001, GDPR, AI Act, DORA, NIS2, PCI DSS), the company controls and the OWASP categories are for people who use the agents for work. They appear here if in the <a href="#questionario" data-goto="questionario">questionnaire</a> you answer “For work or for an organisation”.</p>')}</div>`;
   const cmpl = an.compliance;
   const normName = (id: string) => cmpl?.norms.find(n => n.id === id)?.name ?? id;
   const ctlRow = (c: NonNullable<typeof cmpl>['controls'][0]) => {

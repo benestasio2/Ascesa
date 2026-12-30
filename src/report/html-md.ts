@@ -8,8 +8,10 @@ import { L } from '../engine/lang.ts';
 const ENT: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#39': "'", rarr: '→', larr: '←', darr: '↓', times: '×', middot: '·' };
 const decode = (s: string) => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z0-9]+);/gi, (m, e: string) =>
   e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)) : ENT[e] ?? m);
+/* Read text goes back into the page as text: «<path of the file>» inside a block must not look like a tag to the next step. */
+const asText = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const attr = (tag: string, name: string) => { const m = new RegExp(`\\s${name}="([^"]*)"`).exec(tag); return m ? decode(m[1]) : null; };
-const flat = (s: string) => decode(s.replace(/<br\s*\/?>/gi, '; ').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').replace(/\s+([,.;:])/g, '$1').trim();
+const flat = (s: string) => asText(decode(s.replace(/<br\s*\/?>/gi, '; ').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').replace(/\s+([,.;:])/g, '$1').trim());
 
 /* Text of a table cell: its text, or its tooltip when it has none. */
 const cellText = (open: string, inner: string) => {
@@ -17,7 +19,7 @@ const cellText = (open: string, inner: string) => {
   if (t) return t.replace(/\|/g, '/');
   const tip = attr(open, 'title') ?? (/<[^>]+\stitle="[^"]*"/.exec(inner) ? attr(/<[^>]+\stitle="[^"]*"/.exec(inner)![0], 'title') : null);
   // The tooltip names row and column first ("Agente · R1 …: Critica"): the table already says them.
-  return (tip ?? '').slice((tip ?? '').lastIndexOf(': ') + 1).trim().replace(/\|/g, '/');
+  return asText((tip ?? '').slice((tip ?? '').lastIndexOf(': ') + 1).trim().replace(/\|/g, '/'));
 };
 
 function table(html: string): string {
@@ -32,6 +34,8 @@ function table(html: string): string {
 export function htmlToMarkdown(html: string, depth = 3): string {
   let s = html
     .replace(/<!--[\s\S]*?-->|<wbr>/g, '')
+    // A block to paste is code: «<path of the file>» in it is a word to fill in, not a tag.
+    .replace(/<pre\b[^>]*>([\s\S]*?)<\/pre>/gi, (_m, t: string) => ` \`${t.replace(/<[^>]+>/g, '')}\` `)
     // Not part of the assessment: the thanks and the anonymous contribution.
     .replace(/<section id="(grazie|contribuisci)"[\s\S]*?<\/section>/g, '')
     .replace(/<(script|style|svg|template)\b[\s\S]*?<\/\1>/gi, '')
@@ -41,7 +45,10 @@ export function htmlToMarkdown(html: string, depth = 3): string {
     .replace(/<(input|textarea)\b[^>]*>/gi, '')
     .replace(/<(span|i)\b[^>]*aria-hidden="true"[^>]*>[^<]*<\/\1>/gi, '')
     .replace(/<p class="[^"]*\b(ghelp|gcap)\b[^"]*"[^>]*>[\s\S]*?<\/p>/gi, '')
-    .replace(/<span class="gclick">[\s\S]*?<\/span>/gi, '');
+    .replace(/<span class="gclick">[\s\S]*?<\/span>/gi, '')
+    // The tile of a component: one line of a list, its parts separated; an element that is not there is only dimmed.
+    .replace(/<span class="leg [upe]"[^>]*>[^<]*<\/span>/g, '')
+    .replace(/<a class="tile\b[^>]*>([\s\S]*?)<\/a>/gi, (_m, inner: string) => `<li>${inner.replace(/<\/span>\s*<span class="(?!tn)/gi, m => `</span> · ${m.slice(7).trim()}`)}</li>`);
   s = s.replace(/<table\b[\s\S]*?<\/table>/gi, table);
   const h = (n: number) => '#'.repeat(Math.min(6, depth + n - 2));
   s = s

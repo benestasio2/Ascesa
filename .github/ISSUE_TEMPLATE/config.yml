@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem / Problema di sicurezza
+    url: https://github.com/benestasio2/Ascesa/blob/main/SECURITY.md
+    about: Not in a public issue. / Non in una segnalazione pubblica.

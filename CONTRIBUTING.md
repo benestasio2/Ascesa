@@ -4,6 +4,10 @@ Thank you for helping. Catalog, rules, controls, questions, schemas and specific
 
 Ground rules (non-negotiable): deterministic, offline, read-only; never a secret in a file, a test or a log; fictitious data only in fixtures and cases; no rule or heuristic tuned on one person's computer.
 
+## Say that a result is wrong
+
+A wrong finding, a missing one, a level that does not fit: open an [issue](https://github.com/benestasio2/Ascesa/issues/new/choose) with the form "Wrong or missing result". Issues are public: use made-up names, never a real report or a password. Each error confirmed becomes a fictitious case of the test suite. A security problem of ASCESA itself goes through [`SECURITY.md`](SECURITY.md) instead.
+
 ## Send an anonymous summary
 
 The easiest way to help, no code needed. After a scan, open the report's **Contribute** tab: it shows an anonymous summary of the scan (versions, platform kinds, unknown public package names, coverage problems, findings per rule, questionnaire discrepancy counts, risks by level and confidence, connector traces against the answers, folder grants on missing folders, plan decisions per rule). It holds no names of folders, files, accounts, connectors or projects, no paths, no answers and no secrets: read it before sending. Then copy it, open a prefilled GitHub issue with it, or download it as `contributo.json`. The scan never writes it and ASCESA never sends it.

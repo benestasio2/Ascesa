@@ -142,6 +142,8 @@ Next to each report: its `assessment.json` and the short version for an AI assis
 
 ## Contributing
 
+Is something wrong or missing in your report? [Say it here](https://github.com/benestasio2/Ascesa/issues/new/choose), with made-up names: it is what helps most. For a security problem of ASCESA itself: [`SECURITY.md`](SECURITY.md).
+
 The catalog is the part that benefits most from contributions: a server or connector that ASCESA reports as unclassified is a missing YAML file in `catalog/`. How to propose entries, rules and cases: `CONTRIBUTING.md`.
 
 You can also help without writing anything: the report's **Contribute** tab shows an anonymous summary of

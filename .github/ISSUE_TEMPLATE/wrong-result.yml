@@ -1,0 +1,39 @@
+name: Wrong or missing result / Risultato sbagliato o mancante
+description: The report says something wrong about your setup, or misses something. / Il report dice qualcosa di sbagliato sulla tua configurazione, o non vede qualcosa.
+title: "Wrong result: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Use made-up names, folders and addresses, and never a password or a token: what counts is the shape of the settings.
+        Le segnalazioni sono pubbliche. Usa nomi, cartelle e indirizzi inventati, mai una password o un token: conta la forma delle impostazioni.
+  - type: input
+    id: version
+    attributes:
+      label: Version and system / Versione e sistema
+      description: "The answer of `npx ascesa --version`, and Windows, macOS or Linux. / La risposta di `npx ascesa --version`, e Windows, macOS o Linux."
+    validations:
+      required: true
+  - type: textarea
+    id: says
+    attributes:
+      label: What the report says / Cosa dice il report
+      description: The level, or the finding with its code, for example R1. / Il livello, o il rilievo con la sua sigla, per esempio R1.
+    validations:
+      required: true
+  - type: textarea
+    id: true-state
+    attributes:
+      label: How things are / Come stanno le cose
+      description: Why it is wrong, or what is missing. / Perché è sbagliato, o cosa manca.
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: The settings that matter, with made-up names / Le impostazioni che contano, con nomi inventati
+      description: For example the lines of settings.json, or of the list of MCP servers. / Per esempio le righe di settings.json, o dell’elenco dei server MCP.
+      render: json
+    validations:
+      required: false

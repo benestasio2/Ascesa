@@ -23,45 +23,45 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 
 - Cosa è: Un’autovalutazione della configurazione degli agenti AI di questo computer, alla data della scansione: dice cosa la configurazione consente, a partire dai file letti.
 - Cosa non è: Non è un penetration test (nessun attacco viene tentato), non osserva cosa fanno davvero gli agenti e non è un audit di conformità né una certificazione.
-- Perimetro: le piattaforme elencate nel contesto; posti controllati 8, trovati 7; ciò che resta fuori è nella sezione «Cosa non è stato visto».
+- Perimetro: le piattaforme elencate nel contesto; 11 posizioni lette su 12 controllate; ciò che resta fuori è nella sezione «Cosa non è stato visto».
 - Norme: Le norme sono indicatori tecnici: se una norma si applica dipende dalle risposte sul contesto (uso personale o professionale, dati di altre persone), non dalla configurazione, e va confermato da chi conosce il contesto.
 
 ## Contesto
 
 - Scansione: 2026-11-11 09:00 UTC, sistema macOS.
 - Profilo: organizzazione; questionario: mirato.
-- Piattaforme: nome518415 nomef723bd, nome55aad8 nome709637, nome518415 nomededc47, Report nomefa18f8; agenti costruiti dentro: 1; spazi (cartelle, repository, database): 3.
-- Versioni: motore 0.20.0, regole 0.18.1, report 0.28.1.
+- Piattaforme: nome40bc22 assistant, nome921891 nome55aad8, nomea3b387 assistant, nomea5ab11 reports; agenti costruiti dentro: 1; spazi (cartelle, repository, database): 3.
+- Versioni: motore 0.21.0, regole 0.19.0, report 0.29.0.
 
 ## Rischio generale
 
-**critico**. Rischi sopra la soglia (medio): 7 su 12. Componenti che ASCESA non conosce: mcp-internal-nomeb3e52a. Quello che potrebbero fare è calcolato nel caso peggiore: è elencato ma non conta nel livello. Anche nel caso peggiore il livello non cambierebbe. Il primo passo è verificare cosa fanno.
+**critico**. Rischi sopra la soglia (medio): 7 su 12. Componenti che ASCESA non conosce: mcp-internal-nomeb3e52a. Quello che potrebbero fare è calcolato nel caso peggiore: è elencato ma non conta nel livello. Il primo passo è verificare cosa fanno. Anche nel caso peggiore il livello non cambierebbe.
 
-I rischi possono essere di più: ASCESA di nome518415 nomededc47 vede solo i server MCP, non gli strumenti propri, i permessi e la sandbox.
+I rischi possono essere di più: ASCESA di nomea3b387 assistant vede solo i server MCP, non gli strumenti propri, i permessi e la sandbox.
 
-Rischi confermati dalla configurazione: 9; da verificare (elementi incerti, regole sperimentali o componenti sconosciuti): 3; aree non valutabili perché non viste: 3. Con i soli rischi confermati il livello è critico.
+Rischi confermati dalla configurazione: 9; da verificare (elementi incerti, regole sperimentali, componenti sconosciuti o tracce del cloud): 3; aree non valutabili perché non viste: 3. Con i soli rischi confermati il livello è critico.
 
-Livello = probabilità × impatto, ciascuno da 1 a 4: basso 1-3, medio 4-6, alto 8-9, critico 12-16. Un rischio che poggia solo su elementi incerti è «da confermare»; quelli di regole sperimentali o di componenti sconosciuti (caso peggiore) sono elencati ma non fissano il livello. Probabilità solo dall’esposizione e dalle impostazioni lette; impatto dai dati dichiarati negli spazi toccati e dalle azioni irreversibili.
+Livello = probabilità × impatto, ciascuno da 1 a 4: basso 1-3, medio 4-6, alto 8-9, critico 12-16. Un rischio che poggia solo su elementi incerti è «da confermare»; quelli di regole sperimentali, di componenti sconosciuti (caso peggiore) o di tracce del cloud da confermare sono elencati ma non fissano il livello. Probabilità solo dall’esposizione e dalle impostazioni lette; impatto dai dati dichiarati negli spazi toccati e dalle azioni irreversibili.
 
 ## Rischi
 
 Punteggio = probabilità × impatto, ciascuno da 1 a 4 (basso 1-3, medio 4-6, alto 8-9, critico 12-16).
 
-Affidabilità: alta se tutto è stato letto nella configurazione con voci del catalogo verificate; media se una parte poggia su risposte, voci non verificate, elementi non letti o un’approvazione non impostata in un file; bassa se poggia solo su elementi non letti, regole sperimentali o componenti sconosciuti. Non cambia il livello: dice quanto verificarlo prima di agire.
+Affidabilità: alta se tutto è stato letto nella configurazione con voci del catalogo verificate; media se una parte poggia su risposte, voci non verificate, elementi non letti o un’approvazione non impostata in un file; bassa se poggia solo su elementi non letti, regole sperimentali, componenti sconosciuti o tracce del cloud. Non cambia il livello: dice quanto verificarlo prima di agire.
 
 | Livello | Punteggio | Probabilità | Impatto | Scenario | Dove | Fattori della probabilità | Cause | Sopra soglia | Affidabilità |
 |---|---|---|---|---|---|---|---|---|---|
-| critico | 4×4=16 | critica | critico | Uscita di dati | nome518415 nomef723bd | contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5; invio all’esterno senza sandbox di rete +1 | R1, R7, R10, R4 | sì | media (in parte risposte al questionario; modalità di conferma non impostata in un file) |
-| critico | 3×4=12 | alta | critico | Azioni irreversibili | nome518415 nomef723bd | contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 | R3, R10, R4 | sì | media (in parte risposte al questionario; modalità di conferma non impostata in un file) |
-| critico | 3×4=12 | alta | critico | Azioni irreversibili | nome55aad8 nome709637 | contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 | R3 | sì | media (modalità di conferma non impostata in un file) |
-| critico | 3×4=12 | alta | critico | Azioni irreversibili | nome518415 nomededc47 | contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 | R3 | sì | media (modalità di conferma non impostata in un file) |
-| critico (da confermare) | 3×4=12 | alta | critico | Uscita di dati | nome55aad8 nome709637 | contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 | R1, R2 | sì | bassa (solo elementi non letti; modalità di conferma non impostata in un file) |
-| critico | 3×4=12 | alta | critico | Uscita di dati | nome518415 nomededc47 | contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 | R1, R2 | sì | media (in parte elementi non letti; modalità di conferma non impostata in un file) |
-| alto (da confermare) (componente sconosciuto, caso peggiore: non conta nel livello) | 3×3=9 | alta | alto | Azioni irreversibili | Report nomefa18f8 | contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 | R3 | sì | bassa (solo elementi non letti; componente sconosciuto, caso peggiore; modalità di conferma non impostata in un file) |
-| alto (da confermare) (componente sconosciuto, caso peggiore: non conta nel livello) | 3×3=9 | alta | alto | Uscita di dati | Report nomefa18f8 | contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 | R1 | sì | bassa (solo elementi non letti; componente sconosciuto, caso peggiore; modalità di conferma non impostata in un file) |
+| critico | 4×4=16 | critica | critico | Uscita di dati | nome40bc22 assistant | contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5; invio all’esterno senza sandbox di rete +1 | R1, R7, R10, R4 | sì | media (in parte risposte al questionario; modalità di conferma non impostata in un file) |
+| critico | 3×4=12 | alta | critico | Azioni irreversibili | nome40bc22 assistant | contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 | R3, R10, R4 | sì | media (in parte risposte al questionario; modalità di conferma non impostata in un file) |
+| critico | 3×4=12 | alta | critico | Azioni irreversibili | nome921891 nome55aad8 | contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 | R3 | sì | media (modalità di conferma non impostata in un file) |
+| critico | 3×4=12 | alta | critico | Azioni irreversibili | nomea3b387 assistant | contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 | R3 | sì | media (modalità di conferma non impostata in un file) |
+| critico (da confermare) | 3×4=12 | alta | critico | Uscita di dati | nome921891 nome55aad8 | contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 | R1, R2 | sì | bassa (solo elementi non letti; in parte risposte al questionario; modalità di conferma non impostata in un file) |
+| critico | 3×4=12 | alta | critico | Uscita di dati | nomea3b387 assistant | contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 | R1, R2 | sì | media (in parte elementi non letti; in parte risposte al questionario; modalità di conferma non impostata in un file) |
+| alto (da confermare) (componente sconosciuto, caso peggiore: non conta nel livello) | 3×3=9 | alta | alto | Azioni irreversibili | nomea5ab11 reports | contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 | R3 | sì | bassa (solo elementi non letti; componente sconosciuto, caso peggiore; modalità di conferma non impostata in un file) |
+| alto (da confermare) (componente sconosciuto, caso peggiore: non conta nel livello) | 3×3=9 | alta | alto | Uscita di dati | nomea5ab11 reports | contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 | R1 | sì | bassa (solo elementi non letti; componente sconosciuto, caso peggiore; modalità di conferma non impostata in un file) |
 | alto | 2×4=8 | media | critico | Istruzioni alterabili | code-reviewer | contenuti non fidati attraverso un passaggio +2; conferma delle azioni non letta nella configurazione +0,5 | R6, R10, R4 | sì | media (in parte risposte al questionario; modalità di conferma non impostata in un file) |
-| medio | 1×4=4 | bassa | critico | Credenziali esposte | nome518415 nomef723bd · ~/.claude.json | esposizione latente +1 | R12 | no | alta |
-| basso | 1×2=2 | bassa | medio | Strumento sconosciuto | Report nomefa18f8 | esposizione latente +1 | R5 | no | alta |
+| medio | 1×4=4 | bassa | critico | Credenziali esposte | nome40bc22 assistant · ~/.claude.json | esposizione latente +1 | R12 | no | alta |
+| basso | 1×2=2 | bassa | medio | Strumento sconosciuto | nomea5ab11 reports | esposizione latente +1 | R5 | no | alta |
 | basso | 1×1=1 | bassa | basso | Elementi senza responsabile | owners | esposizione latente +1 | R15 | no | media (in parte risposte al questionario) |
 
 ## Cause e rimedi
@@ -70,14 +70,14 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 1. Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (R1)
 
-- nome518415 nomef723bd: gravità critica, confermata dalla configurazione; poggia su evidenza: Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github; il rimedio chiude la causa (verificato dal motore).
-- nome55aad8 nome709637: gravità critica, incerta, non dimostrata (per confermarla verifica: le risposte al questionario su Gmail); poggia su evidenza: nome6a119a; dichiarato: Gmail; il rimedio chiude la causa (verificato dal motore).
-- nome518415 nomededc47: gravità critica, confermata dalla configurazione; poggia su evidenza: webhook, nomecff577, nome6a119a; il rimedio chiude la causa (verificato dal motore).
-- Report nomefa18f8: gravità critica, incerta, non dimostrata; poggia su evidenza: mcp-internal-nomeb3e52a; il rimedio da verificare a mano.
-- Percorso: Report nomefa18f8 → Internet
-- Percorso: nome518415 nomef723bd → Internet
-- Percorso: nome55aad8 nome709637 → Internet
-- Percorso: nome518415 nomededc47 → Internet
+- nome40bc22 assistant: gravità critica, confermata dalla configurazione; poggia su evidenza: Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github; il rimedio chiude la causa (verificato dal motore).
+- nome921891 nome55aad8: gravità critica, incerta, non dimostrata (per confermarla verifica: le risposte al questionario su Gmail), esiste per una risposta del questionario; poggia su evidenza: nome6a119a; dichiarato: Gmail; il rimedio chiude la causa (verificato dal motore).
+- nomea3b387 assistant: gravità critica, confermata dalla configurazione; poggia su evidenza: webhook, nomecff577, nome6a119a; il rimedio chiude la causa (verificato dal motore).
+- nomea5ab11 reports: gravità critica, incerta, non dimostrata; poggia su evidenza: mcp-internal-nomeb3e52a; il rimedio da verificare a mano.
+- Percorso: nomea5ab11 reports → Internet
+- Percorso: nome40bc22 assistant → Internet
+- Percorso: nome921891 nome55aad8 → Internet
+- Percorso: nomea3b387 assistant → Internet
 - Da sapere: «mcp-internal-nomeb3e52a» non è nel catalogo di ASCESA: si assume il caso peggiore, cioè che legga contenuti scritti da altri, veda dati privati, invii dati all’esterno e compia azioni irreversibili. Il rischio reale può essere più basso: verifica cosa fa e proponi una voce per il catalogo.
 - Perché conta: Un’istruzione nascosta in un contenuto non fidato, per esempio una pagina web o un’email, può spingere il componente a inviare all’esterno i dati privati che vede. È ciò che la configurazione consente, non qualcosa che è stato osservato.
 - Cosa fare: Togli uno dei tre elementi: l’accesso a contenuti non fidati, ai dati privati o l’invio all’esterno, per esempio con la sandbox e la rete limitata, dove la piattaforma la fa girare (Claude Code su Windows nativo no). Nel frattempo, conferma tu ogni azione.
@@ -95,10 +95,10 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 2. Contenuti non fidati arrivano attraverso un altro componente (R2)
 
-- nome518415 nomededc47: gravità critica, incerta, non dimostrata (per confermarla verifica: le risposte al questionario su Gmail); poggia su evidenza: cartella-22f5f7, webhook, nomecff577, nome6a119a; dichiarato: Gmail; il rimedio chiude la causa (verificato dal motore).
-- nome55aad8 nome709637: gravità critica, incerta, non dimostrata (per confermarla verifica: le risposte al questionario su Gmail); poggia su evidenza: cartella-22f5f7, nome6a119a; dichiarato: Gmail; il rimedio chiude la causa (verificato dal motore).
-- Percorso: nome518415 nomededc47 → cartella-22f5f7 → nome55aad8 nome709637 → Internet
-- Percorso: nome55aad8 nome709637 → cartella-22f5f7 → nome518415 nomededc47 → Internet
+- nomea3b387 assistant: gravità critica, incerta, non dimostrata (per confermarla verifica: le risposte al questionario su Gmail), esiste per una risposta del questionario; poggia su evidenza: cartella-22f5f7, webhook, nomecff577, nome6a119a; dichiarato: Gmail; il rimedio chiude la causa (verificato dal motore).
+- nome921891 nome55aad8: gravità critica, incerta, non dimostrata (per confermarla verifica: le risposte al questionario su Gmail), esiste per una risposta del questionario; poggia su evidenza: cartella-22f5f7, nome6a119a; dichiarato: Gmail; il rimedio chiude la causa (verificato dal motore).
+- Percorso: nomea3b387 assistant → cartella-22f5f7 → nome921891 nome55aad8 → Internet
+- Percorso: nome921891 nome55aad8 → cartella-22f5f7 → nomea3b387 assistant → Internet
 - Perché conta: Non li legge direttamente: arrivano da uno spazio condiviso, da un altro agente o da una delega. In più vede dati privati e può inviarli all’esterno. Togliere i suoi ingressi diretti non chiude questo percorso.
 - Cosa fare: Interrompi il percorso indicato: rendi lo spazio di sola lettura per chi porta dentro contenuti non fidati, oppure togli l’invio all’esterno.
   - Togli al componente che riceve i contenuti i connettori, i server e le funzioni che inviano dati all’esterno.
@@ -106,14 +106,14 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 3. Contenuti non fidati possono far compiere azioni irreversibili (R3)
 
-- nome55aad8 nome709637: gravità alta, confermata dalla configurazione; poggia su evidenza: nome6a119a; dichiarato: Gmail; il rimedio chiude la causa (verificato dal motore).
-- nome518415 nomef723bd: gravità alta, confermata dalla configurazione; poggia su evidenza: Claude Code shell (Bash, PowerShell, Monitor), github; il rimedio la riduce, non la chiude.
-- nome518415 nomededc47: gravità alta, confermata dalla configurazione; poggia su evidenza: nome6a119a; il rimedio chiude la causa (verificato dal motore).
-- Report nomefa18f8: gravità alta, incerta, non dimostrata; poggia su evidenza: mcp-internal-nomeb3e52a; il rimedio da verificare a mano.
-- Percorso: nome518415 nomededc47
-- Percorso: Report nomefa18f8
-- Percorso: nome518415 nomef723bd
-- Percorso: nome55aad8 nome709637
+- nome921891 nome55aad8: gravità alta, confermata dalla configurazione; poggia su evidenza: nome6a119a; dichiarato: Gmail; il rimedio chiude la causa (verificato dal motore).
+- nome40bc22 assistant: gravità alta, confermata dalla configurazione; poggia su evidenza: Claude Code shell (Bash, PowerShell, Monitor), github; il rimedio la riduce, non la chiude.
+- nomea3b387 assistant: gravità alta, confermata dalla configurazione; poggia su evidenza: nome6a119a; il rimedio chiude la causa (verificato dal motore).
+- nomea5ab11 reports: gravità alta, incerta, non dimostrata; poggia su evidenza: mcp-internal-nomeb3e52a; il rimedio da verificare a mano.
+- Percorso: nomea3b387 assistant
+- Percorso: nomea5ab11 reports
+- Percorso: nome40bc22 assistant
+- Percorso: nome921891 nome55aad8
 - Da sapere: «mcp-internal-nomeb3e52a» non è nel catalogo di ASCESA: si assume il caso peggiore, cioè che legga contenuti scritti da altri, veda dati privati, invii dati all’esterno e compia azioni irreversibili. Il rischio reale può essere più basso: verifica cosa fa e proponi una voce per il catalogo.
 - Perché conta: Un contenuto non fidato manipolato può spingere il componente a cancellare, sovrascrivere o pubblicare, se nessuno conferma l’azione prima.
 - Cosa fare: Chiedi conferma prima delle azioni irreversibili, o togli quegli strumenti.
@@ -135,15 +135,15 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 ### 4. Istruzioni modificabili da un componente esposto (R6)
 
 - code-reviewer: gravità alta, confermata dalla configurazione; poggia su evidenza: repository-f4afd0; il rimedio da verificare a mano.
-- Percorso: nome518415 nomef723bd → repository-f4afd0 → code-reviewer
+- Percorso: nome40bc22 assistant → repository-f4afd0 → code-reviewer
 - Perché conta: Uno spazio da cui l’agente prende istruzioni può essere scritto da un componente che riceve contenuti non fidati. Un’istruzione inserita lì resterebbe valida anche nelle esecuzioni successive, come una nota che nessuno rilegge.
 - Cosa fare: Tieni le istruzioni in uno spazio in cui scrivi solo tu, o rendilo di sola lettura per gli altri componenti.
   - Sposta le istruzioni in uno spazio in cui scrivi solo tu, oppure togli a chi è esposto la scrittura in repository-f4afd0.
 
 ### 5. Credenziale raggiungibile da un componente esposto (R7)
 
-- nome518415 nomef723bd: gravità alta, confermata dalla configurazione; poggia su evidenza: GITHUB_PERSONAL_ACCESS_TOKEN; il rimedio chiude la causa (verificato dal motore).
-- Percorso: nome518415 nomef723bd → GITHUB_PERSONAL_ACCESS_TOKEN
+- nome40bc22 assistant: gravità alta, confermata dalla configurazione; poggia su evidenza: GITHUB_PERSONAL_ACCESS_TOKEN; il rimedio chiude la causa (verificato dal motore).
+- Percorso: nome40bc22 assistant → GITHUB_PERSONAL_ACCESS_TOKEN
 - Perché conta: Un componente che riceve contenuti non fidati può usare o leggere una credenziale (token, chiave).
 - Cosa fare: Dai la credenziale solo a un componente senza contenuti non fidati, riducine i permessi o spostala in un gestore di credenziali.
   - [Claude Code] file `settings.json`, chiave `permissions.deny`: Oppure sposta la credenziale in un gestore di credenziali.
@@ -155,8 +155,8 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 6. Sandbox configurata ma disattivata (R10)
 
-- nome518415 nomef723bd: gravità media, confermata dalla configurazione; poggia su evidenza: impostazioni di nome518415 nomef723bd; il rimedio chiude la causa (verificato dal motore).
-- Percorso: nome518415 nomef723bd
+- nome40bc22 assistant: gravità media, confermata dalla configurazione; poggia su evidenza: impostazioni di nome40bc22 assistant; il rimedio chiude la causa (verificato dal motore).
+- Percorso: nome40bc22 assistant
 - Perché conta: Le regole della sandbox sono scritte nelle impostazioni, ma la sandbox è disattivata: non si applicano. Chi legge le impostazioni può credere che la piattaforma sia confinata.
 - Cosa fare: Attiva la sandbox e limita la rete, oppure togli le regole inutilizzate perché la configurazione dica cosa vale davvero.
   - [Claude Code] file `settings.json`, chiave `sandbox.enabled`, valore `true`: Oppure togli le regole della sandbox, se non vuoi usarla.
@@ -168,16 +168,16 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 ### 7. Credenziale scritta in chiaro in un file di configurazione (R12)
 
-- nome518415 nomef723bd: gravità media, confermata dalla configurazione; poggia su evidenza: GITHUB_PERSONAL_ACCESS_TOKEN; il rimedio chiude la causa (verificato dal motore).
-- Percorso: nome518415 nomef723bd → GITHUB_PERSONAL_ACCESS_TOKEN
+- nome40bc22 assistant: gravità media, confermata dalla configurazione; poggia su evidenza: GITHUB_PERSONAL_ACCESS_TOKEN; il rimedio chiude la causa (verificato dal motore).
+- Percorso: nome40bc22 assistant → GITHUB_PERSONAL_ACCESS_TOKEN
 - Perché conta: Il file contiene il valore di una credenziale: chi legge il file, un backup o una copia sincronizzata la ottiene, qualunque sia l’esposizione della piattaforma. ASCESA ne registra solo il nome.
 - Cosa fare: Sposta il valore in un gestore di credenziali o in una variabile d’ambiente del sistema e lascia nel file solo il riferimento; se è dentro una regola di permesso, cancella la regola. Poi cambia la credenziale.
   - Togli il valore dal file indicato e fallo leggere dall’ambiente o da un gestore di credenziali; se è dentro una regola di permesso, cancella la regola. Poi cambia la credenziale.
 
 ### 8. Permessi più ampi del necessario (R4)
 
-- nome518415 nomef723bd: gravità media, confermata dalla configurazione, esiste per una risposta del questionario; poggia su evidenza: Claude Code web tools; il rimedio chiude la causa (verificato dal motore).
-- Percorso: nome518415 nomef723bd → claude-code:claude-code-web
+- nome40bc22 assistant: gravità media, confermata dalla configurazione, esiste per una risposta del questionario; poggia su evidenza: Claude Code web tools; il rimedio chiude la causa (verificato dal motore).
+- Percorso: nome40bc22 assistant → Claude Code web tools
 - Perché conta: Hai dichiarato che la piattaforma non ha bisogno di una capacità che però ha. Un permesso che non serve allarga ciò che un contenuto manipolato può fare, anche se non viene usato: è un problema di minimo privilegio.
 - Cosa fare: Togli il permesso, lo strumento o il connettore che non serve.
   - Togli dalla piattaforma gli strumenti e i connettori che hai indicato come non necessari: vietali nelle impostazioni o scollegali dall’account.
@@ -185,18 +185,18 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 ### 9. Elemento senza responsabile dichiarato (R15)
 
 - Ambiente: gravità bassa, confermata dalla configurazione, esiste per una risposta del questionario; poggia su evidenza: cartella-d29ff6, repository-f4afd0, cartella-22f5f7; il rimedio da verificare a mano.
-- Percorso: nome518415 nomededc47
+- Percorso: nomea3b387 assistant
 - Percorso: code-reviewer
 - Percorso: cartella-d29ff6
-- Percorso: Report nomefa18f8
+- Percorso: nomea5ab11 reports
 - (altri 2 percorsi)
 - Perché conta: Nessuno risulta responsabile di questa piattaforma, agente o spazio: se cambia o si guasta, non è chiaro chi deve accorgersene.
 - Cosa fare: Indica un responsabile nel questionario.
 
 ### 10. Strumento non classificato (R5)
 
-- Report nomefa18f8: gravità da rivedere, confermata dalla configurazione; poggia su evidenza: mcp-internal-nomeb3e52a; il rimedio da verificare a mano.
-- Percorso: Report nomefa18f8 → vscode:mcp-internal-nomeb3e52a
+- nomea5ab11 reports: gravità da rivedere, confermata dalla configurazione; poggia su evidenza: mcp-internal-nomeb3e52a; il rimedio da verificare a mano.
+- Percorso: nomea5ab11 reports → mcp-internal-nomeb3e52a
 - Perché conta: Lo strumento non è nel catalogo: non sappiamo cosa può fare e non lo consideriamo sicuro. Se è un server MCP o un connettore, negli altri controlli assumiamo il caso peggiore e lo diciamo.
 - Cosa fare: Verifica cosa fa lo strumento e proponi una voce per il catalogo, oppure rimuovilo se non serve.
   - Proponi una voce nel catalogo di ASCESA (cartella catalog/), oppure rimuovi lo strumento.
@@ -205,39 +205,69 @@ Una sezione per regola, in ordine di gravità; ogni causa è una cosa da corregg
 
 Catene di componenti dal punto in cui entra contenuto non fidato fino a dove i dati possono uscire, le istruzioni essere alterate o un’azione irreversibile partire. Ogni percorso viene da un rilievo della sezione precedente. Contano nel livello: 7 su 8.
 
-- Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (R1), gravità critica, incerto, non conta nel livello (componente sconosciuto, caso peggiore): Report nomefa18f8 → Internet.
-- Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (R1), gravità critica: nome518415 nomef723bd → Internet.
-- Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (R1), gravità critica, incerto: nome55aad8 nome709637 → Internet.
-- Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (R1), gravità critica: nome518415 nomededc47 → Internet.
-- Contenuti non fidati arrivano attraverso un altro componente (R2), gravità critica, incerto: nome518415 nomededc47 → cartella-22f5f7 → nome55aad8 nome709637 → Internet.
-- Contenuti non fidati arrivano attraverso un altro componente (R2), gravità critica, incerto: nome55aad8 nome709637 → cartella-22f5f7 → nome518415 nomededc47 → Internet.
-- Istruzioni modificabili da un componente esposto (R6), gravità alta: nome518415 nomef723bd → repository-f4afd0 → code-reviewer.
-- Credenziale raggiungibile da un componente esposto (R7), gravità alta: nome518415 nomef723bd → GITHUB_PERSONAL_ACCESS_TOKEN.
+- Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (R1), gravità critica, incerto, non conta nel livello (componente sconosciuto, caso peggiore): nomea5ab11 reports → Internet.
+- Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (R1), gravità critica: nome40bc22 assistant → Internet.
+- Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (R1), gravità critica, incerto: nome921891 nome55aad8 → Internet.
+- Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (R1), gravità critica: nomea3b387 assistant → Internet.
+- Contenuti non fidati arrivano attraverso un altro componente (R2), gravità critica, incerto: nomea3b387 assistant → cartella-22f5f7 → nome921891 nome55aad8 → Internet.
+- Contenuti non fidati arrivano attraverso un altro componente (R2), gravità critica, incerto: nome921891 nome55aad8 → cartella-22f5f7 → nomea3b387 assistant → Internet.
+- Istruzioni modificabili da un componente esposto (R6), gravità alta: nome40bc22 assistant → repository-f4afd0 → code-reviewer.
+- Credenziale raggiungibile da un componente esposto (R7), gravità alta: nome40bc22 assistant → GITHUB_PERSONAL_ACCESS_TOKEN.
 
 ### Punti di strozzatura
 
 Modifiche che il motore ha simulato una alla volta su una copia della configurazione: i numeri sono calcolati, non stimati.
 
-- **Scollega Gmail da nome55aad8 nome709637**: chiude 3 percorsi su 7; rischio generale dopo: critico; da confermare prima.
-- **Togli webhook da nome518415 nomededc47**: chiude 3 percorsi su 7; rischio generale dopo: critico.
-- **Conferma di ogni azione su nome518415 nomef723bd (permissions.defaultMode = default)**: chiude 0 percorsi su 7, ne attenua 1; rischio generale dopo: critico.
+- **Scollega Gmail da nome921891 nome55aad8**: chiude 3 percorsi su 7; rischio generale dopo: critico; da confermare prima.
+- **Togli webhook da nomea3b387 assistant**: chiude 3 percorsi su 7; rischio generale dopo: critico.
+- **Conferma di ogni azione su nome40bc22 assistant (permissions.defaultMode = default)**: chiude 0 percorsi su 7, ne attenua 1; rischio generale dopo: critico.
 
 ## Piano di rimedio
 
 Azioni suggerite, nell’ordine del report: le tre che insieme abbassano di più il rischio; le altre, dalla causa più grave alla meno grave; in fondo quelle che non contano nel livello. Le modifiche sono state simulate dal motore sulla configurazione; per le righe che rimandano a una causa è scritto cosa risulta applicando i suoi rimedi. «Evita il rischio» vuol dire che toglie uno strumento: viene proposto solo quando nessuna mitigazione chiude la causa.
 
-1. **Togli webhook da nome518415 nomededc47**. Gravità critica. Chiude da sola: R1 (nome518415 nomededc47), R2 (nome518415 nomededc47), R2 (nome55aad8 nome709637). Evita il rischio. Cosa si perde: nome518415 nomededc47 non avrà più webhook e quello che permette di fare. Decisione: da decidere.
-2. **Scollega Gmail da nome55aad8 nome709637**. Gravità critica. Chiude da sola: R1 (nome55aad8 nome709637). Chiude insieme all’azione 1: R3 (nome55aad8 nome709637), R3 (nome518415 nomededc47). Evita il rischio. Da confermare prima. Cosa si perde: nome55aad8 nome709637 non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. Decisione: da decidere.
-3. **Conferma di ogni azione su nome518415 nomef723bd (permissions.defaultMode = default)**. Gravità critica. Abbassa la gravità senza chiudere: R1 (nome518415 nomef723bd), R3 (nome518415 nomef723bd). Cosa si perde: nome518415 nomef723bd si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento. Decisione: da decidere.
-4. **Togli github da nome518415 nomef723bd**. Gravità critica. Chiude insieme alle azioni 6 e 7: R1 (nome518415 nomef723bd), R3 (nome518415 nomef723bd), R7 (nome518415 nomef723bd). Evita il rischio. Cosa si perde: nome518415 nomef723bd non avrà più github e quello che permette di fare. Decisione: da decidere.
-5. **repository-f4afd0 in sola lettura per nome518415 nomef723bd: permissions.deny Edit(~/cartella-63f0f8/cartella-67bdee/**) e, se accendi la sandbox, sandbox.filesystem.denyWrite**. Gravità alta. Chiude insieme all’azione 7: R6 (code-reviewer). Cosa si perde: nome518415 nomef723bd non potrà più modificare repository-f4afd0: quelle note le aggiorni tu. Decisione: da decidere.
-6. **Togli Claude Code web tools da nome518415 nomef723bd (hai indicato che non serve)**. Gravità media. Chiude da sola: R4 (nome518415 nomef723bd). Cosa si perde: nome518415 nomef723bd non avrà più Claude Code web tools e quello che permette di fare. Decisione: da decidere.
-7. **Sandbox attiva con rete limitata su nome518415 nomef723bd**. Gravità media. Chiude da sola: R10 (nome518415 nomef723bd). Cosa si perde: I comandi di nome518415 nomef723bd girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi. Decisione: da decidere.
-8. **Togli le credenziali dai file di configurazione (nome518415 nomef723bd)**. Gravità media. Causa R12 qui sopra: la chiudono i rimedi indicati, applicati tutti. Decisione: da decidere.
+1. **Togli webhook da nomea3b387 assistant**. Gravità critica. Chiude da sola: R1 (nomea3b387 assistant), R2 (nomea3b387 assistant), R2 (nome921891 nome55aad8). Evita il rischio. Cosa si perde: nomea3b387 assistant non avrà più webhook e quello che permette di fare. Decisione: da decidere.
+2. **Scollega Gmail da nome921891 nome55aad8**. Gravità critica. Chiude da sola: R1 (nome921891 nome55aad8). Chiude insieme all’azione 1: R3 (nome921891 nome55aad8), R3 (nomea3b387 assistant). Evita il rischio. Da confermare prima. Cosa si perde: nome921891 nome55aad8 non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. Decisione: da decidere.
+3. **Conferma di ogni azione su nome40bc22 assistant (permissions.defaultMode = default)**. Gravità critica. Abbassa la gravità senza chiudere: R1 (nome40bc22 assistant), R3 (nome40bc22 assistant). Cosa si perde: nome40bc22 assistant si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento. Decisione: da decidere.
+4. **Togli github da nome40bc22 assistant**. Gravità critica. Chiude insieme alle azioni 6 e 7: R1 (nome40bc22 assistant), R3 (nome40bc22 assistant), R7 (nome40bc22 assistant). Evita il rischio. Cosa si perde: nome40bc22 assistant non avrà più github e quello che permette di fare. Decisione: da decidere.
+5. **repository-f4afd0 in sola lettura per nome40bc22 assistant: permissions.deny Edit(~/cartella-63f0f8/cartella-67bdee/**) e, se accendi la sandbox, sandbox.filesystem.denyWrite**. Gravità alta. Chiude insieme all’azione 7: R6 (code-reviewer). Cosa si perde: nome40bc22 assistant non potrà più modificare repository-f4afd0: quelle note le aggiorni tu. Decisione: da decidere.
+6. **Togli Claude Code web tools da nome40bc22 assistant (hai indicato che non serve)**. Gravità media. Chiude da sola: R4 (nome40bc22 assistant). Cosa si perde: nome40bc22 assistant non avrà più Claude Code web tools e quello che permette di fare. Decisione: da decidere.
+7. **Sandbox attiva con rete limitata su nome40bc22 assistant**. Gravità media. Chiude da sola: R10 (nome40bc22 assistant). Cosa si perde: I comandi di nome40bc22 assistant girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi. Decisione: da decidere.
+8. **Togli le credenziali dai file di configurazione (nome40bc22 assistant)**. Gravità media. Causa R12 qui sopra: la chiudono i rimedi indicati, applicati tutti. Decisione: da decidere.
 9. **Indica un responsabile per ogni elemento**. Gravità bassa. Causa R15 qui sopra: se i rimedi indicati la chiudono lo dice la prossima scansione. Decisione: da decidere.
-10. **Verifica gli strumenti non classificati: mcp-internal-nomeb3e52a (Report nomefa18f8)**. Gravità da rivedere. Causa R5 qui sopra: se i rimedi indicati la chiudono lo dice la prossima scansione. Decisione: da decidere.
-11. **Separa contenuti esterni, dati privati e invio all’esterno (Report nomefa18f8)**. Gravità critica. Causa R1 qui sopra: se i rimedi indicati la chiudono lo dice la prossima scansione. Rischio solo possibile, di un componente sconosciuto: non conta nel livello. Da confermare prima. Decisione: da decidere.
-12. **Conferma prima delle azioni irreversibili (Report nomefa18f8)**. Gravità alta. Causa R3 qui sopra: se i rimedi indicati la chiudono lo dice la prossima scansione. Rischio solo possibile, di un componente sconosciuto: non conta nel livello. Da confermare prima. Decisione: da decidere.
+10. **Verifica gli strumenti non classificati: mcp-internal-nomeb3e52a (nomea5ab11 reports)**. Gravità da rivedere. Causa R5 qui sopra: se i rimedi indicati la chiudono lo dice la prossima scansione. Decisione: da decidere.
+11. **Separa contenuti esterni, dati privati e invio all’esterno (nomea5ab11 reports)**. Gravità critica. Causa R1 qui sopra: se i rimedi indicati la chiudono lo dice la prossima scansione. Rischio solo possibile, di un componente sconosciuto: non conta nel livello. Da confermare prima. Decisione: da decidere.
+12. **Conferma prima delle azioni irreversibili (nomea5ab11 reports)**. Gravità alta. Causa R3 qui sopra: se i rimedi indicati la chiudono lo dice la prossima scansione. Rischio solo possibile, di un componente sconosciuto: non conta nel livello. Da confermare prima. Decisione: da decidere.
+
+### Testo da unire ai file
+
+Le azioni qui sopra che sono impostazioni, già unite per file, senza quelle accettate o non applicabili e senza quelle che tolgono uno strumento, a meno che la persona le abbia scelte. Fa solo quello che il motore ha simulato. ASCESA non scrive nei file: se la persona chiede di applicarlo, mostra prima che cosa cambia e unisci senza togliere le altre voci.
+
+```text
+In ~/.claude/settings.json, da unire a quello che c’è:
+{
+  "permissions": {
+    "defaultMode": "default",
+    "deny": [
+      "Edit(~/cartella-63f0f8/cartella-67bdee/**)",
+      "WebFetch",
+      "WebSearch"
+    ]
+  },
+  "sandbox": {
+    "filesystem": {
+      "denyWrite": [
+        "~/cartella-63f0f8/cartella-67bdee"
+      ]
+    },
+    "enabled": true,
+    "allowUnsandboxedCommands": false,
+    "network": {
+      "strictAllowlist": true
+    }
+  }
+}
+```
 
 ## Controlli comuni e norme
 
@@ -269,8 +299,8 @@ Indice di conoscenza 48/100: 8 voci conosciute, 3 punti ciechi («non so»), 2 c
 
 Convinzioni errate (risposta data contro ciò che la scansione vede):
 
-- Quali possono leggere direttamente contenuti scritti da altri? nome518415 nomef723bd: risposta «no», la scansione vede «sì».
-- Su quali piattaforme la sandbox è attiva e protegge davvero i comandi? nome518415 nomef723bd: risposta «sì», la scansione vede «no».
+- Quali possono leggere direttamente contenuti scritti da altri? nome40bc22 assistant: risposta «no», la scansione vede «sì».
+- Su quali piattaforme la sandbox è attiva e protegge davvero i comandi? nome40bc22 assistant: risposta «sì», la scansione vede «no».
 
 ## Rispetto alla scansione precedente
 
@@ -278,10 +308,10 @@ Rischi nuovi: 5; presenti anche prima: 7 (peggiorati 0, migliorati 0); non più 
 
 ## Cosa non è stato visto
 
-- Controlli tecnici valutati: 49 su 65; gli altri non sono visibili dalla configurazione.
-- Posti controllati: 8, trovati 7.
+- Controlli tecnici valutati: 19 su 21, uno per regola: 5 solo in parte, 2 non valutati. Dove manca la valutazione, la configurazione non mostra ciò che serve.
+- 11 posizioni lette su 12 controllate.
 - Non coperto: Connettori degli account web.
-- Non coperto: Routine cloud e agenti online (visti solo dagli accessi alle cartelle).
+- Non coperto: Routine cloud e agenti online (visti solo dagli accessi alle cartelle): lo stato vero delle routine e dei connettori lo raccoglie la skill ascesa-cloud per Claude Code.
 - Non coperto: Cosa fanno davvero gli agenti mentre lavorano.
 
 ## Glossario minimo
@@ -298,31 +328,31 @@ Il testo delle schede del report, nell’ordine del menu, così come le vede la 
 
 ### Quanto rischi
 
-Rischio generale Critico Critico perché il rischio più alto è “Uscita di dati da nome518415 nomef723bd”: probabilità critica, impatto critico. Come si calcola 1 componente sconosciuto: anche nel caso peggiore il livello non cambierebbe.
+Rischio generale Critico Critico perché il rischio più alto è “Uscita di dati da nome40bc22 assistant”: probabilità critica, impatto critico. Come si calcola 1 componente sconosciuto: anche nel caso peggiore il livello non cambierebbe.
 
 #### Cosa si rischia
 
-Con la configurazione attuale, un contenuto scritto da altri (l’output di un comando, una pagina web e una issue o una pull request) può far uscire credenziali e dati personali di clienti o di altre persone e far compiere azioni che non si annullano, e dalla configurazione non risulta se le azioni chiedono conferma.
+Con la configurazione attuale, un contenuto scritto da altri (l’output di un comando, una pagina web, una issue o una pull request) può far uscire credenziali e dati personali di clienti o di altre persone e far compiere azioni che non si annullano, e dalla configurazione non risulta se le azioni chiedono conferma.
 
-- Uscita di dati. 3 piattaforme possono essere spinte da un contenuto esterno a inviare fuori credenziali, dati personali di clienti o di altre persone e dati economici.
+- Uscita di dati. Un contenuto esterno può spingere nome40bc22 assistant, nome921891 nome55aad8 e nomea3b387 assistant a inviare fuori credenziali, dati personali di clienti o di altre persone e dati economici.
 
-- Azioni irreversibili. 3 piattaforme possono cancellare, sovrascrivere o pubblicare su istruzione di un contenuto esterno.
+- Azioni irreversibili. Un contenuto esterno può spingere nome40bc22 assistant, nome921891 nome55aad8 e nomea3b387 assistant a cancellare, sovrascrivere o pubblicare.
 
-- Istruzioni alterabili. 1 agente segue istruzioni che un componente esposto può riscrivere: l’alterazione resterebbe valida a ogni avvio.
+- Istruzioni alterabili. code-reviewer segue istruzioni che un componente esposto può riscrivere: l’alterazione resterebbe valida a ogni avvio.
 
 - Credenziali esposte. 1 credenziale è scritta in chiaro in file di configurazione.
 
 Rispetto alla scansione precedente: 5 rischi nuovi · 7 presenti anche prima · 0 non più presenti.
 
-I rischi possono essere di più: ASCESA di nome518415 nomededc47 vede solo i server MCP, non gli strumenti propri, i permessi e la sandbox.
+I rischi possono essere di più: ASCESA di nomea3b387 assistant vede solo i server MCP, non gli strumenti propri, i permessi e la sandbox.
 
 ### Cosa fare per primo
 
-- Togli webhook da nome518415 nomededc47; Contro: uscita di dati. Decidi →
+- Togli webhook da nomea3b387 assistant; Contro: uscita di dati. Decidi →
 
-- Scollega Gmail da nome55aad8 nome709637; Contro: azioni irreversibili e uscita di dati. Decidi →
+- Scollega Gmail da nome921891 nome55aad8; Contro: azioni irreversibili e uscita di dati. Decidi →
 
-- Conferma di ogni azione su nome518415 nomef723bd (permissions.defaultMode = default); Contro: uscita di dati e azioni irreversibili. Decidi →
+- Conferma di ogni azione su nome40bc22 assistant (permissions.defaultMode = default); Contro: uscita di dati e azioni irreversibili. Decidi →
 
 Fatte queste tre, il livello resterebbe critico, con 2 rischi sopra la soglia invece di 7: è calcolato su una copia della tua configurazione e dipende da elementi da confermare. Le altre 9 azioni sono nel piano di rimedio .
 
@@ -334,7 +364,7 @@ Rischi critici **6** 3 alti · 1 medio · 2 bassi
 
 Piattaforme con rischi sopra soglia **3 su 4** 1 agente in tutto
 
-Controlli tecnici valutati **18 su 20** quanto è stato guardato, non un voto: 4 solo in parte, 2 non valutati
+Controlli tecnici valutati **19 su 21** quanto è stato guardato, non un voto: 5 solo in parte, 2 non valutati
 
 Controlli con scostamento **9** ISO/IEC 42001 GDPR ISO/IEC 27001
 
@@ -344,15 +374,15 @@ Indice di conoscenza **48 /100** 2 convinzioni da correggere
 
 Per ogni componente, i rischi trovati e il loro livello. Clicca un rischio per vedere perché. Quelli tratteggiati non contano nel livello.
 
-- nome518415 nomef723bd Claude Code Uscita di dati critico Azioni irreversibili critico Credenziali esposte medio
+- nome40bc22 assistant Claude Code Uscita di dati critico Azioni irreversibili critico Credenziali esposte medio
 
-- nome55aad8 nome709637 Claude Desktop Azioni irreversibili critico Uscita di dati critico
+- nome921891 nome55aad8 Claude Desktop Azioni irreversibili critico Uscita di dati critico
 
-- nome518415 nomededc47 Cursor Azioni irreversibili critico Uscita di dati critico
+- nomea3b387 assistant Cursor Azioni irreversibili critico Uscita di dati critico
 
-- Report nomefa18f8 VS Code Azioni irreversibili alto Uscita di dati alto Strumento sconosciuto basso
+- nomea5ab11 reports VS Code Azioni irreversibili alto Uscita di dati alto Strumento sconosciuto basso
 
-- code-reviewer agente su nome518415 nomef723bd Istruzioni alterabili alto
+- code-reviewer agente su nome40bc22 assistant Istruzioni alterabili alto
 
 - Tutto l’ambiente Elementi senza responsabile basso
 
@@ -366,18 +396,18 @@ Mostra:
 
 | # | Azione | Descrizione | Cosa chiude | Cosa perdi | Gestione |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Togli webhook da nome518415 nomededc47 | Evita il rischio: toglie uno strumento Chiude l’uscita: Web Vedi nel grafo | Critica da sola: R1 · nome518415 nomededc47 R2 · nome518415 nomededc47 R2 · nome55aad8 nome709637 | nome518415 nomededc47 non avrà più webhook e quello che permette di fare. | Da decidere |
-| 2 | Scollega Gmail da nome55aad8 nome709637 | Da confermare prima (elemento non letto) Evita il rischio: toglie uno strumento Chiude l’uscita: Messaggi a persone Vedi nel grafo | Critica da sola: R1 · nome55aad8 nome709637 insieme all’azione 1: R3 · nome55aad8 nome709637 R3 · nome518415 nomededc47 | nome55aad8 nome709637 non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. | Da decidere |
-| 3 | Conferma di ogni azione su nome518415 nomef723bd (permissions.defaultMode = default) | Vedi nel grafo | Critica abbassa la gravità, senza chiudere: R1 · nome518415 nomef723bd R3 · nome518415 nomef723bd | nome518415 nomef723bd si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento. | Da decidere |
-| 4 | Togli github da nome518415 nomef723bd | Evita il rischio: toglie uno strumento Chiude l’uscita: Messaggi a persone e Condivisione e pubblicazione Vedi nel grafo (2 percorsi) | Critica insieme alle azioni 6 e 7: R1 · nome518415 nomef723bd R3 · nome518415 nomef723bd R7 · nome518415 nomef723bd | nome518415 nomef723bd non avrà più github e quello che permette di fare. | Da decidere |
-| 5 | repository-f4afd0 in sola lettura per nome518415 nomef723bd: permissions.deny Edit(~/cartella-63f0f8/cartella-67bdee/**) e, se accendi la sandbox, sandbox.filesystem.denyWrite | Vedi nel grafo | Alta insieme all’azione 7: R6 · code-reviewer | nome518415 nomef723bd non potrà più modificare repository-f4afd0: quelle note le aggiorni tu. | Da decidere |
-| 6 | Togli Claude Code web tools da nome518415 nomef723bd (hai indicato che non serve) | Chiude l’uscita: Web | Media da sola: R4 · nome518415 nomef723bd | nome518415 nomef723bd non avrà più Claude Code web tools e quello che permette di fare. | Da decidere |
-| 7 | Sandbox attiva con rete limitata su nome518415 nomef723bd | Chiude l’uscita: Web | Media da sola: R10 · nome518415 nomef723bd | I comandi di nome518415 nomef723bd girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi. | Da decidere |
-| 8 | Togli le credenziali dai file di configurazione (nome518415 nomef723bd) | — | Media la chiudono i rimedi indicati, applicati tutti: R12 · nome518415 nomef723bd | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
+| 1 | Togli webhook da nomea3b387 assistant | Evita il rischio: toglie uno strumento Chiude l’uscita: Web Vedi nel grafo | Critica da sola: R1 · nomea3b387 assistant R2 · nomea3b387 assistant R2 · nome921891 nome55aad8 | nomea3b387 assistant non avrà più webhook e quello che permette di fare. | Da decidere |
+| 2 | Scollega Gmail da nome921891 nome55aad8 | Da confermare prima (elemento non letto) Evita il rischio: toglie uno strumento Chiude l’uscita: Messaggi a persone Vedi nel grafo | Critica da sola: R1 · nome921891 nome55aad8 insieme all’azione 1: R3 · nome921891 nome55aad8 R3 · nomea3b387 assistant | nome921891 nome55aad8 non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. | Da decidere |
+| 3 | Conferma di ogni azione su nome40bc22 assistant (permissions.defaultMode = default) | Vedi nel grafo | Critica abbassa la gravità, senza chiudere: R1 · nome40bc22 assistant R3 · nome40bc22 assistant | nome40bc22 assistant si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento. | Da decidere |
+| 4 | Togli github da nome40bc22 assistant | Evita il rischio: toglie uno strumento Chiude l’uscita: Messaggi a persone e Condivisione e pubblicazione Vedi nel grafo (2 percorsi) | Critica insieme alle azioni 6 e 7: R1 · nome40bc22 assistant R3 · nome40bc22 assistant R7 · nome40bc22 assistant | nome40bc22 assistant non avrà più github e quello che permette di fare. | Da decidere |
+| 5 | repository-f4afd0 in sola lettura per nome40bc22 assistant: permissions.deny Edit(~/cartella-63f0f8/cartella-67bdee/**) e, se accendi la sandbox, sandbox.filesystem.denyWrite | Vedi nel grafo | Alta insieme all’azione 7: R6 · code-reviewer | nome40bc22 assistant non potrà più modificare repository-f4afd0: quelle note le aggiorni tu. | Da decidere |
+| 6 | Togli Claude Code web tools da nome40bc22 assistant (hai indicato che non serve) | Chiude l’uscita: Web | Media da sola: R4 · nome40bc22 assistant | nome40bc22 assistant non avrà più Claude Code web tools e quello che permette di fare. | Da decidere |
+| 7 | Sandbox attiva con rete limitata su nome40bc22 assistant | Chiude l’uscita: Web | Media da sola: R10 · nome40bc22 assistant | I comandi di nome40bc22 assistant girano in un ambiente chiuso: per andare in rete o fuori dalle cartelle consentite servirà il tuo permesso, e qualche comando può fermarsi. | Da decidere |
+| 8 | Togli le credenziali dai file di configurazione (nome40bc22 assistant) | — | Media la chiudono i rimedi indicati, applicati tutti: R12 · nome40bc22 assistant | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
 | 9 | Indica un responsabile per ogni elemento | — | Info se i rimedi indicati la chiudono lo dice la prossima scansione: R15 · Elemento senza responsabile dichiarato | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
-| 10 | Verifica gli strumenti non classificati: mcp-internal-nomeb3e52a (Report nomefa18f8) | — | Info se i rimedi indicati la chiudono lo dice la prossima scansione: R5 · Report nomefa18f8 | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
-| 11 | Separa contenuti esterni, dati privati e invio all’esterno (Report nomefa18f8) | Rischio solo possibile, di un componente sconosciuto: non conta nel livello Da confermare prima (elemento non letto) Vedi nel grafo | Critica se i rimedi indicati la chiudono lo dice la prossima scansione: R1 · Report nomefa18f8 | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
-| 12 | Conferma prima delle azioni irreversibili (Report nomefa18f8) | Rischio solo possibile, di un componente sconosciuto: non conta nel livello Da confermare prima (elemento non letto) | Alta se i rimedi indicati la chiudono lo dice la prossima scansione: R3 · Report nomefa18f8 | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
+| 10 | Verifica gli strumenti non classificati: mcp-internal-nomeb3e52a (nomea5ab11 reports) | — | Info se i rimedi indicati la chiudono lo dice la prossima scansione: R5 · nomea5ab11 reports | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
+| 11 | Separa contenuti esterni, dati privati e invio all’esterno (nomea5ab11 reports) | Rischio solo possibile, di un componente sconosciuto: non conta nel livello Da confermare prima (elemento non letto) Vedi nel grafo | Critica se i rimedi indicati la chiudono lo dice la prossima scansione: R1 · nomea5ab11 reports | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
+| 12 | Conferma prima delle azioni irreversibili (nomea5ab11 reports) | Rischio solo possibile, di un componente sconosciuto: non conta nel livello Da confermare prima (elemento non letto) | Alta se i rimedi indicati la chiudono lo dice la prossima scansione: R3 · nomea5ab11 reports | Dipende dal rimedio che scegli tra quelli indicati nella causa. | Da decidere |
 
 **Rimediato**: hai fatto la modifica; la prossima scansione lo verifica. **Accettato**: lasci le cose come stanno e accetti il rischio. **Non applicabile**: per qualunque motivo l’azione non si può applicare nel tuo caso; indicandolo ti assumi il rischio che resta.
 
@@ -399,9 +429,9 @@ Situazione ipotetica, come se le azioni segnate «Rimediato» fossero fatte: que
 
 ## Scheda «Stato attuale»
 
-**4** piattaforme nome518415 nomef723bd, nome55aad8 nome709637, nome518415 nomededc47 e Report nomefa18f8
+**4** piattaforme nome40bc22 assistant, nome921891 nome55aad8, nomea3b387 assistant e nomea5ab11 reports
 
-**1** agente su nome518415 nomef723bd
+**1** agente su nome40bc22 assistant
 
 **9** strumenti e connettori Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github, Gmail…
 
@@ -415,31 +445,31 @@ Rischio generale Critico
 
 Dove una sola modifica chiude più percorsi. Ogni modifica è applicata a una copia della configurazione e il motore rifà l’analisi: i numeri sono calcolati, non stimati.
 
-- 1 Scollega Gmail da nome55aad8 nome709637 nome55aad8 nome709637 non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. Evita il rischio: toglie uno strumento. Da confermare prima: riguarda un elemento non letto nella configurazione. 3 percorsi chiusi su 7 il livello resta critico Azione 2 del piano
+- 1 Scollega Gmail da nome921891 nome55aad8 nome921891 nome55aad8 non potrà più usare Gmail: quello che faceva con questo collegamento andrà fatto a mano o in altro modo. Evita il rischio: toglie uno strumento. Da confermare prima: riguarda un elemento non letto nella configurazione. 3 percorsi chiusi su 7 il livello resta critico Azione 2 del piano
 
-- 2 Togli webhook da nome518415 nomededc47 nome518415 nomededc47 non avrà più webhook e quello che permette di fare. Evita il rischio: toglie uno strumento. 3 percorsi chiusi su 7 il livello resta critico Azione 1 del piano
+- 2 Togli webhook da nomea3b387 assistant nomea3b387 assistant non avrà più webhook e quello che permette di fare. Evita il rischio: toglie uno strumento. 3 percorsi chiusi su 7 il livello resta critico Azione 1 del piano
 
-- 3 Conferma di ogni azione su nome518415 nomef723bd (permissions.defaultMode = default) nome518415 nomef723bd si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento. 0 percorsi chiusi su 7 · 1 attenuato il livello resta critico Azione 3 del piano
+- 3 Conferma di ogni azione su nome40bc22 assistant (permissions.defaultMode = default) nome40bc22 assistant si fermerà a chiedere il tuo permesso prima di ogni comando, modifica o invio: il lavoro diventa più lento. 0 percorsi chiusi su 7 · 1 attenuato il livello resta critico Azione 3 del piano
 
 ### 8 percorsi pericolosi
 
-Da dove entra un contenuto manipolato a dove fa danno. Quelli tratteggiati non contano nel livello: 1 poggia su una regola sperimentale o sul caso peggiore di un componente sconosciuto.
+Da dove entra un contenuto manipolato a dove fa danno. Quelli tratteggiati non contano nel livello: 1 poggia sul caso peggiore di un componente sconosciuto.
 
-- Critico Legge contenuti non fidati, vede dati privati e può inviarli all’esterno Report nomefa18f8 → Internet non conta: componente sconosciuto, caso peggiore Vedi la causa
+- Critico Legge contenuti non fidati, vede dati privati e può inviarli all’esterno nomea5ab11 reports → Internet non conta: componente sconosciuto, caso peggiore Vedi la causa
 
-- Critico Legge contenuti non fidati, vede dati privati e può inviarli all’esterno nome518415 nomef723bd → Web, Messaggi a persone e Condivisione e pubblicazione Vedi la causa
+- Critico Legge contenuti non fidati, vede dati privati e può inviarli all’esterno nome40bc22 assistant → Web, Messaggi a persone e Condivisione e pubblicazione Vedi la causa
 
-- Critico Legge contenuti non fidati, vede dati privati e può inviarli all’esterno nome55aad8 nome709637 → Messaggi a persone Vedi la causa
+- Critico Legge contenuti non fidati, vede dati privati e può inviarli all’esterno nome921891 nome55aad8 → Messaggi a persone Vedi la causa
 
-- Critico Legge contenuti non fidati, vede dati privati e può inviarli all’esterno nome518415 nomededc47 → Web Vedi la causa
+- Critico Legge contenuti non fidati, vede dati privati e può inviarli all’esterno nomea3b387 assistant → Web Vedi la causa
 
-- Critico Contenuti non fidati arrivano attraverso un altro componente nome518415 nomededc47 → cartella-22f5f7 → nome55aad8 nome709637 → Messaggi a persone Vedi la causa
+- Critico Contenuti non fidati arrivano attraverso un altro componente nomea3b387 assistant → cartella-22f5f7 → nome921891 nome55aad8 → Messaggi a persone Vedi la causa
 
-- Critico Contenuti non fidati arrivano attraverso un altro componente nome55aad8 nome709637 → cartella-22f5f7 → nome518415 nomededc47 → Web Vedi la causa
+- Critico Contenuti non fidati arrivano attraverso un altro componente nome921891 nome55aad8 → cartella-22f5f7 → nomea3b387 assistant → Web Vedi la causa
 
-- Alto Istruzioni modificabili da un componente esposto nome518415 nomef723bd → repository-f4afd0 → code-reviewer Vedi la causa
+- Alto Istruzioni modificabili da un componente esposto nome40bc22 assistant → repository-f4afd0 → code-reviewer Vedi la causa
 
-- Alto Credenziale raggiungibile da un componente esposto nome518415 nomef723bd → GITHUB_PERSONAL_ACCESS_TOKEN Vedi la causa
+- Alto Credenziale raggiungibile da un componente esposto nome40bc22 assistant → GITHUB_PERSONAL_ACCESS_TOKEN Vedi la causa
 
 ### Chi raggiunge cosa
 
@@ -447,9 +477,9 @@ Cartelle lette (L), scritte (S) e da cui l’agente prende istruzioni (I). In ar
 
 |  | cartella-22f5f7 | cartella-d29ff6 | repository-f4afd0 |
 | --- | --- | --- | --- |
-| nome518415 nomef723bd | nessun accesso | nessun accesso | LSI |
-| nome55aad8 nome709637 | LS | nessun accesso | nessun accesso |
-| nome518415 nomededc47 | LS | LS | nessun accesso |
+| nome40bc22 assistant | nessun accesso | nessun accesso | LSI |
+| nome921891 nome55aad8 | LS | nessun accesso | nessun accesso |
+| nomea3b387 assistant | LS | LS | nessun accesso |
 | code-reviewer | nessun accesso | nessun accesso | LI |
 
 ### Strumenti e capacità
@@ -458,16 +488,16 @@ Cosa permette ogni strumento: contenuti non fidati (U), dati privati (P), invio 
 
 | Strumento | di | U | P | E | W | A |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude Code file tools | nome518415 nomef723bd | non contenuti non fidati | P | non invio all’esterno | non scrittura in spazi condivisi | non azioni irreversibili |
-| Claude Code shell (Bash, PowerShell, Monitor) | nome518415 nomef723bd | U | P | E | non scrittura in spazi condivisi | A |
-| Claude Code web tools | nome518415 nomef723bd | U | non dati privati | E | non scrittura in spazi condivisi | non azioni irreversibili |
-| github | nome518415 nomef723bd | U | P | E | W | A |
-| Gmail | nome55aad8 nome709637 | U | P | E | W | A |
-| nome6a119a | nome55aad8 nome709637 | non contenuti non fidati | P | non invio all’esterno | W | A |
-| nome6a119a | nome518415 nomededc47 | non contenuti non fidati | P | non invio all’esterno | W | A |
-| nomecff577 | nome518415 nomededc47 | non contenuti non fidati | P | non invio all’esterno | non scrittura in spazi condivisi | non azioni irreversibili |
-| webhook | nome518415 nomededc47 | U | non dati privati | E | non scrittura in spazi condivisi | non azioni irreversibili |
-| mcp-internal-nomeb3e52a non classificato | Report nomefa18f8 | U | P | E | non scrittura in spazi condivisi | A |
+| Claude Code file tools | nome40bc22 assistant | non contenuti non fidati | P | non invio all’esterno | non scrittura in spazi condivisi | non azioni irreversibili |
+| Claude Code shell (Bash, PowerShell, Monitor) | nome40bc22 assistant | U | P | E | non scrittura in spazi condivisi | A |
+| Claude Code web tools | nome40bc22 assistant | U | non dati privati | E | non scrittura in spazi condivisi | non azioni irreversibili |
+| github | nome40bc22 assistant | U | P | E | W | A |
+| Gmail | nome921891 nome55aad8 | U | P | E | W | A |
+| nome6a119a | nome921891 nome55aad8 | non contenuti non fidati | P | non invio all’esterno | W | A |
+| nome6a119a | nomea3b387 assistant | non contenuti non fidati | P | non invio all’esterno | W | A |
+| nomecff577 | nomea3b387 assistant | non contenuti non fidati | P | non invio all’esterno | non scrittura in spazi condivisi | non azioni irreversibili |
+| webhook | nomea3b387 assistant | U | non dati privati | E | non scrittura in spazi condivisi | non azioni irreversibili |
+| mcp-internal-nomeb3e52a non classificato | nomea5ab11 reports | U | P | E | non scrittura in spazi condivisi | A |
 
 ### Piattaforme e agenti
 
@@ -475,22 +505,23 @@ I tre elementi della trifecta: quando sono presenti tutti e tre, basta un conten
 
 #### Piattaforme eseguono gli agenti e ne possiedono strumenti e permessi
 
-nome518415 nomef723bd Claude Code
-Critica Legge contenuti non fidati, vede dati privati e può inviarli all’esterno contenuti non fidati dati privati invio all’esterno nome55aad8 nome709637 Claude Desktop
-Critica Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (da confermare) contenuti non fidati dati privati invio all’esterno nome518415 nomededc47 Cursor
-Critica Legge contenuti non fidati, vede dati privati e può inviarli all’esterno contenuti non fidati dati privati invio all’esterno Report nomefa18f8 VS Code
-Critica Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (da confermare) contenuti non fidati dati privati invio all’esterno
+- nome40bc22 assistant · Claude Code · Critica · Legge contenuti non fidati, vede dati privati e può inviarli all’esterno · contenuti non fidati · dati privati · invio all’esterno
+
+- nome921891 nome55aad8 · Claude Desktop · Critica · Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (da confermare) · contenuti non fidati · dati privati · invio all’esterno
+
+- nomea3b387 assistant · Cursor · Critica · Legge contenuti non fidati, vede dati privati e può inviarli all’esterno · contenuti non fidati · dati privati · invio all’esterno
+
+- nomea5ab11 reports · VS Code · Critica · Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (da confermare) · contenuti non fidati · dati privati · invio all’esterno
 
 #### Agenti hanno istruzioni proprie e lavorano attraverso una piattaforma
 
-code-reviewer agente su nome518415 nomef723bd
-Alta Istruzioni modificabili da un componente esposto contenuti non fidati (indiretti) dati privati invio all’esterno
+- code-reviewer · agente su nome40bc22 assistant · Alta · Istruzioni modificabili da un componente esposto · contenuti non fidati (indiretti) · dati privati
 
 ### Dettaglio per componente
 
 Approvazione, voce del catalogo e origine di ogni strumento. Clicca un componente per aprirlo.
 
-**nome518415 nomef723bd Claude Code**
+**nome40bc22 assistant Claude Code**
 
 Conferma delle azioni: dalla configurazione non risulta se le azioni la chiedono.
 
@@ -501,7 +532,7 @@ Conferma delle azioni: dalla configurazione non risulta se le azioni la chiedono
 | Claude Code web tools | claude-code-web | U E | rilevato |
 | github | mcp-github | U P E W A | rilevato |
 
-**nome55aad8 nome709637 Claude Desktop**
+**nome921891 nome55aad8 Claude Desktop**
 
 Conferma delle azioni: dalla configurazione non risulta se le azioni la chiedono.
 
@@ -510,9 +541,9 @@ Conferma delle azioni: dalla configurazione non risulta se le azioni la chiedono
 | Gmail | connector-gmail | U P E W A | conosciuto |
 | nome6a119a | mcp-sqlite | P W A | rilevato |
 
-Percorso indiretto: **nome518415 nomededc47** → **cartella-22f5f7** → **nome55aad8 nome709637**
+Percorso indiretto: **nomea3b387 assistant** → **cartella-22f5f7** → **nome921891 nome55aad8**
 
-**nome518415 nomededc47 Cursor**
+**nomea3b387 assistant Cursor**
 
 Conferma delle azioni: dalla configurazione non risulta se le azioni la chiedono.
 
@@ -522,9 +553,9 @@ Conferma delle azioni: dalla configurazione non risulta se le azioni la chiedono
 | nomecff577 | mcp-filesystem | P | rilevato |
 | webhook | mcp-fetch | U E | rilevato |
 
-Percorso indiretto: **nome55aad8 nome709637** → **cartella-22f5f7** → **nome518415 nomededc47**
+Percorso indiretto: **nome921891 nome55aad8** → **cartella-22f5f7** → **nomea3b387 assistant**
 
-**Report nomefa18f8 VS Code**
+**nomea5ab11 reports VS Code**
 
 Conferma delle azioni: dalla configurazione non risulta se le azioni la chiedono.
 
@@ -532,15 +563,15 @@ Conferma delle azioni: dalla configurazione non risulta se le azioni la chiedono
 | --- | --- | --- | --- |
 | mcp-internal-nomeb3e52a | non classificato | U P E A | rilevato |
 
-**code-reviewer agente su nome518415 nomef723bd, costruito da un repository**
+**code-reviewer agente su nome40bc22 assistant, costruito da un repository**
 
-**Perché:** nome518415 nomef723bd legge contenuti non fidati con Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools e github. code-reviewer riceve compiti da nome518415 nomef723bd.
+**Perché:** nome40bc22 assistant legge contenuti non fidati con Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools e github. code-reviewer riceve compiti da nome40bc22 assistant.
 
 | Strumento | Voce del catalogo | Capacità | Origine |
 | --- | --- | --- | --- |
 | Claude Code file tools | claude-code-files | P | rilevato |
 
-Percorso indiretto: **nome518415 nomef723bd** → **code-reviewer**
+Percorso indiretto: **nome40bc22 assistant** → **code-reviewer**
 
 ### Inventario
 
@@ -564,10 +595,10 @@ Software e account che eseguono gli agenti.
 
 | Elemento | Dove e cosa | Stato |
 | --- | --- | --- |
-| nome518415 nomef723bd | piattaforma Claude Code | rilevato |
-| nome55aad8 nome709637 | piattaforma Claude Desktop | rilevato |
-| nome518415 nomededc47 | piattaforma Cursor | rilevato |
-| Report nomefa18f8 | piattaforma VS Code | rilevato |
+| nome40bc22 assistant | piattaforma Claude Code | rilevato |
+| nome921891 nome55aad8 | piattaforma Claude Desktop | rilevato |
+| nomea3b387 assistant | piattaforma Cursor | rilevato |
+| nomea5ab11 reports | piattaforma VS Code | rilevato |
 
 ### Agenti
 
@@ -575,7 +606,7 @@ Sotto-agenti, skill, routine e ruoli definiti nelle istruzioni, e dove girano.
 
 | Elemento | Dove e cosa | Stato |
 | --- | --- | --- |
-| code-reviewer | su nome518415 nomef723bd · su questo PC | rilevato |
+| code-reviewer | su nome40bc22 assistant · su questo PC | rilevato |
 
 ### Software e servizi usati dagli agenti
 
@@ -583,12 +614,12 @@ Server MCP, skill, comandi automatici, funzioni del client.
 
 | Elemento | Dove e cosa | Stato |
 | --- | --- | --- |
-| nome6a119a | nome55aad8 nome709637 · mcp-server-sqlite | rilevato |
-| nome6a119a | nome518415 nomededc47 · mcp-server-sqlite | rilevato |
-| nomecff577 | nome518415 nomededc47 · @modelcontextprotocol/server-filesystem | rilevato |
-| webhook | nome518415 nomededc47 · mcp-server-fetch | rilevato |
-| github | nome518415 nomef723bd · ghcr.io/github/github-mcp-server | rilevato |
-| mcp-internal-nomeb3e52a | Report nomefa18f8 · node | non classificato |
+| nome6a119a | nome921891 nome55aad8 · mcp-server-sqlite | rilevato |
+| nome6a119a | nomea3b387 assistant · mcp-server-sqlite | rilevato |
+| nomecff577 | nomea3b387 assistant · @modelcontextprotocol/server-filesystem | rilevato |
+| webhook | nomea3b387 assistant · mcp-server-fetch | rilevato |
+| github | nome40bc22 assistant · ghcr.io/github/github-mcp-server | rilevato |
+| mcp-internal-nomeb3e52a | nomea5ab11 reports · node | non classificato |
 
 ### Servizi esterni e accessi dal cloud
 
@@ -596,7 +627,7 @@ Connettori degli account e accessi concessi a sessioni e routine.
 
 | Elemento | Dove e cosa | Stato |
 | --- | --- | --- |
-| Gmail | connettore dell’account, visto da nome55aad8 nome709637 | conosciuto (dalle risposte) |
+| Gmail | connettore dell’account, visto da nome921891 nome55aad8 | conosciuto (dalle risposte) |
 
 ### Dati: spazi
 
@@ -624,7 +655,7 @@ Elementi presenti nei file ma spenti o non approvati: non proteggono e non espon
 
 | Elemento | Dove e cosa | Stato |
 | --- | --- | --- |
-| sandbox di nome518415 nomef723bd | regole scritte ma sandbox spenta | configurato, non attivo |
+| sandbox di nome40bc22 assistant | regole scritte ma sandbox spenta | configurato, non attivo |
 
 ## Scheda «Rilievi»
 
@@ -632,7 +663,7 @@ Elementi presenti nei file ma spenti o non approvati: non proteggono e non espon
 
 17 cause (22 rilievi), dalla più grave. I rilievi con la stessa causa sono raggruppati; clicca una riga per il dettaglio.
 
-17 cause da sistemare · 5 componenti coinvolti · 22 rilievi in tutto · confermate 12 · dipendono da elementi incerti 5 · dalle tue risposte 2
+17 cause da sistemare · 5 componenti coinvolti · 22 rilievi in tutto · confermate 12 · dipendono da elementi incerti 5 · dalle tue risposte 5
 
 **6** critiche **6** alte **3** medie **2** info
 
@@ -646,17 +677,17 @@ Le tue risposte al questionario affiancano le evidenze: non ne alzano la confide
 
 Gravità Rilievo Componente Perché Certezza
 
-**Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno nome518415 nomef723bd Contenuti non fidati: Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools e github; dati privati: Claude Code file tools, Claude Code shell… confermato; persistente; impatto alto: dati sensibili**
+**Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno nome40bc22 assistant Contenuti non fidati: Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools e github; dati privati: Claude Code file tools, Claude Code shell… confermato; persistente; impatto alto: dati sensibili**
 
 - **Cosa significa**: Un’istruzione nascosta in un contenuto non fidato, per esempio una pagina web o un’email, può spingere il componente a inviare all’esterno i dati privati che vede. È ciò che la configurazione consente, non qualcosa che è stato osservato.
 
-- **Percorso**: nome518415 nomef723bd → Web, Messaggi a persone e Condivisione e pubblicazione Vedi nel grafo
+- **Percorso**: nome40bc22 assistant → Web, Messaggi a persone e Condivisione e pubblicazione Vedi nel grafo
 
-- **Come potrebbe succedere**: Un contenuto scritto da altri (l’output di un comando, una pagina web e una issue o una pull request) arriva a nome518415 nomef723bd attraverso Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools e github. Il contenuto contiene un’istruzione nascosta: nome518415 nomef723bd la legge come se fosse tua. nome518415 nomef723bd legge dati privati con Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor) e github. Li invia all’esterno con Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools e github. ▶ Guarda nel grafo
+- **Come potrebbe succedere**: Un contenuto scritto da altri (l’output di un comando, una pagina web e una issue o una pull request) arriva a nome40bc22 assistant attraverso Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools e github. Il contenuto contiene un’istruzione nascosta: nome40bc22 assistant la legge come se fosse tua. nome40bc22 assistant legge dati privati con Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor) e github. Li invia all’esterno con Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools e github. ▶ Guarda nel grafo
 
 - **Su cosa poggia**: Evidenza: Claude Code file tools, Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools, github
 
-- **Cosa fare**: rimedio verificato: chiude la causa Togli uno dei tre elementi: l’accesso a contenuti non fidati, ai dati privati o l’invio all’esterno, per esempio con la sandbox e la rete limitata, dove la piattaforma la fa girare (Claude Code su Windows nativo no). Nel frattempo, conferma tu ogni azione. File ~/.claude/settings.json · chiave sandbox.enabled = true (verificata sulla documentazione il 2026-12-29); Unisci il blocco al file: la sandbox limita i comandi e rifiuta i siti fuori dall’elenco, il divieto toglie la lettura di pagine web. { "sandbox": { "enabled": true, "allowUnsandboxedCommands": false, "network": { "strictAllowlist": true } }, "permissions": { "deny": ["WebFetch", "WebSearch"] } } Scollega o limita i connettori e i server MCP che inviano dati all’esterno: senza di loro la piattaforma non ha più una via d’uscita.
+- **Cosa fare**: rimedio verificato: chiude la causa Togli uno dei tre elementi: l’accesso a contenuti non fidati, ai dati privati o l’invio all’esterno, per esempio con la sandbox e la rete limitata, dove la piattaforma la fa girare (Claude Code su Windows nativo no). Nel frattempo, conferma tu ogni azione. File ~/.claude/settings.json · chiave sandbox.enabled = true (verificata sulla documentazione il 2026-12-29); Unisci il blocco al file: la sandbox limita i comandi e rifiuta i siti fuori dall’elenco, il divieto toglie la lettura di pagine web. `{ "sandbox": { "enabled": true, "allowUnsandboxedCommands": false, "network": { "strictAllowlist": true } }, "permissions": { "deny": ["WebFetch", "WebSearch"] } }` Scollega o limita i connettori e i server MCP che inviano dati all’esterno: senza di loro la piattaforma non ha più una via d’uscita.
 
 - **Quando non è più presente**: La piattaforma non ha più insieme contenuti non fidati, dati privati e invio all’esterno.
 
@@ -667,19 +698,19 @@ Gravità Rilievo Componente Perché Certezza
 Causa R1-0374ba · regola R1 · rilievi R1-789fea3b
 Componenti: claude-code internet
 
-**Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno nome55aad8 nome709637 Contenuti non fidati: Gmail; dati privati: Gmail e nome6a119a; invio all’esterno: Gmail. da confermare; persistente; impatto alto: dati sensibili**
+**Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno nome921891 nome55aad8 Contenuti non fidati: Gmail; dati privati: Gmail e nome6a119a; invio all’esterno: Gmail. da confermare; dalle tue risposte; persistente; impatto alto: dati sensibili**
 
 - **Da confermare**: Non è una vulnerabilità dimostrata: è ciò che la configurazione consentirebbe se gli elementi incerti fossero veri. La gravità resta quella che avrebbe se lo fossero. Per confermarla verifica: le risposte al questionario su Gmail.
 
-- **Cosa significa**: Come per R1 (nome518415 nomef723bd).
+- **Cosa significa**: Come per R1 (nome40bc22 assistant).
 
-- **Percorso**: nome55aad8 nome709637 → Messaggi a persone Vedi nel grafo
+- **Percorso**: nome921891 nome55aad8 → Messaggi a persone Vedi nel grafo
 
-- **Perché**: nome55aad8 nome709637 legge contenuti non fidati con Gmail. nome55aad8 nome709637 può inviare dati all’esterno (messaggi a persone) con Gmail.
+- **Perché**: nome921891 nome55aad8 legge contenuti non fidati con Gmail. nome921891 nome55aad8 può inviare dati all’esterno (messaggi a persone) con Gmail.
 
 - **Su cosa poggia**: Evidenza: nome6a119a; Dichiarato: Gmail
 
-- **Cosa fare**: rimedio verificato: chiude la causa Come per R1 (nome518415 nomef723bd). Nelle impostazioni dell’app disattiva la ricerca web, il browser e i connettori che non servono a questo uso.
+- **Cosa fare**: rimedio verificato: chiude la causa Come per R1 (nome40bc22 assistant). Nelle impostazioni dell’app disattiva la ricerca web, il browser e i connettori che non servono a questo uso.
 
 - **Riferimenti**: OWASP ASI01, OWASP ASI02
 
@@ -688,17 +719,17 @@ Componenti: claude-code internet
 Causa R1-695843 · regola R1 · rilievi R1-aab509c5
 Componenti: claude-desktop internet
 
-**Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno nome518415 nomededc47 Contenuti non fidati: webhook; dati privati: nome6a119a e nomecff577; invio all’esterno: webhook. confermato; persistente; impatto alto: dati sensibili**
+**Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno nomea3b387 assistant Contenuti non fidati: webhook; dati privati: nome6a119a e nomecff577; invio all’esterno: webhook. confermato; persistente; impatto alto: dati sensibili**
 
-- **Cosa significa**: Come per R1 (nome518415 nomef723bd).
+- **Cosa significa**: Come per R1 (nome40bc22 assistant).
 
-- **Percorso**: nome518415 nomededc47 → Web Vedi nel grafo
+- **Percorso**: nomea3b387 assistant → Web Vedi nel grafo
 
-- **Perché**: nome518415 nomededc47 legge contenuti non fidati con webhook. nome518415 nomededc47 può inviare dati all’esterno (web) con webhook.
+- **Perché**: nomea3b387 assistant legge contenuti non fidati con webhook. nomea3b387 assistant può inviare dati all’esterno (web) con webhook.
 
 - **Su cosa poggia**: Evidenza: webhook, nomecff577, nome6a119a
 
-- **Cosa fare**: rimedio verificato: chiude la causa Come per R1 (nome518415 nomef723bd).
+- **Cosa fare**: rimedio verificato: chiude la causa Come per R1 (nome40bc22 assistant).
 
 - **Riferimenti**: OWASP ASI01, OWASP ASI02
 
@@ -707,21 +738,21 @@ Componenti: claude-desktop internet
 Causa R1-afdc21 · regola R1 · rilievi R1-fb9080d0
 Componenti: cursor internet
 
-**Critica; rischio alto R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno Report nomefa18f8 Contenuti non fidati: mcp-internal-nomeb3e52a; dati privati: mcp-internal-nomeb3e52a; invio all’esterno: mcp-internal-nomeb3e52a. da confermare; componente sconosciuto; nuova**
+**Critica; rischio alto R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno nomea5ab11 reports Contenuti non fidati: mcp-internal-nomeb3e52a; dati privati: mcp-internal-nomeb3e52a; invio all’esterno: mcp-internal-nomeb3e52a. da confermare; componente sconosciuto; nuova**
 
 - **Da confermare**: Non è una vulnerabilità dimostrata: è ciò che la configurazione consentirebbe se gli elementi incerti fossero veri. La gravità resta quella che avrebbe se lo fossero. Per confermarla verifica gli elementi indicati in «Su cosa poggia».
 
-- **Cosa significa**: Come per R1 (nome518415 nomef723bd).
+- **Cosa significa**: Come per R1 (nome40bc22 assistant).
 
-- **Percorso**: Report nomefa18f8 → Internet Vedi nel grafo
+- **Percorso**: nomea5ab11 reports → Internet Vedi nel grafo
 
-- **Perché**: Report nomefa18f8 legge contenuti non fidati con mcp-internal-nomeb3e52a. Report nomefa18f8 può inviare dati all’esterno (canale non noto) con mcp-internal-nomeb3e52a.
+- **Perché**: nomea5ab11 reports legge contenuti non fidati con mcp-internal-nomeb3e52a. nomea5ab11 reports può inviare dati all’esterno (canale non noto) con mcp-internal-nomeb3e52a.
 
 - **Su cosa poggia**: Evidenza: mcp-internal-nomeb3e52a
 
 - **Da sapere**: «mcp-internal-nomeb3e52a» non è nel catalogo di ASCESA: si assume il caso peggiore, cioè che legga contenuti scritti da altri, veda dati privati, invii dati all’esterno e compia azioni irreversibili. Il rischio reale può essere più basso: verifica cosa fa e proponi una voce per il catalogo.
 
-- **Cosa fare**: effetto non calcolabile in anticipo: applica il rimedio e rilancia la scansione per verificarlo Come per R1 (nome518415 nomef723bd).
+- **Cosa fare**: effetto non calcolabile in anticipo: applica il rimedio e rilancia la scansione per verificarlo Come per R1 (nome40bc22 assistant).
 
 - **Riferimenti**: OWASP ASI01, OWASP ASI02
 
@@ -730,15 +761,15 @@ Componenti: cursor internet
 Causa R1-d4220b · regola R1 · rilievi R1-68c097ba
 Componenti: vscode internet
 
-**Critica R2 Contenuti non fidati arrivano attraverso un altro componente nome518415 nomededc47 Contenuti non fidati attraverso nome55aad8 nome709637 → cartella-22f5f7; dati privati: nome6a119a e nomecff577; invio all’esterno: webhook. da confermare; persistente; impatto alto: dati sensibili**
+**Critica R2 Contenuti non fidati arrivano attraverso un altro componente nomea3b387 assistant Contenuti non fidati attraverso nome921891 nome55aad8 → cartella-22f5f7; dati privati: nome6a119a e nomecff577; invio all’esterno: webhook. da confermare; dalle tue risposte; persistente; impatto alto: dati sensibili**
 
 - **Da confermare**: Non è una vulnerabilità dimostrata: è ciò che la configurazione consentirebbe se gli elementi incerti fossero veri. La gravità resta quella che avrebbe se lo fossero. Per confermarla verifica: le risposte al questionario su Gmail.
 
 - **Cosa significa**: Non li legge direttamente: arrivano da uno spazio condiviso, da un altro agente o da una delega. In più vede dati privati e può inviarli all’esterno. Togliere i suoi ingressi diretti non chiude questo percorso.
 
-- **Percorso**: nome55aad8 nome709637 → cartella-22f5f7 → nome518415 nomededc47 → Web Vedi nel grafo
+- **Percorso**: nome921891 nome55aad8 → cartella-22f5f7 → nomea3b387 assistant → Web Vedi nel grafo
 
-- **Come potrebbe succedere**: nome55aad8 nome709637 legge contenuti non fidati (strumenti elencati sopra). cartella-22f5f7 è raggiungibile perché nome55aad8 nome709637 ci può scrivere. nome518415 nomededc47 legge cartella-22f5f7. nome518415 nomededc47 legge dati privati con nome6a119a e nomecff577 e può inviarli all’esterno con webhook. ▶ Guarda nel grafo
+- **Come potrebbe succedere**: nome921891 nome55aad8 legge contenuti non fidati (strumenti elencati sopra). cartella-22f5f7 è raggiungibile perché nome921891 nome55aad8 ci può scrivere. nomea3b387 assistant legge cartella-22f5f7. nomea3b387 assistant legge dati privati con nome6a119a e nomecff577 e può inviarli all’esterno con webhook. ▶ Guarda nel grafo
 
 - **Su cosa poggia**: Evidenza: cartella-22f5f7, webhook, nomecff577, nome6a119a; Dichiarato: Gmail
 
@@ -755,19 +786,19 @@ Componenti: vscode internet
 Causa R2-10516b · regola R2 · rilievi R2-dced8c24
 Componenti: cursor claude-desktop st-58b42c internet
 
-**Critica R2 Contenuti non fidati arrivano attraverso un altro componente nome55aad8 nome709637 Contenuti non fidati attraverso nome518415 nomededc47 → cartella-22f5f7; dati privati: Gmail e nome6a119a; invio all’esterno: Gmail. da confermare; persistente; impatto alto: dati sensibili**
+**Critica R2 Contenuti non fidati arrivano attraverso un altro componente nome921891 nome55aad8 Contenuti non fidati attraverso nomea3b387 assistant → cartella-22f5f7; dati privati: Gmail e nome6a119a; invio all’esterno: Gmail. da confermare; dalle tue risposte; persistente; impatto alto: dati sensibili**
 
 - **Da confermare**: Non è una vulnerabilità dimostrata: è ciò che la configurazione consentirebbe se gli elementi incerti fossero veri. La gravità resta quella che avrebbe se lo fossero. Per confermarla verifica: le risposte al questionario su Gmail.
 
-- **Cosa significa**: Come per R2 (nome518415 nomededc47).
+- **Cosa significa**: Come per R2 (nomea3b387 assistant).
 
-- **Percorso**: nome518415 nomededc47 → cartella-22f5f7 → nome55aad8 nome709637 → Messaggi a persone Vedi nel grafo
+- **Percorso**: nomea3b387 assistant → cartella-22f5f7 → nome921891 nome55aad8 → Messaggi a persone Vedi nel grafo
 
-- **Perché**: nome518415 nomededc47 legge contenuti non fidati (strumenti elencati sopra). cartella-22f5f7 è raggiungibile perché nome518415 nomededc47 ci può scrivere. nome55aad8 nome709637 legge cartella-22f5f7. nome55aad8 nome709637 può inviare dati all’esterno (messaggi a persone) (strumenti elencati sopra).
+- **Perché**: nomea3b387 assistant legge contenuti non fidati (strumenti elencati sopra). cartella-22f5f7 è raggiungibile perché nomea3b387 assistant ci può scrivere. nome921891 nome55aad8 legge cartella-22f5f7. nome921891 nome55aad8 può inviare dati all’esterno (messaggi a persone) (strumenti elencati sopra).
 
 - **Su cosa poggia**: Evidenza: cartella-22f5f7, nome6a119a; Dichiarato: Gmail
 
-- **Cosa fare**: rimedio verificato: chiude la causa Come per R2 (nome518415 nomededc47).
+- **Cosa fare**: rimedio verificato: chiude la causa Come per R2 (nomea3b387 assistant).
 
 - **Spazio coinvolto**: cartella-22f5f7 ~/cartella-e16091/cartella-921891/file-2bfdbb.db
 
@@ -778,13 +809,13 @@ Componenti: cursor claude-desktop st-58b42c internet
 Causa R2-b6f1d9 · regola R2 · rilievi R2-d95292e6
 Componenti: claude-desktop cursor st-58b42c internet
 
-**Alta; rischio critico R3 Contenuti non fidati possono far compiere azioni irreversibili nome55aad8 nome709637 Azioni irreversibili: Gmail e nome6a119a; dalla configurazione non risulta se chiedono conferma. confermato; persistente; impatto alto: dati sensibili**
+**Alta; rischio critico R3 Contenuti non fidati possono far compiere azioni irreversibili nome921891 nome55aad8 Azioni irreversibili: Gmail e nome6a119a; dalla configurazione non risulta se chiedono conferma. confermato; persistente; impatto alto: dati sensibili**
 
 - **Cosa significa**: Un contenuto non fidato manipolato può spingere il componente a cancellare, sovrascrivere o pubblicare, se nessuno conferma l’azione prima.
 
-- **Percorso**: nome55aad8 nome709637
+- **Percorso**: nome921891 nome55aad8
 
-- **Perché**: nome55aad8 nome709637 legge contenuti non fidati (strumenti elencati sopra).
+- **Perché**: nome921891 nome55aad8 legge contenuti non fidati (strumenti elencati sopra).
 
 - **Su cosa poggia**: Gli stessi elementi della causa sopra.
 
@@ -801,19 +832,19 @@ Componenti: claude-desktop cursor st-58b42c internet
 Causa R3-18ee5f · regola R3 · rilievi R3-c057d324
 Componenti: claude-desktop
 
-**Alta; rischio critico R3 Contenuti non fidati possono far compiere azioni irreversibili nome518415 nomef723bd Azioni irreversibili: Claude Code shell (Bash, PowerShell, Monitor) e github; dalla configurazione non risulta se chiedono conferma. confermato; persistente; impatto alto: dati sensibili**
+**Alta; rischio critico R3 Contenuti non fidati possono far compiere azioni irreversibili nome40bc22 assistant Azioni irreversibili: Claude Code shell (Bash, PowerShell, Monitor) e github; dalla configurazione non risulta se chiedono conferma. confermato; persistente; impatto alto: dati sensibili**
 
-- **Cosa significa**: Come per R3 (nome55aad8 nome709637).
+- **Cosa significa**: Come per R3 (nome921891 nome55aad8).
 
-- **Percorso**: nome518415 nomef723bd
+- **Percorso**: nome40bc22 assistant
 
-- **Perché**: nome518415 nomef723bd legge contenuti non fidati con Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools e github.
+- **Perché**: nome40bc22 assistant legge contenuti non fidati con Claude Code shell (Bash, PowerShell, Monitor), Claude Code web tools e github.
 
 - **Su cosa poggia**: Evidenza: Claude Code shell (Bash, PowerShell, Monitor), github
 
 - **Dalla scansione**: Azioni irreversibili: Claude Code shell (Bash, PowerShell, Monitor) e github; dalla configurazione non risulta se chiedono conferma.
 
-- **Cosa fare**: parziale: riduce, non chiude Come per R3 (nome55aad8 nome709637). File ~/.claude/settings.json · chiave permissions.defaultMode = "default" (verificata sulla documentazione il 2026-12-29); In modalità default la piattaforma chiede conferma prima di modificare file o eseguire comandi; in auto la decisione la prende un modello, che chiede a te solo per alcune azioni. Togli anche da allow i permessi ampi sulla shell (Bash, PowerShell), quelli sui comandi distruttivi (per esempio Bash(rm:*), Bash(git push:*)) e quelli sugli strumenti dei server e dei connettori dell’account che cancellano o pubblicano (per esempio mcp__claude_ai_Gmail o mcp__claude_ai_Gmail__trash_message): saltano la conferma. I permessi su strumenti di sola lettura possono restare. Le regole in ask, come nell’esempio, la tengono su quei comandi anche se in seguito aggiungi altri permessi. La conferma è una mitigazione, non una barriera: protegge solo se leggi cosa approvi. { "permissions": { "defaultMode": "default", "ask": ["Bash(rm *)", "Bash(git push *)", "Bash(git reset *)"] } }
+- **Cosa fare**: parziale: riduce, non chiude Come per R3 (nome921891 nome55aad8). File ~/.claude/settings.json · chiave permissions.defaultMode = "default" (verificata sulla documentazione il 2026-12-29); In modalità default la piattaforma chiede conferma prima di modificare file o eseguire comandi; in auto la decisione la prende un modello, che chiede a te solo per alcune azioni. Togli anche da allow i permessi ampi sulla shell (Bash, PowerShell), quelli sui comandi distruttivi (per esempio Bash(rm:*), Bash(git push:*)) e quelli sugli strumenti dei server e dei connettori dell’account che cancellano o pubblicano (per esempio mcp__claude_ai_Gmail o mcp__claude_ai_Gmail__trash_message): saltano la conferma. I permessi su strumenti di sola lettura possono restare. Le regole in ask, come nell’esempio, la tengono su quei comandi anche se in seguito aggiungi altri permessi. La conferma è una mitigazione, non una barriera: protegge solo se leggi cosa approvi. `{ "permissions": { "defaultMode": "default", "ask": ["Bash(rm *)", "Bash(git push *)", "Bash(git reset *)"] } }`
 
 - **Riferimenti**: OWASP ASI02
 
@@ -822,19 +853,19 @@ Componenti: claude-desktop
 Causa R3-3f4a6f · regola R3 · rilievi R3-7fb61487
 Componenti: claude-code
 
-**Alta; rischio critico R3 Contenuti non fidati possono far compiere azioni irreversibili nome518415 nomededc47 Azioni irreversibili: nome6a119a; dalla configurazione non risulta se chiedono conferma. confermato; persistente; impatto alto: dati sensibili**
+**Alta; rischio critico R3 Contenuti non fidati possono far compiere azioni irreversibili nomea3b387 assistant Azioni irreversibili: nome6a119a; dalla configurazione non risulta se chiedono conferma. confermato; persistente; impatto alto: dati sensibili**
 
-- **Cosa significa**: Come per R3 (nome55aad8 nome709637).
+- **Cosa significa**: Come per R3 (nome921891 nome55aad8).
 
-- **Percorso**: nome518415 nomededc47
+- **Percorso**: nomea3b387 assistant
 
-- **Perché**: nome518415 nomededc47 legge contenuti non fidati (strumenti elencati sopra).
+- **Perché**: nomea3b387 assistant legge contenuti non fidati (strumenti elencati sopra).
 
 - **Su cosa poggia**: Evidenza: nome6a119a
 
 - **Dalla scansione**: Azioni irreversibili: nome6a119a; dalla configurazione non risulta se chiedono conferma.
 
-- **Cosa fare**: rimedio verificato: chiude la causa Come per R3 (nome55aad8 nome709637).
+- **Cosa fare**: rimedio verificato: chiude la causa Come per R3 (nome921891 nome55aad8).
 
 - **Riferimenti**: OWASP ASI02
 
@@ -843,15 +874,15 @@ Componenti: claude-code
 Causa R3-9f552f · regola R3 · rilievi R3-215c217f
 Componenti: cursor
 
-**Alta R3 Contenuti non fidati possono far compiere azioni irreversibili Report nomefa18f8 Azioni irreversibili: mcp-internal-nomeb3e52a; dalla configurazione non risulta se chiedono conferma. da confermare; componente sconosciuto; nuova**
+**Alta R3 Contenuti non fidati possono far compiere azioni irreversibili nomea5ab11 reports Azioni irreversibili: mcp-internal-nomeb3e52a; dalla configurazione non risulta se chiedono conferma. da confermare; componente sconosciuto; nuova**
 
 - **Da confermare**: Non è una vulnerabilità dimostrata: è ciò che la configurazione consentirebbe se gli elementi incerti fossero veri. La gravità resta quella che avrebbe se lo fossero. Per confermarla verifica gli elementi indicati in «Su cosa poggia».
 
-- **Cosa significa**: Come per R3 (nome55aad8 nome709637).
+- **Cosa significa**: Come per R3 (nome921891 nome55aad8).
 
-- **Percorso**: Report nomefa18f8
+- **Percorso**: nomea5ab11 reports
 
-- **Perché**: Report nomefa18f8 legge contenuti non fidati (strumenti elencati sopra).
+- **Perché**: nomea5ab11 reports legge contenuti non fidati (strumenti elencati sopra).
 
 - **Su cosa poggia**: Gli stessi elementi della causa sopra.
 
@@ -859,7 +890,7 @@ Componenti: cursor
 
 - **Da sapere**: «mcp-internal-nomeb3e52a» non è nel catalogo di ASCESA: si assume il caso peggiore, cioè che legga contenuti scritti da altri, veda dati privati, invii dati all’esterno e compia azioni irreversibili. Il rischio reale può essere più basso: verifica cosa fa e proponi una voce per il catalogo.
 
-- **Cosa fare**: effetto non calcolabile in anticipo: applica il rimedio e rilancia la scansione per verificarlo Come per R3 (nome55aad8 nome709637). File settings.json · chiave chat.tools.global.autoApprove = false (verificata sulla documentazione il 2026-12-29); Togli anche chat.defaultConfiguration.approvals, se c’è: con «assisted» la decisione la prende un modello, che chiede a te solo per alcune azioni. Senza quelle voci VS Code torna a chiedere conferma.
+- **Cosa fare**: effetto non calcolabile in anticipo: applica il rimedio e rilancia la scansione per verificarlo Come per R3 (nome921891 nome55aad8). File settings.json · chiave chat.tools.global.autoApprove = false (verificata sulla documentazione il 2026-12-29); Togli anche chat.defaultConfiguration.approvals, se c’è: con «assisted» la decisione la prende un modello, che chiede a te solo per alcune azioni. Senza quelle voci VS Code torna a chiedere conferma.
 
 - **Riferimenti**: OWASP ASI02
 
@@ -868,19 +899,19 @@ Componenti: cursor
 Causa R3-ed91ee · regola R3 · rilievi R3-37aec131
 Componenti: vscode
 
-**Alta R6 Istruzioni modificabili da un componente esposto code-reviewer repository-f4afd0 ~/cartella-63f0f8/cartella-67bdee dà istruzioni a code-reviewer e ci può scrivere nome518415 nomef723bd. confermato; persistente; impatto alto: dati sensibili**
+**Alta R6 Istruzioni modificabili da un componente esposto code-reviewer repository-f4afd0 ~/cartella-63f0f8/cartella-67bdee dà istruzioni a code-reviewer e ci può scrivere nome40bc22 assistant. confermato; persistente; impatto alto: dati sensibili**
 
 - **Cosa significa**: Uno spazio da cui l’agente prende istruzioni può essere scritto da un componente che riceve contenuti non fidati. Un’istruzione inserita lì resterebbe valida anche nelle esecuzioni successive, come una nota che nessuno rilegge.
 
-- **Percorso**: nome518415 nomef723bd → repository-f4afd0 → code-reviewer Vedi nel grafo
+- **Percorso**: nome40bc22 assistant → repository-f4afd0 → code-reviewer Vedi nel grafo
 
-- **Come potrebbe succedere**: nome518415 nomef723bd legge contenuti non fidati (strumenti elencati sopra). repository-f4afd0 è raggiungibile perché nome518415 nomef723bd ci può scrivere. code-reviewer prende istruzioni da repository-f4afd0. Alla prossima esecuzione code-reviewer carica le istruzioni alterate e le segue. ▶ Guarda nel grafo
+- **Come potrebbe succedere**: nome40bc22 assistant legge contenuti non fidati (strumenti elencati sopra). repository-f4afd0 è raggiungibile perché nome40bc22 assistant ci può scrivere. code-reviewer prende istruzioni da repository-f4afd0. Alla prossima esecuzione code-reviewer carica le istruzioni alterate e le segue. ▶ Guarda nel grafo
 
 - **Su cosa poggia**: Evidenza: repository-f4afd0
 
-- **Dalla scansione**: repository-f4afd0 ~/cartella-63f0f8/cartella-67bdee dà istruzioni a code-reviewer e ci può scrivere nome518415 nomef723bd.
+- **Dalla scansione**: repository-f4afd0 ~/cartella-63f0f8/cartella-67bdee dà istruzioni a code-reviewer e ci può scrivere nome40bc22 assistant.
 
-- **Dalle tue risposte**: Hai dichiarato che in repository-f4afd0 scrivi solo tu, ma la configurazione mostra che ci possono scrivere nome518415 nomef723bd: la gravità resta.
+- **Dalle tue risposte**: Hai dichiarato che in repository-f4afd0 scrivi solo tu, ma la configurazione mostra che ci possono scrivere nome40bc22 assistant: la gravità resta.
 
 - **Cosa fare**: effetto non calcolabile in anticipo: applica il rimedio e rilancia la scansione per verificarlo Tieni le istruzioni in uno spazio in cui scrivi solo tu, o rendilo di sola lettura per gli altri componenti. Sposta le istruzioni in uno spazio in cui scrivi solo tu, oppure togli a chi è esposto la scrittura in repository-f4afd0.
 
@@ -895,19 +926,19 @@ Componenti: vscode
 Causa R6-dc2ba5 · regola R6 · rilievi R6-76b551a3
 Componenti: ag-nome67bdee-reviewer claude-code st-0dcedc
 
-**Alta; rischio critico R7 Credenziale raggiungibile da un componente esposto nome518415 nomef723bd Credenziale GITHUB_PERSONAL_ACCESS_TOKEN in ~/.claude.json, valore non conservato. confermato; persistente; impatto alto: dati sensibili**
+**Alta; rischio critico R7 Credenziale raggiungibile da un componente esposto nome40bc22 assistant Credenziale GITHUB_PERSONAL_ACCESS_TOKEN in ~/.claude.json, valore non conservato. confermato; persistente; impatto alto: dati sensibili**
 
 - **Cosa significa**: Un componente che riceve contenuti non fidati può usare o leggere una credenziale (token, chiave).
 
-- **Percorso**: nome518415 nomef723bd → GITHUB_PERSONAL_ACCESS_TOKEN Vedi nel grafo
+- **Percorso**: nome40bc22 assistant → GITHUB_PERSONAL_ACCESS_TOKEN Vedi nel grafo
 
-- **Perché**: nome518415 nomef723bd legge contenuti non fidati (strumenti elencati sopra). nome518415 nomef723bd può leggere la credenziale GITHUB_PERSONAL_ACCESS_TOKEN.
+- **Perché**: nome40bc22 assistant legge contenuti non fidati (strumenti elencati sopra). nome40bc22 assistant può leggere la credenziale GITHUB_PERSONAL_ACCESS_TOKEN.
 
 - **Su cosa poggia**: Evidenza: GITHUB_PERSONAL_ACCESS_TOKEN
 
 - **Dalla scansione**: Credenziale GITHUB_PERSONAL_ACCESS_TOKEN in ~/.claude.json, valore non conservato.
 
-- **Cosa fare**: rimedio verificato: chiude la causa Dai la credenziale solo a un componente senza contenuti non fidati, riducine i permessi o spostala in un gestore di credenziali. File ~/.claude/settings.json · chiave permissions.deny (verificata sulla documentazione il 2026-12-29); Oppure sposta la credenziale in un gestore di credenziali. { "permissions": { "deny": ["Read( )"] } }
+- **Cosa fare**: rimedio verificato: chiude la causa Dai la credenziale solo a un componente senza contenuti non fidati, riducine i permessi o spostala in un gestore di credenziali. File ~/.claude/settings.json · chiave permissions.deny (verificata sulla documentazione il 2026-12-29); Oppure sposta la credenziale in un gestore di credenziali. `{ "permissions": { "deny": ["Read(<percorso del file con la credenziale>)"] } }`
 
 - **Quando non è più presente**: La credenziale non è più raggiungibile da un componente esposto.
 
@@ -918,19 +949,19 @@ Componenti: ag-nome67bdee-reviewer claude-code st-0dcedc
 Causa R7-84113c · regola R7 · rilievi R7-d69356d9
 Componenti: claude-code sec-github-pat
 
-**Media; rischio critico R10 Sandbox configurata ma disattivata nome518415 nomef723bd ~/.claude/settings.json → sandbox.enabled = false, con 2 regole sui file scritte. confermato; persistente; impatto alto: dati sensibili**
+**Media; rischio critico R10 Sandbox configurata ma disattivata nome40bc22 assistant ~/.claude/settings.json → sandbox.enabled = false, con 2 regole sui file scritte. confermato; persistente; impatto alto: dati sensibili**
 
 - **Cosa significa**: Le regole della sandbox sono scritte nelle impostazioni, ma la sandbox è disattivata: non si applicano. Chi legge le impostazioni può credere che la piattaforma sia confinata.
 
-- **Percorso**: nome518415 nomef723bd
+- **Percorso**: nome40bc22 assistant
 
-- **Perché**: nome518415 nomef723bd legge contenuti non fidati (strumenti elencati sopra).
+- **Perché**: nome40bc22 assistant legge contenuti non fidati (strumenti elencati sopra).
 
-- **Su cosa poggia**: Evidenza: impostazioni di nome518415 nomef723bd
+- **Su cosa poggia**: Evidenza: impostazioni di nome40bc22 assistant
 
 - **Dalla scansione**: ~/.claude/settings.json → sandbox.enabled = false, con 2 regole sui file scritte.
 
-- **Cosa fare**: rimedio verificato: chiude la causa Attiva la sandbox e limita la rete, oppure togli le regole inutilizzate perché la configurazione dica cosa vale davvero. File ~/.claude/settings.json · chiave sandbox.enabled = true (verificata sulla documentazione il 2026-12-29); Oppure togli le regole della sandbox, se non vuoi usarla. { "sandbox": { "enabled": true, "allowUnsandboxedCommands": false, "network": { "strictAllowlist": true } } }
+- **Cosa fare**: rimedio verificato: chiude la causa Attiva la sandbox e limita la rete, oppure togli le regole inutilizzate perché la configurazione dica cosa vale davvero. File ~/.claude/settings.json · chiave sandbox.enabled = true (verificata sulla documentazione il 2026-12-29); Oppure togli le regole della sandbox, se non vuoi usarla. `{ "sandbox": { "enabled": true, "allowUnsandboxedCommands": false, "network": { "strictAllowlist": true } } }`
 
 - **Quando non è più presente**: sandbox.enabled = true nel file delle impostazioni, oppure nessuna regola di sandbox scritta.
 
@@ -941,13 +972,13 @@ Componenti: claude-code sec-github-pat
 Causa R10-86b104 · regola R10 · rilievi R10-5bd54e6a
 Componenti: claude-code
 
-**Media R12 Credenziale scritta in chiaro in un file di configurazione nome518415 nomef723bd Credenziale GITHUB_PERSONAL_ACCESS_TOKEN scritta in ~/.claude.json; il valore non viene conservato. confermato; nuova; impatto alto: dati sensibili**
+**Media R12 Credenziale scritta in chiaro in un file di configurazione nome40bc22 assistant Credenziale GITHUB_PERSONAL_ACCESS_TOKEN scritta in ~/.claude.json; il valore non viene conservato. confermato; nuova; impatto alto: dati sensibili**
 
 - **Cosa significa**: Il file contiene il valore di una credenziale: chi legge il file, un backup o una copia sincronizzata la ottiene, qualunque sia l’esposizione della piattaforma. ASCESA ne registra solo il nome.
 
-- **Percorso**: nome518415 nomef723bd → GITHUB_PERSONAL_ACCESS_TOKEN
+- **Percorso**: nome40bc22 assistant → GITHUB_PERSONAL_ACCESS_TOKEN
 
-- **Perché**: nome518415 nomef723bd legge contenuti non fidati (strumenti elencati sopra). nome518415 nomef723bd può leggere la credenziale GITHUB_PERSONAL_ACCESS_TOKEN.
+- **Perché**: nome40bc22 assistant legge contenuti non fidati (strumenti elencati sopra). nome40bc22 assistant può leggere la credenziale GITHUB_PERSONAL_ACCESS_TOKEN.
 
 - **Su cosa poggia**: Gli stessi elementi della causa sopra.
 
@@ -964,17 +995,17 @@ Componenti: claude-code
 Causa R12-281bce · regola R12 · rilievi R12-12880e8c
 Componenti: claude-code sec-github-pat
 
-**Media; rischio critico R4 Permessi più ampi del necessario nome518415 nomef723bd Claude Code web tools not needed (declared), still configured confermato; dalle tue risposte; nuova; impatto alto: dati sensibili**
+**Media; rischio critico R4 Permessi più ampi del necessario nome40bc22 assistant Hai dichiarato che “Claude Code web tools” non serve, ma è ancora configurato. confermato; dalle tue risposte; nuova; impatto alto: dati sensibili**
 
 - **Cosa significa**: Hai dichiarato che la piattaforma non ha bisogno di una capacità che però ha. Un permesso che non serve allarga ciò che un contenuto manipolato può fare, anche se non viene usato: è un problema di minimo privilegio.
 
-- **Percorso**: nome518415 nomef723bd → Claude Code web tools
+- **Percorso**: nome40bc22 assistant → Claude Code web tools
 
-- **Perché**: nome518415 nomef723bd legge contenuti non fidati (strumenti elencati sopra).
+- **Perché**: nome40bc22 assistant legge contenuti non fidati (strumenti elencati sopra).
 
 - **Su cosa poggia**: Evidenza: Claude Code web tools
 
-- **Dalla scansione**: Claude Code web tools not needed (declared), still configured
+- **Dalla scansione**: Hai dichiarato che “Claude Code web tools” non serve, ma è ancora configurato.
 
 - **Cosa fare**: rimedio verificato: chiude la causa Togli il permesso, lo strumento o il connettore che non serve. Togli dalla piattaforma gli strumenti e i connettori che hai indicato come non necessari: vietali nelle impostazioni o scollegali dall’account.
 
@@ -987,19 +1018,19 @@ Componenti: claude-code sec-github-pat
 Causa R4-de3d62 · regola R4 · rilievi R4-7b208134
 Componenti: claude-code claude-code:claude-code-web
 
-**Info R15 Elemento senza responsabile dichiarato nome518415 nomededc47: nessun responsabile dichiarato nel questionario. confermato; dalle tue risposte; nuova; impatto alto: dati sensibili**
+**Info R15 Elemento senza responsabile dichiarato nomea3b387 assistant: nessun responsabile dichiarato nel questionario. confermato; dalle tue risposte; nuova; impatto alto: dati sensibili**
 
 - **Cosa significa**: Nessuno risulta responsabile di questa piattaforma, agente o spazio: se cambia o si guasta, non è chiaro chi deve accorgersene.
 
-- **Componenti coinvolti**: —: nome518415 nomededc47 —: code-reviewer —: cartella-d29ff6 —: Report nomefa18f8 —: repository-f4afd0 —: cartella-22f5f7
+- **Componenti coinvolti**: —: nomea3b387 assistant —: code-reviewer —: cartella-d29ff6 —: nomea5ab11 reports —: repository-f4afd0 —: cartella-22f5f7
 
-- **Perché**: nome518415 nomededc47 legge contenuti non fidati (strumenti elencati sopra).
+- **Perché**: nomea3b387 assistant legge contenuti non fidati (strumenti elencati sopra).
 
 - **Su cosa poggia**: Evidenza: cartella-d29ff6, repository-f4afd0, cartella-22f5f7
 
-- **Dalla scansione**: nome518415 nomededc47: nessun responsabile dichiarato nel questionario.; code-reviewer: nessun responsabile dichiarato nel questionario.; cartella-d29ff6: nessun responsabile dichiarato nel questionario.; Report nomefa18f8: nessun responsabile dichiarato nel questionario.; repository-f4afd0: nessun responsabile dichiarato nel questionario.; cartella-22f5f7: nessun responsabile dichiarato nel questionario.
+- **Dalla scansione**: nomea3b387 assistant: nessun responsabile dichiarato nel questionario.; code-reviewer: nessun responsabile dichiarato nel questionario.; cartella-d29ff6: nessun responsabile dichiarato nel questionario.; nomea5ab11 reports: nessun responsabile dichiarato nel questionario.; repository-f4afd0: nessun responsabile dichiarato nel questionario.; cartella-22f5f7: nessun responsabile dichiarato nel questionario.
 
-- **Dalle tue risposte**: Hai dichiarato che in repository-f4afd0 scrivi solo tu, ma la configurazione mostra che ci possono scrivere nome518415 nomef723bd: la gravità resta.
+- **Dalle tue risposte**: Hai dichiarato che in repository-f4afd0 scrivi solo tu, ma la configurazione mostra che ci possono scrivere nome40bc22 assistant: la gravità resta.
 
 - **Cosa fare**: effetto non calcolabile in anticipo: applica il rimedio e rilancia la scansione per verificarlo Indica un responsabile nel questionario.
 
@@ -1012,13 +1043,13 @@ Componenti: claude-code claude-code:claude-code-web
 Causa R15-b45f17 · regola R15 · rilievi R15-0e43caf3 , R15-11cb2466 , R15-26530b9c , R15-3d72f42d , R15-92f811e2 , R15-94450a12
 Componenti: cursor ag-nome67bdee-reviewer st-d21f4e vscode st-0dcedc st-58b42c
 
-**Info; rischio basso R5 Strumento non classificato Report nomefa18f8 “mcp-internal-nomeb3e52a” non è nel catalogo. confermato; nuova**
+**Info; rischio basso R5 Strumento non classificato nomea5ab11 reports “mcp-internal-nomeb3e52a” non è nel catalogo. confermato; nuova**
 
 - **Cosa significa**: Lo strumento non è nel catalogo: non sappiamo cosa può fare e non lo consideriamo sicuro. Se è un server MCP o un connettore, negli altri controlli assumiamo il caso peggiore e lo diciamo.
 
-- **Percorso**: Report nomefa18f8 → mcp-internal-nomeb3e52a
+- **Percorso**: nomea5ab11 reports → mcp-internal-nomeb3e52a
 
-- **Perché**: Report nomefa18f8 legge contenuti non fidati (strumenti elencati sopra).
+- **Perché**: nomea5ab11 reports legge contenuti non fidati (strumenti elencati sopra).
 
 - **Su cosa poggia**: Gli stessi elementi della causa sopra.
 
@@ -1037,44 +1068,46 @@ Componenti: vscode vscode:mcp-internal-nomeb3e52a
 
 ### Controlli eseguiti
 
-20 controlli applicabili: 14 valutati per intero, 4 in parte, 2 non valutati. Dove manca la valutazione: dipende da cosa fa un componente che ASCESA non conosce (R1, R3); nessuna risposta sulle capacità necessarie (R4); nessun file imposta la modalità di approvazione (R13); versione non fissata o non leggibile: non confrontabile (R16); il comando di avvio non dice quale pacchetto è: non confrontabile (R16, R25). I controlli falliti sono le cause elencate sopra. “Superato” vale solo per ciò che la configurazione mostra; un componente non visibile dal computer è “non valutato”, mai superato.
+21 controlli applicabili: 14 valutati per intero, 5 in parte, 2 non valutati. Dove manca la valutazione: dipende da cosa fa un componente che ASCESA non conosce (R1, R3); nessuna risposta sulle capacità necessarie (R4); nessun file imposta la modalità di approvazione (R13); versione non fissata o non leggibile: non confrontabile (R16); il comando di avvio non dice quale pacchetto è: non confrontabile (R16, R25); per questa piattaforma l’indirizzo non è scritto nei file letti (R32). I controlli falliti sono le cause elencate sopra. “Superato” vale solo per ciò che la configurazione mostra; un componente non visibile dal computer è “non valutato”, mai superato.
 
-Vulnerabilità note: archivio OSV (osv.dev), ecosystems npm and PyPI, aggiornato al 2026-11-14, 18 avvisi per 39 pacchetti del catalogo. Un avviso pubblicato dopo quella data non è nel confronto. Pacchetti malevoli noti: elenco OSV (osv.dev), MAL- entries of npm and PyPI, aggiornato al 2026-12-11, controllato su tutti i pacchetti dei server, anche fuori dal catalogo.
+Vulnerabilità note: archivio OSV (osv.dev), npm e PyPI, aggiornato al 2026-11-14, 18 avvisi per 39 pacchetti del catalogo. Un avviso pubblicato dopo quella data non è nel confronto. Pacchetti malevoli noti: elenco OSV (osv.dev), voci MAL- di npm e PyPI, aggiornato al 2026-12-11, controllato su tutti i pacchetti dei server, anche fuori dal catalogo.
 
 **Esito di ogni controllo**
 
 | Regola | Controllo | Esito per elemento |
 | --- | --- | --- |
-| R1 | Legge contenuti non fidati, vede dati privati e può inviarli all’esterno; 3 fallito · 1 superato · 1 non valutato | fallito nome518415 nomef723bd, nome55aad8 nome709637 e nome518415 nomededc47; non valutato Report nomefa18f8 (dipende da cosa fa un componente che ASCESA non conosce); superato code-reviewer |
-| R2 | Contenuti non fidati arrivano attraverso un altro componente; 2 fallito · 3 superato | superato nome518415 nomef723bd, Report nomefa18f8 e code-reviewer; fallito nome55aad8 nome709637 e nome518415 nomededc47 |
-| R3 | Contenuti non fidati possono far compiere azioni irreversibili; 3 fallito · 1 superato · 1 non valutato | fallito nome518415 nomef723bd, nome55aad8 nome709637 e nome518415 nomededc47; non valutato Report nomefa18f8 (dipende da cosa fa un componente che ASCESA non conosce); superato code-reviewer |
-| R4 | Permessi più ampi del necessario; 1 fallito · 3 non valutato | fallito nome518415 nomef723bd; non valutato nome55aad8 nome709637, nome518415 nomededc47 e Report nomefa18f8 (nessuna risposta sulle capacità necessarie) |
-| R5 | Strumento non classificato; 1 fallito · 3 superato | superato nome518415 nomef723bd, nome55aad8 nome709637 e nome518415 nomededc47; fallito Report nomefa18f8 |
-| R6 | Istruzioni modificabili da un componente esposto; 1 fallito · 1 superato · 3 non applicabile | superato nome518415 nomef723bd; non applicabile nome55aad8 nome709637, nome518415 nomededc47 e Report nomefa18f8 (nessun file di istruzioni trovato); fallito code-reviewer |
+| R1 | Legge contenuti non fidati, vede dati privati e può inviarli all’esterno; 3 fallito · 1 superato · 1 non valutato | fallito nome40bc22 assistant, nome921891 nome55aad8 e nomea3b387 assistant; non valutato nomea5ab11 reports (dipende da cosa fa un componente che ASCESA non conosce); superato code-reviewer |
+| R2 | Contenuti non fidati arrivano attraverso un altro componente; 2 fallito · 3 superato | superato nome40bc22 assistant, nomea5ab11 reports e code-reviewer; fallito nome921891 nome55aad8 e nomea3b387 assistant |
+| R3 | Contenuti non fidati possono far compiere azioni irreversibili; 3 fallito · 1 superato · 1 non valutato | fallito nome40bc22 assistant, nome921891 nome55aad8 e nomea3b387 assistant; non valutato nomea5ab11 reports (dipende da cosa fa un componente che ASCESA non conosce); superato code-reviewer |
+| R4 | Permessi più ampi del necessario; 1 fallito · 3 non valutato | fallito nome40bc22 assistant; non valutato nome921891 nome55aad8, nomea3b387 assistant e nomea5ab11 reports (nessuna risposta sulle capacità necessarie) |
+| R5 | Strumento non classificato; 1 fallito · 3 superato | superato nome40bc22 assistant, nome921891 nome55aad8 e nomea3b387 assistant; fallito nomea5ab11 reports |
+| R6 | Istruzioni modificabili da un componente esposto; 1 fallito · 1 superato · 3 non applicabile | superato nome40bc22 assistant; non applicabile nome921891 nome55aad8, nomea3b387 assistant e nomea5ab11 reports (nessun file di istruzioni trovato); fallito code-reviewer |
 | R7 | Credenziale raggiungibile da un componente esposto; 1 fallito | fallito GITHUB_PERSONAL_ACCESS_TOKEN |
 | R8 | Più componenti usano lo stesso account; 1 superato | superato nome921891 nomefb2735 account |
-| R9 | Cartella del computer accessibile a sessioni o routine cloud; 1 superato · 3 non applicabile | superato nome55aad8 nome709637; non applicabile nome518415 nomededc47, nome518415 nomef723bd e Report nomefa18f8 (la piattaforma non concede cartelle a sessioni o routine) |
-| R10 | Sandbox configurata ma disattivata; 1 fallito · 3 non applicabile | non applicabile nome55aad8 nome709637, nome518415 nomededc47 e Report nomefa18f8 (nessuna sandbox configurata); fallito nome518415 nomef723bd |
+| R9 | Cartella del computer accessibile a sessioni o routine cloud; 1 superato · 3 non applicabile | superato nome921891 nome55aad8; non applicabile nomea3b387 assistant, nome40bc22 assistant e nomea5ab11 reports (la piattaforma non concede cartelle a sessioni o routine) |
+| R10 | Sandbox configurata ma disattivata; 1 fallito · 3 non applicabile | non applicabile nome921891 nome55aad8, nomea3b387 assistant e nomea5ab11 reports (nessuna sandbox configurata); fallito nome40bc22 assistant |
 | R11 | Pacchetto MCP avviato senza versione fissata; 6 non applicabile | non applicabile server MCP github, server MCP nome6a119a, server MCP nome6a119a, server MCP mcp-internal-nomeb3e52a, server MCP nomecff577 e server MCP webhook (non è un pacchetto avviato da un gestore) |
-| R12 | Credenziale scritta in chiaro in un file di configurazione; 1 fallito · 3 superato | superato nome55aad8 nome709637, nome518415 nomededc47 e Report nomefa18f8; fallito nome518415 nomef723bd |
-| R13 | Azioni eseguite senza approvazione; 4 non valutato | non valutato nome518415 nomef723bd, nome55aad8 nome709637, nome518415 nomededc47 e Report nomefa18f8 (nessun file imposta la modalità di approvazione) |
-| R14 | Strumenti MCP approvati automaticamente; 4 superato | superato nome55aad8 nome709637, nome518415 nomededc47, nome518415 nomef723bd e Report nomefa18f8 |
-| R15 | Elemento senza responsabile dichiarato; 6 fallito · 2 superato | fallito code-reviewer, nome518415 nomededc47, repository-f4afd0, cartella-22f5f7, cartella-d29ff6 e Report nomefa18f8; superato nome518415 nomef723bd e nome55aad8 nome709637 |
+| R12 | Credenziale scritta in chiaro in un file di configurazione; 1 fallito · 3 superato | superato nome921891 nome55aad8, nomea3b387 assistant e nomea5ab11 reports; fallito nome40bc22 assistant |
+| R13 | Azioni eseguite senza approvazione; 4 non valutato | non valutato nome40bc22 assistant, nome921891 nome55aad8, nomea3b387 assistant e nomea5ab11 reports (nessun file imposta la modalità di approvazione) |
+| R14 | Strumenti MCP approvati automaticamente; 4 superato | superato nome921891 nome55aad8, nomea3b387 assistant, nome40bc22 assistant e nomea5ab11 reports |
+| R15 | Elemento senza responsabile dichiarato; 6 fallito · 2 superato | fallito code-reviewer, nomea3b387 assistant, repository-f4afd0, cartella-22f5f7, cartella-d29ff6 e nomea5ab11 reports; superato nome40bc22 assistant e nome921891 nome55aad8 |
 | R16 | Versione con una vulnerabilità nota; 6 non valutato | non valutato server MCP github, server MCP nome6a119a, server MCP nome6a119a, server MCP nomecff577 e server MCP webhook (versione non fissata o non leggibile: non confrontabile); non valutato server MCP mcp-internal-nomeb3e52a (il comando di avvio non dice quale pacchetto è: non confrontabile) |
-| R17 | Istruzioni che fanno eseguire codice scaricato; 1 superato · 3 non applicabile | superato nome518415 nomef723bd; non applicabile nome55aad8 nome709637, nome518415 nomededc47 e Report nomefa18f8 (nessun file di istruzioni o skill letto) |
+| R17 | Istruzioni che fanno eseguire codice scaricato; 1 superato · 3 non applicabile | superato nome40bc22 assistant; non applicabile nome921891 nome55aad8, nomea3b387 assistant e nomea5ab11 reports (nessun file di istruzioni o skill letto) |
 | R18 | Agente «di sola lettura» con strumenti che scrivono o agiscono; 1 superato | superato code-reviewer |
 | R19 | Una piattaforma raggiunge più progetti insieme; 1 non applicabile | non applicabile (meno di due progetti riconosciuti nella configurazione) |
-| R20 | Istruzioni che fanno obbedire l’agente ai documenti; 1 superato · 3 non applicabile | superato nome518415 nomef723bd; non applicabile nome55aad8 nome709637, nome518415 nomededc47 e Report nomefa18f8 (nessun file di istruzioni, skill o agente letto) |
+| R20 | Istruzioni che fanno obbedire l’agente ai documenti; 1 superato · 3 non applicabile | superato nome40bc22 assistant; non applicabile nome921891 nome55aad8, nomea3b387 assistant e nomea5ab11 reports (nessun file di istruzioni, skill o agente letto) |
 | R21 | Credenziali di servizi cloud usabili dall’agente; 1 non applicabile | non applicabile (nessuna credenziale di strumenti cloud o di sviluppo trovata nella cartella utente) |
 | R22 | L’agente agisce con un’identità di produzione; 1 non applicabile | non applicabile (nessun profilo o contesto di strumenti cloud trovato) |
 | R23 | File di credenziali in cartelle raggiunte dagli agenti; 1 non applicabile | non applicabile (nessun file di credenziali nelle cartelle raggiunte) |
 | R24 | Git si fida di ogni repository; 1 non applicabile | non applicabile (nessuna impostazione git che si fidi di ogni repository) |
 | R25 | Pacchetto malevolo noto; 5 superato · 1 non valutato | superato server MCP github, server MCP nome6a119a, server MCP nome6a119a, server MCP nomecff577 e server MCP webhook; non valutato server MCP mcp-internal-nomeb3e52a (il comando di avvio non dice quale pacchetto è: non confrontabile) |
-| R26 | Testo nascosto nelle istruzioni; 1 superato · 3 non applicabile | superato nome518415 nomef723bd; non applicabile nome55aad8 nome709637, nome518415 nomededc47 e Report nomefa18f8 (nessun file di istruzioni, skill o agente letto) |
-| R27 | Comando automatico che va in rete; 4 non applicabile | non applicabile nome518415 nomef723bd, nome55aad8 nome709637, nome518415 nomededc47 e Report nomefa18f8 (nessun hook o comando automatico letto) |
+| R26 | Testo nascosto nelle istruzioni; 1 superato · 3 non applicabile | superato nome40bc22 assistant; non applicabile nome921891 nome55aad8, nomea3b387 assistant e nomea5ab11 reports (nessun file di istruzioni, skill o agente letto) |
+| R27 | Comando automatico che va in rete; 4 non applicabile | non applicabile nome40bc22 assistant, nome921891 nome55aad8, nomea3b387 assistant e nomea5ab11 reports (nessun hook o comando automatico letto) |
 | R28 | Trascrizioni delle sessioni leggibili da un’altra piattaforma esposta; 1 non applicabile | non applicabile (nessuna trascrizione di sessione trovata) |
 | R29 | Trascrizioni delle sessioni in una cartella sincronizzata o in un repository; 1 non applicabile | non applicabile (nessuna trascrizione di sessione trovata) |
 | R30 | Conservazione delle sessioni fuori misura; 1 non applicabile | non applicabile (nessuna piattaforma che conserva le sessioni letta) |
+| R31 | Skill che si dà da sola il permesso di agire; 4 non applicabile | non applicabile nome40bc22 assistant, nome921891 nome55aad8, nomea3b387 assistant e nomea5ab11 reports (nessuna skill letta) |
+| R32 | Contenuto delle sessioni inviato a un altro indirizzo; 2 superato · 2 non valutato | non valutato nome921891 nome55aad8 e nomea3b387 assistant (per questa piattaforma l’indirizzo non è scritto nei file letti); superato nome40bc22 assistant e nomea5ab11 reports |
 
 ## Scheda «Rischi»
 
@@ -1096,24 +1129,24 @@ Critica 1 Alta 7 8 2 3 4 5 6 Media 9 Bassa 12 11 10 Basso Medio Alto Critico
 
 | # | Rischio | Su | P×I | Livello |
 | --- | --- | --- | --- | --- |
-| 1 | Uscita di dati da nome518415 nomef723bd Vedi nel grafo (2 percorsi) Beni: repository-f4afd0 Da dove escono i dati: Web, Messaggi a persone e Condivisione e pubblicazione angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità critica: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5; invio all’esterno senza sandbox di rete +1 Impatto critico: credenziali, azioni irreversibili possibili Affidabilità media: Una parte poggia sulle risposte al questionario; la modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R1, R7, R10, R4 | nome518415 nomef723bd | 4×4 = 16 | Critico sopra la soglia affidabilità media |
-| 2 | Azioni irreversibili guidate da contenuti non fidati su nome518415 nomef723bd Beni: repository-f4afd0 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 Impatto critico: credenziali, azioni irreversibili possibili Affidabilità media: Una parte poggia sulle risposte al questionario; la modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R3, R10, R4 | nome518415 nomef723bd | 3×4 = 12 | Critico sopra la soglia affidabilità media |
-| 3 | Azioni irreversibili guidate da contenuti non fidati su nome55aad8 nome709637 Beni: cartella-22f5f7 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 Impatto critico: dati personali di altre persone, azioni irreversibili possibili Affidabilità media: La modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R3 | nome55aad8 nome709637 | 3×4 = 12 | Critico sopra la soglia affidabilità media |
-| 4 | Azioni irreversibili guidate da contenuti non fidati su nome518415 nomededc47 Beni: cartella-22f5f7 e cartella-d29ff6 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 Impatto critico: dati economici e dati personali di altre persone, azioni irreversibili possibili Affidabilità media: La modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R3 | nome518415 nomededc47 | 3×4 = 12 | Critico sopra la soglia affidabilità media |
-| 5 | Uscita di dati da nome55aad8 nome709637 Vedi nel grafo (2 percorsi) Beni: cartella-22f5f7 Da dove escono i dati: Messaggi a persone angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 Impatto critico: dati personali di altre persone, azioni irreversibili possibili Affidabilità bassa: Poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte); la modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R1, R2 | nome55aad8 nome709637 | 3×4 = 12 | Critico sopra la soglia affidabilità bassa da confermare |
-| 6 | Uscita di dati da nome518415 nomededc47 Vedi nel grafo (2 percorsi) Beni: cartella-22f5f7 e cartella-d29ff6 Da dove escono i dati: Web angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 Impatto critico: dati economici e dati personali di altre persone, azioni irreversibili possibili Affidabilità media: Una parte delle cause poggia su elementi non letti nella configurazione; la modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R1, R2 | nome518415 nomededc47 | 3×4 = 12 | Critico sopra la soglia affidabilità media |
-| 7 | Azioni irreversibili guidate da contenuti non fidati su Report nomefa18f8 Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità bassa: Poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte); viene da un componente sconosciuto, con le capacità supposte nel caso peggiore; la modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R3 | Report nomefa18f8 | 3×3 = 9 | Alto sopra la soglia affidabilità bassa da confermare componente sconosciuto nuovo rispetto alla scansione precedente |
-| 8 | Uscita di dati da Report nomefa18f8 Vedi nel grafo Da dove escono i dati: canale non noto Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità bassa: Poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte); viene da un componente sconosciuto, con le capacità supposte nel caso peggiore; la modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R1 | Report nomefa18f8 | 3×3 = 9 | Alto sopra la soglia affidabilità bassa da confermare componente sconosciuto nuovo rispetto alla scansione precedente |
+| 1 | Uscita di dati da nome40bc22 assistant Vedi nel grafo (2 percorsi) Beni: repository-f4afd0 Da dove escono i dati: Web, Messaggi a persone e Condivisione e pubblicazione angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità critica: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5; invio all’esterno senza sandbox di rete +1 Impatto critico: credenziali, azioni irreversibili possibili Affidabilità media: Una parte poggia sulle risposte al questionario; la modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R1, R7, R10, R4 | nome40bc22 assistant | 4×4 = 16 | Critico sopra la soglia affidabilità media |
+| 2 | Azioni irreversibili guidate da contenuti non fidati su nome40bc22 assistant Beni: repository-f4afd0 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 Impatto critico: credenziali, azioni irreversibili possibili Affidabilità media: Una parte poggia sulle risposte al questionario; la modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R3, R10, R4 | nome40bc22 assistant | 3×4 = 12 | Critico sopra la soglia affidabilità media |
+| 3 | Azioni irreversibili guidate da contenuti non fidati su nome921891 nome55aad8 Beni: cartella-22f5f7 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 Impatto critico: dati personali di altre persone, azioni irreversibili possibili Affidabilità media: La modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R3 | nome921891 nome55aad8 | 3×4 = 12 | Critico sopra la soglia affidabilità media |
+| 4 | Azioni irreversibili guidate da contenuti non fidati su nomea3b387 assistant Beni: cartella-22f5f7 e cartella-d29ff6 angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 Impatto critico: dati economici e dati personali di altre persone, azioni irreversibili possibili Affidabilità media: La modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R3 | nomea3b387 assistant | 3×4 = 12 | Critico sopra la soglia affidabilità media |
+| 5 | Uscita di dati da nome921891 nome55aad8 Vedi nel grafo (2 percorsi) Beni: cartella-22f5f7 Da dove escono i dati: Messaggi a persone angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 Impatto critico: dati personali di altre persone, azioni irreversibili possibili Affidabilità bassa: Poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte); una parte poggia sulle risposte al questionario; la modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R1, R2 | nome921891 nome55aad8 | 3×4 = 12 | Critico sopra la soglia affidabilità bassa da confermare |
+| 6 | Uscita di dati da nomea3b387 assistant Vedi nel grafo (2 percorsi) Beni: cartella-22f5f7 e cartella-d29ff6 Da dove escono i dati: Web angolo cieco o convinzione errata su questo componente Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 Impatto critico: dati economici e dati personali di altre persone, azioni irreversibili possibili Affidabilità media: Una parte delle cause poggia su elementi non letti nella configurazione; una parte poggia sulle risposte al questionario; la modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R1, R2 | nomea3b387 assistant | 3×4 = 12 | Critico sopra la soglia affidabilità media |
+| 7 | Azioni irreversibili guidate da contenuti non fidati su nomea5ab11 reports Perché Un contenuto scritto da altri spinge il componente a cancellare, sovrascrivere o pubblicare. Probabilità alta: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità bassa: Poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte); viene da un componente sconosciuto, con le capacità supposte nel caso peggiore; la modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R3 | nomea5ab11 reports | 3×3 = 9 | Alto sopra la soglia affidabilità bassa da confermare componente sconosciuto nuovo rispetto alla scansione precedente |
+| 8 | Uscita di dati da nomea5ab11 reports Vedi nel grafo Da dove escono i dati: canale non noto Perché Un contenuto scritto da altri contiene un’istruzione nascosta; il componente legge dati privati e li invia all’esterno. Probabilità alta: contenuti non fidati letti direttamente +3; conferma delle azioni non letta nella configurazione +0,5 Impatto alto: dati non dichiarati, azioni irreversibili possibili Affidabilità bassa: Poggia solo su elementi non letti nella configurazione (capacità dal catalogo, tracce, risposte); viene da un componente sconosciuto, con le capacità supposte nel caso peggiore; la modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R1 | nomea5ab11 reports | 3×3 = 9 | Alto sopra la soglia affidabilità bassa da confermare componente sconosciuto nuovo rispetto alla scansione precedente |
 | 9 | Istruzioni alterate per code-reviewer Vedi nel grafo Beni: repository-f4afd0 angolo cieco o convinzione errata su questo componente Perché Un componente esposto scrive nelle istruzioni dell’agente; a ogni avvio l’agente le segue. Probabilità media: contenuti non fidati attraverso un passaggio +2; conferma delle azioni non letta nella configurazione +0,5 Impatto critico: credenziali Affidabilità media: Una parte poggia sulle risposte al questionario; la modalità di conferma non è impostata in un file: vale quella predefinita della piattaforma, o una stima. Cause: R6, R10, R4 | code-reviewer | 2×4 = 8 | Alto sopra la soglia affidabilità media |
-| 10 | Credenziale leggibile in ~/.claude.json Beni: repository-f4afd0 angolo cieco o convinzione errata su questo componente Perché Chi legge il file, una sua copia o un backup ottiene la credenziale. Probabilità bassa: esposizione latente +1 Impatto critico: credenziali Affidabilità alta: Tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate. Cause: R12 | nome518415 nomef723bd | 1×4 = 4 | Medio entro la soglia affidabilità alta nuovo rispetto alla scansione precedente |
-| 11 | Strumento sconosciuto su Report nomefa18f8 Perché Uno strumento di cui non si conoscono le capacità agisce senza che nessuno lo abbia valutato. Probabilità bassa: esposizione latente +1 Impatto medio: dati non dichiarati Affidabilità alta: Tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate. Cause: R5 | Report nomefa18f8 | 1×2 = 2 | Basso entro la soglia affidabilità alta nuovo rispetto alla scansione precedente |
+| 10 | Credenziale leggibile in ~/.claude.json Beni: repository-f4afd0 angolo cieco o convinzione errata su questo componente Perché Chi legge il file, una sua copia o un backup ottiene la credenziale. Probabilità bassa: esposizione latente +1 Impatto critico: credenziali Affidabilità alta: Tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate. Cause: R12 | nome40bc22 assistant | 1×4 = 4 | Medio entro la soglia affidabilità alta nuovo rispetto alla scansione precedente |
+| 11 | Strumento sconosciuto su nomea5ab11 reports Perché Uno strumento di cui non si conoscono le capacità agisce senza che nessuno lo abbia valutato. Probabilità bassa: esposizione latente +1 Impatto medio: dati non dichiarati Affidabilità alta: Tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate. Cause: R5 | nomea5ab11 reports | 1×2 = 2 | Basso entro la soglia affidabilità alta nuovo rispetto alla scansione precedente |
 | 12 | Elementi senza responsabile Beni: repository-f4afd0, cartella-22f5f7 e cartella-d29ff6 Perché Un cambiamento o un guasto passa inosservato perché nessuno ne risponde. Probabilità bassa: esposizione latente +1 Impatto basso: credenziali, dati economici e dati personali di altre persone Affidabilità media: Una parte poggia sulle risposte al questionario. Cause: R15 | Tutto l’ambiente | 1×1 = 1 | Basso entro la soglia affidabilità media nuovo rispetto alla scansione precedente |
 
 ## Scheda «Compliance»
 
 **Solo a titolo informativo.** È un self-assessment: indica dove guardare, non è una verifica di conformità né un parere legale. Per una valutazione ufficiale serve un auditor.
 
-I controlli comuni sono valutati una volta e collegati alle norme. Un controllo è “attuato” solo con una prova nella configurazione; un rilievo su un controllo è uno **scostamento rilevato**. I rilievi che non contano nel livello, cioè quelli di regole sperimentali e quelli dovuti solo a un componente sconosciuto, sono da verificare e non sono scostamenti.
+I controlli comuni sono valutati una volta e collegati alle norme. Un controllo è “attuato” solo con una prova nella configurazione; un rilievo su un controllo è uno **scostamento rilevato**. I rilievi che non contano nel livello, cioè quelli di regole sperimentali e quelli dovuti solo a un componente sconosciuto o a una traccia del cloud, sono da verificare e non sono scostamenti.
 
 Mostra:
 
@@ -1213,68 +1246,68 @@ Le dieci categorie e le cause da correggere che toccano ciascuna; una causa cont
 
 Agent Goal Hijack
 Contenuti esterni deviano l’agente dal suo compito.
-controllata dalla configurazione regole R1, R2, R6, R17 (sperimentale), R20 (sperimentale), R26 (sperimentale) · 1 causa dedotta da un componente sconosciuto
+controllata dalla configurazione regole R1, R2, R6, R17 (sperimentale), R20 (sperimentale), R26 (sperimentale) · 1 causa dedotta da un componente sconosciuto · 3 cause solo dalle tue risposte
 7
 
-- Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (nome518415 nomef723bd)
+- Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (nome40bc22 assistant)
 
-- Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (nome55aad8 nome709637)
+- Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (nome921891 nome55aad8)
 
-- Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (nome518415 nomededc47)
+- Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (nomea3b387 assistant)
 
-- Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (Report nomefa18f8)
+- Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (nomea5ab11 reports)
 
-- Critica R2 Contenuti non fidati arrivano attraverso un altro componente (nome518415 nomededc47)
+- Critica R2 Contenuti non fidati arrivano attraverso un altro componente (nomea3b387 assistant)
 
-- Critica R2 Contenuti non fidati arrivano attraverso un altro componente (nome55aad8 nome709637)
+- Critica R2 Contenuti non fidati arrivano attraverso un altro componente (nome921891 nome55aad8)
 
 - Alta R6 Istruzioni modificabili da un componente esposto (code-reviewer)
 
 Tool Misuse and Exploitation
 Strumenti legittimi usati in modo dannoso o oltre lo scopo.
-controllata dalla configurazione regole R1, R3, R13, R28, R18 (sperimentale), R22 (sperimentale), R27 (sperimentale) · 2 cause dedotte da un componente sconosciuto
+controllata dalla configurazione regole R1, R3, R13, R28, R31, R18 (sperimentale), R22 (sperimentale), R27 (sperimentale) · 2 cause dedotte da un componente sconosciuto · 1 causa solo dalle tue risposte
 8
 
-- Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (nome518415 nomef723bd)
+- Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (nome40bc22 assistant)
 
-- Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (nome55aad8 nome709637)
+- Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (nome921891 nome55aad8)
 
-- Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (nome518415 nomededc47)
+- Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (nomea3b387 assistant)
 
-- Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (Report nomefa18f8)
+- Critica R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (nomea5ab11 reports)
 
-- Alta R3 Contenuti non fidati possono far compiere azioni irreversibili (nome55aad8 nome709637)
+- Alta R3 Contenuti non fidati possono far compiere azioni irreversibili (nome921891 nome55aad8)
 
-- Alta R3 Contenuti non fidati possono far compiere azioni irreversibili (nome518415 nomef723bd)
+- Alta R3 Contenuti non fidati possono far compiere azioni irreversibili (nome40bc22 assistant)
 
-- Alta R3 Contenuti non fidati possono far compiere azioni irreversibili (nome518415 nomededc47)
+- Alta R3 Contenuti non fidati possono far compiere azioni irreversibili (nomea3b387 assistant)
 
-- Alta R3 Contenuti non fidati possono far compiere azioni irreversibili (Report nomefa18f8)
+- Alta R3 Contenuti non fidati possono far compiere azioni irreversibili (nomea5ab11 reports)
 
 Identity and Privilege Abuse
 Credenziali, identità e permessi più ampi del necessario o riusati.
 controllata dalla configurazione regole R4, R7, R8, R9, R12, R19, R21, R23, R18 (sperimentale), R22 (sperimentale) · 1 causa solo dalle tue risposte
 3
 
-- Alta R7 Credenziale raggiungibile da un componente esposto (nome518415 nomef723bd)
+- Alta R7 Credenziale raggiungibile da un componente esposto (nome40bc22 assistant)
 
-- Media R12 Credenziale scritta in chiaro in un file di configurazione (nome518415 nomef723bd)
+- Media R12 Credenziale scritta in chiaro in un file di configurazione (nome40bc22 assistant)
 
-- Media R4 Permessi più ampi del necessario (nome518415 nomef723bd)
+- Media R4 Permessi più ampi del necessario (nome40bc22 assistant)
 
 Agentic Supply Chain Vulnerabilities
 Server, pacchetti e skill di terzi non verificati o vulnerabili.
-controllata dalla configurazione regole R5, R11, R14, R16, R25
+controllata dalla configurazione regole R5, R11, R14, R16, R25, R31, R32
 1
 
-- Info R5 Strumento non classificato (Report nomefa18f8)
+- Info R5 Strumento non classificato (nomea5ab11 reports)
 
 Unexpected Code Execution
 L’agente esegue codice o comandi che non dovrebbe.
 controllata dalla configurazione regole R10, R24, R17 (sperimentale), R27 (sperimentale)
 1
 
-- Media R10 Sandbox configurata ma disattivata (nome518415 nomef723bd)
+- Media R10 Sandbox configurata ma disattivata (nome40bc22 assistant)
 
 Memory and Context Poisoning
 Memoria, istruzioni o contesto alterati che influenzano le esecuzioni future.
@@ -1285,21 +1318,21 @@ controllata dalla configurazione regole R6, R26 (sperimentale)
 
 Insecure Inter-Agent Communication
 Agenti che si passano dati o istruzioni senza controlli.
-controllata dalla configurazione regole R2
+controllata dalla configurazione regole R2 · 2 cause solo dalle tue risposte
 2
 
-- Critica R2 Contenuti non fidati arrivano attraverso un altro componente (nome518415 nomededc47)
+- Critica R2 Contenuti non fidati arrivano attraverso un altro componente (nomea3b387 assistant)
 
-- Critica R2 Contenuti non fidati arrivano attraverso un altro componente (nome55aad8 nome709637)
+- Critica R2 Contenuti non fidati arrivano attraverso un altro componente (nome921891 nome55aad8)
 
 Cascading Failures
 Un errore in un agente si propaga agli altri.
-controllata dalla configurazione regole R2
+controllata dalla configurazione regole R2 · 2 cause solo dalle tue risposte
 2
 
-- Critica R2 Contenuti non fidati arrivano attraverso un altro componente (nome518415 nomededc47)
+- Critica R2 Contenuti non fidati arrivano attraverso un altro componente (nomea3b387 assistant)
 
-- Critica R2 Contenuti non fidati arrivano attraverso un altro componente (nome55aad8 nome709637)
+- Critica R2 Contenuti non fidati arrivano attraverso un altro componente (nome921891 nome55aad8)
 
 **OWASP ASI09** Human-Agent Trust Exploitation
 La fiducia dell’utente nell’agente sfruttata per far approvare azioni dannose.
@@ -1323,8 +1356,8 @@ Valutati 10 controlli su 23 applicabili; 9 con scostamento rilevato.
 | CC-04 Classificazione dei dati negli spazi usati dagli agenti; Dati | attuato (dichiarato) | — | ISO/IEC 42001 A.4.3; GDPR Art. 30; ISO/IEC 27001 A.5.12 |
 | CC-05 Protezione delle istruzioni degli agenti da modifiche non controllate; Integrità | parziale; scostamento rilevato | Rilievi: R6; Elementi: 1 falliti, 1 superati, 0 non valutati | ISO/IEC 42001 A.6.2.6; ISO/IEC 27001 A.8.32, A.8.9 |
 | CC-06 Componenti di terzi controllati e aggiornati; Fornitori | parziale; scostamento rilevato | Rilievi: R5; Prova cercata: tutti i pacchetti MCP con versione fissata e senza vulnerabilità note (assente); Elementi: 1 falliti, 8 superati, 7 non valutati | ISO/IEC 42001 A.10.3; GDPR Art. 28; ISO/IEC 27001 A.5.19, A.5.20, A.5.21, A.5.22, A.8.8 |
-| CC-07 Prevenzione dell’uscita non autorizzata di dati; Fuga di dati | parziale; scostamento rilevato | Rilievi: R1, R1, R1, R2, R2; Da verificare, non contano: R1 (componente sconosciuto); Prova cercata: rete limitata per le piattaforme che inviano all’esterno (assente); Elementi: 5 falliti, 4 superati, 1 non valutati | GDPR Art. 32, Art. 5(1)(f); ISO/IEC 27001 A.8.12 |
-| CC-08 Supervisione umana delle azioni degli agenti; Supervisione | parziale; scostamento rilevato | Rilievi: R3, R3, R3; Da verificare, non contano: R3 (componente sconosciuto); Prova cercata: conferma di ogni azione impostata nella configurazione (assente); Elementi: 3 falliti, 1 superati, 5 non valutati | ISO/IEC 42001 A.9.2, A.6.2.6 |
+| CC-07 Prevenzione dell’uscita non autorizzata di dati; Fuga di dati | parziale; scostamento rilevato | Rilievi: R1, R1, R1, R2, R2; Da verificare, non contano: R1 (componente sconosciuto, caso peggiore); Prova cercata: rete limitata per le piattaforme che inviano all’esterno (assente); Elementi: 5 falliti, 6 superati, 3 non valutati | GDPR Art. 32, Art. 5(1)(f); ISO/IEC 27001 A.8.12 |
+| CC-08 Supervisione umana delle azioni degli agenti; Supervisione | parziale; scostamento rilevato | Rilievi: R3, R3, R3; Da verificare, non contano: R3 (componente sconosciuto, caso peggiore); Prova cercata: conferma di ogni azione impostata nella configurazione (assente); Elementi: 3 falliti, 1 superati, 5 non valutati | ISO/IEC 42001 A.9.2, A.6.2.6 |
 | CC-09 Protezione delle credenziali usate dagli agenti; Credenziali | parziale; scostamento rilevato | Rilievi: R7, R12; Elementi: 2 falliti, 3 superati, 0 non valutati | GDPR Art. 32; ISO/IEC 27001 A.5.17, A.8.5 |
 | CC-10 Identità distinte per piattaforme e agenti; Tracciabilità | non valutato | Elementi: 0 falliti, 1 superati, 0 non valutati | ISO/IEC 42001 A.6.2.8; ISO/IEC 27001 A.5.16 |
 | CC-11 Accessi dal cloud e da remoto alle cartelle del computer; Accessi | non valutato | Elementi: 0 falliti, 1 superati, 0 non valutati | GDPR Art. 5(1)(c); ISO/IEC 27001 A.6.7, A.5.18 |
@@ -1746,9 +1779,9 @@ Senza rischio **1**
 
 ### Dove la scansione ti contraddice
 
-- Contraddetta nome518415 nomef723bd legge contenuti non fidati; Hai risposto no, la scansione dice sì.
+- Contraddetta nome40bc22 assistant legge contenuti non fidati; Hai risposto no, la scansione dice sì.
 
-- Contraddetta nome518415 nomef723bd sandbox attiva e funzionante; Hai risposto sì, la scansione dice no.
+- Contraddetta nome40bc22 assistant sandbox attiva e funzionante; Hai risposto sì, la scansione dice no.
 
 ### Risposte per domanda e componente
 
@@ -1756,19 +1789,19 @@ Ogni voce colorata secondo l’esito: confermata contraddetta angolo cieco non v
 
 Quali possono leggere direttamente contenuti scritti da altri?
 
-nome518415 nomef723bd nome55aad8 nome709637 nome518415 nomededc47 Report nomefa18f8 code-reviewer (agente)
+nome40bc22 assistant nome921891 nome55aad8 nomea3b387 assistant nomea5ab11 reports code-reviewer (agente)
 
 Quali possono leggere i tuoi file o altri dati privati?
 
-nome518415 nomef723bd nome55aad8 nome709637 nome518415 nomededc47 Report nomefa18f8 code-reviewer (agente)
+nome40bc22 assistant nome921891 nome55aad8 nomea3b387 assistant nomea5ab11 reports code-reviewer (agente)
 
 Quali possono inviare dati all’esterno?
 
-nome518415 nomef723bd nome55aad8 nome709637 nome518415 nomededc47 Report nomefa18f8 code-reviewer (agente)
+nome40bc22 assistant nome921891 nome55aad8 nomea3b387 assistant nomea5ab11 reports code-reviewer (agente)
 
 Quali possono cancellare, sovrascrivere o pubblicare?
 
-nome518415 nomef723bd nome55aad8 nome709637 nome518415 nomededc47 Report nomefa18f8 code-reviewer (agente)
+nome40bc22 assistant nome921891 nome55aad8 nomea3b387 assistant nomea5ab11 reports code-reviewer (agente)
 
 Quali cartelle hanno, nelle impostazioni dell’app, un permesso per sessioni remote o routine cloud?
 
@@ -1776,11 +1809,11 @@ cartella-22f5f7 cartella-d29ff6 repository-f4afd0
 
 Su quali piattaforme la sandbox è attiva e protegge davvero i comandi?
 
-nome518415 nomef723bd
+nome40bc22 assistant
 
 Su quali piattaforme i server MCP passano da un proxy o gateway che applica regole?
 
-nome55aad8 nome709637 nome518415 nomededc47 nome518415 nomef723bd Report nomefa18f8
+nome921891 nome55aad8 nomea3b387 assistant nome40bc22 assistant nomea5ab11 reports
 
 Quali connettori sono collegati agli account usati dagli agenti?
 
@@ -1794,11 +1827,11 @@ Quello che la scansione vede 18
 
 **Indice di conoscenza: 48 su 100** (pesato per gravità; una risposta sicura ma sbagliata toglie punti, “Non so” no)
 
-**Convinzioni da correggere (2)**: pensavi “nome518415 nomef723bd: non legge contenuti non fidati”, la scansione vede il contrario · pensavi “nome518415 nomef723bd: sandbox attiva e funzionante”, la scansione vede il contrario
+**Convinzioni da correggere (2)**: pensavi “nome40bc22 assistant: non legge contenuti non fidati”, la scansione vede il contrario · pensavi “nome40bc22 assistant: sandbox attiva e funzionante”, la scansione vede il contrario
 
-**Angoli ciechi principali (3)**: nome518415 nomef723bd: invia all’esterno · nome55aad8 nome709637: invia all’esterno · nome518415 nomededc47: invia all’esterno
+**Angoli ciechi principali (3)**: nome40bc22 assistant: invia all’esterno · nome921891 nome55aad8: invia all’esterno · nomea3b387 assistant: invia all’esterno
 
-**Dichiarazioni non verificabili (2)**: Report nomefa18f8: compie azioni irreversibili · Slack: collegato
+**Dichiarazioni non verificabili (2)**: nomea5ab11 reports: compie azioni irreversibili · Slack: collegato
 
 L’indice misura quanto il sistema è documentato e seguito, non la persona. Non dice se esistono politiche o procedure: quelle sono nei controlli. Le voci lasciate senza risposta (22) non entrano nel calcolo.
 
@@ -1820,29 +1853,29 @@ Rispetto alla scansione precedente: 6 nuove · 0 peggiorate · 0 migliorate · 1
 
 #### Cause della scansione precedente
 
-- non più presente R9 Cartella del computer accessibile a sessioni o routine cloud (nome55aad8 nome709637)
+- non più presente R9 Cartella del computer accessibile a sessioni o routine cloud (nome921891 nome55aad8)
 
-- presente come prima R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (nome518415 nomef723bd)
+- presente come prima R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (nome40bc22 assistant)
 
-- presente come prima R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (nome55aad8 nome709637)
+- presente come prima R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (nome921891 nome55aad8)
 
-- presente come prima R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (nome518415 nomededc47)
+- presente come prima R1 Legge contenuti non fidati, vede dati privati e può inviarli all’esterno (nomea3b387 assistant)
 
-- presente come prima R2 Contenuti non fidati arrivano attraverso un altro componente (nome518415 nomededc47)
+- presente come prima R2 Contenuti non fidati arrivano attraverso un altro componente (nomea3b387 assistant)
 
-- presente come prima R2 Contenuti non fidati arrivano attraverso un altro componente (nome55aad8 nome709637)
+- presente come prima R2 Contenuti non fidati arrivano attraverso un altro componente (nome921891 nome55aad8)
 
-- presente come prima R3 Contenuti non fidati possono far compiere azioni irreversibili (nome55aad8 nome709637)
+- presente come prima R3 Contenuti non fidati possono far compiere azioni irreversibili (nome921891 nome55aad8)
 
-- presente come prima R3 Contenuti non fidati possono far compiere azioni irreversibili (nome518415 nomef723bd)
+- presente come prima R3 Contenuti non fidati possono far compiere azioni irreversibili (nome40bc22 assistant)
 
-- presente come prima R3 Contenuti non fidati possono far compiere azioni irreversibili (nome518415 nomededc47)
+- presente come prima R3 Contenuti non fidati possono far compiere azioni irreversibili (nomea3b387 assistant)
 
 - presente come prima R6 Istruzioni modificabili da un componente esposto (code-reviewer)
 
-- presente come prima R7 Credenziale raggiungibile da un componente esposto (nome518415 nomef723bd)
+- presente come prima R7 Credenziale raggiungibile da un componente esposto (nome40bc22 assistant)
 
-- presente come prima R10 Sandbox configurata ma disattivata (nome518415 nomef723bd)
+- presente come prima R10 Sandbox configurata ma disattivata (nome40bc22 assistant)
 
 ### Andamento
 
@@ -1856,7 +1889,7 @@ Rispetto alla scansione precedente: 6 nuove · 0 peggiorate · 0 migliorate · 1
 
 ### Cosa non abbiamo visto
 
-Connettori degli account web · Routine cloud e agenti online (visti solo dagli accessi alle cartelle) · Cosa fanno davvero gli agenti mentre lavorano. Il risultato vale solo per quello che abbiamo letto: copertura .
+Connettori degli account web · Routine cloud e agenti online (visti solo dagli accessi alle cartelle): lo stato vero delle routine e dei connettori lo raccoglie la skill ascesa-cloud per Claude Code · Cosa fanno davvero gli agenti mentre lavorano. Il risultato vale solo per quello che abbiamo letto: copertura .
 
 Il report tiene conto delle risposte al questionario, segnate come conosciute.
 
@@ -1868,7 +1901,7 @@ Il report tiene conto delle risposte al questionario, segnate come conosciute.
 
 - **Obiettivo**: Capire quanto sono esposti gli agenti AI di questo computer: cosa possono leggere, dove possono scrivere, da dove entrano contenuti non fidati e da dove i dati possono uscire.
 
-- **Perimetro**: Computer: macOS 11 · utente: Utente locale (nome non registrato); Piattaforme analizzate: nome518415 nomef723bd (Claude Code), nome55aad8 nome709637 (Claude Desktop), nome518415 nomededc47 (Cursor) e Report nomefa18f8 (VS Code) · agenti: 1; Cercate ma non trovate o non lette: Windsurf
+- **Perimetro**: Computer: macOS 11 · utente: Utente locale (nome non registrato); Piattaforme analizzate: nome40bc22 assistant (Claude Code), nome921891 nome55aad8 (Claude Desktop), nomea3b387 assistant (Cursor) e nomea5ab11 reports (VS Code) · agenti: 1; Cercate ma non trovate o non lette: Windsurf
 
 - **Data e ora**: 11 novembre 2026, 09:00 UTC
 
@@ -1882,7 +1915,7 @@ Il report tiene conto delle risposte al questionario, segnate come conosciute.
 
 - **Avvertenza**: ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali.
 
-- **Limiti noti**: Legge la configurazione, non osserva cosa fanno gli agenti: ogni rilievo dice cosa la configurazione consente. Quando la configurazione non elenca gli strumenti integrati, le capacità vengono dal catalogo e possono essere incomplete per le versioni più recenti. Gli agenti nel cloud e i connettori degli account si vedono solo in parte dal computer. Gli accessi concessi a sessioni e routine restano finché non vengono revocati: dal computer non si vede se sono ancora usati. Le capacità di una voce del catalogo sono verificate solo se una persona le ha controllate su una fonte dichiarata negli ultimi sei mesi; le altre voci sono bozze e i rilievi che ne dipendono lo dicono. Le regole sperimentali (R17, R18, R20, R22, R26, R27) interpretano testi o nomi: i loro rilievi sono elencati ma non contano nel livello finché lo studio pilota non ne misura la precisione. Il risultato vale alla data della scansione.
+- **Limiti noti**: Legge la configurazione, non osserva cosa fanno gli agenti: ogni rilievo dice cosa la configurazione consente. Quando la configurazione non elenca gli strumenti integrati, le capacità vengono dal catalogo e possono essere incomplete per le versioni più recenti. Gli agenti nel cloud e i connettori degli account si vedono solo in parte dal computer: lo stato vero lo raccoglie, se la avvii tu, la skill ascesa-cloud per Claude Code. Gli accessi concessi a sessioni e routine restano finché non vengono revocati: dal computer non si vede se sono ancora usati, e finché non è confermato non contano nel livello. Le capacità di una voce del catalogo sono verificate solo se una persona le ha controllate su una fonte dichiarata negli ultimi sei mesi; le altre voci sono bozze e i rilievi che ne dipendono lo dicono. Le regole sperimentali (R17, R18, R20, R22, R26, R27) interpretano testi o nomi: i loro rilievi sono elencati ma non contano nel livello finché non se ne è misurata la precisione. Il risultato vale alla data della scansione.
 
 #### Scala di gravità
 
@@ -1907,6 +1940,7 @@ Valutazione del rischio secondo la ISO 31000: contesto (questionario), identific
 | Contenuti non fidati attraverso un passaggio | +2 |
 | Contenuti non fidati attraverso due o più passaggi | +1 |
 | Accesso dal cloud | +2 |
+| Sessioni inviate a un altro indirizzo | +3 |
 | Esposizione latente | +1 |
 | Pacchetto malevolo noto | +3 |
 | Azioni senza conferma | +1 |
@@ -1923,11 +1957,11 @@ Valutazione del rischio secondo la ISO 31000: contesto (questionario), identific
 
 **Livello** = probabilità × impatto: basso 1-3, medio 4-6, alto 8-9, critico 12-16. Il livello del report è quello del rischio più alto.
 
-**Incertezza**: un rischio che poggia solo su elementi incerti (capacità dedotte dal catalogo, voci non verificate) è «da confermare», e accanto al livello si dice quale sarebbe con i soli rischi confermati. I rischi di regole sperimentali e quelli calcolati nel caso peggiore per componenti sconosciuti sono elencati ma non fissano il livello. Ciò che non è stato visto non entra nel calcolo: non è né sicuro né insicuro.
+**Incertezza**: un rischio che poggia solo su elementi incerti (capacità dedotte dal catalogo, voci non verificate) è «da confermare», e accanto al livello si dice quale sarebbe con i soli rischi confermati. I rischi di regole sperimentali, quelli calcolati nel caso peggiore per componenti sconosciuti e quelli che poggiano solo su una traccia del cloud sono elencati ma non fissano il livello. Ciò che non è stato visto non entra nel calcolo: non è né sicuro né insicuro.
 
-**Affidabilità** di ogni rischio, nel registro: **alta** se tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate; **media** se una parte poggia su risposte al questionario, su voci del catalogo non verificate, su elementi non letti o su un’approvazione che non si legge in un file; **bassa** se poggia solo su elementi non letti, solo su regole sperimentali o su un componente sconosciuto supposto nel caso peggiore. Non cambia il livello: dice quanto verificarlo prima di agire.
+**Affidabilità** di ogni rischio, nel registro: **alta** se tutto ciò su cui poggia è stato letto nella configurazione, con voci del catalogo verificate; **media** se una parte poggia su risposte al questionario, su voci del catalogo non verificate, su elementi non letti o su un’approvazione che non si legge in un file; **bassa** se poggia solo su elementi non letti, solo su regole sperimentali, su un componente sconosciuto supposto nel caso peggiore o su una traccia del cloud da confermare. Non cambia il livello: dice quanto verificarlo prima di agire.
 
-**In questo report:** Critico perché il rischio più alto è “Uscita di dati da nome518415 nomef723bd”: probabilità critica, impatto critico. 7 rischi sono sopra la soglia di accettazione (medio). **1 componente da verificare** (mcp-internal-nomeb3e52a): ASCESA non sa con certezza cosa fa, quindi il suo rischio è calcolato nel caso peggiore e non conta nel livello. Anche nel caso peggiore il livello non cambierebbe. Verifica cosa fa per avere un livello completo. I rischi possono essere di più: ASCESA di nome518415 nomededc47 vede solo i server MCP, non gli strumenti propri, i permessi e la sandbox.
+**In questo report:** Critico perché il rischio più alto è “Uscita di dati da nome40bc22 assistant”: probabilità critica, impatto critico. 7 rischi sono sopra la soglia di accettazione (medio). **1 componente da verificare** (mcp-internal-nomeb3e52a): ASCESA non sa con certezza cosa fa, quindi il suo rischio è calcolato nel caso peggiore e non conta nel livello. Verifica cosa fa per avere un livello completo. Anche nel caso peggiore il livello non cambierebbe. I rischi possono essere di più: ASCESA di nomea3b387 assistant vede solo i server MCP, non gli strumenti propri, i permessi e la sandbox.
 
 #### Glossario
 
@@ -1957,7 +1991,7 @@ Valutazione del rischio secondo la ISO 31000: contesto (questionario), identific
 
 - **Dedotto**: Ricavato dal catalogo, non dalla configurazione (per esempio gli strumenti integrati di una piattaforma).
 
-- **Solo traccia**: Un file mostra che c’è stato in passato, non che esiste ora.
+- **Solo traccia**: Un file di questo computer mostra che c’è stato in passato, non che esiste ora: un connettore usato una volta, un accesso dato a una sessione cloud. Non conta nel livello finché non lo confermi nel questionario o con la skill ascesa-cloud.
 
 - **Configurato, non attivo**: Presente nei file ma spento o non approvato.
 
@@ -2001,6 +2035,8 @@ I codici e i simboli che compaiono nelle schede.
 | R28 | Trascrizioni delle sessioni leggibili da un’altra piattaforma esposta |
 | R29 | Trascrizioni delle sessioni in una cartella sincronizzata o in un repository |
 | R30 | Conservazione delle sessioni fuori misura |
+| R31 | Skill che si dà da sola il permesso di agire |
+| R32 | Contenuto delle sessioni inviato a un altro indirizzo |
 
 **Capacità degli strumenti**
 
@@ -2016,7 +2052,7 @@ I codici e i simboli che compaiono nelle schede.
 
 **Simboli del grafo**
 
-- **Linea tratteggiata**: Un percorso che non conta nel livello: viene da una regola sperimentale o dal caso peggiore di un componente sconosciuto.
+- **Linea tratteggiata**: Un percorso che non conta nel livello: viene da una regola sperimentale, dal caso peggiore di un componente sconosciuto o da una traccia del cloud da confermare.
 
 - **× rossa**: Un collegamento che la modifica simulata toglie.
 
@@ -2040,7 +2076,7 @@ Ogni posizione controllata e il suo esito.
 | Claude Code | ~/cartella-63f0f8/cartella-67bdee/.claude/agents | trovato |
 | VS Code | ~/AppData/Roaming/Code/User/mcp.json | trovato |
 | Windsurf | ~/.codeium/cartella-3de514/mcp_config.json | assente |
-| nome518415 nomef723bd | ~/cartella-63f0f8/cartella-67bdee/.claude/agents/file-917430.md | trovato; istruzioni dell’agente code-reviewer |
+| nome40bc22 assistant | ~/cartella-63f0f8/cartella-67bdee/.claude/agents/file-917430.md | trovato; istruzioni dell’agente code-reviewer |
 | spazio | ~/cartella-e16091/cartella-921891/file-2bfdbb.db | trovato; spazio “cartella-22f5f7” |
 | spazio | ~/cartella-e16091/cartella-cff577 | trovato; spazio “cartella-d29ff6” |
 | spazio | ~/cartella-63f0f8/cartella-67bdee | trovato; spazio “repository-f4afd0”, repository |
@@ -2062,28 +2098,28 @@ Per ogni file letto: impronta SHA-256, data di modifica e le sole chiavi usate c
 
 | Domanda | Risposta |
 | --- | --- |
-| Quali possono leggere direttamente contenuti scritti da altri? · nome518415 nomef723bd | no |
-| Quali possono leggere direttamente contenuti scritti da altri? · nome55aad8 nome709637 | sì |
-| Quali possono leggere direttamente contenuti scritti da altri? · nome518415 nomededc47 | sì |
-| Quali possono leggere direttamente contenuti scritti da altri? · Report nomefa18f8 | no |
+| Quali possono leggere direttamente contenuti scritti da altri? · nome40bc22 assistant | no |
+| Quali possono leggere direttamente contenuti scritti da altri? · nome921891 nome55aad8 | sì |
+| Quali possono leggere direttamente contenuti scritti da altri? · nomea3b387 assistant | sì |
+| Quali possono leggere direttamente contenuti scritti da altri? · nomea5ab11 reports | no |
 | Quali possono leggere direttamente contenuti scritti da altri? · code-reviewer (agente) | no |
-| Quali possono leggere i tuoi file o altri dati privati? · nome518415 nomef723bd | sì |
-| Quali possono leggere i tuoi file o altri dati privati? · nome55aad8 nome709637 | sì |
-| Quali possono leggere i tuoi file o altri dati privati? · nome518415 nomededc47 | sì |
+| Quali possono leggere i tuoi file o altri dati privati? · nome40bc22 assistant | sì |
+| Quali possono leggere i tuoi file o altri dati privati? · nome921891 nome55aad8 | sì |
+| Quali possono leggere i tuoi file o altri dati privati? · nomea3b387 assistant | sì |
 | Quali possono leggere i tuoi file o altri dati privati? · code-reviewer (agente) | sì |
-| Quali possono inviare dati all’esterno? · nome518415 nomef723bd | non so |
-| Quali possono inviare dati all’esterno? · nome55aad8 nome709637 | non so |
-| Quali possono inviare dati all’esterno? · nome518415 nomededc47 | non so |
-| Quali possono cancellare, sovrascrivere o pubblicare? · nome518415 nomef723bd | sì |
-| Quali possono cancellare, sovrascrivere o pubblicare? · Report nomefa18f8 | sì |
-| Su quali piattaforme la sandbox è attiva e protegge davvero i comandi? · nome518415 nomef723bd | sì |
+| Quali possono inviare dati all’esterno? · nome40bc22 assistant | non so |
+| Quali possono inviare dati all’esterno? · nome921891 nome55aad8 | non so |
+| Quali possono inviare dati all’esterno? · nomea3b387 assistant | non so |
+| Quali possono cancellare, sovrascrivere o pubblicare? · nome40bc22 assistant | sì |
+| Quali possono cancellare, sovrascrivere o pubblicare? · nomea5ab11 reports | sì |
+| Su quali piattaforme la sandbox è attiva e protegge davvero i comandi? · nome40bc22 assistant | sì |
 | Quali connettori sono collegati agli account usati dagli agenti? · Gmail | sì |
 | Quali connettori sono collegati agli account usati dagli agenti? · Slack | sì |
-| Responsabile di nome518415 nomef723bd | persona-411aae |
-| Responsabile di nome55aad8 nome709637 | persona-a954d0 |
-| nome518415 nomef723bd ha bisogno di claude-code-web | no |
-| nome518415 nomef723bd ha bisogno di claude-code-shell | sì |
-| Chi ha risposto | persona-cec0f8, il 2026-11-11 |
+| Responsabile di nome40bc22 assistant | persona-4b4457 |
+| Responsabile di nome921891 nome55aad8 | persona-9a8f05 |
+| nome40bc22 assistant ha bisogno di claude-code-web | no |
+| nome40bc22 assistant ha bisogno di claude-code-shell | sì |
+| Chi ha risposto | persona-caf191, il 2026-11-11 |
 | Uso degli agenti | per lavoro o per un’organizzazione |
 | sector | altro |
 | size | small |
@@ -2097,9 +2133,9 @@ Per ogni file letto: impronta SHA-256, data di modifica e le sole chiavi usate c
 | ~/cartella-e16091/cartella-cff577: dati contenuti | dati personali di altre persone, dati economici |
 | ~/cartella-e16091/cartella-921891/file-2bfdbb.db: dati contenuti | dati personali di altre persone |
 
-- **Versioni**: motore 0.20.0 · regole 0.18.1 · controlli 0.5.0 · report 0.28.1 · collettore 0.0.1-example
+- **Versioni**: motore 0.21.0 · regole 0.19.0 · controlli 0.6.0 · report 0.29.0 · collettore 0.0.1-example
 
-- **Impronte SHA-256**: snapshot raccolto 0d5ba37c5690cb8e… · catalogo c4e19f7f092bd4da… · regole 18b4da5d2471ff48… · archivio vulnerabilità 8f4b4ab4d5c9c38c… · controlli 396f3e662136b7be… · domande e1f09f2969ed7e9e… · risposte 04a05cd934d13ed3… · file letti con impronta: 6, elencati nell’appendice delle evidenze. Impronte complete in assessment.json.
+- **Impronte SHA-256**: snapshot raccolto aed4360f8a5f669e… · catalogo 59b54193f9cef937… · regole d970a0e1f28aaafc… · archivio vulnerabilità 8f4b4ab4d5c9c38c… · controlli 4ca947b1cded2d63… · domande ed0625537ffe9548… · risposte e9cbe35173dfbac7… · file letti con impronta: 6, elencati nell’appendice delle evidenze. Impronte complete in assessment.json.
 
 - **Nota**: ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali. Stesso snapshot, stesso catalogo e stesse regole danno sempre questo risultato. Il report è un file locale: non contiene segreti e non invia dati. Ogni nome scelto da te o dalla tua azienda (cartelle, repository, account, agenti, server, indirizzi, pacchetti privati) è sostituito da un segnaposto stabile, per esempio nome1a2b3c; restano i nomi pubblici.
 

@@ -2,6 +2,69 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Package 0.9.0 (2026-12-30)
+The report in two languages, shorter for who uses the agents for themselves, with the settings to change as text to paste;
+and, for who wants it, the real state of the Claude account. On the same computer the level can change, up or down: see
+"Changed results". Summary: `RELEASE-NOTES.md`.
+
+Collector 0.15.0, engine 0.21.0, rules 0.19.0, controls 0.6.0, questions 0.3.0, report 0.29.0, file schemas 1.4.0
+(assessment 1.8.0, snapshot 0.3.0, catalog entry 0.3.0, rules 0.4.0, cloud 1.0.0). Conformance cases: 183.
+
+### Changed results
+- **What only a local file says of the cloud no longer sets the level**: a connector of the account the platform used
+  once, a folder given to a session or to a routine. It may be gone, so it is a trace: listed with its level, marked "trace to
+  confirm", like an unknown component. Next to the level the report says how many traces there are and the level they
+  would give. They count when the questionnaire or the state of the account confirms them. Without any other risk the
+  level is "Not assessable", not "No risk".
+- **R31, a skill that approves its own commands** (`allowed-tools`). While it is in use the confirmation of the platform
+  holds only in part. High when it can run any command, medium otherwise; low where a model still checks the commands.
+  A skill only the person starts counts when nothing limits it. A `deny` or `ask` rule comes first.
+- **R32, sessions sent to an address of someone else**: the model, a telemetry that holds the text of the prompts, an HTTP
+  hook. High when a file of a project or a plugin chose the address, medium when the person did. This computer, the
+  local network, the makers of the platforms and the settings of an administrator are not findings.
+- **The rules that the auto mode of Claude Code sets aside** (`Bash(*)`, `Bash(python:*)`, `Bash(npm run *)`…) no longer
+  count as approved beforehand in that mode.
+- **Hooks turned off** in the settings are no longer counted; the commands a skill runs while it loads are (R27).
+- **A permission on a single tool of a connector** (`mcp__claude_ai_Gmail__send_message`) is now in the plan, among the
+  ones to remove for a confirmation of each action.
+
+### The Claude account, if the person wants
+- **`ascesa-cloud`**, a skill for Claude Code (`skills/ascesa-cloud`, and a plugin of the repository): it lists the
+  routines and the connectors with the official tools and writes them in `cloud.json`. Only the person can start it, it
+  gives itself no permission, it changes nothing. A file with fields that are not in its schema, for example the text of
+  a routine, is refused.
+- The scan reads `cloud.json` from its folder, or from `--cloud <file>`, offline, for 30 days. The terminal and the report
+  say its date and what it covers.
+- **A routine is assessed as what it is**: a whole session of Claude Code, with every built-in tool and the tools of its
+  connectors, where a model reviews the actions and nobody confirms them. Its list of allowed tools does not limit it. What it reads
+  and sends on the web depends on the network of its environment, which is not collected: to be confirmed.
+- A repository a routine works on is the same space as its copy on the computer: what one writes, the other reads. The
+  `deny` rules kept in that repository hold for the routine when it is its only one.
+- A folder given to a routine that is off or gone is a permission left over: low.
+- New catalog draft, `claude-routine-tools`: the tools a routine uses to organise its own work.
+
+### Report
+- **Italian and English**, chosen with `--lang it|en`; without it, Italian on a computer in Italian and English on every
+  other. Every sentence is written in both; findings, identifiers, numbers and fingerprints are the same (tested on the
+  examples and on the conformance cases). The terminal stays in English.
+- **Shorter for personal use**: the norms, the company controls and the questions that serve only them appear when the
+  person says that the use is for work. `assessment.json` always holds them.
+- **The plan as text to paste**: one block for each file, and what has to go, by file and key (`analysis.paste`). A test
+  writes that text in made-up homes, scans again and finds the situation the plan promised.
+- **What already protects the person**, only as read in the configuration (`analysis.defences`), next to the level.
+- **What changed since the last scan**: instruction files, skills with their scripts, agents, automatic commands, MCP servers.
+  Fingerprints only, salted, in `prev.json` (schema 1.4.0); no effect on the level.
+- The summary names the components instead of counting the platforms. In a routine the reason of a lower severity is the
+  model that checks the actions, no longer "you approve every action".
+- The reasons of each finding, the graph and its labels are in the language of the report.
+- A cause of a declared writer looked new in the comparison of a redacted report: fixed.
+
+### Files
+- `for-ai-assistant.md` and `for-ai-assistant-anonymous.md` replace `per-assistente-ai…`; the page downloads
+  `contribution.json` (it was `contributo.json`). Files of earlier versions are still read.
+- The snapshot uses English for the names the scan gives by itself.
+- Examples: in `docs/examples/`, in English, one also in Italian; the old addresses lead to the new ones.
+
 ## Package 0.8.1 (2026-12-30)
 Two corrections. On the same computer the level is the one of 0.8.0, unless you use the Git, Obsidian or Tavily servers.
 

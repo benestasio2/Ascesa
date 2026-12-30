@@ -1,3 +1,37 @@
+# ASCESA 0.9.0: release notes
+
+```
+npx ascesa@latest
+```
+
+**The report now speaks English too, is shorter for personal use, and gives you the settings to change as text to paste.** The same computer can get a different level than with 0.8: the reasons are below.
+
+## What to do
+
+- Run it in the same folder as before: your answers and the previous scan are picked up.
+- **If you use connectors of your Claude account (Gmail, Drive…) or cloud routines, confirm them.** The files of the computer hold only a trace of them, and a trace no longer sets the level: until you confirm it the level can be lower, or "Not assessable". Answer the question about them in the report, or collect the real state. In Claude Code, in the same folder:
+
+```
+/plugin install ascesa --marketplace benestasio2/Ascesa
+/ascesa:ascesa-cloud
+```
+
+Then run ASCESA again.
+
+## What changed
+
+- **English and Italian.** Italian on a computer in Italian, English on every other; `--lang it` or `--lang en` chooses. The assessment is the same.
+- **Shorter, if you use agents for yourself.** Norms and company controls appear only when you say that the use is for work.
+- **The plan as text to paste.** One block for each settings file, and what has to be removed. We write that text on made-up computers, scan them again and check that the result is the one the plan promised.
+- **What already protects you** stands next to the level: a confirmation before each action, a closed environment for the commands, servers that can only read, fixed versions.
+- **What changed since the last scan.** ASCESA says which texts your agents obey (instructions, skills, automatic commands) and which MCP servers changed. If a change is not yours, look at it before you use the agents again. It keeps a fingerprint, never the text.
+- **Skills that approve their own commands.** A skill can bring a list of commands it runs without asking you, also one that came with a project you downloaded. Now it is a finding.
+- **Sessions sent to an address of someone else.** A setting inside a cloned project, or a plugin, can send what you write and what the agent reads to whoever wrote it. Now it is a finding.
+- **Your cloud routines, as they are.** A routine is a whole session of Claude Code that runs with nobody in front of it: its list of tools does not limit it. With the state of the account ASCESA shows what each one can reach, and a permission left to a routine that is off.
+- **Fewer false alarms.** Automatic commands that are turned off no longer count, nor do the permissions that the auto mode of Claude Code sets aside.
+
+The files for an AI assistant are now `for-ai-assistant.md` and `for-ai-assistant-anonymous.md`. Files written by earlier versions still load. Collector 0.15.0, engine 0.21.0, rules 0.19.0, controls 0.6.0, questions 0.3.0, report 0.29.0. Details in `CHANGELOG.md`.
+
 # ASCESA 0.8.1: release notes
 
 ```

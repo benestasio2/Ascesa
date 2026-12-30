@@ -6,7 +6,7 @@ An evidence-based exposure self-assessment for AI agents. ASCESA reads how the A
 
 It is read-only and offline: it starts nothing, changes nothing, sends nothing.
 
-> Version 0.8 ([npm](https://www.npmjs.com/package/ascesa)). Windows is tested on a real computer; on macOS and Linux the tests run on GitHub with simulated homes, not yet on the computer of a person. Release notes: [`RELEASE-NOTES.md`](RELEASE-NOTES.md); full history: [`CHANGELOG.md`](CHANGELOG.md).
+> Version 0.9 ([npm](https://www.npmjs.com/package/ascesa)). Windows is tested on a real computer; on macOS and Linux the tests run on GitHub with simulated homes, not yet on the computer of a person. Release notes: [`RELEASE-NOTES.md`](RELEASE-NOTES.md); full history: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## What you get
 
@@ -37,7 +37,7 @@ npx ascesa
 
 The report opens in your browser after a few seconds. Nothing is installed permanently and nothing on the computer is changed: to run it again, use the same command.
 
-`npx` downloads the [npm package](https://www.npmjs.com/package/ascesa) and runs it; `npx ascesa@0.8.1` runs a given version. From 0.2.2 every version is built from this repository by a GitHub workflow, with a provenance statement that says so (`npm audit signatures` checks it), and goes public only after the maintainer approves it with two-factor authentication. From a clone: `npm install`, then `npm run scan`.
+`npx` downloads the [npm package](https://www.npmjs.com/package/ascesa) and runs it; `npx ascesa@0.9.0` runs a given version. From 0.2.2 every version is built from this repository by a GitHub workflow, with a provenance statement that says so (`npm audit signatures` checks it), and goes public only after the maintainer approves it with two-factor authentication. From a clone: `npm install`, then `npm run scan`.
 
 Files are written to `./ascesa-report`:
 

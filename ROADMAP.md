@@ -12,7 +12,7 @@ is worth. Decisions taken on 2026-12-11:
 - **Unknown components: worst case, said so.** A component not in the catalog gets the worst plausible capabilities,
   marked as deduced, and the report says that the risk shown is the worst case: a local server runs with the user's
   permissions (U, P, E, W, A); a remote server is at least U and E. Revised the same day: these risks are listed with
-  their level and the label "componente sconosciuto", but do not set the level of the report; next to the level the
+  their level and the label "unknown component", but do not set the level of the report; next to the level the
   report says how many components are unknown and what the level would be in the worst case. No false alarm in the
   level, no unknown left unseen.
 - **Remediation plan: only changes the engine can simulate** (2026-12-12). No suggested mitigations with an effect not
@@ -36,18 +36,19 @@ Phases, in order:
 | B. Unknown components | worst case deduced for components not in the catalog; known malicious packages and vulnerabilities checked for every package in the configuration, not only those in the catalog | done in 0.4.0: worst case, known malicious packages for every package; vulnerabilities stay limited to the catalog packages (offline) |
 | C. Transparency | coverage of the ten OWASP Agentic categories with the basis of each (detected, deduced, declared, not covered); changes between scans split between "your environment changed" and "the catalog changed" | done in 0.4.0: basis under each category, origin of each change (`spec/method.md`, section 9) |
 | D. New checks | hidden characters and text in instruction files and skills; shell commands in hooks and in fields that run commands; component changes between scans (package, version, command, address). All start experimental; only the outcome is kept, never the text | done in 0.4.0: R26 hidden text, R27 automatic commands that reach the network, servers changed between scans |
-| In parallel | draft script with a language model; growth towards the 100-150 most used servers, from anonymous contributions and the pilot; share of classified servers in the pilot as the measure | draft script done in 0.5.0 (`npm run catalog-draft`, offline, quotes checked word for word); 44 Docker images added as drafts in 0.8.0, to be reviewed; growth goes on |
+| In parallel | draft script with a language model; growth towards the 100-150 most used servers, from anonymous contributions and the pilot; share of classified servers in the pilot as the measure | draft script done in 0.5.0 (`npm run catalog-draft`, offline, quotes checked word for word); 44 Docker images added as drafts in 0.8.0 and the session tools of the cloud routines in 0.9.0, to be reviewed; growth goes on |
 
 ## Next
 
-- **`ascesa-cloud` skill** (after 0.7, decided 2026-12-14, replaces the guided import of exported files): a Claude Code skill, published in this repository, that collects the cloud state with the official tools of Claude (routines with `RemoteTrigger`, the account connectors active in the session, cloud sessions with `ListAgents` when available) and writes their output, unjudged, to a `cloud.json` of fixed format. The engine reads it offline: what the cloud confirms is certain, what only local files show is a dated trace, what disappears from the cloud is remediated at the next scan. Without `cloud.json`, cloud items seen in local files are traces (to be confirmed, not setting the level) with the date of the file. Known gap: no official tool says whether a remote session with access to local folders is still active; the report says it cannot be verified from the computer.
-- Graph in the report, phase 7: pilot validation. Phases 1-6 done in 0.5.0 (paths and choke points as data; graph panel with paths and simulated choke points (the preview in Sintesi was removed in 0.5.3); plan, risks and causes linked to the graph; accessibility, print, routing of long lines; credentials, shared accounts and unattended agents in the graph).
+- Cloud sessions that were given a folder of the computer: no official tool says whether one is still active, so today they stay traces. As soon as there is one, the `ascesa-cloud` skill collects them too.
 - VS Code: the names of the other permission levels in `chat.defaultConfiguration` (only `assisted` is documented by name) and the agent sandbox settings (`chat.agent.sandbox.enabled`, network allowed by default): read them once documented. Codex approval and VS Code `assisted` are aligned (collector 0.10.5).
 - Deprecated tools and packages in the remediation plan.
-- Guided sessions with beta testers; unknown configuration keys in the anonymous contribution.
-- Report in English.
+- Unknown configuration keys in the anonymous contribution.
 
 ## Backlog (later)
+
+- Trial with people who did not take part in the development: the precision of the experimental rules, the graph, the words
+  of the report (`docs/pilota/`).
 
 - Scope flags of MCP servers beyond read-only (`--toolsets` of the GitHub server, the Read only option of Azure, the `/mcp/readonly` address of Linear): keep only the flag, and let catalog conditions remove what it turns off.
 
@@ -60,6 +61,11 @@ Phases, in order:
 - `audit.jsonl` of Claude Desktop agent sessions as a compensating control: set aside on 2026-12-14. Its format is not
   documented by Anthropic, its integrity (an HMAC chain) is not confirmed by any source, and the session folders were
   moved and changed in 2026. ASCESA reads only official formats: resume when the format is documented.
+
+Done in 0.9.0 (removed from Next): the report in English and in Italian; the `ascesa-cloud` skill, which collects the routines
+and the connectors of the Claude account for whoever wants it, with what only local files say of the cloud kept as traces that
+do not set the level; the plan as text to paste; what changed since the last scan in the texts the agents obey; skills that
+approve their own commands and sessions sent to an address of someone else.
 
 Done in 0.8.0 (removed from Next): a summary in three steps, with the level after the first three actions; every question
 with an effect on the result; documents and numbers checked against the files.

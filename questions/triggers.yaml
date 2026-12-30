@@ -5,7 +5,7 @@
 # feeds every control and norm linked to it and no question is asked twice.
 # Placeholders: {name} the element, {platform} its platform, {n} a count.
 # en: the same words in English, for the report in English; its options by value.
-version: 0.2.2
+version: 0.3.0
 # Highest number of questions in the "targeted" level, gates and knowledge block excluded; the rest goes to "extended".
 targeted_cap: 15
 # Answers older than this (days before the scan) are reported and not reused.

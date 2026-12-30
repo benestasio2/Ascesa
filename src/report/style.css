@@ -98,7 +98,7 @@ summary .title{font-weight:500}
 summary .rule{grid-column:2;font-size:.86rem;color:var(--ink-2)}
 summary:focus-visible,a:focus-visible{outline:2px solid var(--observed);outline-offset:2px}
 .body{padding:0 16px 16px 16px;border-top:1px solid var(--rule)}
-.body dl{display:grid;grid-template-columns:minmax(100px,140px) 1fr;gap:8px 14px;margin:14px 0 0}
+.body dl{display:grid;grid-template-columns:minmax(100px,140px) minmax(0,1fr);gap:8px 14px;margin:14px 0 0}
 .body dt{color:var(--ink-2);font-size:.9rem}
 .body dd{margin:0}
 .path{font-size:.92rem}

@@ -1,0 +1,20 @@
+{
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
+  "id": "r02-limite-due-routine",
+  "title": "Due routine sullo stesso repository: quella che legge il web ci scrive, quella con Gmail lo legge",
+  "rule": "R2",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R2",
+        "agent": "mailer",
+        "severity": "high"
+      },
+      {
+        "rule": "R3",
+        "agent": "mailer"
+      }
+    ]
+  }
+}

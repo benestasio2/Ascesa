@@ -1,5 +1,5 @@
-/* Usage: npm run aggregate -- <file.json | folder> [...] [--out <aggregato.html>]
-   Anonymous contributions (contributo.json, from the report) are joined into contributi.md, next to the output page:
+/* Usage: npm run aggregate -- <file.json | folder> [...] [--out <page.html>]
+   Anonymous contributions (contribution.json, from the report) are joined into contributi.md, next to the output page:
    what to add to the catalog, where the collector struggles, which questions give repeated discrepancies.
    Joins anonymous summaries of several assessments (Tappa 6, point 6.4) and writes one HTML page: for each measure,
    the first session of each environment against its latest one, with distribution and median. Reads only the files
@@ -13,7 +13,7 @@ import type { Summary } from '../engine/summary.ts';
 const args = process.argv.slice(2);
 const out = args.includes('--out') ? args[args.indexOf('--out') + 1] : 'aggregato.html';
 const files = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--out');
-if (!files.length) { console.error('usage: npm run aggregate -- <summary.json | contributo.json | folder> [...] [--out <aggregato.html>]'); process.exit(2); }
+if (!files.length) { console.error('usage: npm run aggregate -- <summary.json | contribution.json | folder> [...] [--out <page.html>]'); process.exit(2); }
 const paths = files.flatMap(f => (statSync(f).isDirectory() ? readdirSync(f).filter(n => n.endsWith('.json')).sort().map(n => join(f, n)) : [f]));
 const docs = paths.map(f => JSON.parse(readFileSync(f, 'utf8')) as { $schema?: string; schema_version?: number });
 // Contributions of version 1 and 2: the parts added by version 2 are joined only from the contributions that carry them.

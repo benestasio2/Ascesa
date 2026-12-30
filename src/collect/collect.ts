@@ -7,6 +7,8 @@ import { join } from 'node:path';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { Builder } from './builder.ts';
 import { claudeCode } from './claude-code.ts';
+import { cloudState } from './cloud.ts';
+import type { CloudFile } from './cloud.ts';
 import { claudeDesktop, codexCli, plainMcpClients, vscode } from './desktop-and-others.ts';
 import { SYNC_NAME, exists, isDir, isFile, list, obj, onNetwork, ownHome, readJson, tilde, untilde } from './util.ts';
 import { credentialStores, gitTrust, projectsAround } from './credentials.ts';
@@ -39,7 +41,8 @@ export function localSalt(dir: string): string {
   return salt;
 }
 
-export function collect(env: Env, salt: string, now: Date): Record<string, unknown> {
+/* given: the state of the Claude account, when the person had it collected (cloud.ts). */
+export function collect(env: Env, salt: string, now: Date, given?: CloudFile): Record<string, unknown> {
   const sha = (s: string) => createHash('sha256').update(s).digest('hex');
   const b = new Builder(env, v => sha(salt + ':' + v));
   ownHome(env.home);
@@ -66,6 +69,7 @@ export function collect(env: Env, salt: string, now: Date): Record<string, unkno
   });
   credentialStores(b);
   const gitTrustAll = gitTrust(b);
+  const cloud = cloudState(b, given);
   for (const c of b.clients) { const sel = b.clientSelectors.get(String(c.id)); if (sel?.length) c.credential_selectors = sel; }
   // The addresses the sessions are sent to: once each, and only their host.
   if (env.vars) b.cov.log('environment', 'environment variables', Object.keys(env.vars).length ? 'found' : 'absent', 'addresses of the model and of the telemetry: no other variable is read');
@@ -81,7 +85,8 @@ export function collect(env: Env, salt: string, now: Date): Record<string, unkno
   const dup = b.stores.filter(s => b.stores.filter(x => norm(x.label) === norm(s.label)).length > 1);
   for (const s of dup) s.label = `${s.label} (${String(s.location).split('/').filter(Boolean).slice(-2, -1)[0] ?? '~'})`;
   b.cov.not_covered.push(
-    { area: 'Cloud routines and SaaS agents', reason: 'Seen only through the folder grants of local clients; the cloud plugin is not part of this version.' },
+    cloud?.routines ? { area: 'Cloud sessions and agents of other services', reason: 'No tool says whether a cloud session that was given a folder is still there; agents of other online services are not seen. Of a routine, neither the text nor the network of its environment is collected.' }
+      : { area: 'Cloud routines and SaaS agents', reason: 'Seen only through the folder grants of local clients. The ascesa-cloud skill for Claude Code collects their real state.' },
     { area: 'Instruction files in subfolders', reason: 'Instruction files (CLAUDE.md, AGENTS.md, GEMINI.md) inside the subfolders of a project are read by the platforms only when they work there: they were not looked for.' },
     { area: 'Runtime behaviour', reason: 'What agents actually do needs red teaming; this tool reads configuration only.' },
     // "Always allow" given in an app window is kept by the app or the account: only the allow rules in files are read.
@@ -106,7 +111,7 @@ export function collect(env: Env, salt: string, now: Date): Record<string, unkno
     ...nonEmpty('agents', b.agents), ...nonEmpty('mcp_servers', b.mcp_servers), ...nonEmpty('instructions', b.instructions),
     ...nonEmpty('skills', b.skills), ...nonEmpty('stores', b.stores), ...nonEmpty('grants', b.grants),
     ...nonEmpty('secrets', b.secrets), ...nonEmpty('identities', b.identities), ...nonEmpty('credential_stores', b.credential_stores),
-    ...(gitTrustAll ? { git: { trust_all_repositories: true } } : {}),
+    ...(gitTrustAll ? { git: { trust_all_repositories: true } } : {}), ...(cloud ? { cloud } : {}),
     coverage: { searched: b.cov.searched, not_covered: b.cov.not_covered },
   }) as Record<string, unknown>;
 }

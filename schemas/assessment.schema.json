@@ -54,7 +54,7 @@
             "decisions": { "type": "object", "additionalProperties": { "enum": ["remediated", "accepted", "not-applicable"] } },
             "undecided": { "type": "integer" },
             "after": { "type": "object", "additionalProperties": false, "required": ["level", "tentative", "above", "count"],
-              "properties": { "level": { "type": ["string", "null"] }, "tentative": { "type": "boolean" }, "above": { "type": "integer" }, "count": { "type": "integer" }, "worst_case_level": { "description": "The higher level an unknown component still in place could lead to (since 1.7.0).", "type": "string" } } },
+              "properties": { "level": { "type": ["string", "null"] }, "tentative": { "type": "boolean" }, "above": { "type": "integer" }, "count": { "type": "integer" }, "worst_case_level": { "description": "The higher level an unknown component or a trace of the cloud still in place could lead to (since 1.7.0).", "type": "string" } } },
             "accepted": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "kind", "agent", "client", "subject", "causes", "level", "above"],
               "properties": { "id": { "type": "string" }, "kind": { "type": "string" }, "agent": { "type": ["string", "null"] }, "client": { "type": ["string", "null"] }, "subject": { "type": "string" }, "causes": { "type": "array", "items": { "type": "string" } }, "level": { "type": "string" }, "above": { "type": "boolean" } } } }
           }
@@ -64,7 +64,7 @@
           "type": "object", "additionalProperties": false, "required": ["keys", "after"],
           "properties": { "keys": { "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 3 },
             "after": { "type": "object", "additionalProperties": false, "required": ["level", "tentative", "above", "count"],
-              "properties": { "level": { "type": ["string", "null"] }, "tentative": { "type": "boolean" }, "above": { "type": "integer" }, "count": { "type": "integer" }, "worst_case_level": { "description": "The higher level an unknown component still in place could lead to (since 1.7.0).", "type": "string" } } } }
+              "properties": { "level": { "type": ["string", "null"] }, "tentative": { "type": "boolean" }, "above": { "type": "integer" }, "count": { "type": "integer" }, "worst_case_level": { "description": "The higher level an unknown component or a trace of the cloud still in place could lead to (since 1.7.0).", "type": "string" } } } }
         },
         "paste": {
           "description": "The rows of the plan that are settings, as text to merge into the files (since 1.8.0): one block for each file, what has to go by file and key (no values: the whole key; no file: a variable of the terminal), the rows left to do by hand and the ones that take a tool away, in the text only when chosen. rows: keys of the rows of the plan.",
@@ -114,7 +114,7 @@
             "properties": { "id": { "type": "string" }, "rule": { "type": "string" }, "severity": { "type": "string" }, "confidence": { "type": "string" },
               "nodes": { "type": "array", "items": { "type": "string" } }, "edges": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["from", "to", "type"], "properties": { "from": { "type": "string" }, "to": { "type": "string" }, "type": { "type": "string" } } } },
               "entry": { "type": "array", "items": { "type": "string" } }, "exit": { "type": "array", "items": { "type": "string" } },
-              "counted": { "type": "boolean" }, "experimental": { "const": true }, "worst_case": { "const": true } } } },
+              "counted": { "type": "boolean" }, "experimental": { "const": true }, "worst_case": { "const": true }, "traces": { "description": "With worst_case: only for traces of the cloud.", "const": true } } } },
         "chokes": { "description": "Choke points: changes the engine simulates on a copy of the snapshot, with the paths each closes or lowers, the edges of the graph it cuts and the level of the report after it. Sorted by counted paths closed, then all paths closed, paths lowered, effort.",
           "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "label", "effort", "tentative", "avoid", "closes", "lowers", "counted", "cuts", "level"],
             "properties": { "id": { "type": "string" }, "label": { "type": "string" }, "effort": { "$ref": "#/$defs/effort" }, "tentative": { "type": "boolean" }, "avoid": { "type": "boolean" }, "loss": { "type": "string" },
@@ -133,8 +133,8 @@
           "properties": { "level": { "anyOf": [{ "$ref": "#/$defs/level" }, { "type": "null" }] }, "tentative": { "type": "boolean" },
             "confirmed": { "anyOf": [{ "$ref": "#/$defs/level" }, { "type": "null" }] }, "above": { "type": "integer", "minimum": 0 },
             "experimental": { "description": "Risks resting only on experimental rules: listed, left out of the level and of above.", "type": "integer", "minimum": 0 },
-            "worst_case": { "description": "Risks that exist only in the worst case assumed for components not in the catalog: listed, left out of the level and of above.", "type": "integer", "minimum": 0 },
-            "worst_case_level": { "description": "The level the report would reach if the components not in the catalog did their worst, with the risks they would add and the ones they would raise, when higher than the level; otherwise null.", "anyOf": [{ "$ref": "#/$defs/level" }, { "type": "null" }] },
+            "worst_case": { "description": "Risks that exist only in the worst case assumed for components not in the catalog, or through traces of the cloud: listed, left out of the level and of above.", "type": "integer", "minimum": 0 },
+            "worst_case_level": { "description": "The level the report would reach if the components not in the catalog did their worst and the traces of the cloud were still true, with the risks they would add and the ones they would raise, when higher than the level; otherwise null.", "anyOf": [{ "$ref": "#/$defs/level" }, { "type": "null" }] },
             "cause": { "anyOf": [{ "$ref": "#/$defs/risk" }, { "type": "null" }] } }
         },
         "threshold": { "$ref": "#/$defs/level" },
@@ -175,12 +175,13 @@
         "above": { "description": "Above the threshold chosen by the user.", "type": "boolean" },
         "tentative": { "description": "Rests only on causes that depend on uncertain elements.", "type": "boolean" },
         "experimental": { "description": "Rests only on causes of experimental rules: listed, not counted in the level.", "const": true },
-        "worst_case": { "description": "It would not exist without the worst case assumed for components not in the catalog: listed with its level, not counted in the level of the report.", "const": true },
-        "worst_case_level": { "description": "For a risk that exists without the components not in the catalog: the level it would reach if they did their worst, when higher (or when only experimental rules see it otherwise). Not counted.", "$ref": "#/$defs/level" },
+        "worst_case": { "description": "It would not exist without the worst case assumed for components not in the catalog, or without traces of the cloud: listed with its level, not counted in the level of the report.", "const": true },
+        "traces": { "description": "With worst_case: it rests only on traces of the cloud, which may be gone.", "const": true },
+        "worst_case_level": { "description": "For a risk that exists without the components not in the catalog and the traces of the cloud: the level it would reach with them at their worst, when higher (or when only experimental rules see it otherwise). Not counted.", "$ref": "#/$defs/level" },
         "worst_case_causes": { "description": "The causes those components would add to it at worst. Not counted.", "type": "array", "items": { "type": "string" } },
         "confidence": { "description": "How much the risk can be relied on: low when it rests only on uncertain elements, experimental rules or the worst case of unknown components; medium when part of it rests on answers, unverified catalog entries, uncertain elements or an approval not set in a file; high otherwise. Optional: absent in files written before 1.4.0.",
           "type": "object", "additionalProperties": false, "required": ["level", "reasons"],
-          "properties": { "level": { "enum": ["high", "medium", "low"] }, "reasons": { "type": "array", "items": { "enum": ["tentative", "worst-case", "experimental", "partly-uncertain", "declared", "unverified-catalog", "approval-unverified"] } } } },
+          "properties": { "level": { "enum": ["high", "medium", "low"] }, "reasons": { "type": "array", "items": { "enum": ["tentative", "worst-case", "trace", "experimental", "partly-uncertain", "declared", "unverified-catalog", "approval-unverified"] } } } },
         "channels": { "description": "Leak risks: how the data can leave (web, message to people, share or publish, unknown), from the catalog. Information only: the level does not depend on it. Optional: absent in files written before 1.5.0.",
           "type": "array", "items": { "enum": ["web", "message", "share", "unknown"] } }
       }

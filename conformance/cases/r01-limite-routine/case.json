@@ -1,0 +1,28 @@
+{
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
+  "id": "r01-limite-routine",
+  "title": "Una routine del cloud con il solo Read nel suo elenco, su un repository: l’elenco non la limita, quindi ha anche il web e i comandi; alta, perché un modello rivede le azioni ma nessuno le conferma",
+  "rule": "R1",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R1",
+        "agent": "digest",
+        "severity": "high"
+      }
+    ],
+    "absent": [
+      "R13"
+    ],
+    "risks": [
+      {
+        "id": "RK-leak|digest",
+        "likelihood": 2,
+        "consequence": 2,
+        "level": "medium"
+      }
+    ],
+    "assessable": true
+  }
+}

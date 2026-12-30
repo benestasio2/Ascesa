@@ -1,0 +1,15 @@
+{
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
+  "id": "r06-limite-routine-senza-ingressi",
+  "title": "La stessa routine senza web, comandi né connettori: non porta dentro contenuti di altri",
+  "rule": "R6",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R1",
+      "R2",
+      "R3",
+      "R6"
+    ]
+  }
+}

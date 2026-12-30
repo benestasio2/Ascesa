@@ -1,0 +1,16 @@
+{
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
+  "id": "r01-limite-routine-senza-dati",
+  "title": "Una routine senza repository, cartelle né connettori: non vede niente della persona",
+  "rule": "R1",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R1",
+      "R2",
+      "R3",
+      "R5"
+    ],
+    "assessable": true
+  }
+}

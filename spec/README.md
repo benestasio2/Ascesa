@@ -27,7 +27,7 @@ Each component has its own version, written in the report and in `assessment.jso
 | Common controls and norms | `controls/` | 0.6.0 |
 | Questions | `questions/triggers.yaml` | 0.2.2 |
 | Report | `src/report/render.ts` (`REPORT_VERSION`) | 0.29.0 |
-| File schemas | `schemas/` | 1.4.0 (assessment 1.8.0, snapshot 0.3.0, catalog entry 0.3.0, rules 0.4.0) |
+| File schemas | `schemas/` | 1.4.0 (assessment 1.8.0, snapshot 0.3.0, catalog entry 0.3.0, rules 0.4.0, cloud 1.0.0) |
 
 ### Versioning policy
 

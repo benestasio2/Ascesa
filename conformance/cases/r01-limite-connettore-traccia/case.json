@@ -1,0 +1,26 @@
+{
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
+  "id": "r01-limite-connettore-traccia",
+  "title": "Gmail visto solo come traccia: il rischio è elencato, non fissa il livello",
+  "rule": "R1",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R1",
+        "agent": "cc",
+        "severity": "high"
+      }
+    ],
+    "risks": [
+      {
+        "id": "RK-leak|cc",
+        "likelihood": 2,
+        "consequence": 3,
+        "level": "medium",
+        "worst_case": true
+      }
+    ],
+    "worst_case_level": "medium"
+  }
+}

@@ -1,20 +1,21 @@
 /* Inventory tab (NIST CSF 2.0 Identify): what was found, by category, with its state.
    States say how sure we are: found, configured but not active, trace only, unclassified, possible.
    The "declared" column comes with the questionnaire (discrepancies: declared not found, found not declared). */
-import type { Result } from '../engine/engine.ts';
+import { accessUse } from '../engine/engine.ts';
+import type { AccessUse, Result } from '../engine/engine.ts';
 import { L, spaceName, words } from '../engine/lang.ts';
-import { ADDRESS_IT, addressFrom, CLIENT_IT, detailIt, esc, GRANTEE_IT, PLACE_IT, STORE_IT } from './glossary.ts';
+import { ADDRESS_IT, addressFrom, CLIENT_IT, detailIt, esc, GRANTEE_IT, PLACE_IT, STORE_IT, writersIt } from './glossary.ts';
 
 type R = Record<string, unknown>;
 const arr = (v: unknown) => (Array.isArray(v) ? v as R[] : []);
 const STATE = words<Record<string, [string, string]>>({
   found: ['rilevato', 'ok'], inactive: ['configurato, non attivo', 'med'], trace: ['solo traccia', 'med'],
   unclassified: ['non classificato', 'high'], possible: ['possibile, da confermare', 'med'], active: ['permesso presente', 'high'],
-  declared: ['conosciuto (dalle risposte)', 'known'],
+  declared: ['conosciuto (dalle risposte)', 'known'], left: ['permesso rimasto', 'med'],
 }, {
   found: ['detected', 'ok'], inactive: ['configured, not active', 'med'], trace: ['trace only', 'med'],
   unclassified: ['not classified', 'high'], possible: ['possible, to be confirmed', 'med'], active: ['permission present', 'high'],
-  declared: ['declared (from the answers)', 'known'],
+  declared: ['declared (from the answers)', 'known'], left: ['permission left behind', 'med'],
 });
 const RUNS = words<Record<string, string>>({ local: 'su questo PC', 'cloud-routine': 'routine cloud', 'web-chat': 'skill nella chat web' }, { local: 'on this computer', 'cloud-routine': 'cloud routine', 'web-chat': 'skill in the web chat' });
 
@@ -26,6 +27,8 @@ export function inventory(snap: R, res: Result): string {
   const clients = arr(snap.clients);
   // Product and version of a platform (1.8).
   const product = (id: string) => { const c = clients.find(x => x.id === id); return `${L('piattaforma', 'platform')}${c ? ` ${String(CLIENT_IT[String(c.kind)] ?? c.kind)}${c.version ? ' ' + String(c.version) : ''}` : ''}`; };
+
+  const useOf = (g: R) => accessUse(clients as never, g as never);
 
   const agents: Row[] = [
     ...res.agents.map(a => ({ item: a.name, state: 'found' as const, platform: !a.parent,
@@ -45,11 +48,14 @@ export function inventory(snap: R, res: Result): string {
     ...clients.flatMap(c => arr(c.account_connectors).map(k => ({ item: String(k.name), detail: L(`connettore dell’account, visto da ${name.get(String(c.id)) ?? c.id}`, `account connector, seen from ${name.get(String(c.id)) ?? c.id}`),
       state: (k.evidence === 'trace' ? 'trace' : k.evidence === 'declared' ? 'declared' : 'found') as Row['state'] }))),
     ...clients.flatMap(c => arr(c.endpoints).map(e => ({ item: String(e.host), detail: `${ADDRESS_IT[String(e.kind)] ?? e.kind} ${L('di', 'of')} ${name.get(String(c.id)) ?? c.id} · ${PLACE_IT[String(e.place)] ?? e.place} · ${addressFrom(e as never)}`, state: 'found' as const }))),
-    ...arr(snap.grants).filter(g => (g.grantee as R).kind === 'other').map(g => ({ item: L('altri scrittori', 'other writers'), detail: `${String((g.grantee as R).ref).replace(/^declared: /, '').replace('people', L('altre persone', 'other people')).replace('cloud', L('routine o automazioni nel cloud', 'routines or automations in the cloud'))} ${L('scrivono in', 'write in')} ${(g.folders as string[]).join(', ')}`, state: 'declared' as const })),
-    // Sessions and routines with the same kind and the same folders: one row, with their references.
-    ...[...arr(snap.grants).filter(g => (g.grantee as R).kind !== 'other').reduce((m, g) => { const k = `${(g.grantee as R).kind}|${(g.folders as string[]).join(', ')}`; m.set(k, [...(m.get(k) ?? []), g]); return m; }, new Map<string, R[]>()).values()]
+    ...arr(snap.grants).filter(g => (g.grantee as R).kind === 'other').map(g => ({ item: L('altri scrittori', 'other writers'), detail: `${writersIt(String((g.grantee as R).ref))} ${L('scrivono in', 'write in')} ${(g.folders as string[]).join(', ')}`, state: 'declared' as const })),
+    // Sessions and routines with the same kind, the same folders and the same state: one row, with their references.
+    ...[...arr(snap.grants).filter(g => (g.grantee as R).kind !== 'other').reduce((m, g) => { const k = `${(g.grantee as R).kind}|${useOf(g)}|${(g.folders as string[]).join(', ')}`; m.set(k, [...(m.get(k) ?? []), g]); return m; }, new Map<string, R[]>()).values()]
       .map(gs => { const kind = String((gs[0].grantee as R).kind), lab = GRANTEE_IT[kind] ?? [kind, kind];
-        return { item: gs.length === 1 ? `${lab[0]} ${(gs[0].grantee as R).ref}` : `${gs.length} ${lab[1]}`, detail: L(`il permesso consente di lavorare su ${(gs[0].folders as string[]).join(', ')}; se sia ancora usato non si vede dal PC${gs.length > 1 ? ` (${gs.map(g => (g.grantee as R).ref).join(', ')})` : ''}`, `the permission lets them work on ${(gs[0].folders as string[]).join(', ')}; whether it is still used cannot be seen from the computer${gs.length > 1 ? ` (${gs.map(g => (g.grantee as R).ref).join(', ')})` : ''}`), state: 'active' as const }; }),
+        const use = useOf(gs[0]), refs = gs.length > 1 ? ` (${gs.map(g => (g.grantee as R).ref).join(', ')})` : '', on = (gs[0].folders as string[]).join(', '), byAccount = (gs[0].grantee as R).state === 'active';
+        const NOW: Record<AccessUse, string> = L({ trace: '; se sia ancora usato non si vede dal PC', left: '; l’account dice che oggi non lo usa nessuno', said: '; hai indicato che serve ancora', seen: byAccount ? '; l’account dice che è in uso' : '' },
+          { trace: '; whether it is still used cannot be seen from the computer', left: '; the account says that nobody uses it today', said: '; you said it is still needed', seen: byAccount ? '; the account says it is in use' : '' });
+        return { item: gs.length === 1 ? `${lab[0]} ${(gs[0].grantee as R).ref}` : `${gs.length} ${lab[1]}`, detail: L(`${on ? `il permesso consente di lavorare su ${on}` : 'il permesso non dice su quali cartelle'}${NOW[use]}${refs}`, `${on ? `the permission lets them work on ${on}` : 'the permission does not say on which folders'}${NOW[use]}${refs}`), state: (use === 'left' ? 'left' : use === 'trace' ? 'trace' : 'active') as Row['state'] }; }),
   ];
   const touched = (id: string) => new Set(res.graph.edges.filter(e => (e.from === id || e.to === id) && e.type !== 'egress').map(e => (e.from === id ? e.to : e.from))).size;
   const data: Row[] = arr(snap.stores).map(s => ({ item: spaceName(s as never),

@@ -48,7 +48,7 @@ export const GLOSSARY = words<[string, string][]>([
   ['Rilievo', 'Un problema trovato da una regola, con il percorso, le evidenze e il rimedio.'],
   ['Rilevato', 'Letto nella configurazione del computer.'],
   ['Dedotto', 'Ricavato dal catalogo, non dalla configurazione (per esempio gli strumenti integrati di una piattaforma).'],
-  ['Solo traccia', 'Un file mostra che c’è stato in passato, non che esiste ora.'],
+  ['Solo traccia', 'Un file di questo computer mostra che c’è stato in passato, non che esiste ora: un connettore usato una volta, un accesso dato a una sessione cloud. Non conta nel livello finché non lo confermi nel questionario o con la skill ascesa-cloud.'],
   ['Configurato, non attivo', 'Presente nei file ma spento o non approvato.'],
   ['Conosciuto', 'Dichiarato da te nel questionario. Affianca le evidenze, non le sostituisce.'],
 ], [
@@ -65,7 +65,7 @@ export const GLOSSARY = words<[string, string][]>([
   ['Finding', 'A problem found by a rule, with its path, its evidence and its remedy.'],
   ['Detected', 'Read in the configuration of the computer.'],
   ['Inferred', 'Taken from the catalog, not from the configuration (for example the built-in tools of a platform).'],
-  ['Trace only', 'A file shows that it was there in the past, not that it is there now.'],
+  ['Trace only', 'A file of this computer shows that it was there in the past, not that it is there now: a connector used once, access given to a cloud session. It does not count in the level until you confirm it in the questionnaire or with the ascesa-cloud skill.'],
   ['Configured, not active', 'Present in the files, but turned off or not approved.'],
   ['Declared', 'Said by you in the questionnaire. It stands next to the evidence and does not replace it.'],
 ]);
@@ -81,8 +81,22 @@ export const RISK_KIND = words<Record<string, string>>({ leak: 'Uscita di dati',
    they do. The same words in the page and in the text for an assistant. */
 export const causeAction = (fix: string, names: string, remedy?: string, what: string[] = []) => `${remedy === 'applied' ? L('Decidi se accettare il rischio che resta: il rimedio c’è già', 'Decide whether to accept the risk that is left: the remedy is already in place') : `${fix}${what.length ? `: ${few(what)}` : ''}`}${names ? ` (${names})` : ''}`;
 export const few = (xs: string[], n = 3) => (xs.length > n ? `${xs.slice(0, n).join(', ')} ${L('e altri', 'and')} ${xs.length - n}${L('', ' more')}` : list(xs));
+/* Why something is listed and does not count in the level: a rule still on trial, a trace of the cloud that may be gone, a
+   component ASCESA does not know. Findings name their traces; causes, risks and paths say whether they rest only on them. */
+export interface Listed { experimental?: boolean; worst_case?: unknown; traces?: unknown }
+export const byTrace = (x: Listed) => (Array.isArray(x.traces) ? x.traces.length === (x.worst_case as unknown[] | undefined)?.length : !!x.traces);
+export const whyListed = (x: Listed) => x.experimental ? L('regola sperimentale', 'experimental rule') : byTrace(x) ? L('traccia da confermare', 'trace to confirm') : L('componente sconosciuto, caso peggiore', 'unknown component, worst case');
+export const listedSays = (x: Listed) => x.experimental ? L('viene da una regola sperimentale', 'it comes from an experimental rule') : byTrace(x) ? L('poggia su una traccia del cloud, che oggi può non esserci più', 'it rests on a trace of the cloud, which may be gone today')
+  : L('è il caso peggiore di un componente sconosciuto', 'it is the worst case of an unknown component');
+/* What the ones in a list rest on, for the line above it: "poggiano su una regola sperimentale o su una traccia…". */
+export function listedOn(xs: Listed[]): string {
+  const on = [xs.some(x => x.experimental) ? L('su una regola sperimentale', 'on an experimental rule') : '', xs.some(x => !x.experimental && !byTrace(x)) ? L('sul caso peggiore di un componente sconosciuto', 'on the worst case of an unknown component') : '',
+    xs.some(x => !x.experimental && byTrace(x)) ? L('su una traccia del cloud da confermare', 'on a trace of the cloud to confirm') : ''].filter(Boolean);
+  return on.length < 2 ? on.join('') : `${on.slice(0, -1).join(', ')} ${L('o', 'or')} ${on[on.length - 1]}`;
+}
 /* Why a row of the plan does not count in the level. */
-export const notCounted = (cs: { experimental?: boolean; worst_case?: boolean }[]) => cs.length && cs.every(c => c.worst_case) ? L('Rischio solo possibile, di un componente sconosciuto: non conta nel livello', 'Only a possible risk, of an unknown component: it does not count in the level')
+export const notCounted = (cs: Listed[]) => cs.length && cs.every(c => c.worst_case && byTrace(c)) ? L('Poggia solo su una traccia del cloud da confermare: non conta nel livello', 'It rests only on a trace of the cloud to confirm: it does not count in the level')
+  : cs.length && cs.every(c => c.worst_case && !byTrace(c)) ? L('Rischio solo possibile, di un componente sconosciuto: non conta nel livello', 'Only a possible risk, of an unknown component: it does not count in the level')
   : cs.length && cs.every(c => c.experimental) ? L('Viene da una regola sperimentale: non conta nel livello', 'It comes from an experimental rule: it does not count in the level') : L('Riguarda solo rischi possibili: non cambia il livello', 'It concerns only possible risks: it does not change the level');
 export const REMEDY_SAYS = words<Record<string, string>>({ closes: 'la chiudono i rimedi indicati, applicati tutti', partial: 'i rimedi indicati la riducono, non la chiudono', none: 'i rimedi indicati non bastano da soli',
   manual: 'se i rimedi indicati la chiudono lo dice la prossima scansione', applied: 'il rimedio c’è già e la gravità ne tiene conto' },
@@ -121,7 +135,8 @@ export const SCALE = words<[string, string, string][]>([
 
 /* Areas the collector could not cover, in plain words; unknown areas are shown as written. */
 export const NOT_COVERED_IT = words<Record<string, string>>({
-  'Cloud routines and SaaS agents': 'Routine cloud e agenti online (visti solo dagli accessi alle cartelle)',
+  'Cloud routines and SaaS agents': 'Routine cloud e agenti online (visti solo dagli accessi alle cartelle): lo stato vero delle routine e dei connettori lo raccoglie la skill ascesa-cloud per Claude Code',
+  'Cloud sessions and agents of other services': 'Sessioni cloud (nessuno strumento dice se una sessione che ha avuto accesso a una cartella c’è ancora) e agenti di altri servizi; delle routine, il testo e la rete del loro ambiente',
   'Instruction files in subfolders': 'File di istruzioni nelle sottocartelle dei progetti: le piattaforme li leggono solo quando lavorano lì',
   'Runtime behaviour': 'Cosa fanno davvero gli agenti mentre lavorano',
   'Effective permissions of credentials': 'Permessi effettivi di token e account (cosa raggiungono, cosa possono fare): non sono scritti nei file',
@@ -133,9 +148,11 @@ export const NOT_COVERED_IT = words<Record<string, string>>({
   'Connectors of web accounts': 'Connettori degli account web',
   'Tool approvals given in the apps': 'Approvazioni date dalle finestre di Claude Desktop o claude.ai agli strumenti di server e connettori («consenti sempre», «chiedi sempre»): le tiene l’app o l’account, non i file. Per questo ASCESA non vede se un connettore chiede conferma prima di ogni invio, e per quei connettori il piano può proporre solo di scollegarli',
   'Agents running in the Claude account': 'Strumenti e permessi degli agenti che girano nell’account Claude (routine, skill)',
+  'Agents of the web chat': 'Strumenti e permessi delle skill usate nella chat web di Claude',
   'Folders around the projects': 'Credenziali in sottocartelle profonde: nelle cartelle raggiunte dagli agenti si guarda un solo livello, e solo nomi e date dei file; le cartelle di altri computer in rete non si aprono',
 }, {
-  'Cloud routines and SaaS agents': 'Cloud routines and online agents (seen only through the access they have to your folders)',
+  'Cloud routines and SaaS agents': 'Cloud routines and online agents (seen only through the access they have to your folders): the ascesa-cloud skill for Claude Code collects the real state of routines and connectors',
+  'Cloud sessions and agents of other services': 'Cloud sessions (no tool says whether a session that was given a folder is still there) and agents of other services; of the routines, their text and the network of their environment',
   'Instruction files in subfolders': 'Instruction files in the subfolders of the projects: platforms read them only when they work there',
   'Runtime behaviour': 'What the agents really do while they work',
   'Effective permissions of credentials': 'What tokens and accounts can really reach and do: it is not written in the files',
@@ -147,6 +164,7 @@ export const NOT_COVERED_IT = words<Record<string, string>>({
   'Connectors of web accounts': 'Connectors of web accounts',
   'Tool approvals given in the apps': 'Approvals you gave in the windows of Claude Desktop or claude.ai to the tools of servers and connectors (“always allow”, “always ask”): the app or the account keeps them, not the files. This is why ASCESA cannot see whether a connector asks before it sends something, and for those connectors the plan can only suggest unlinking them',
   'Agents running in the Claude account': 'Tools and permissions of the agents that run in the Claude account (routines, skills)',
+  'Agents of the web chat': 'Tools and permissions of the skills used in the web chat of Claude',
   'Folders around the projects': 'Credentials deep in subfolders: in the folders the agents reach only one level is looked at, and only names and dates of files; network folders of other computers are not opened',
 });
 
@@ -180,6 +198,17 @@ export const DETAILS: [RegExp, string][] = [
   [/^addresses of the model and of the telemetry: no other variable is read$/, 'indirizzi del modello e della telemetria: nessun’altra variabile viene letta'],
   [/^environment variables$/, 'variabili d’ambiente'],
   [/^version$/, 'versione'],
+  [/^state of the account not used: too large$/, 'stato dell’account non usato: file troppo grande'],
+  [/^state of the account not used: cannot be read as JSON$/, 'stato dell’account non usato: non si legge come JSON'],
+  [/^state of the account not used: its date is in the future$/, 'stato dell’account non usato: la data è nel futuro'],
+  [/^state of the account not used: collected (\d+) days ago, more than (\d+): collect it again$/, 'stato dell’account non usato: raccolto $1 giorni fa, più di $2: raccoglilo di nuovo'],
+  [/^state of the account not used: (.+)$/, 'stato dell’account non usato: non è nel formato della skill ($1)'],
+  [/^state of the account on (\S+): (\d+) connectors linked \(the list may be cut\)$/, 'stato dell’account al $1: connettori collegati $2 (l’elenco può essere incompleto)'],
+  [/^state of the account on (\S+): (\d+) connectors linked$/, 'stato dell’account al $1: connettori collegati $2'],
+  [/^(\d+) connectors have to sign in again: not usable until then, not counted$/, 'connettori che chiedono di nuovo l’accesso: $1 (fino ad allora non si usano e non contano)'],
+  [/^(\d+) connectors seen before are no longer linked: not counted$/, 'connettori visti in passato e non più collegati: $1 (non contano)'],
+  [/^state of the account on (\S+): (\d+) routines on, (\d+) off \(the list may be cut\)$/, 'stato dell’account al $1: routine attive $2, spente $3 (l’elenco può essere incompleto)'],
+  [/^state of the account on (\S+): (\d+) routines on, (\d+) off$/, 'stato dell’account al $1: routine attive $2, spente $3'],
   [/^Claude account used by (.+)$/, 'Account Claude usato da $1'],
 ];
 /* A value the scan did not keep, alone or in a list. */
@@ -188,6 +217,8 @@ export const detailIt = (s: string) => { if (lang() === 'en') return s; for (con
 
 /* The archives of advisories and of malicious packages, as the report names them. */
 export const archive = (source = ''): string => L(source.replace('ecosystems npm and PyPI', 'npm e PyPI').replace('MAL- entries of npm and PyPI', 'voci MAL- di npm e PyPI'), source);
+/* What the account says of a routine that was given a folder (Grant.grantee.state). */
+export const STATE_IT = words<Record<string, string>>({ active: 'attiva', off: 'spenta', gone: 'non c’è più' }, { active: 'on', off: 'off', gone: 'no longer there' });
 export const GRANTEE_IT = words<Record<string, [string, string]>>({ 'remote-session': ['sessione remota', 'sessioni remote'], routine: ['routine cloud', 'routine cloud'], extension: ['estensione', 'estensioni'], other: ['altri scrittori', 'altri scrittori'] },
   { 'remote-session': ['remote session', 'remote sessions'], routine: ['cloud routine', 'cloud routines'], extension: ['extension', 'extensions'], other: ['other writers', 'other writers'] });
 /* The comparison with the previous scan also moves when ASCESA itself changes (new rules, new catalog entries). */
@@ -235,6 +266,8 @@ export const groupNotes = (notes: string[]) => {
     : L(`${list(as)} usano gli strumenti di ${p}: le loro definizioni non li limitano.`, `${list(as)} use the tools of ${p}: their definitions do not limit them.`));
   return [...grouped, ...notes.filter(n => !INHERIT.test(n))];
 };
+/* The writers declared in the questionnaire ("declared: people, cloud"), in plain words. */
+export const writersIt = (ref: string) => ref.replace(/^declared:\s*/, '').replace('people', L('altre persone', 'other people')).replace('cloud', L('routine o automazioni nel cloud', 'routines or automations in the cloud'));
 /* A grantee in plain words: "6 sessioni remote" instead of six ids; declared writers by kind. */
 export const granteesIt = (gs: { kind: string; ref: string }[]) => {
   const by = new Map<string, number>();

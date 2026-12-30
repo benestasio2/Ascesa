@@ -1,0 +1,20 @@
+id: claude-routine-tools
+kind: builtin-tool
+title: Session tools of a Claude cloud routine
+match:
+  client_kinds: [claude-account]
+  names: [Agent, Artifact, AskUserQuestion, EnterPlanMode, ExitPlanMode, ListConnectors, PushNotification, Skill, Task, TaskCreate, TaskGet, TaskList, TaskOutput, TaskStop, TaskUpdate, TodoWrite, ToolSearch]
+capabilities: []
+tools:
+  - names: [Artifact]
+    capabilities: [W]
+notes: "What a routine uses to organise its own work, besides the file tools, the shell and the web tools, which are those of Claude Code. They read nothing written by others and send nothing to anyone else: a push notification goes to the devices of the person. A sub-agent has the tools of the routine, a skill is a text already in the repository. Tools that talk to other sessions, deliver files, reach a code host or change other routines are not here: they are reported as not in the catalog."
+criteria:
+  W: "Publishes a page on claude.ai: private at first, then seen by whoever the person shares it with, in its new versions too."
+refs: [OWASP ASI02]
+reviewed: 2026-12-30
+status: draft
+source:
+  kind: documentation
+  name: "Claude Code tools reference (code.claude.com/docs)"
+  version: "2026-12-30"

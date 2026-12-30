@@ -94,6 +94,33 @@ test('plan: mitigate before avoiding; credentials are protected, the shell is ne
   for (const x of a.plan.steps) assert.equal(x.avoid, x.ids.some(id => a.interventions.find(i => i.id === id)?.avoid === true));
 });
 
+test('plan: a tool of a connector that sends without asking is one of the rules to remove', () => {
+  const s = loadSnapshot(join(root, 'conformance', 'cases', 'r01-limite-invio-preapprovato', 'snapshot.json'));
+  const a = analyse(s, catalog, rules, assess(s, catalog, rules), undefined, {}), turn = a.plan.steps.find(x => x.ids.includes('approval:cc'));
+  assert.match(turn?.label ?? '', /mcp__claude_ai_Gmail__send_message/);
+  assert.ok(turn!.lowers.some(id => id.startsWith('R1')));
+});
+
+/* A cloud routine (0.9): what the person can change on it, and only what the simulation can show. */
+test('plan of a cloud routine: its connectors, what its repository denies, what the model does not review', () => {
+  const repo = (id: string) => ({ id, kind: 'git-repo', label: id, location: `https://github.com/someone/${id}`, remotes: [`github.com/someone/${id}`] });
+  const cloud = (allowed_tools: string[], more: object = {}): Snapshot => ({ ...snap, mcp_servers: [], skills: [], instructions: [], grants: [], secrets: [], credential_stores: [], stores: [repo('notes'), repo('site')], cloud: { collected_at: snap.collected_at, routines: { complete: true, on: 1, off: 0 } },
+    clients: [{ id: 'claude-account', kind: 'claude-account', label: 'Claude account (cloud)' }],
+    agents: [{ id: 'digest', client: 'claude-account', name: 'Digest', defined_by: 'routine', origin: 'user', runs_on: ['cloud-routine'], allowed_tools, connectors: [], repositories: ['notes'], evidence: ['account-state'], ...more }] }) as never;
+  const go = (s: Snapshot) => { const r = assess(s, catalog, rules); return analyse(s, catalog, rules, r, undefined, {}); }, ids = (s: Snapshot) => go(s).plan.steps.map(x => x.ids);
+  // Commands and web together: only what takes both away closes the leak, in the settings of its only repository.
+  const plain = go(cloud(['Read'])), [step] = plain.plan.steps;
+  assert.deepEqual([step.ids, step.closes.length, step.avoid, step.tentative], [['item:digest|claude-code-shell', 'item:digest|claude-code-web'], 1, true, true]);
+  assert.match(step.label, /Vieta Bash alla routine «Digest»: permissions\.deny nel file \.claude\/settings\.json di notes/);
+  assert.ok(step.loss.some(x => /git compreso/.test(x)), 'what the person gives up');
+  assert.deepEqual(plain.paste.files, [], 'to do in the repository, not in a file of this computer');
+  // With two repositories their settings are not read: what is left is the review of the model.
+  assert.deepEqual(ids(cloud(['Read', 'WebFetch'], { repositories: ['notes', 'site'] })), [['approval:digest']]);
+  const two = go(cloud(['Bash', 'Edit', 'Read', 'WebFetch', 'mcp__Gmail__send_message'], { connectors: ['claude.ai Gmail'], repositories: ['notes', 'site'] })), turn = two.plan.steps.find(x => x.ids[0] === 'approval:digest')!;
+  assert.match(turn.label, /Togli WebFetch, mcp__Gmail__send_message dagli strumenti già approvati della routine «Digest»/, 'neither the shell, set aside there, nor the edits of its copy');
+  assert.ok(two.plan.steps.some(x => x.ids.includes('item:digest|connector-gmail')));
+});
+
 /* What a row that points to a cause may promise: only what the simulation of its remedies shows (0.7). */
 test('plan: a row that points to a cause says what its remedies do, and marking it done leaves what they leave', () => {
   const box = (os: string, mode: string, more: object = {}): Snapshot => ({ ...snap, host: { os }, mcp_servers: [], agents: [], skills: [], instructions: [], stores: [], grants: [], secrets: [], credential_stores: [],

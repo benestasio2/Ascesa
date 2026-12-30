@@ -1,0 +1,28 @@
+{
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
+  "id": "r09-limite-routine-spenta",
+  "title": "La routine è spenta: il permesso resta, bassa, e nella cartella oggi non scrive nessuno",
+  "rule": "R9",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R9",
+        "agent": "cc",
+        "severity": "low"
+      }
+    ],
+    "absent": [
+      "R6"
+    ],
+    "risks": [
+      {
+        "id": "RK-cloud|vault",
+        "likelihood": 1,
+        "consequence": 2,
+        "level": "low"
+      }
+    ],
+    "level": "low"
+  }
+}

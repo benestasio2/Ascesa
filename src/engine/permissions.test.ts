@@ -2,7 +2,7 @@
    rule never weighs less than a narrower one). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { broadRule, freeEdits, openSite, ruleEffect } from './permissions.ts';
+import { broadRule, freeEdits, openSite, ruleEffect, setAside } from './permissions.ts';
 
 const show = (rule: string, edits = false) => { const e = ruleEffect(rule, edits); return `${e.out}${e.act}`; };
 const table = (expected: Record<string, string[]>, edits = false) => {
@@ -52,6 +52,14 @@ test('a wider rule never weighs less than a narrower one', () => {
   }
   assert.equal(broadRule('Bash(git push:*)'), false);
   assert.equal(broadRule('Bash(python:*)'), true);
+});
+
+test('the rules set aside where a model reviews the actions: any command, a free interpreter, the scripts of a package manager', () => {
+  const said = (rules: string[]) => rules.filter(setAside);
+  const gone = ['Bash', 'Bash(*)', 'Bash(:*)', 'PowerShell(*)', 'Monitor', 'Bash(python*)', 'Bash(python3 *)', 'Bash(node:*)', 'Bash(npm run *)', 'Bash(yarn run:*)'];
+  assert.deepEqual(said(gone), gone);
+  // Everything else still skips the model, what sends data out included.
+  assert.deepEqual(said(['Bash(npm test)', 'Bash(npm run test:*)', 'Bash(python scripts/build.py *)', 'Bash(python)', 'Bash(curl *)', 'Bash(git push:*)', 'WebFetch', 'Edit', 'mcp__mail']), []);
 });
 
 test('sites where anyone can receive data, or open an address of their own', () => {

@@ -1,0 +1,16 @@
+{
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
+  "id": "r01-limite-regola-che-resta",
+  "title": "Modalità auto con curl consentito in allow: quella regola resta, l’invio non passa dal modello, critica",
+  "rule": "R1",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R1",
+        "agent": "cc",
+        "severity": "critical"
+      }
+    ]
+  }
+}

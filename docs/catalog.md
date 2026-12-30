@@ -2,7 +2,7 @@
 
 Generated from `catalog/` by `npm run catalog-doc`; do not edit by hand. Capabilities: U untrusted input, P private data, E egress, W write to a shared store, A irreversible action; * = only under a configuration condition.
 
-107 entries: 63 reviewed by a person on the declared source, 44 drafts. A review counts for 183 days; the last column is the day by which it is done again (`npm run review-due`). What a draft assigns counts and is shown as not verified; what it leaves out stays at the worst case.
+108 entries: 63 reviewed by a person on the declared source, 45 drafts. A review counts for 183 days; the last column is the day by which it is done again (`npm run review-due`). What a draft assigns counts and is shown as not verified; what it leaves out stays at the worst case.
 
 An entry whose name does not match any real package simply never matches: the component is reported as unclassified.
 
@@ -22,6 +22,7 @@ An entry whose name does not match any real package simply never matches: the co
 | Claude Code file tools | builtin-tool | `Read`, `Glob`, `Grep`, `Edit`, `Write`, `NotebookEdit` | P W* | 2027-03-14 |
 | Claude Code shell (Bash, PowerShell, Monitor) | builtin-tool | `Bash`, `PowerShell`, `Monitor` | P A U* E* W* | 2027-03-14 |
 | Claude Code web tools | builtin-tool | `WebFetch`, `WebSearch` | U E | 2027-03-14 |
+| Session tools of a Claude cloud routine | builtin-tool | `Agent`, `Artifact`, `AskUserQuestion`, `EnterPlanMode`, `ExitPlanMode`, `ListConnectors`, `PushNotification`, `Skill`, `Task`, `TaskCreate`, `TaskGet`, `TaskList`, `TaskOutput`, `TaskStop`, `TaskUpdate`, `TodoWrite`, `ToolSearch` | W | draft |
 | Codex CLI tools (shell, patches, web search) | builtin-tool | `shell`, `apply_patch`, `web_search` | P A U E* W* | 2027-03-14 |
 | VS Code agent mode tools (terminal, fetch, files) | builtin-tool | `runInTerminal`, `fetch`, `readFile`, `editFiles` | P A U E W* | 2027-03-14 |
 | Claude Desktop browser tools | client-feature | `browser` | U P E A | 2027-03-14 |

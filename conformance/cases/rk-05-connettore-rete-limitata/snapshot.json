@@ -41,7 +41,7 @@
       "account_connectors": [
         {
           "name": "claude.ai Gmail",
-          "evidence": "trace"
+          "evidence": "observed"
         }
       ]
     }

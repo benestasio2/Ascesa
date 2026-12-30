@@ -69,7 +69,8 @@
       "properties": {
         "level": { "enum": ["critical", "high", "medium", "low", null] }, "tentative": { "type": "boolean" }, "confirmed": { "enum": ["critical", "high", "medium", "low", null] },
         "by_level": { "$ref": "#/$defs/counts" }, "by_confidence": { "$ref": "#/$defs/counts" },
-        "worst_case": { "type": "integer", "minimum": 0 }, "experimental": { "type": "integer", "minimum": 0 }
+        "worst_case": { "type": "integer", "minimum": 0 }, "experimental": { "type": "integer", "minimum": 0 },
+        "traces": { "description": "Risks that rest only on traces of the cloud: connectors used in the past, access given to sessions or routines (since 0.9.0).", "type": "integer", "minimum": 0 }
       }
     },
     "connector_traces": {

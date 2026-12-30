@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ascesa:schema:cloud:1.0.0",
+  "title": "ASCESA state of the Claude account",
+  "description": "cloud.json: what the ascesa-cloud skill copies, without judging it, from the official tools of Claude Code, when the person asks for it. The scan reads it offline from the output folder. No other field is accepted: a file that also holds, for example, the text of a routine is refused. License: CC BY-SA 4.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "collected_at"],
+  "$comment": "Three: at least one of routines and connectors was collected.",
+  "minProperties": 3,
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "collected_at": { "description": "When the tools answered, in UTC. The scan uses the file for 30 days from here.", "type": "string", "format": "date-time" },
+    "routines": {
+      "description": "The cloud routines (scheduled tasks) of the account, from the list action of RemoteTrigger. Left out when the tool is not available: nothing is then said about routines.",
+      "type": "object", "additionalProperties": false, "required": ["complete", "items"],
+      "properties": {
+        "complete": { "description": "true: every routine of the account is here, so one that is not listed is gone. false: the list may be cut.", "type": "boolean" },
+        "items": { "type": "array", "maxItems": 500, "items": {
+          "type": "object", "additionalProperties": false, "required": ["id", "name", "enabled", "allowed_tools", "connectors", "repositories"],
+          "properties": {
+            "id": { "type": "string", "pattern": "^[\\w.:-]{1,120}$" },
+            "name": { "type": "string", "minLength": 1, "maxLength": 300 },
+            "enabled": { "type": "boolean" },
+            "allowed_tools": { "description": "Its list of allowed tools, as written: what it does without the model that reviews its actions. It does not limit the other tools. Empty when it has none.", "type": "array", "maxItems": 1000, "items": { "type": "string", "maxLength": 300 } },
+            "connectors": { "description": "Names of the connectors linked to it.", "type": "array", "maxItems": 200, "items": { "type": "string", "minLength": 1, "maxLength": 200 } },
+            "repositories": { "description": "Addresses of the repositories it clones.", "type": "array", "maxItems": 100, "items": { "type": "string", "minLength": 1, "maxLength": 500 } }
+          } } }
+      }
+    },
+    "connectors": {
+      "description": "The connectors of the account that the session of Claude Code can use. Left out when they cannot be told apart.",
+      "type": "object", "additionalProperties": false, "required": ["complete", "items"],
+      "properties": {
+        "complete": { "description": "true: every connector of the session is here, so one that is not listed is no longer linked.", "type": "boolean" },
+        "items": { "type": "array", "maxItems": 300, "items": {
+          "type": "object", "additionalProperties": false, "required": ["name", "state"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "state": { "description": "needs-sign-in: linked, but unusable until the person signs in again.", "enum": ["connected", "needs-sign-in"] }
+          } } }
+      }
+    }
+  }
+}

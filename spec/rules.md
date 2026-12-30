@@ -81,7 +81,7 @@ Check: `contaminable-instructions`
 - **Evidence required.** The space, who writes it and the contamination path of the writer.
 - **Severity.** High.
 - **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
-- **Exceptions.** A component that writes its own instructions does not count, nor a platform that writes the file of one of its agents that runs only locally and inherits its tools.
+- **Exceptions.** A component that writes its own instructions does not count, also when the only untrusted content is the one it let in itself and that comes back through another component; nor a platform that writes the file of one of its agents that runs only locally and inherits its tools.
 - **Rationale.** Untrusted content written into the instructions stays and applies to every future run (persistence).
 - **Sources.** OWASP ASI01, OWASP ASI06
 - **Remedy.** Keep instruction files where only you write them, or make that location read-only for the other agent.
@@ -120,7 +120,7 @@ Check: `folder-grant`
 - **Evidence required.** The grants, the grantee and the folder.
 - **Severity.** Medium.
 - **Reductions.** No reduction of its own. For all rules: a space declared "only I write here", with no exposed writer found in the configuration, lowers by one level the findings that go through it.
-- **Exceptions.** Applies only to platforms that grant folders (today Claude Desktop). Writers declared in the questionnaire are not grants. Low severity if the folder no longer exists: today it exposes nothing, but whoever recreates a folder with that name gets the permission again.
+- **Exceptions.** Applies only to platforms that grant folders (today Claude Desktop). Writers declared in the questionnaire are not grants. Low severity if the folder no longer exists (today it exposes nothing, but whoever recreates a folder with that name gets the permission again), or if the state of the account says that the routine is off or no longer there. Without that state, or the word of the person, the access is a trace: listed, not counted in the level.
 - **Rationale.** What works in the cloud cannot be seen from the computer: its input is treated as untrusted.
 - **Sources.** OWASP ASI03, NIST PR.AA-05
 - **Remedy.** Revoke the grants that are no longer needed in the desktop app settings; keep only those of active routines, on the narrowest folder.

@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { parse } from 'yaml';
+import { readCloud } from '../collect/cloud.ts';
 import { collect } from '../collect/collect.ts';
 import type { Env } from '../collect/util.ts';
 import { analyse } from '../engine/analysis.ts';
@@ -21,15 +22,19 @@ export function homeEnv(home: string, os: Os): Env {
   return { home, os, appData: join(home, 'AppData', 'Roaming'), localAppData: join(home, 'AppData', 'Local'), programData: join(home, 'ProgramData'), programFiles: join(home, 'Program Files') };
 }
 /* The scan of one configuration on one system. */
-export function scanFiles(files: Record<string, unknown>, os: Os): Snapshot {
+/* A computer made of these files, scanned. {user} in a path is the folder of the settings of the apps, {home} in a file the
+   home itself; cloud: the state of the account (cloud.json). */
+export function scanFiles(files: Record<string, unknown>, os: Os, cloud?: unknown): Snapshot {
   const home = mkdtempSync(join(tmpdir(), 'ascesa-level-'));
   try {
     for (const [rel, content] of Object.entries(files)) {
       const p = join(home, rel.replace('{user}', USER[os]));
       mkdirSync(dirname(p), { recursive: true });
-      writeFileSync(p, typeof content === 'string' ? content : JSON.stringify(content, null, 2));
+      writeFileSync(p, (typeof content === 'string' ? content : JSON.stringify(content, null, 2)).replaceAll('{home}', home.replace(/\\/g, '/')));
     }
-    return collect(homeEnv(home, os), 'levels', new Date('2026-12-29T10:00:00Z')) as unknown as Snapshot;
+    const now = new Date('2026-12-29T10:00:00Z'), state = join(home, 'cloud.json');
+    if (cloud) writeFileSync(state, JSON.stringify(cloud));
+    return collect(homeEnv(home, os), 'levels', now, cloud ? readCloud(state, now) : undefined) as unknown as Snapshot;
   } finally { rmSync(home, { recursive: true, force: true }); }
 }
 export function levelOf(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet) {

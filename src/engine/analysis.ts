@@ -12,11 +12,11 @@ import { contextOf } from './answers.ts';
 import type { Risk, RiskLevel } from './risk.ts';
 import type { KnowledgeBlock, QuestionTable, Questionnaire } from './questions.ts';
 import type { Finding, Result } from './engine.ts';
-import { assess, connectorKey, entryState, foreign, networkRestricted, openRules, openSkills, sandboxRuns, skillGrants } from './engine.ts';
+import { assess, connectorKey, entryState, foreign, networkRestricted, onlyRepository, openRules, openSkills, openTools, sandboxRuns, skillGrants } from './engine.ts';
 import { askMode, asWritten, leaks, MODE_SET, ownModes, pasteOf } from './settings.ts';
 import type { Paste } from './settings.ts';
-import { L, platformName, spaceName } from './lang.ts';
-import type { CatalogEntry, RuleSet, Severity, Snapshot } from './types.ts';
+import { L, list, platformName, spaceName } from './lang.ts';
+import type { CatalogEntry, RuleSet, Severity, Snapshot, SubAgent } from './types.ts';
 
 const SEV: Severity[] = ['critical', 'high', 'medium', 'low', 'review'];
 const WEIGHT: Record<Severity, number> = { critical: 4, high: 3, medium: 2, low: 1, review: 1 };
@@ -40,18 +40,22 @@ export interface CalQuestion { id: string; text: string; help: string; options: 
      folder through a repository or a synced drive, not through a permission): not verifiable, not a wrong belief. */
   plausible?: Record<string, boolean> }
 
+/* The cloud routines whose tools the state of the account lists. */
+export const routinesOf = (snap: Snapshot): Set<string> => new Set((snap.agents ?? []).filter(a => a.defined_by === 'routine').map(a => a.id));
 /* Components whose tools are visible from this machine. */
 export const visibleAgent = (a: Result['agents'][0]) => a.items.some(i => i.entry !== 'declared');
 
 export function calibration(snap: Snapshot, res: Result, catalog: CatalogEntry[]): CalQuestion[] {
+  const routines = routinesOf(snap);
   const w = (id: string) => { const s = worst(res.findings.filter(f => f.agent === id)); return s ? WEIGHT[s] : 1; };
   const comps = res.agents.map(a => [a.id, a.parent ? L(`${a.name} (agente)`, `${a.name} (agent)`) : a.name] as [string, string]);
   const cap = (id: string, c: 'U' | 'P' | 'E' | 'A', text: string, help: string): CalQuestion => ({
     id, text, help, options: comps,
     // A "no" is a fact only when every tool of the component is known: with a tool the catalog does not classify,
     // the capability may be there (fail-closed), so the answer is not verifiable. The worst case assumed for such a
-    // tool is not a fact either: only capabilities of known items make a "yes" a fact.
-    facts: Object.fromEntries(res.agents.map(a => [a.id, !visibleAgent(a) ? null : a.items.some(i => !i.worst_case && i.caps.includes(c)) ? true : a.items.some(i => !i.entry || i.worst_case) ? null : false])),
+    // tool is not a fact either: only capabilities of known items make a "yes" a fact. Nor is what a cloud routine does on
+    // a network that was not read.
+    facts: Object.fromEntries(res.agents.map(a => [a.id, !visibleAgent(a) && !routines.has(a.id) ? null : a.items.some(i => !i.worst_case && i.caps.includes(c) && !i.network?.includes(c)) ? true : a.items.some(i => !i.entry || i.worst_case || i.network?.includes(c)) ? null : false])),
     exposure: Object.fromEntries(res.agents.map(a => [a.id, a.caps.includes(c)])),
     weight: Object.fromEntries(res.agents.map(a => [a.id, w(a.id)])),
   });
@@ -194,6 +198,9 @@ const some = (xs: string[], more = 'altre') => `${xs.slice(0, 3).join(', ')}${xs
 /* The accesses from the cloud the user said are no longer needed: their revocation opens the plan. */
 const unneededGrants = (snap: Snapshot) => snap.clients.flatMap(c => Object.entries(c.declared_grants ?? {}).filter(([, v]) => v === 'no').map(([folder]) => `revoke:${c.id}|${folder}`)).sort();
 
+/* The tools of an entry a rule names to take it away from a cloud routine: its computer runs Linux, and a rule on Bash holds
+   for Monitor too. */
+const cloudNames = (e: CatalogEntry) => (e.match.names ?? []).filter(n => !(e.match.names!.includes('Bash') && ['PowerShell', 'Monitor'].includes(n)));
 /* Changes the user could make, each one a transformation of a copy of the snapshot: nothing on the machine changes. */
 export function interventions(snap: Snapshot, res: Result, catalog: CatalogEntry[]): Intervention[] {
   const out: Intervention[] = [];
@@ -229,6 +236,24 @@ export function interventions(snap: Snapshot, res: Result, catalog: CatalogEntry
       const said = e.kind === 'account-connector' ? (c.account_connectors ?? []).filter(k => (e.match.names ?? []).includes(k.name)) : [], unlinked = said.length > 0 && said.every(k => k.said_unlinked);
       out.push({ id: `item:${c.id}|${it.entry}`, label: L(`${e.kind === 'account-connector' ? 'Scollega' : 'Togli'} ${it.name} da ${a.name}${unneeded ? ' (hai indicato che non serve)' : unlinked ? ' (hai indicato che non è più collegato: controllalo nelle impostazioni dell’account)' : ''}`, `${e.kind === 'account-connector' ? 'Unlink' : 'Remove'} ${it.name} from ${a.name}${unneeded ? ' (you said it is not needed)' : unlinked ? ' (you said it is no longer linked: check it in the settings of the account)' : ''}`), effort: eff, ...(it.source !== 'config' ? { tentative: true } : {}), ...(unneeded ? {} : { avoid: true }),
         loss: e.kind === 'account-connector' ? L(`${a.name} non potrà più usare ${it.name}: quello che faceva con questo collegamento andrà fatto a mano o in altro modo.`, `${a.name} will no longer be able to use ${it.name}: what it did with this link will have to be done by hand or in another way.`) : L(`${a.name} non avrà più ${it.name} e quello che permette di fare.`, `${a.name} will no longer have ${it.name} and what it allows.`) });
+    }
+  }
+  // A cloud routine starts with every connector of the account: each of them can be taken away from it alone, also when it
+  // only brings content to somebody else. Commands and web are denied in the settings kept in its repository, when it clones
+  // one only. What its list lets run without the model that reviews its actions can go back to it.
+  const routines = routinesOf(snap), named = new Set(res.findings.flatMap(f => [f.agent ?? '', ...f.path, ...f.evidence]));
+  for (const a of res.agents.filter(x => routines.has(x.id) && named.has(x.id))) {
+    const r = (snap.agents ?? []).find(x => x.id === a.id)!, repo = onlyRepository(snap, r), skips = openTools(snap, r, catalog);
+    if (skips.length) out.push({ id: `approval:${a.id}`, label: L(`Togli ${some(skips)} dagli strumenti già approvati della routine «${a.name}» (/schedule update)`, `Remove ${some(skips)} from the tools already approved for the routine “${a.name}” (/schedule update)`), effort: 'low',
+      loss: L('Quello che togli resta disponibile, ma un modello ne controlla ogni uso e può fermarlo.', 'What you remove stays available, but a model reviews every use of it and can stop it.') });
+    for (const it of a.items.filter(i => i.entry && (i.caps.includes('U') || i.caps.includes('E')))) {
+      const e = byEntry.get(it.entry!), link = e?.kind === 'account-connector', shell = !link && !!e?.capabilities.includes('A');
+      if (!e || out.some(o => o.id === `item:${a.id}|${e.id}`) || (!link && !(e.kind === 'builtin-tool' && e.match.client_kinds?.includes('claude-code') && repo))) continue;
+      const what = link ? it.name.replace(/^claude\.ai /, '') : list(cloudNames(e));
+      out.push({ id: `item:${a.id}|${e.id}`, label: link ? L(`Togli ${what} dalla routine «${a.name}»`, `Remove ${what} from the routine “${a.name}”`)
+        : L(`Vieta ${what} alla routine «${a.name}»: permissions.deny nel file .claude/settings.json di ${spaceName(repo!)}`, `Deny ${what} to the routine “${a.name}”: permissions.deny in the file .claude/settings.json of ${spaceName(repo!)}`), effort: link ? 'low' : 'medium', avoid: true, ...(link ? {} : { tentative: true }),
+        loss: shell ? L(`La routine «${a.name}» non potrà più eseguire comandi, git compreso.`, `The routine “${a.name}” will no longer be able to run commands, git included.`)
+          : L(`La routine «${a.name}» non potrà più usare ${what}: quello che ne ha bisogno andrà fatto in altro modo.`, `The routine “${a.name}” will no longer be able to use ${what}: what needs it will have to be done in another way.`) });
     }
   }
   // Credentials the agents can use (R21, R22): a separate identity with least privilege for the agents, or logged in only
@@ -293,6 +318,9 @@ const withoutGrants = (s: Snapshot, c: Snapshot['clients'][0], catalog: CatalogE
   const its = new Set(openSkills(s, c, catalog).map(k => k.id));
   s.skills = (s.skills ?? []).map(k => (its.has(k.id) || (all && k.client === c.id && k.source !== 'managed') ? { ...k, allowed_tools: undefined } : k));
 };
+/* A cloud routine whose actions the model reviews one by one, and one whose repository denies some tools. */
+const reviewAll = (s: Snapshot, a: SubAgent, catalog: CatalogEntry[]) => { const gone = openTools(s, a, catalog); a.allowed_tools = (a.allowed_tools ?? []).filter(x => !gone.includes(x)); };
+const denyTools = (s: Snapshot, a: SubAgent, names: string[]) => { if (onlyRepository(s, a)) a.denied_tools = uniq([...(a.denied_tools ?? []), ...names]).sort(); };
 /* A copy to change: platforms and agents are copied, since a change replaces their properties; the lists are replaced whole. */
 const copyOf = (snap: Snapshot): Snapshot => ({ ...snap, clients: snap.clients.map(c => ({ ...c })), ...(snap.agents ? { agents: snap.agents.map(a => ({ ...a })) } : {}) });
 export function applyInterventions(snap: Snapshot, ids: string[], catalog: CatalogEntry[]): Snapshot {
@@ -309,7 +337,8 @@ export function applyInterventions(snap: Snapshot, ids: string[], catalog: Catal
       c.sandbox = { ...(c.sandbox ?? {}), present: true, enabled: true, network: { ...(net ?? {}), restricted: true, ...(net?.allowed_domains ? { allowed_domains: net.allowed_domains.filter(x => !sites.includes(x)) } : {}) },
         ...(c.sandbox?.excluded_commands ? { excluded_commands: c.sandbox.excluded_commands.filter(x => !commands.includes(x)) } : {}) };
     } else if (kind === 'approval') {
-      const c = s.clients.find(x => x.id === rest), turn = c && askMode(c);
+      const c = s.clients.find(x => x.id === rest), turn = c && askMode(c), routine = (s.agents ?? []).find(x => x.id === rest && x.defined_by === 'routine');
+      if (routine) reviewAll(s, routine, catalog);
       if (!c) continue;
       withoutRules(s, c, catalog);
       withoutGrants(s, c, catalog);
@@ -317,7 +346,12 @@ export function applyInterventions(snap: Snapshot, ids: string[], catalog: Catal
       if (turn) c.permissions = { ...(c.permissions ?? {}), mode: 'ask', mode_source: turn.source, evidence: [...(c.permissions?.evidence ?? []).filter(e => !MODE_SET.test(e.key)), ...turn.evidence] };
     } else if (kind === 'item') {
       const [client, entry] = rest.split('|');
-      const c = s.clients.find(x => x.id === client), e = byEntry.get(entry);
+      const c = s.clients.find(x => x.id === client), e = byEntry.get(entry), routine = routinesOf(s).has(client) ? s.agents!.find(x => x.id === client) : undefined;
+      if (e && routine) {
+        if (e.kind === 'builtin-tool') denyTools(s, routine, cloudNames(e));
+        else routine.connectors = (routine.connectors ?? []).filter(k => !(e.match.names ?? []).some(n => connectorKey(n) === connectorKey(k)));
+        continue;
+      }
       if (!c || !e) continue;
       const names = e.match.names ?? [];
       if (e.kind === 'builtin-tool') c.permissions = { ...(c.permissions ?? { mode: 'unknown' }), deny: uniq([...(c.permissions?.deny ?? []), ...names]) };
@@ -445,7 +479,7 @@ export function plan(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, re
     if (!causeKeys(cur).has(keyOf(c))) continue;
     // Changes that touch the components of that cause: their platform, or the folders open to the cloud.
     const ids = new Set(res.findings.filter(f => c.findings.includes(f.id)).flatMap(f => [f.agent ?? '', ...f.path, ...f.evidence]));
-    const clients = new Set(res.agents.filter(a => ids.has(a.id)).map(a => a.client));
+    const clients = new Set(res.agents.filter(a => ids.has(a.id)).flatMap(a => [a.client, a.id]));
     const rel = ivs.filter(iv => !chosen.includes(iv.id) && [...clients].some(k => iv.id.includes(`:${k}`)));
     const shut = (combo: Intervention[]) => { const next = run([...chosen, ...combo.map(i => i.id)]); return causeKeys(next).has(keyOf(c)) ? null : next; };
     // Less taken away never closes more: what all of them together leave open, no combination closes.
@@ -470,7 +504,7 @@ export function plan(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, re
    entry: items that bring the untrusted content into the first agent (when the path starts at an agent); exit: items
    that send data out (R1, R2). counted: neither experimental nor resting only on a worst case, like the level. */
 export interface AttackPath { id: string; rule: string; severity: Severity; confidence: Finding['confidence']; nodes: string[];
-  edges: { from: string; to: string; type: string }[]; entry: string[]; exit: string[]; counted: boolean; experimental?: true; worst_case?: true }
+  edges: { from: string; to: string; type: string }[]; entry: string[]; exit: string[]; counted: boolean; experimental?: true; worst_case?: true; traces?: true }
 const PATH_RULES = ['R1', 'R2', 'R6'], CHAIN_RULES = ['R3', 'R7'];
 export function pathsOf(res: Result): AttackPath[] {
   const nodeIds = new Set(res.graph.nodes.map(n => n.id));
@@ -484,7 +518,7 @@ export function pathsOf(res: Result): AttackPath[] {
     return { id: f.id, rule: f.rule, severity: f.severity, confidence: f.confidence, nodes, edges,
       entry: first && (worst ? first : first.known ?? first).ingress === 'direct' ? itemsWith(first.id, 'U', worst) : [],
       exit: f.rule === 'R1' || f.rule === 'R2' ? itemsWith(f.agent, 'E', worst) : [],
-      counted: !f.experimental && !worst, ...(f.experimental ? { experimental: true as const } : {}), ...(worst ? { worst_case: true as const } : {}) };
+      counted: !f.experimental && !worst, ...(f.experimental ? { experimental: true as const } : {}), ...(worst ? { worst_case: true as const } : {}), ...(worst && f.traces?.length === f.worst_case!.length ? { traces: true as const } : {}) };
   }).sort((a, b) => SEV.indexOf(a.severity) - SEV.indexOf(b.severity) || (a.rule < b.rule ? -1 : a.rule > b.rule ? 1 : a.id < b.id ? -1 : 1));
 }
 
@@ -583,11 +617,13 @@ export function applyRemedy(base: Snapshot, snap: Snapshot, catalog: CatalogEntr
         if (pt.remove_sandbox_rules) cl.sandbox = { present: false, enabled: null };
         if (pt.remove_unneeded) for (const [entry, v] of Object.entries(cl.declared_needs ?? {})) if (v === 'no') ivs.push(`item:${id}|${entry}`);
         if (pt.pin_packages) s2.mcp_servers = (s2.mcp_servers ?? []).map(m => (m.client === id && m.pinned === false ? { ...m, pinned: true } : m));
-        const a = res.agents.find(x => x.id === id);
-        for (const it of a?.items ?? []) {
+        // On the Claude account the remedy is for the routines of the cause: their own tools and connectors.
+        const own = kinds.get(id) === 'claude-account' ? [...routinesOf(snap)].filter(x => ids.has(x)) : [];
+        for (const x of (s2.agents ?? []).filter(y => own.includes(y.id))) { if (pt.deny) denyTools(s2, x, pt.deny); if (pt.remove_broad_allow) reviewAll(s2, x, catalog); }
+        for (const a of res.agents.filter(x => x.id === id || own.includes(x.id))) for (const it of a.items) {
           const e = it.entry ? byEntry.get(it.entry) : undefined;
           if (!e || !['account-connector', 'mcp-server', 'client-feature'].includes(e.kind)) continue;
-          if ((pt.remove_egress_items && it.caps.includes('E')) || (pt.remove_untrusted_items && it.caps.includes('U')) || (pt.remove_irreversible_items && it.caps.includes('A'))) ivs.push(`item:${id}|${it.entry}`);
+          if ((pt.remove_egress_items && it.caps.includes('E')) || (pt.remove_untrusted_items && it.caps.includes('U')) || (pt.remove_irreversible_items && it.caps.includes('A'))) ivs.push(`item:${a.id}|${it.entry}`);
         }
       }
       if (pt.remove_secret) s2.secrets = (s2.secrets ?? []).filter(x => !ids.has(x.id));
@@ -809,7 +845,8 @@ export function fingerprints(snap: Snapshot, res?: Result): Record<string, strin
   for (const a of res?.agents ?? [...snap.clients.map(c => ({ id: c.id, client: c.id })), ...(snap.agents ?? [])]) {
     const c = snap.clients.find(x => x.id === a.client);
     // Of the texts, what the engine reads in them: that a text changed is said apart (obeyed).
-    const base = { client: c ? { ...c, hooks: c.hooks?.map(bare) } : null, servers: (snap.mcp_servers ?? []).filter(m => m.client === a.client),
+    // Of a connector its name: that the account confirmed it is not a change of the configuration.
+    const base = { client: c ? { ...c, hooks: c.hooks?.map(bare), ...(c.account_connectors ? { account_connectors: c.account_connectors.map(k => k.name) } : {}) } : null, servers: (snap.mcp_servers ?? []).filter(m => m.client === a.client),
       own: bare((snap.agents ?? []).find(x => x.id === a.id) ?? null), grants: (snap.grants ?? []).filter(g => g.client === a.client),
       texts: [...(snap.instructions ?? []), ...(snap.skills ?? [])].filter(x => x.client === a.client).map(bare) };
     // The folders named by that configuration (by path, not by what the engine derives from the catalog).
@@ -874,19 +911,21 @@ export function diff(prev: Previous, res: Result, rs: Risk[] = [], prints?: Part
 /* ---------- Level and the whole analysis ---------- */
 
 /* What was not seen and could hold a risk (0.7): the platforms of which only the MCP servers are read (the catalog does
-   not describe their own tools), the connectors of a desktop account, the tools of the cloud account, the settings that
-   could not be read. With any of these, or with no platform at all, finding nothing is not "no risk": the report says
+   not describe their own tools), the connectors of a desktop account, the tools of the cloud account when its state was not
+   collected, the settings that could not be read. With any of these, or with no platform at all, finding nothing is not "no risk": the report says
    that it cannot be assessed. A level that was found stays, as a minimum. */
 export type Gap = 'servers-only' | 'connectors' | 'account';
 export interface Assessed { complete: boolean; platforms: number; partial: { client: string; gap: Gap }[]; unread: { location: string; status: string }[] }
 export function assessedOf(snap: Snapshot, catalog: CatalogEntry[]): Assessed {
   const described = new Set(catalog.filter(e => e.kind === 'builtin-tool' || e.kind === 'client-feature').flatMap(e => e.match.client_kinds ?? []));
-  const gapOf = (c: Snapshot['clients'][0]): Gap | undefined => c.kind === 'claude-account' ? 'account' : !described.has(c.kind) ? 'servers-only'
+  // The state of the account lists the tools of every routine; what runs in the web chat stays out of sight.
+  const seen = !!snap.cloud?.routines?.complete && !(snap.agents ?? []).some(a => a.client === 'claude-account' && a.confidence !== 'possible' && a.runs_on?.includes('web-chat'));
+  const gapOf = (c: Snapshot['clients'][0]): Gap | undefined => c.kind === 'claude-account' ? (seen ? undefined : 'account') : !described.has(c.kind) ? 'servers-only'
     : c.kind === 'claude-desktop' && !(c.account_connectors ?? []).length ? 'connectors' : undefined;
   const partial = snap.clients.flatMap(c => { const gap = gapOf(c); return gap ? [{ client: c.id, gap }] : []; });
   const unread = ((snap.coverage as { searched?: { location: string; status: string }[] } | undefined)?.searched ?? []).filter(x => ['unreadable', 'unparsable', 'unsupported'].includes(x.status))
     .map(x => ({ location: x.location, status: x.status }));
-  const platforms = snap.clients.filter(c => c.kind !== 'claude-account').length;
+  const platforms = snap.clients.filter(c => c.kind !== 'claude-account' || seen).length;
   return { complete: platforms > 0 && !partial.length && !unread.length, platforms, partial, unread };
 }
 

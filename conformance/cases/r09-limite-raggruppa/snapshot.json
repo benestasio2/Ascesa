@@ -27,7 +27,8 @@
       "client": "cd",
       "grantee": {
         "kind": "routine",
-        "ref": "trig_1"
+        "ref": "trig_1",
+        "state": "active"
       },
       "folders": [
         "~/notes"
@@ -38,7 +39,8 @@
       "client": "cd",
       "grantee": {
         "kind": "routine",
-        "ref": "trig_2"
+        "ref": "trig_2",
+        "state": "active"
       },
       "folders": [
         "~/notes"

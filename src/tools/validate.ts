@@ -33,6 +33,8 @@ const contributionOk = ajv.compile(readJson('schemas/contribution.schema.json') 
 const assessmentOk = ajv.compile(readJson('schemas/assessment.schema.json') as object);
 // Pilot study (7.8): the schema compiles; results are written only at the end of the study.
 ajv.compile(readJson('schemas/pilot-results.schema.json') as object);
+// The state of the Claude account: written by the ascesa-cloud skill, checked by the scan that reads it.
+ajv.compile(readJson('schemas/cloud.schema.json') as object);
 
 const problems: string[] = [];
 const fail = (where: string, msg: string) => problems.push(`${where}: ${msg}`);

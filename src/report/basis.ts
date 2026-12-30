@@ -2,11 +2,11 @@
    only as a trace), declared (questionnaire answers, not verified) and not available (what cannot be seen from the computer).
    One function for the report and the document for an AI assistant. Pure and deterministic. */
 import type { Finding, Result } from '../engine/engine.ts';
-import { L, words } from '../engine/lang.ts';
+import { L, list, words } from '../engine/lang.ts';
 
 export interface Basis { evidence: string[]; inference: string[]; declared: string[]; unavailable: string[] }
 
-const INF = words<Record<string, string>>({ catalog: 'dedotte dal catalogo, perché la configurazione non elenca gli strumenti integrati', trace: 'visti solo come traccia' }, { catalog: 'inferred from the catalog, because the configuration does not list the built-in tools', trace: 'seen only as a trace' });
+const INF = words<Record<string, string>>({ catalog: 'dedotte dal catalogo, perché la configurazione non elenca gli strumenti integrati', trace: 'visti solo come traccia', network: 'secondo la rete dell’ambiente cloud, che da qui non si vede' }, { catalog: 'inferred from the catalog, because the configuration does not list the built-in tools', trace: 'seen only as a trace', network: 'depending on the network of the cloud environment, which cannot be seen from here' });
 const uniq = (a: string[]) => [...new Set(a)];
 
 export function basisOf(res: Result, fs: Finding[], nameOf: (id: string) => string): Basis {
@@ -34,11 +34,15 @@ export function basisOf(res: Result, fs: Finding[], nameOf: (id: string) => stri
 export const notProven = () => L('Non è una vulnerabilità dimostrata: è ciò che la configurazione consentirebbe se gli elementi incerti fossero veri. La gravità resta quella che avrebbe se lo fossero.', 'It is not a proven vulnerability: it is what the configuration would allow if the uncertain elements were true. The severity stays the one it would have if they were.');
 
 export function toConfirm(res: Result, fs: Finding[], nameOf: (id: string) => string): string[] {
-  const unc = fs.flatMap(f => f.uncertain);
+  const unc = fs.flatMap(f => f.uncertain), linked = (u: { item: string; agent: string }) => !!res.agents.find(a => a.id === u.agent)?.items.some(it => it.name === u.item && it.source === 'trace');
   const byAgent = (s: string) => uniq(unc.filter(u => u.source === s).map(u => u.agent)).map(a => [a, uniq(unc.filter(u => u.source === s && u.agent === a).map(u => u.item)).join(', ')] as const);
   const out = [
     ...byAgent('catalog').map(([a, xs]) => L(`nelle impostazioni di ${nameOf(a)}, che ${xs} siano davvero attivi (lo dice il catalogo, la configurazione non li elenca)`, `in the settings of ${nameOf(a)}, that ${xs} are really active (the catalog says so, the configuration does not list them)`)),
-    ...byAgent('trace').map(([a, xs]) => L(`che ${xs} sia ancora installato o in uso in ${nameOf(a)} (visto solo come traccia)`, `that ${xs} is still installed or in use in ${nameOf(a)} (seen only as a trace)`)),
+    // A trace is a connector of the platform, among its tools, or an access given to someone in the cloud.
+    ...uniq(unc.filter(u => u.source === 'trace').map(u => `${linked(u) ? 'k' : 'g'}|${linked(u) ? u.agent : ''}`)).map(k => { const its = uniq(unc.filter(u => u.source === 'trace' && `${linked(u) ? 'k' : 'g'}|${linked(u) ? u.agent : ''}` === k).map(u => u.item)), a = k.slice(2), n = its.length === 1;
+      return k[0] === 'k' ? L(`che ${list(its)} ${n ? 'sia ancora collegato' : 'siano ancora collegati'} all’account che usi in ${nameOf(a)} (visto solo come traccia)`, `that ${list(its)} ${n ? 'is' : 'are'} still linked to the account you use in ${nameOf(a)} (seen only as a trace)`)
+        : L(`che chi ha ricevuto l’${list(its)} esista ancora (visto solo come traccia)`, `that whoever was given ${list(its)} still exists (seen only as a trace)`); }),
+    ...byAgent('network').map(([a]) => L(`quali siti raggiunge la rete dell’ambiente cloud di ${nameOf(a)}`, `which sites the network of the cloud environment of ${nameOf(a)} reaches`)),
     ...byAgent('declared').map(([, xs]) => L(`le risposte al questionario su ${xs}`, `the answers to the questionnaire on ${xs}`)),
     ...basisOf(res, fs, nameOf).unavailable.map(u => L(`${u} (dal servizio o dall’account)`, `${u} (from the service or the account)`))];
   return uniq(out);

@@ -1,0 +1,15 @@
+{
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
+  "id": "r01-limite-routine-vietati",
+  "title": "La stessa routine, con i comandi e il web vietati nelle impostazioni del suo unico repository: non legge contenuti di altri e non invia",
+  "rule": "R1",
+  "kind": "boundary",
+  "expect": {
+    "absent": [
+      "R1",
+      "R2",
+      "R3"
+    ],
+    "assessable": true
+  }
+}

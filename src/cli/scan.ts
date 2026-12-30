@@ -1,23 +1,28 @@
-/* Usage: ascesa [scan] [--out <folder>] [--lang it|en] [--no-open] [--redact] [--summary] [--answers <file>]
+/* Usage: ascesa [scan] [--out <folder>] [--lang it|en] [--no-open] [--redact] [--summary] [--answers <file>] [--cloud <file>]
    Reads the agent clients of this machine (read-only, offline), writes snapshot, result and report,
    prints the findings and opens the report in the browser. Default output folder: ./ascesa-report
    Answers to the optional questionnaire (answers.json in the output folder, or the newest one downloaded from a report of this computer) are used when present.
+   The state of the Claude account (cloud.json in the output folder, written there by the ascesa-cloud skill of Claude Code) is used too, for 30 days.
    --redact: the page, assessment.json and findings.sarif hide every name you or your company chose behind stable placeholders;
    snapshot.json, result.json, prev.json and history.json stay complete, for the next scan: do not share them.
    For an AI assistant: for-ai-assistant.md (real names, not written with --redact) and for-ai-assistant-anonymous.md (to share).
    Also kept in the output folder: assessment.json (everything the report shows, with versions and SHA-256 fingerprints), prev.json (causes, risks and knowledge of this scan, compared by the next one), history.json (one line per scan), findings.sarif (machine-readable findings). */
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, userInfo } from 'node:os';
 import { join, resolve } from 'node:path';
+import { readCloud } from '../collect/cloud.ts';
+import type { CloudFile } from '../collect/cloud.ts';
 import { checkSnapshot, collect, currentEnv, localSalt } from '../collect/collect.ts';
 import type { Snapshot } from '../engine/types.ts';
 import { readAnswers, readJsonIf, reports } from '../report/build.ts';
 import { prevOf } from '../engine/analysis.ts';
 import type { Analysis, HistoryEntry, Previous } from '../engine/analysis.ts';
 import { ENGINE_VERSION } from '../engine/engine.ts';
+import { lang, setLang } from '../engine/lang.ts';
 import { loadRules } from '../engine/load.ts';
 import { sarif } from '../report/sarif.ts';
+import { cloudSaid, possibleNote, possibleOf } from '../report/scope.ts';
 import { createHash } from 'node:crypto';
 import { summaryOf } from '../engine/summary.ts';
 import { REPORT_VERSION } from '../report/render.ts';
@@ -38,7 +43,21 @@ const out = resolve(args.includes('--out') ? args[args.indexOf('--out') + 1] : '
 const env = currentEnv();
 // Everything is written in the output folder, the salt included: the rest of the computer is only read.
 const salt = localSalt(out);
-const snap = collect(env, salt, new Date());
+const now = new Date();
+/* The state of the Claude account (cloud.json): the ascesa-cloud skill writes it in the output folder, or --cloud <file> names
+   it and it is copied there for the next scans. One named on purpose that cannot be used stops the scan; one that was
+   already in the folder is left out, and the terminal says why. */
+function pickCloud(): CloudFile | undefined {
+  const here = join(out, 'cloud.json'), named = args.includes('--cloud') ? resolve(args[args.indexOf('--cloud') + 1] ?? '') : undefined;
+  if (!named && !existsSync(here)) return undefined;
+  const given = readCloud(named ?? here, now);
+  if (named && !given.state) { console.error(`${named}: not used, ${given.problem}`); process.exit(1); }
+  if (named && named !== here) { mkdirSync(out, { recursive: true }); copyFileSync(named, here); }
+  // By its name in the coverage: where the folder of the report is says nothing about the account.
+  return { ...given, file: 'cloud.json' };
+}
+const cloud = pickCloud();
+const snap = collect(env, salt, now, cloud);
 const errors = checkSnapshot(snap);
 if (errors.length) { console.error('Snapshot does not match its schema; not assessed:\n- ' + errors.join('\n- ')); process.exit(1); }
 
@@ -102,14 +121,21 @@ writeFileSync(join(out, 'for-ai-assistant-anonymous.md'), aiAnon);
 const report = join(out, 'report.html');
 writeFileSync(report, html);
 
-const s = snap as { clients: { id: string }[]; coverage: { searched: { status: string }[] } };
+const s = snap as unknown as Snapshot & { coverage: { searched: unknown[] } };
+// Sentences shared with the report, in English here whatever its language is.
+const inEnglish = (f: () => string) => { const l = lang(); setLang('en'); try { return f(); } finally { setLang(l); } };
 console.log(`Clients found: ${s.clients.map(c => c.id).join(', ') || 'none'}; places checked: ${s.coverage.searched.length}${answers ? '; questionnaire answers used' : ''}`);
+if (s.cloud) console.log(`${inEnglish(() => cloudSaid(s.cloud!))} (cloud.json)`);
+else if (cloud) console.log(`cloud.json not used: ${cloud.problem}`);
 if (taken) console.log(`Questionnaire answers taken from ${taken} and copied to ${join(out, 'answers.json')}`);
 if (ignored) console.log(`${ignored} was not saved by a report written in ${out}: ignored. To use it anyway: --answers "${ignored}"`);
 if (!answers) console.log(`No questionnaire answers yet: fill in the questionnaire in the report, download answers.json and run the scan again (it is picked up from the downloads folder, or pass --answers <file>).`);
 // The level, and what it leaves out: nothing found is «no risk» only when everything the level depends on was read.
 const gaps = missing(an.assessed);
 console.log(`\nLevel: ${an.risk.level ?? (an.assessed.complete ? 'no risk found' : 'cannot be assessed')}${an.risk.tentative ? ' (to be confirmed)' : ''}`);
+// What is listed without counting in the level, when it could raise it: unknown components, and what only a local file says of the cloud.
+const possible = possibleOf(res, an);
+if (possible.unknown.length || (possible.traces.length && possible.level)) console.log(`${inEnglish(() => possibleNote(possible))}${possible.traces.length ? ` To confirm the traces: the questionnaire of the report${s.cloud ? '' : ', or the ascesa-cloud skill for Claude Code (see the README)'}.` : ''}`);
 if (!an.assessed.platforms) console.log('No agent platform found on this computer: nothing to assess.');
 if (gaps.length) console.log(`${!an.risk.level ? 'No risk found, but not seen' : an.risk.level === 'critical' ? 'There may be more risks: not seen' : 'It may be higher: not seen'}:\n- ${gaps.join('\n- ')}`);
 // What the agents obey, changed since the last scan: whether a change is theirs, only the person knows.

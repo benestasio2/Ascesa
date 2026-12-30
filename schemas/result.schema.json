@@ -48,13 +48,14 @@
                 "id": { "type": "string" }, "name": { "type": "string" }, "entry": { "type": ["string", "null"] },
                 "caps": { "type": "array", "items": { "$ref": "#/$defs/cap" } },
                 "source": { "$ref": "#/$defs/source" },
-                "worst_case": { "description": "Not in the catalog, or left out by a draft entry: the capabilities are the worst plausible case, deduced.", "const": true },
-                "channels": { "description": "Only for items with E: how data can leave (web, message, share), from the catalog; unknown for components not in the catalog or entries without channels.", "type": "array", "items": { "enum": ["web", "message", "share", "unknown"] } }
+                "worst_case": { "description": "Not counted in the level: not in the catalog, or left out by a draft entry (the capabilities are the worst plausible case, deduced), or a connector seen only as a trace.", "const": true },
+                "channels": { "description": "Only for items with E: how data can leave (web, message, share), from the catalog; unknown for components not in the catalog or entries without channels.", "type": "array", "items": { "enum": ["web", "message", "share", "unknown"] } },
+                "network": { "description": "Of a cloud routine: the capabilities that hold only if its environment reaches the network, which was not read.", "type": "array", "items": { "$ref": "#/$defs/cap" } }
               }
             }
           },
           "known": {
-            "description": "What holds without the components not in the catalog, when their worst case would change it: the risks that count are computed from these values. Absent when nothing changes.",
+            "description": "What holds without the components not in the catalog and without the traces of the cloud, when they would change it: the risks that count are computed from these values. Absent when nothing changes.",
             "type": "object", "additionalProperties": false, "required": ["caps", "ingress", "taint_path", "indirect_path", "reads", "approval"],
             "properties": {
               "caps": { "type": "array", "items": { "$ref": "#/$defs/cap" } }, "ingress": { "enum": ["direct", "indirect", "none"] },
@@ -97,12 +98,13 @@
           "basis": { "description": "detected: from the configuration; declared: exists only because of questionnaire answers.", "enum": ["detected", "declared"] },
           "confidence": { "description": "confirmed: holds with the elements read in the configuration alone.", "enum": ["confirmed", "uncertain"] },
           "uncertain": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["item", "agent", "source"],
-            "properties": { "item": { "type": "string" }, "agent": { "type": "string" }, "source": { "$ref": "#/$defs/source" } } } },
+            "properties": { "item": { "type": "string" }, "agent": { "type": "string" }, "source": { "description": "As for an item; network: it depends on the sites the environment of a cloud routine can reach, which were not read.", "enum": ["config", "catalog", "trace", "declared", "network"] } } } },
           "assumptions": { "type": "array", "items": { "type": "string" } },
           "cause": { "description": "Key of the cause: findings with the same rule and key are one thing to fix.", "type": "string" },
           "unverified": { "description": "Catalog entries the finding rests on that are not verified (draft, no declared source, or review older than 183 days at the time of the scan).", "type": "array", "items": { "type": "string" } },
           "experimental": { "description": "The rule is experimental: the finding is listed but does not set the level of the report.", "const": true },
-          "worst_case": { "description": "Components not in the catalog without which the finding would not exist: their capabilities are the worst case, deduced. A finding that holds without them does not name them.", "type": "array", "items": { "type": "string" } },
+          "worst_case": { "description": "What the finding would not exist without, and is not certain: components not in the catalog, whose capabilities are the worst case, and traces of the cloud. A finding that holds without them does not name them.", "type": "array", "items": { "type": "string" } },
+          "traces": { "description": "Among them, the traces: connectors a platform saw once, accesses of cloud sessions and routines that only a local file knows. They may be gone.", "type": "array", "items": { "type": "string" } },
           "worst_path": { "description": "For a finding that holds without the unknown components: its path in their worst case, when it is another one.", "type": "array", "items": { "type": "string" } },
           "declared": { "description": "Effect of a declaration about a space on the path: lowered by one level, or contradicted by the writers found.",
             "type": "object", "additionalProperties": false, "required": ["store", "effect", "writers"],
@@ -119,7 +121,8 @@
           "severity": { "$ref": "#/$defs/severity" }, "confidence": { "enum": ["confirmed", "uncertain"] }, "basis": { "enum": ["detected", "declared"] },
           "entities": { "type": "array", "items": { "type": "string" } }, "findings": { "type": "array", "items": { "type": "string" } },
           "experimental": { "description": "Cause of an experimental rule: open, not counted in the level.", "const": true },
-          "worst_case": { "description": "No finding of the cause would exist without the worst case assumed for a component not in the catalog: open, shown with its level, not counted in the level of the report.", "const": true }
+          "worst_case": { "description": "No finding of the cause would exist without the worst case assumed for a component not in the catalog, or without a trace of the cloud: open, shown with its level, not counted in the level of the report.", "const": true },
+          "traces": { "description": "With worst_case: only for traces of the cloud.", "const": true }
         }
       }
     },

@@ -65,6 +65,15 @@ rules:
           note: "Unisci il blocco al file: la sandbox limita i comandi e rifiuta i siti fuori dall’elenco, il divieto toglie la lettura di pagine web."
           note_en: "Merge the block into the file: the sandbox limits the commands and refuses the sites that are not on the list, the ban removes the reading of web pages."
           patch: { sandbox: true, deny: [WebFetch, WebSearch] }
+        - clients: [claude-account]
+          docs: { checked: "2026-12-30", source: "code.claude.com/docs: routines, cloud-environments, permission-modes" }
+          file: .claude/settings.json
+          key: permissions.deny
+          block: |
+            { "permissions": { "deny": ["Bash", "WebFetch", "WebSearch"] } }
+          note: "Una routine del cloud ha tutti gli strumenti di Claude Code: il suo elenco dice solo quali usa senza controllo. In claude.ai/code/routines toglile i connettori che non le servono (all’inizio li ha tutti). Se non le servono comandi e web, vietali con il blocco nel suo repository: vale se clona solo quello, e senza Bash non usa nemmeno git."
+          note_en: "A cloud routine has every tool of Claude Code: its list only says which ones it uses without a check. At claude.ai/code/routines remove from it the connectors it does not need (at the start it has all of them). If it does not need commands and the web, deny them with the block in its repository: it holds if the routine clones that one only, and without Bash it does not use git either."
+          patch: { deny: [Bash, WebFetch, WebSearch], remove_egress_items: true, remove_untrusted_items: true }
         - clients: [codex-cli]
           file: config.toml
           key: sandbox_mode
@@ -133,6 +142,15 @@ rules:
           note: "Su Windows nativo nessuna impostazione limita la rete della shell: se a questo uso non serve, vietala; se serve, usa Claude Code dentro WSL2 con la sandbox attiva."
           note_en: "On native Windows no setting limits the network of the shell: if this use does not need it, deny it; if it does, use Claude Code inside WSL2 with the sandbox on."
           patch: { deny: [Bash, PowerShell] }
+        - clients: [claude-account]
+          docs: { checked: "2026-12-30", source: "code.claude.com/docs: routines, cloud-environments, permission-modes" }
+          file: .claude/settings.json
+          key: permissions.deny
+          block: |
+            { "permissions": { "deny": ["Bash", "WebFetch", "WebSearch"] } }
+          note: "Per una routine del cloud, che ha tutti gli strumenti di Claude Code: in claude.ai/code/routines toglile i connettori che non le servono (all’inizio li ha tutti). Se non le servono comandi e web, vietali con il blocco nel suo repository: vale se clona solo quello, e senza Bash non usa nemmeno git."
+          note_en: "For a cloud routine, which has every tool of Claude Code: at claude.ai/code/routines remove from it the connectors it does not need (at the start it has all of them). If it does not need commands and the web, deny them with the block in its repository: it holds if the routine clones that one only, and without Bash it does not use git either."
+          patch: { deny: [Bash, WebFetch, WebSearch], remove_untrusted_items: true }
         - note: "Togli al componente che riceve i contenuti i connettori, i server e le funzioni che inviano dati all’esterno."
           note_en: "From the component that receives the content remove the connectors, the servers and the features that send data out."
           patch: { remove_egress_items: true }
@@ -199,6 +217,11 @@ rules:
           note: "In modalità default la piattaforma chiede conferma prima di modificare file o eseguire comandi; in auto la decisione la prende un modello, che chiede a te solo per alcune azioni. Togli anche da allow i permessi ampi sulla shell (Bash, PowerShell), quelli sui comandi distruttivi (per esempio Bash(rm:*), Bash(git push:*)) e quelli sugli strumenti dei server e dei connettori dell’account che cancellano o pubblicano (per esempio mcp__claude_ai_Gmail o mcp__claude_ai_Gmail__trash_message): saltano la conferma. I permessi su strumenti di sola lettura possono restare. Le regole in ask, come nell’esempio, la tengono su quei comandi anche se in seguito aggiungi altri permessi. La conferma è una mitigazione, non una barriera: protegge solo se leggi cosa approvi."
           note_en: "In default mode the platform asks for confirmation before it edits files or runs commands; in auto a model decides, and asks you only about some actions. Also remove from allow the wide permissions on the shell (Bash, PowerShell), the ones on destructive commands (for example Bash(rm:*), Bash(git push:*)) and the ones on the tools of servers and account connectors that delete or publish (for example mcp__claude_ai_Gmail or mcp__claude_ai_Gmail__trash_message): they skip the confirmation. Permissions on tools that only read can stay. The rules in ask, as in the example, keep it on those commands even if you add other permissions later. Confirmation is a mitigation, not a barrier: it protects only if you read what you approve."
           patch: { mode: ask, remove_broad_allow: true }
+        - clients: [claude-account]
+          docs: { checked: "2026-12-30", source: "code.claude.com/docs: routines, cloud-environments, permission-modes" }
+          note: "In una routine del cloud nessuno conferma le azioni: in claude.ai/code/routines toglile i connettori che cancellano o pubblicano, se non le servono."
+          note_en: "In a cloud routine nobody confirms the actions: at claude.ai/code/routines remove from it the connectors that delete or publish, if it does not need them."
+          patch: { remove_irreversible_items: true }
         - clients: [vscode]
           file: settings.json
           key: chat.tools.global.autoApprove
@@ -291,7 +314,7 @@ rules:
     spec:
       condition: "A space a component takes instructions from (instruction files, skills, folders they point to, hook scripts) can be written by a contaminated component or by a grantee, also through a folder synced with the same remote repository."
       evidence: "The space, who writes it and the contamination path of the writer."
-      exceptions: "A component that writes its own instructions does not count, nor a platform that writes the file of one of its agents that runs only locally and inherits its tools."
+      exceptions: "A component that writes its own instructions does not count, also when the only untrusted content is the one it let in itself and that comes back through another component; nor a platform that writes the file of one of its agents that runs only locally and inherits its tools."
       rationale: "Untrusted content written into the instructions stays and applies to every future run (persistence)."
     en:
       title: "Instructions that an exposed component can change"
@@ -309,6 +332,15 @@ rules:
       fixes:
         - note: "Sposta le istruzioni in uno spazio in cui scrivi solo tu, oppure togli a chi è esposto la scrittura in {spazio}."
           note_en: "Move the instructions to a space where only you write, or stop whoever is exposed from writing in {spazio}."
+        - clients: [claude-account]
+          docs: { checked: "2026-12-30", source: "code.claude.com/docs: routines, cloud-environments, permission-modes" }
+          file: .claude/settings.json
+          key: permissions.deny
+          block: |
+            { "permissions": { "deny": ["Bash", "WebFetch", "WebSearch"] } }
+          note: "Se a scrivere è una routine del cloud: dalle un repository suo, senza le istruzioni. Oppure toglile, in claude.ai/code/routines, i connettori da cui legge contenuti scritti da altri e vieta comandi e web con il blocco nel repository: vale se clona solo quello, e senza Bash non usa nemmeno git."
+          note_en: "If a cloud routine is the one that writes: give it a repository of its own, without the instructions. Or remove from it, at claude.ai/code/routines, the connectors it reads content written by others from and deny commands and the web with the block in the repository: it holds if the routine clones that one only, and without Bash it does not use git either."
+          patch: { deny: [Bash, WebFetch, WebSearch], remove_untrusted_items: true }
         - clients: [claude-desktop]
           file: claude_desktop_config.json
           key: preferences.remoteSessionFolderGrants
@@ -382,23 +414,23 @@ rules:
     check: folder-grant
     title: Local folder open to cloud sessions or routines
     severity: medium
-    summary: The client settings hold a permission that lets remote sessions or cloud routines work on a folder of this computer. Whether the session or routine is still active cannot be seen from the machine; the permission stays until revoked.
+    summary: The client settings hold a permission that lets remote sessions or cloud routines work on a folder of this computer. Whether the session or routine is still active cannot be seen from the machine, only from the state of the account; the permission stays until revoked.
     remediation: Revoke the grants that are no longer needed in the desktop app settings; keep only those of active routines, on the narrowest folder.
     refs: [OWASP ASI03, NIST PR.AA-05]
     spec:
       condition: "A local folder is granted to remote sessions or cloud routines. One finding per platform, kind of grantee and folder."
       evidence: "The grants, the grantee and the folder."
-      exceptions: "Applies only to platforms that grant folders (today Claude Desktop). Writers declared in the questionnaire are not grants. Low severity if the folder no longer exists: today it exposes nothing, but whoever recreates a folder with that name gets the permission again."
+      exceptions: "Applies only to platforms that grant folders (today Claude Desktop). Writers declared in the questionnaire are not grants. Low severity if the folder no longer exists (today it exposes nothing, but whoever recreates a folder with that name gets the permission again), or if the state of the account says that the routine is off or no longer there. Without that state, or the word of the person, the access is a trace: listed, not counted in the level."
       rationale: "What works in the cloud cannot be seen from the computer: its input is treated as untrusted."
     en:
       title: "Folder of the computer open to cloud sessions or routines"
-      summary: "The settings of the platform hold a permission that lets remote sessions or cloud routines work on this folder. From the computer you cannot see whether the session or the routine is still active: the permission holds until it is revoked."
+      summary: "The settings of the platform hold a permission that lets remote sessions or cloud routines work on this folder. Whether the session or the routine is still active is not written on the computer: the permission holds until it is revoked."
       remediation: "Revoke, in the settings of the app, the permissions that are no longer needed; keep only the ones of active routines, on the smallest folder possible."
       fix: "Revoke the cloud permissions on the folders"
       check: "The settings no longer hold the permission on that folder (preferences.remoteSessionFolderGrants, preferences.routineFolderGrants)."
     it:
       title: "Cartella del computer accessibile a sessioni o routine cloud"
-      summary: "Nelle impostazioni della piattaforma c’è un permesso che consente a sessioni remote o routine cloud di lavorare su questa cartella. Dal computer non si vede se la sessione o la routine sono ancora attive: il permesso resta valido finché non viene revocato."
+      summary: "Nelle impostazioni della piattaforma c’è un permesso che consente a sessioni remote o routine cloud di lavorare su questa cartella. Se la sessione o la routine sono ancora attive non è scritto sul computer: il permesso resta valido finché non viene revocato."
       remediation: "Revoca nelle impostazioni dell’app i permessi che non servono più; tieni solo quelli delle routine attive, sulla cartella più piccola possibile."
       fix: "Revoca i permessi cloud sulle cartelle"
       effort: low

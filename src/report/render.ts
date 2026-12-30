@@ -1,7 +1,8 @@
 /* Report: one self-contained HTML page, offline (nothing loaded from the network; a CSP forbids it). Here the frame: menu,
    header, footer and the data for the scripts; every tab is a file of its own (<tab>-view.ts) and what they share is in
    view.ts. The drawing of the graph is graph.js, the questionnaire and the recalculation in the page questionnaire.js. */
-import type { Result } from '../engine/engine.ts';
+import { accessUse } from '../engine/engine.ts';
+import type { AccessUse, Result } from '../engine/engine.ts';
 import type { RuleSet } from '../engine/types.ts';
 import type { Answers } from '../engine/answers.ts';
 import type { Analysis } from '../engine/analysis.ts';
@@ -16,8 +17,8 @@ import { questionnaire } from './questionnaire-view.ts';
 import { risksTab } from './risks-view.ts';
 import { stateTab } from './state-view.ts';
 import { summaryTab } from './summary-view.ts';
-import { esc, OS_IT } from './glossary.ts';
-import { lcFirst, RL_CLASS, RL_IT, SEV, SEV_IT, tentInline, uniqS, viewOf } from './view.ts';
+import { esc, GRANTEE_IT, listedSays, OS_IT, writersIt } from './glossary.ts';
+import { EXIT_IT, lcFirst, RL_CLASS, RL_IT, SEV, SEV_IT, tentInline, uniqS, viewOf } from './view.ts';
 import type { Assets, Snap } from './view.ts';
 
 export const REPORT_VERSION = '0.29.0';
@@ -27,11 +28,16 @@ const EDGE_IT = words<Record<string, string>>({ reads: 'legge', writes: 'scrive'
 export function render(snap: Snap, res: Result, rules: RuleSet, assets: Assets, answers: Answers | undefined, an: Analysis): string {
   const view = viewOf(snap, res, rules, assets, answers, an);
   const { f, C, t, productLine, platforms, scenarios, paths, chokesL, scanOf, hasAnswers, company, blank, levelClass, levelWord, levelTent } = view;
+  // The accesses from the cloud as the graph draws them: who, and whether they are in use. The ones left behind by a
+  // routine that is off let nobody in: not drawn.
+  const ACCESS: Record<Exclude<AccessUse, 'left'>, string> = L({ seen: 'accesso dal cloud', said: 'accesso dal cloud, confermato da te', trace: 'accesso dal cloud, da confermare' }, { seen: 'access from the cloud', said: 'access from the cloud, confirmed by you', trace: 'access from the cloud, to confirm' });
+  const access = Object.fromEntries((snap.grants ?? []).flatMap(g => { const use = accessUse(snap.clients, g), other = g.grantee.kind === 'other';
+    return use === 'left' ? [] : [[`grant:${g.id}`, { kind: g.grantee.kind, names: GRANTEE_IT[g.grantee.kind] ?? [g.grantee.kind, g.grantee.kind], ref: other ? writersIt(g.grantee.ref) : g.grantee.ref, says: other ? L('dichiarati nel questionario', 'declared in the questionnaire') : ACCESS[use] }]]; }));
   // Data for the graph script: only what it draws. "<" escaped so the JSON cannot close the script element.
   const data = JSON.stringify({
     agents: res.agents, graph: res.graph, findings: f.map(x => ({ rule: x.rule, agent: x.agent, severity: x.severity, path: x.path, evidence: x.evidence })),
     sevOrder: SEV, sevIt: SEV_IT, edgeIt: EDGE_IT, scenarios, products: Object.fromEntries(platforms.map(p => [p.id, productLine(p)])),
-    paths, chokes: chokesL, ruleIt: Object.fromEntries(uniqS(paths.map(p => p.rule)).map(r => [r, t(r).title])), level: an.risk.level ?? null, tentative: !!an.risk.tentative, levelIt: RL_IT, levelClass: RL_CLASS,
+    access, exitIt: EXIT_IT, paths: paths.map(p => (p.counted ? p : { ...p, why: listedSays(p) })), chokes: chokesL, ruleIt: Object.fromEntries(uniqS(paths.map(p => p.rule)).map(r => [r, t(r).title])), level: an.risk.level ?? null, tentative: !!an.risk.tentative, levelIt: RL_IT, levelClass: RL_CLASS,
   }).replace(/</g, '\\u003c');
   // Personal identifiers (F2): said in the header and in the footer.
   const privacy = assets.redacted

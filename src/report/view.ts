@@ -7,10 +7,10 @@ import type { Answers } from '../engine/answers.ts';
 import type { Analysis } from '../engine/analysis.ts';
 import type { Risk } from '../engine/risk.ts';
 import type { Contribution } from '../engine/contribution.ts';
-import { unknownIn, unknownOf } from '../engine/engine.ts';
+import { unknownOf } from '../engine/engine.ts';
 import { L, list, locale, platformName, words } from '../engine/lang.ts';
-import { causeAction, CLIENT_IT, dateOf, detailIt, esc, GRANTEE_IT, inputKind, NOT_COVERED_IT, prepA, SEV_LABEL, valueIt } from './glossary.ts';
-import { checksOf, gapNote } from './scope.ts';
+import { causeAction, CLIENT_IT, dateOf, detailIt, esc, GRANTEE_IT, inputKind, listedOn, NOT_COVERED_IT, prepA, SEV_LABEL, STATE_IT, valueIt } from './glossary.ts';
+import { checksOf, gapNote, inRoutine, possibleOf } from './scope.ts';
 import { ruleWords } from '../engine/rule-words.ts';
 
 /* Exit channels (2026-12-14), as the graph names them. */
@@ -58,9 +58,11 @@ export function viewOf(snap: Snap, res: Result, rules: RuleSet, assets: Assets, 
   const clients = new Map(snap.clients.map(c => [c.id, c as typeof c & { config_files?: string[]; sandbox?: { filesystem?: Record<string, string[]> } }]));
   const grants = new Map((snap.grants ?? []).map(g => [`grant:${g.id}`, g]));
   const byId = new Map(res.agents.map(a => [a.id, a]));
-  // Readable names (C6): grantees by kind and their original reference, identities and secrets by label, tools by name.
+  /* The accesses an id of a finding stands for: its own, or the ones of a routine whose tools are known (an agent). */
+  const grantsOf = (id: string) => { const g = grants.get(id); return g ? [g] : byId.has(id) ? (snap.grants ?? []).filter(x => x.grantee.agent === id) : []; };
+  // Readable names (C6): grantees by kind and their original reference (with the state the account gives, when it is no longer in use), identities and secrets by label, tools by name.
   const names = new Map<string, string>(res.graph.nodes.map(n => [n.id, n.label]));
-  for (const [id, g] of grants) names.set(id, g.grantee.kind === 'other' ? L('altri scrittori dichiarati nel questionario', 'other writers declared in the questionnaire') : `${(GRANTEE_IT[g.grantee.kind] ?? [g.grantee.kind])[0]} ${g.grantee.ref}`);
+  for (const [id, g] of grants) names.set(id, g.grantee.kind === 'other' ? L('altri scrittori dichiarati nel questionario', 'other writers declared in the questionnaire') : `${(GRANTEE_IT[g.grantee.kind] ?? [g.grantee.kind])[0]} ${g.grantee.ref}${g.grantee.state === 'off' || g.grantee.state === 'gone' ? ` (${STATE_IT[g.grantee.state]})` : ''}`);
   (snap.identities ?? []).forEach(i => names.set(i.id, detailIt(i.label ?? i.kind)));
   (snap.secrets ?? []).forEach(s => names.set(s.id, s.name));
   (snap.mcp_servers ?? []).forEach(m => names.set(m.id, L(`server MCP ${m.name}`, `MCP server ${m.name}`)));
@@ -104,9 +106,9 @@ export function viewOf(snap: Snap, res: Result, rules: RuleSet, assets: Assets, 
   const blank = !an.risk.level && !an.assessed.complete, NONE_IT = blank ? L('Non valutabile', 'Not assessable') : L('Nessun rischio', 'No risk');
   // The level of the report, from its risks (4.5), and the sentence that explains it.
   const rk = an.risk, levelClass = rk.level ? RL_CLASS[rk.level] : blank ? 'na' : 'ok', levelWord = rk.level ? RL_IT[rk.level] : NONE_IT, levelTent = !!rk.level && rk.tentative;
-  const levelFirst = rk.cause ? L(`${RL_IT[rk.level!]} perché il rischio più alto è “${esc(riskTitle(rk.cause))}”: probabilità ${PL_IT[rk.cause.likelihood.value]}, impatto ${IL_IT[rk.cause.consequence.value]}.`, `${RL_IT[rk.level!]} because the highest risk is “${esc(riskTitle(rk.cause))}”: likelihood ${PL_IT[rk.cause.likelihood.value]}, impact ${IL_IT[rk.cause.consequence.value]}.`) : blank ? '' : C.length ? L('Nessuna causa conta nel livello: quelle trovate vengono da regole sperimentali o da componenti che ASCESA non conosce.', 'No cause counts in the level: the ones found come from experimental rules or from components ASCESA does not know.') : L('Nessuna causa trovata nelle configurazioni lette.', 'No cause found in the configurations read.');
-  // Unknown components: their worst-case risks do not set the level; the level they would reach is said next to it.
-  const worstNames = unknownIn(res), wcLevel = rk.worst_case_level, gaps = gapNote(an, name);
+  const levelFirst = rk.cause ? L(`${RL_IT[rk.level!]} perché il rischio più alto è “${esc(riskTitle(rk.cause))}”: probabilità ${PL_IT[rk.cause.likelihood.value]}, impatto ${IL_IT[rk.cause.consequence.value]}.`, `${RL_IT[rk.level!]} because the highest risk is “${esc(riskTitle(rk.cause))}”: likelihood ${PL_IT[rk.cause.likelihood.value]}, impact ${IL_IT[rk.cause.consequence.value]}.`) : blank ? '' : C.length ? L(`Nessuna causa conta nel livello: quelle trovate poggiano ${listedOn(C)}.`, `No cause counts in the level: the ones found rest ${listedOn(C)}.`) : L('Nessuna causa trovata nelle configurazioni lette.', 'No cause found in the configurations read.');
+  // Unknown components and traces of the cloud: their risks do not set the level; the one they would reach is said next to it.
+  const possible = possibleOf(res, an), gaps = gapNote(an, name);
   // Why a path is a path (C7): each step said in words, from the edges of the graph. The logic stays the engine's.
   const edgeOf = (a: string, b: string) => res.graph.edges.find(e => e.from === a && e.to === b);
   const reasoning = (p: string[]) => {
@@ -176,9 +178,12 @@ export function viewOf(snap: Snap, res: Result, rules: RuleSet, assets: Assets, 
   // Where the confirmation of the actions comes from: files and keys, or the mode the installed version starts with.
   const approvalWhy = (a: Agent | undefined): string => {
     const c = clients.get(a?.client ?? ''), ev = a?.approval.evidence ?? [];
+    // In a routine nobody is asked: a model checks the actions, except the changes to files and what its list approves already.
+    if (inRoutine(res, a?.id)) { const open = ev.map(e => `<code>${esc(e.value)}</code>`).join(', ');
+      return L(`una routine del cloud gira senza nessuno che confermi. Le azioni le controlla un modello, tranne le modifiche ai file${open ? ` e gli strumenti che il suo elenco approva già (${open})` : ''}`, `a cloud routine runs with nobody to confirm. A model checks the actions, except the changes to files${open ? ` and the tools its list already approves (${open})` : ''}`); }
     return [...ev.slice(0, 6).map(e => `<code>${esc(e.file)}</code> → <code>${esc(e.key)}</code> = <code>${esc(valueIt(e.value))}</code>`), ...(ev.length > 6 ? [L(`e altre ${ev.length - 6} regole`, `and ${ev.length - 6} more rules`)] : []),
       ...(a?.approval.source ? [L(`modalità predefinita di ${esc(c ? platformName(c) : '')}${c?.version ? ` ${esc(c.version)}` : ''}: nessun file la imposta`, `default mode of ${esc(c ? platformName(c) : '')}${c?.version ? ` ${esc(c.version)}` : ''}: no file sets it`)] : [])].join('; ');
   };
-  return { snap, res, rules, assets, answers, an, rule, t, clients, grants, byId, name, productLine, pathNames, pathText, when, scanOf, f, withCap, goto, platforms, subagents, C,
-    riskTitle, blank, NONE_IT, levelClass, levelWord, levelTent, levelFirst, worstNames, wcLevel, gaps, edgeOf, reasoning, ctlRules, fullR, partR, noneR, causeTitle, scenarios, originOf, unseen, hasAnswers, company, rowLabel, paths, chokesL, pathsOfCauses, seeGraph, approvalWhy };
+  return { snap, res, rules, assets, answers, an, rule, t, clients, grants, grantsOf, byId, name, productLine, pathNames, pathText, when, scanOf, f, withCap, goto, platforms, subagents, C,
+    riskTitle, blank, NONE_IT, levelClass, levelWord, levelTent, levelFirst, possible, gaps, edgeOf, reasoning, ctlRules, fullR, partR, noneR, causeTitle, scenarios, originOf, unseen, hasAnswers, company, rowLabel, paths, chokesL, pathsOfCauses, seeGraph, approvalWhy };
 }

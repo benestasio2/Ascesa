@@ -1,8 +1,9 @@
 /* What the scan read that makes each finding, in the words of the report: files, keys, names. One sentence for each rule. */
-import { foreign } from '../engine/engine.ts';
+import { accessUse, foreign } from '../engine/engine.ts';
 import type { Finding } from '../engine/engine.ts';
 import { L, list, plural, words } from '../engine/lang.ts';
 import { archive, esc, GRANTEE_IT, prepA } from './glossary.ts';
+import { inRoutine } from './scope.ts';
 import { ORIGIN_IT, uniqS } from './view.ts';
 import type { Agent, View } from './view.ts';
 
@@ -15,7 +16,7 @@ export const SENT_IT = words<Record<string, string>>({ model: 'Il modello rispon
 export const eventName = (e: string) => (e === 'SkillLoad' ? L('Caricamento di una skill', 'Loading of a skill') : e);
 
 export function evidenceOf(view: View): (x: Finding, who?: string[]) => string {
-  const { snap, rules, clients, grants, byId, name, withCap, edgeOf, approvalWhy, pathText } = view;
+  const { snap, res, rules, clients, grants, grantsOf, byId, name, withCap, edgeOf, approvalWhy, pathText } = view;
   const storeOf = (id: string) => (snap.stores ?? []).find(s => s.id === id);
   // The file of an instruction, a skill or an agent.
   const fileOf = (id: string) => [...(snap.instructions ?? []), ...(snap.skills ?? []), ...(snap.agents ?? [])].find(y => y.id === id)?.path ?? id;
@@ -29,13 +30,16 @@ export function evidenceOf(view: View): (x: Finding, who?: string[]) => string {
   };
   const ACT_IT: Record<string, string> = L({ yes: 'ognuna chiede conferma', filtered: 'le controlla un modello, che chiede a te solo per alcune', partial: 'alcune non chiedono conferma', no: 'nessuna chiede conferma', unverified: 'dalla configurazione non risulta se chiedono conferma' },
     { yes: 'each one asks for confirmation', filtered: 'a model checks them and asks you only about some', partial: 'some do not ask for confirmation', no: 'none asks for confirmation', unverified: 'the configuration does not say whether they ask for confirmation' });
+  // In a routine nobody is asked: a model checks the actions, except the changes to files and what its list approves already.
+  const ALONE_IT: Record<string, string> = L({ filtered: 'nessuno le conferma, le controlla un modello', partial: 'nessuno le conferma, e alcune non le controlla nemmeno un modello' }, { filtered: 'nobody confirms them, a model checks them', partial: 'nobody confirms them, and some are not even checked by a model' });
+  const asked = (a: Agent | undefined) => { const s = a?.approval.act ?? 'unverified'; return (inRoutine(res, a?.id) ? ALONE_IT[s] : undefined) ?? ACT_IT[s]; };
   return (x: Finding, who?: string[]): string => {
     const a = x.agent ? byId.get(x.agent) : undefined, c = a ? clients.get(a.client) : undefined;
     const legsOf = (ag: Agent | undefined) => L(`dati privati: ${esc(list(withCap(ag, 'P')) || '—')}; invio all’esterno: ${esc(list(withCap(ag, 'E')) || '—')}`, `private data: ${esc(list(withCap(ag, 'P')) || '—')}; sending data out: ${esc(list(withCap(ag, 'E')) || '—')}`);
     switch (x.rule) {
       case 'R1': return L(`Contenuti non fidati: ${esc(list(withCap(a, 'U')) || '—')}; ${legsOf(a)}.`, `Untrusted content: ${esc(list(withCap(a, 'U')) || '—')}; ${legsOf(a)}.`);
       case 'R2': return L(`Contenuti non fidati attraverso ${pathText(a?.indirect_path.slice(0, -1) ?? [])}; ${legsOf(a)}.`, `Untrusted content through ${pathText(a?.indirect_path.slice(0, -1) ?? [])}; ${legsOf(a)}.`);
-      case 'R3': return L(`Azioni irreversibili: ${esc(list(withCap(a, 'A')))}; ${ACT_IT[a?.approval.act ?? 'unverified']}${a?.confined ? '; la sandbox tiene i comandi nella cartella di lavoro, senza rete' : ''}.`, `Irreversible actions: ${esc(list(withCap(a, 'A')))}; ${ACT_IT[a?.approval.act ?? 'unverified']}${a?.confined ? '; the sandbox keeps the commands in the working folder, without network' : ''}.`);
+      case 'R3': return L(`Azioni irreversibili: ${esc(list(withCap(a, 'A')))}; ${asked(a)}${a?.confined ? '; la sandbox tiene i comandi nella cartella di lavoro, senza rete' : ''}.`, `Irreversible actions: ${esc(list(withCap(a, 'A')))}; ${asked(a)}${a?.confined ? '; the sandbox keeps the commands in the working folder, without network' : ''}.`);
       case 'R5': return L(`“${esc(name(x.evidence[0]))}” non è nel catalogo.`, `“${esc(name(x.evidence[0]))}” is not in the catalog.`);
       case 'R6': {
         const s = x.evidence[0], hop = x.path[x.path.indexOf(s) - 1], sync = hop && edgeOf(hop, s)?.type === 'syncs';
@@ -44,10 +48,14 @@ export function evidenceOf(view: View): (x: Finding, who?: string[]) => string {
       case 'R7': { const s = (snap.secrets ?? []).find(y => y.id === x.evidence[0]) as { name: string; kind: string; file?: string } | undefined; return s ? L(`Credenziale <code>${esc(s.name)}</code>${s.file ? ` in <code>${esc(s.file)}</code>` : ''}, valore non conservato.`, `Credential <code>${esc(s.name)}</code>${s.file ? ` in <code>${esc(s.file)}</code>` : ''}, value not kept.`) : esc(x.detail); }
       case 'R8': return L(`${plural(x.path.length - 1, 'piattaforma usa', 'piattaforme usano')} lo stesso account: ${esc(name(x.path[0]))}.`, `${plural(x.path.length - 1, 'platform uses', 'platforms use')} the same account: ${esc(name(x.path[0]))}.`);
       case 'R9': {
-        const gs = x.evidence.map(id => grants.get(id)!).filter(Boolean), g = gs[0], cl = clients.get(x.agent ?? '');
+        const gs = x.evidence.flatMap(grantsOf), g = gs[0], cl = clients.get(x.agent ?? '');
+        // Who still uses it: what the account says, or the person. A trace is explained once, under «Da sapere».
+        const uses = new Set(gs.map(y => accessUse(snap.clients, y))), one = gs.length === 1;
+        const use = uses.size !== 1 ? '' : uses.has('left') ? L(` L’account dice che ${one ? 'la routine è spenta o non c’è più' : 'le routine sono spente o non ci sono più'}: oggi non entra nessuno, ma il permesso resta scritto.`, ` The account says that the ${one ? 'routine is off or no longer there' : 'routines are off or no longer there'}: nobody gets in today, but the permission is still written.`)
+          : uses.has('seen') && g?.grantee.state === 'active' ? L(` L’account dice che ${one ? 'la routine è attiva' : 'le routine sono attive'}.`, ` The account says that the ${one ? 'routine is' : 'routines are'} on.`) : '';
         const folder = g?.folders.find(fo => storeOf(x.path[x.path.length - 1])?.location === fo) ?? g?.folders[0] ?? '';
         const key = g && cl?.kind === 'claude-desktop' ? GRANT_KEY[g.grantee.kind] : undefined;
-        return L(`${gs.length} ${esc((GRANTEE_IT[g?.grantee.kind ?? ''] ?? ['accesso', 'accessi'])[gs.length === 1 ? 0 : 1])} su <code>${esc(folder)}</code>${key ? `: <code>${esc(cl?.config_files?.[0] ?? '')}</code> → <code>${esc(key)}</code>` : ''}. Riferimenti: ${gs.map(y => `<code>${esc(y.grantee.ref)}</code>`).join(', ')}.${cl?.declared_grants?.[folder] === 'yes' ? ' Hai indicato che serve ancora: accesso voluto.' : ''}`, `${gs.length} ${esc((GRANTEE_IT[g?.grantee.kind ?? ''] ?? ['grant', 'grants'])[gs.length === 1 ? 0 : 1])} on <code>${esc(folder)}</code>${key ? `: <code>${esc(cl?.config_files?.[0] ?? '')}</code> → <code>${esc(key)}</code>` : ''}. References: ${gs.map(y => `<code>${esc(y.grantee.ref)}</code>`).join(', ')}.${cl?.declared_grants?.[folder] === 'yes' ? ' You said it is still needed: intended access.' : ''}`);
+        return L(`${gs.length} ${esc((GRANTEE_IT[g?.grantee.kind ?? ''] ?? ['accesso', 'accessi'])[gs.length === 1 ? 0 : 1])} su <code>${esc(folder)}</code>${key ? `: <code>${esc(cl?.config_files?.[0] ?? '')}</code> → <code>${esc(key)}</code>` : ''}. Riferimenti: ${gs.map(y => `<code>${esc(y.grantee.ref)}</code>`).join(', ')}.${use}${cl?.declared_grants?.[folder] === 'yes' ? ' Hai indicato che serve ancora: accesso voluto.' : ''}`, `${gs.length} ${esc((GRANTEE_IT[g?.grantee.kind ?? ''] ?? ['grant', 'grants'])[gs.length === 1 ? 0 : 1])} on <code>${esc(folder)}</code>${key ? `: <code>${esc(cl?.config_files?.[0] ?? '')}</code> → <code>${esc(key)}</code>` : ''}. References: ${gs.map(y => `<code>${esc(y.grantee.ref)}</code>`).join(', ')}.${use}${cl?.declared_grants?.[folder] === 'yes' ? ' You said it is still needed: intended access.' : ''}`);
       }
       case 'R10': {
         const file = c?.config_files?.[0] ?? '', set = (snap.coverage as { searched?: { location: string; keys?: { key: string; value: string }[] }[] }).searched?.find(s => s.location === file)?.keys?.find(k => k.key === 'sandbox_mode')?.value;

@@ -77,7 +77,7 @@ test('contribution: valid for its schema in every example, shown in the report, 
   // Without an environment id (a report built elsewhere) there is no contribution section.
   assert.ok(!/id="contrib-data">{/.test(buildReport(loadSnapshot(join(root, 'examples', 'personale.snapshot.json'))).html));
   // The scan writes no contribution file: it exists only if the person downloads it from the report.
-  for (const f of ['src/cli/scan.ts', 'src/cli/report.ts']) assert.ok(!readFileSync(join(root, f), 'utf8').includes('contributo.json'), f);
+  for (const f of ['src/cli/scan.ts', 'src/cli/report.ts']) assert.ok(!readFileSync(join(root, f), 'utf8').includes('contribution.json'), f);
 });
 
 test('contribution: deterministic, and the aggregation counts each computer once', () => {

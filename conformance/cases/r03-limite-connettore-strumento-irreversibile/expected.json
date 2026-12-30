@@ -1,21 +1,21 @@
 {
   "$schema": "urn:ascesa:schema:conformance-expected:1.1.0",
   "rules_version": "0.19.0",
-  "catalog_hash": "c4e19f7f092bd4daf803ca036a29f7d2dd2fa037051f3795147fc074bb4493e0",
+  "catalog_hash": "59b54193f9cef937ed5e18fad8d47ad2c3b5372e00a37eb1ca29a785b4314ff3",
   "findings": [
     {
       "rule": "R1",
       "agent": "cc",
       "severity": "high",
       "basis": "detected",
-      "confidence": "uncertain"
+      "confidence": "confirmed"
     },
     {
       "rule": "R3",
       "agent": "cc",
       "severity": "high",
       "basis": "detected",
-      "confidence": "uncertain"
+      "confidence": "confirmed"
     }
   ],
   "causes": {

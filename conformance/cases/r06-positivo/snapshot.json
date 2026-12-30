@@ -60,7 +60,8 @@
       "client": "cc",
       "grantee": {
         "kind": "routine",
-        "ref": "trig_x"
+        "ref": "trig_x",
+        "state": "active"
       },
       "folders": [
         "~/vault"

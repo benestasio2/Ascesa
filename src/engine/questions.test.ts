@@ -158,7 +158,10 @@ test('grants the user no longer needs open the plan, the ones still needed do no
   assert.deepEqual(rowsOf('no')[0].ids, ['revoke:desk|~/archivio']);
   assert.match(rowsOf('no')[0].label, /hai indicato che non servono più/);
   assert.notDeepEqual(rowsOf('yes')[0].ids, ['revoke:desk|~/archivio']);
-  assert.deepEqual(rowsOf('yes'), rowsOf());
+  // Said to be needed, the access is confirmed: the same rows as without an answer, but the one that revokes it now counts.
+  const revoke = (v?: 'yes') => rowsOf(v).find(r => r.key === 'revoke:desk|~/archivio')!;
+  assert.deepEqual(rowsOf('yes').map(r => r.key).sort(), rowsOf().map(r => r.key).sort());
+  assert.deepEqual([revoke('yes').counts, revoke().counts], [true, false]);
 });
 
 test('a connector said to be no longer linked stays in the report, and the plan says where to check it', () => {

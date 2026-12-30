@@ -3,8 +3,8 @@
    Conservative: inside an agent the context is shared (any input can drive any tool); between agents
    contamination travels only along explicit edges (shared stores, instruction files, delegation, grants).
    Everything configured counts as usable: the snapshot cannot tell what a task actually uses. */
-import type { Cap, CatalogEntry, Channel, Check, Client, Endpoint, Malicious, MaliciousEntry, Predicate, Rule, RuleSet, Severity, Skill, Snapshot, Store } from './types.ts';
-import { freeEdits, openSite, ruleEffect, ruleParts, shellRule } from './permissions.ts';
+import type { Cap, CatalogEntry, Channel, Check, Client, Endpoint, Grant, Malicious, MaliciousEntry, Predicate, Rule, RuleSet, Severity, Skill, Snapshot, Store, SubAgent } from './types.ts';
+import { freeEdits, openSite, ruleEffect, ruleParts, setAside, shellRule } from './permissions.ts';
 import type { RuleEffect } from './permissions.ts';
 import { sha256 } from './sha256.ts';
 import { L, list, platformName, spaceName } from './lang.ts';
@@ -94,13 +94,24 @@ export const foreign = (e: Endpoint) => e.place === 'internet' && e.scope !== 'm
    confirmation of each action. A server the catalog does not know can do anything. */
 const itemsOf = (snap: Snapshot, c: Client, catalog: CatalogEntry[]): RuleItem[] => {
   const item = (kind: 'mcp-server' | 'account-connector', name: string, e: CatalogEntry | null): RuleItem => ({ kind, name, entry: e?.id ?? null,
-    caps: e && e.status === 'reviewed' ? [...e.capabilities, ...(e.conditions ?? []).flatMap(k => k.add ?? [])] : ['U', 'P', 'E', 'W', 'A'] });
+    caps: e && e.status === 'reviewed' ? [...e.capabilities, ...(e.tools ?? []).flatMap(t => t.capabilities), ...(e.conditions ?? []).flatMap(k => k.add ?? [])] : ['U', 'P', 'E', 'W', 'A'] });
   return [...(c.account_connectors ?? []).map(x => item('account-connector', x.name, entryFor(catalog, 'account-connector', c.kind, x.name))),
     ...(snap.mcp_servers ?? []).filter(m => m.client === c.id).map(m => item('mcp-server', m.name, entryFor(catalog, 'mcp-server', c.kind, m.name, m.package, m.url_host)))];
 };
 export const openRules = (snap: Snapshot, c: Client, catalog: CatalogEntry[]): string[] => {
   const items = itemsOf(snap, c, catalog), entries = new Map(catalog.map(e => [e.id, e]));
   return (c.permissions?.allow ?? []).filter(r => { const e = allowEffect(r, items, entries, false); return e.out || e.act; });
+};
+/* A cloud routine as the platform it is: a session of Claude Code with its own connectors, where a model reviews the
+   actions (documentation of the product, 2026-12-30). Its list of allowed tools says what skips that review. */
+export const routineClient = (a: SubAgent): Client => ({ id: a.id, kind: 'claude-code', label: a.name, account_connectors: (a.connectors ?? []).map(name => ({ name, evidence: 'observed' })),
+  permissions: { mode: 'filtered', allow: a.allowed_tools ?? [], deny: a.denied_tools ?? [], evidence: (a.allowed_tools ?? []).map(value => ({ file: 'claude.ai/code/routines', key: 'allowed_tools', value })) } });
+/* What a routine sends or does on its services without that review: file edits in its own copy never go through it. */
+export const openTools = (snap: Snapshot, a: SubAgent, catalog: CatalogEntry[]): string[] => openRules(snap, routineClient(a), catalog).filter(r => !setAside(r) && (shellRule(r) || !!mcpRule(r) || ruleEffect(r).out > 0));
+/* The settings kept in a repository hold for a routine that clones that one only: which one it is. */
+export const onlyRepository = (snap: Snapshot, a: SubAgent): Store | undefined => {
+  const its = (snap.stores ?? []).filter(s => a.repositories?.includes(s.id)), urls = (s: Store) => (s.remotes ?? []).map(lc);
+  return its.length === (a.repositories?.length ?? 0) && its.length && urls(its[0]).some(u => its.every(s => urls(s).includes(u))) ? its[0] : undefined;
 };
 /* A deny or ask rule that covers another rule: the same tool with no limit, the same text, or a shorter prefix. The rules
    on Bash hold for Monitor too. */
@@ -178,6 +189,8 @@ export interface Item {
   flags?: string[];
   /* Tools of a server or connector denied one by one. */
   denied?: string[];
+  /* Of a cloud routine: what it can do only if its environment reaches the network, which was not read. */
+  network?: Cap[];
 }
 /* Whether a person confirms each action. yes: always; filtered: a model reviews the actions and asks a person only for
    some; partial: some actions run without asking; no: everything can run without asking; unverified: not read. */
@@ -194,7 +207,7 @@ export interface AgentResult {
   confined?: true;
   /* A sub-agent with all its client's tools: same exposure as the client, so the agent-level rules are reported once, on the client. */
   inherits: boolean; runs_on: string[];
-  items: { id: string; name: string; entry: string | null; caps: Cap[]; source: Source; worst_case?: true; channels?: ExitChannel[] }[];
+  items: { id: string; name: string; entry: string | null; caps: Cap[]; source: Source; worst_case?: true; channels?: ExitChannel[]; network?: Cap[] }[];
   /* What holds without the components ASCESA does not know, when they would change it at worst: the risks that count are
      computed from these values, the worst case from the ones above. */
   known?: KnownPart;
@@ -212,7 +225,8 @@ export interface Finding {
   basis: 'detected' | 'declared';
   /* confirmed: it holds with the detected elements alone; uncertain: it rests on deduced, trace or declared elements. */
   confidence: 'confirmed' | 'uncertain';
-  uncertain: { item: string; agent: string; source: Source }[];
+  /* network: it depends on the sites the environment of a cloud routine can reach, which were not read. */
+  uncertain: { item: string; agent: string; source: Source | 'network' }[];
   /* Assumptions the finding rests on, in plain words (inherited tools, untrusted grantees, synced folders). */
   assumptions: string[];
   cause: string;
@@ -221,9 +235,12 @@ export interface Finding {
   declared?: { store: string; effect: 'lowered' | 'contradicted'; writers: string[] };
   /* Catalog entries the finding rests on that have no declared source (2.5): their capabilities are not verified. */
   unverified?: string[];
-  /* Components not in the catalog without which the finding would not exist: their capabilities are the worst case,
-     deduced, not known. A finding that holds without them does not name them. */
+  /* What the finding would not exist without, and is not certain: components not in the catalog, whose capabilities are
+     the worst case, and traces of the cloud. A finding that holds without them does not name them. */
   worst_case?: string[];
+  /* Among them, the traces: connectors a platform saw once, accesses of cloud sessions and routines that only a local
+     file knows. They may be gone. */
+  traces?: string[];
   /* The path in the worst case, when the unknown components would give another one to a finding that holds anyway. */
   worst_path?: string[];
   /* The rule is experimental: the finding is shown but does not set the level of the report. */
@@ -234,12 +251,22 @@ export interface Cause {
   id: string; rule: string; key: string; severity: Severity; confidence: 'confirmed' | 'uncertain'; basis: 'detected' | 'declared';
   entities: string[]; findings: string[];
   experimental?: true;
-  /* No finding of the cause would exist without the worst case assumed for an unknown component: listed with its level,
-     not counted. */
-  worst_case?: true;
+  /* No finding of the cause would exist without the worst case assumed for an unknown component, or without a trace of
+     the cloud (traces: only for that): listed with its level, not counted. */
+  worst_case?: true; traces?: true;
 }
 /* The components whose capabilities are assumed at the worst: not in the catalog, or left out by a draft. */
-export const unknownIn = (res: Pick<Result, 'agents'>): string[] => uniq(res.agents.flatMap(a => a.items.filter(it => it.worst_case).map(it => it.name)));
+export const unknownIn = (res: Pick<Result, 'agents'>): string[] => uniq(res.agents.flatMap(a => a.items.filter(it => it.worst_case && it.source !== 'trace').map(it => it.name)));
+/* What is known of an access given to a session or a routine of the cloud. A local file only says that it was given: a
+   trace, not a fact (decided 2026-12-14). It counts once the state of the account (seen) or the person (said) confirms
+   it; until then it is only possible, like what a component ASCESA does not know could do. left: the account says that
+   the routine is off or gone, so today its permission lets nobody in. */
+export type AccessUse = 'seen' | 'left' | 'said' | 'trace';
+export const accessUse = (clients: Client[], g: Grant): AccessUse => (g.grantee.kind === 'other' ? 'said' : g.grantee.state === 'active' ? 'seen' : g.grantee.state ? 'left'
+  : !['remote-session', 'routine'].includes(g.grantee.kind) ? 'seen' : g.folders.some(f => clients.find(c => c.id === g.client)?.declared_grants?.[f] === 'yes') ? 'said' : 'trace');
+/* What only a local file says of the cloud and the assessment would change with: it may be gone, and nobody confirmed it. */
+export const tracesIn = (res: Pick<Result, 'findings' | 'agents'>): string[] => uniq([...res.findings.flatMap(f => f.traces ?? []),
+  ...res.agents.filter(a => a.known).flatMap(a => a.items.filter(it => it.worst_case && it.source === 'trace').map(it => it.name))]);
 /* The components a cause of R5 is about: what to do is to find out what they do, so the action names them. */
 export const unknownOf = (res: Pick<Result, 'agents' | 'findings'>, c: Pick<Cause, 'rule' | 'findings'>): string[] => { if (c.rule !== 'R5') return [];
   const ids = new Set(res.findings.filter(f => c.findings.includes(f.id)).flatMap(f => f.evidence)); return uniq(res.agents.flatMap(a => a.items.filter(it => ids.has(it.id)).map(it => it.name))); };
@@ -310,7 +337,8 @@ const pathKey = (p: string, caseless: boolean): string => {
 
 /* opts.strict: only what was read in the configuration (no deduced, trace or declared elements); used to tell
    confirmed findings from uncertain ones. opts.known: without the worst case assumed for the components ASCESA does not
-   know. opts.inner: a re-run inside assess or the plan, without the texts and the confidence of each finding. */
+   know and without the traces of the cloud. opts.inner: a re-run inside assess or the plan, without the texts and the
+   confidence of each finding. */
 export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, opts: { strict?: boolean; inner?: boolean; known?: boolean } = {}): Result {
   const assumes = !opts.strict && !opts.known;
   const caseless = snap.host.os !== 'linux';
@@ -338,6 +366,12 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   const synced = (s: Store) => stores.some(c => c.kind === 'cloud-drive' && within(s.location, c.location));
   const entries = new Map(catalog.map(e => [e.id, e]));
   const notes: string[] = [];
+  const useOf = (g: Grant) => accessUse(snap.clients, g);
+  const grants = [...(snap.grants ?? [])].filter(g => { const u = useOf(g); return opts.strict ? u === 'seen' || u === 'left' : !opts.known || u !== 'trace'; }).sort((a, b) => cmp(a.id, b.id));
+  // Cloud routines of the account, whose tools are known. A folder given to one of them is its own reach.
+  const routines = (snap.agents ?? []).filter(a => a.defined_by === 'routine').sort((a, b) => cmp(a.id, b.id)), isRoutine = new Set(routines.map(a => a.id));
+  const ofRoutine = (g: Grant) => !!g.grantee.agent && isRoutine.has(g.grantee.agent);
+  const granteeId = (g: Grant) => (ofRoutine(g) ? g.grantee.agent! : `grant:${g.id}`);
 
   // 1. Items: what each client can use, matched to the catalog.
   const match = (kind: CatalogEntry['kind'], c: Client, name: string, pkg?: string, host?: string) => entryFor(catalog, kind, c.kind, name, pkg, host);
@@ -349,14 +383,14 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     const denied = off.flatMap(r => (r.tool ? [r.tool] : []));
     const wk = kind === 'account-connector' ? 'connector' as const : kind === 'mcp-server' ? (remote ? 'remote' as const : 'local' as const) : undefined;
     const worst = entry ? undefined : wk;
-    if (opts.strict && source !== 'config') return;
+    if ((opts.strict && source !== 'config') || (opts.known && source === 'trace')) return;
     const it: Item = { id: `${c.id}:${entry ? entry.id : lc(name)}`, client: c.id, kind, name, entry: entry?.id ?? null, tools, paths, caps: [], source, ...(worst ? { worst } : {}), ...(flags?.length ? { flags } : {}), ...(denied.length ? { denied } : {}) };
     items.push(it);
     if (entry && wk && assumes && entryState(entry, snap.collected_at) === 'draft') items.push({ ...it, id: `${it.id}~draft`, worst: wk, draft: true });
   };
   for (const c of [...snap.clients].sort((a, b) => cmp(a.id, b.id))) {
     const deny = c.permissions?.deny ?? [];
-    let builtins = c.builtin_tools;
+    let builtins = c.kind === 'claude-account' ? [] : c.builtin_tools;
     const deduced = !builtins;
     if (!builtins) {
       builtins = catalog.filter(e => e.kind === 'builtin-tool' && e.match.client_kinds?.includes(c.kind)).flatMap(e => e.match.names ?? []);
@@ -380,6 +414,24 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       notes.push(L(`${platformName(c)}: il server «${pm.name}» in ${pm.file} è configurato ma non approvato, quindi non è stato valutato come attivo; ${e ? `se lo approvi aggiunge ${e.capabilities.map(x => CAP_IT[x]).join(', ') || 'nessuna capacità rilevante'}` : 'non è nel catalogo: se lo approvi, verifica prima cosa fa'}.`, `${platformName(c)}: the server “${pm.name}” in ${pm.file} is configured but not approved, so it was not assessed as active; ${e ? `if you approve it, it adds ${e.capabilities.map(x => CAP_IT[x]).join(', ') || 'no capability that matters'}` : 'it is not in the catalog: before you approve it, find out what it does'}.`));
     }
   }
+  // A cloud routine is a whole session of Claude Code in the cloud (documentation of the product, 2026-12-30): every tool,
+  // and every one of its connectors, writes included, on the repositories it clones and the folders given to it. Its list of
+  // allowed tools does not limit it: it can only name some more. Its computer runs Linux, so PowerShell is there when named.
+  const account: Client = { id: 'claude-account', kind: 'claude-account' }, given = new Map(routines.map(a => [a.id, grants.filter(g => g.grantee.agent === a.id).flatMap(g => g.folders)]));
+  for (const a of routines) {
+    const c = routineClient(a), deny = a.denied_tools ?? [], groups = new Map<string, string[]>();
+    const paths = uniq([...stores.filter(s => a.repositories?.includes(s.id)).map(s => s.location), ...given.get(a.id)!]);
+    const its = catalog.filter(e => e.kind === 'builtin-tool' && e.match.client_kinds?.includes(c.kind)).flatMap(e => e.match.names ?? []).filter(t => t !== 'PowerShell');
+    for (const t of uniq([...its, ...(a.allowed_tools ?? []).filter(x => !mcpRule(x)).map(x => ruleParts(x).tool)]).filter(t => !bare(deny, t))) {
+      const e = match('builtin-tool', c, t) ?? match('builtin-tool', account, t);
+      if (e) groups.set(e.id, [...(groups.get(e.id) ?? []), t]);
+      else add(c, 'builtin-tool', t, null, [t], []);
+    }
+    for (const [id, tools] of [...groups].sort((x, y) => cmp(x[0], y[0]))) add(c, 'builtin-tool', entries.get(id)!.title, entries.get(id)!, tools, paths);
+    for (const n of uniq(a.connectors ?? [])) add(c, 'account-connector', n, match('account-connector', c, n), null, []);
+    const repo = deny.length ? onlyRepository(snap, a) : undefined;
+    if (repo) notes.push(L(`La routine «${a.name}» non ha ${list(deny)}: li vieta permissions.deny nel file .claude/settings.json di ${spaceName(repo)}, letto nella copia su questo computer. Vale solo se lo stesso file è anche nel repository.`, `The routine “${a.name}” does not have ${list(deny)}: permissions.deny denies them in the file .claude/settings.json of ${spaceName(repo)}, read in the copy on this computer. It holds only if the same file is in the repository too.`));
+  }
 
   // 2. Reach: which stores each item touches, and which items can write. Independent of capabilities.
   const entryOf = (it: Item) => (it.entry ? entries.get(it.entry)! : null);
@@ -400,16 +452,19 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     return tools.some(t => ['Edit', 'Write', 'NotebookEdit'].includes(t)) && denyWrite(c).some(p => within(s.location, p));
   };
   const writeReach = (it: Item) => reach(it).filter(s => !writeBlocked(it, s));
-  const grants = [...(snap.grants ?? [])].filter(g => !opts.strict || g.grantee.kind !== 'other').sort((a, b) => cmp(a.id, b.id));
-  const granteeId = (g: { id: string }) => `grant:${g.id}`;
+  // The accesses in use: a permission left over by a routine that is off lets nobody write.
+  const inUse = grants.filter(g => useOf(g) !== 'left');
   const once = <T>(f: (s: Store) => T) => { const m = new Map<Store, T>(); return (s: Store): T => { if (!m.has(s)) m.set(s, f(s)); return m.get(s)!; }; };
-  const touchers = once((s: Store) => uniq([...items.filter(it => reach(it).includes(s)).map(it => it.client), ...grants.filter(g => storesUnder(g.folders).includes(s)).map(granteeId)]));
-  const writersOf = once((s: Store) => uniq([...items.filter(it => canWrite(it) && writeReach(it).includes(s)).map(it => it.client), ...grants.filter(g => storesUnder(g.folders).includes(s)).map(granteeId)]));
+  const touchers = once((s: Store) => uniq([...items.filter(it => reach(it).includes(s)).map(it => it.client), ...inUse.filter(g => storesUnder(g.folders).includes(s)).map(granteeId)]));
+  const writersOf = once((s: Store) => uniq([...items.filter(it => canWrite(it) && writeReach(it).includes(s)).map(it => it.client), ...inUse.filter(g => storesUnder(g.folders).includes(s)).map(granteeId)]));
 
   // 3. Capabilities: entry or tool level, then the closed list of predicates.
-  const pred: Record<Predicate, (it: Item) => boolean> = {
-    'sandbox-network-unrestricted': it => !networkRestricted(snap.host.os, clients.get(it.client)),
-    'sandbox-network-restricted': it => !pred['sandbox-network-unrestricted'](it),
+  // offline: a routine whose cloud environment gives no network. Which one it has was not read. The one it starts with
+  // reaches sites where anyone can open a space (storage of the clouds, code hosting): deduced, so not in the strict run.
+  // A search goes through the service, whatever the network.
+  const pred: Record<Predicate, (it: Item, offline?: boolean) => boolean> = {
+    'sandbox-network-unrestricted': (it, offline = !!opts.strict) => (isRoutine.has(it.client) ? !offline : !networkRestricted(snap.host.os, clients.get(it.client))),
+    'sandbox-network-restricted': (it, offline) => !pred['sandbox-network-unrestricted'](it, offline),
     'writes-shared-store': it => canWrite(it) && writeReach(it).some(s => touchers(s).some(p => p !== it.client)),
     'reads-shared-store': it => reach(it).some(s => writersOf(s).some(p => p !== it.client)),
     'no-allowed-paths': it => it.kind === 'mcp-server' && it.paths.length === 0,
@@ -422,22 +477,26 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   const worstOf = (it: Item): Cap[] => !it.worst || !assumes ? []
     : it.worst === 'remote' ? ['E', 'U'] : it.worst === 'connector' ? ['E', 'P', 'U']
     : capsSorted(new Set<Cap>(['U', 'P', 'E', 'A', ...(pred['writes-shared-store'](it) ? ['W' as Cap] : [])]));
-  const capsOf = (it: Item): Cap[] => {
+  const capsOf = (it: Item, offline = !!opts.strict): Cap[] => {
     const e = entryOf(it);
     if (!e) return worstOf(it);
     if (it.draft) { const own = capsOf({ ...it, worst: undefined, draft: undefined }); return worstOf(it).filter(x => !own.includes(x)); }
     const caps = new Set<Cap>();
     const listed = e.tools ?? [];
-    listed.filter(t => (!it.tools || t.names.some(n => it.tools!.includes(n))) && !t.names.every(n => it.denied?.includes(n))).forEach(t => t.capabilities.forEach(x => caps.add(x)));
+    listed.filter(t => (!it.tools || t.names.some(n => it.tools!.includes(n))) && !t.names.every(n => it.denied?.includes(n)) && !(offline && isRoutine.has(it.client) && t.channels?.includes('web'))).forEach(t => t.capabilities.forEach(x => caps.add(x)));
     if (!listed.length || !it.tools || it.tools.some(n => !listed.some(t => t.names.includes(n)))) e.capabilities.forEach(x => caps.add(x));
     for (const k of e.conditions ?? []) {
-      if (!condApplies(it, k.tools) || !pred[k.when](it)) continue;
+      if (!condApplies(it, k.tools) || !pred[k.when](it, offline)) continue;
       k.add?.forEach(x => caps.add(x));
       k.remove?.forEach(x => caps.delete(x));
     }
+    // A routine works on a computer of its own, empty: without a repository or a folder nothing of the person is there to
+    // read. What it deletes in its copy of a repository is still in the repository: for good only in a folder of this computer.
+    if (isRoutine.has(it.client) && it.kind === 'builtin-tool') { if (!it.paths.length) caps.delete('P'); if (!given.get(it.client)!.length) caps.delete('A'); }
     return capsSorted(caps);
   };
   items.forEach(it => { it.caps = capsOf(it); });
+  for (const it of items) if (isRoutine.has(it.client) && it.kind === 'builtin-tool') { const sure = capsOf(it, true), net = it.caps.filter(c => !sure.includes(c)); if (net.length) it.network = net; }
   /* Egress channels (2026-12-14): the channels of the tools that give E, the entry's own for the E of the entry level
      and of the conditions. A component not in the catalog, the worst-case part of a draft, or a tool without
      channels: unknown. Drawn in the graph and named in risks and plan; findings, levels and ids do not depend on them. */
@@ -457,7 +516,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   items.forEach(it => { const c = channelsOf(it); if (c) it.channels = c; });
 
   // 4. Agents: each client, plus the agents built inside it, which keep only the tools their definition lists.
-  interface Node { id: string; client: Client; parent: string | null; name: string; origin: string | null; items: Item[]; instr: string[]; inherits?: boolean; runs_on?: string[]; dwrites?: string[]; mode?: { mode: string; evidence: Approval['evidence'] } }
+  interface Node { id: string; client: Client; parent: string | null; name: string; origin: string | null; items: Item[]; instr: string[]; inherits?: boolean; runs_on?: string[]; dwrites?: string[]; mode?: { mode: string; evidence: Approval['evidence']; byDefault?: true }; rules?: Client['permissions'] }
   const storesAt = (paths: string[]) => storesUnder(paths).map(s => s.id);
   /* The deepest store holding an instruction file: whoever writes that whole store can rewrite the file (a server on
      the home folder reaches ~/.claude/CLAUDE.md). Its writers are exactly those whose path holds the file. */
@@ -473,6 +532,11 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   const possible_agents = (snap.agents ?? []).filter(a => a.confidence === 'possible').map(a => ({ id: a.id, name: a.name, path: a.path ?? '', evidence: a.evidence ?? [] }));
   for (const a of [...(snap.agents ?? [])].filter(a => a.confidence !== 'possible').sort((x, y) => cmp(x.id, y.id))) {
     const c = clients.get(a.client)!;
+    // A routine starts in the mode where a model reviews the actions: no person is there.
+    if (isRoutine.has(a.id)) {
+      nodes.push({ id: a.id, client: c, parent: c.id, name: a.name, origin: a.origin, items: items.filter(it => it.client === a.id), mode: { mode: 'filtered', evidence: [], byDefault: true }, rules: routineClient(a).permissions, runs_on: a.runs_on ?? ['cloud-routine'], dwrites: a.declared?.writes, instr: uniq(instrStores(a.instructions, a.skills)) });
+      continue;
+    }
     // An agent that does not run inside its client on this machine (cloud routine, web chat) gets none of its tools.
     const local = !a.runs_on || a.runs_on.includes('local');
     // No list, or a star, is every tool; a tool with a limit in brackets is that tool. What disallowedTools names is taken
@@ -527,7 +591,8 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   // Sources: agents with untrusted input, grantees (remote sessions and routines: their input is unknown,
   // so treated as untrusted), mailboxes and web stores.
   // Synced cloud folders count only outside the strict run: who they are shared with is not in any file.
-  const sources = [...nodes.filter(n => !n.inherits && capsOfNode(n).includes('U')).map(n => n.id), ...grants.map(granteeId),
+  // A routine whose tools are known is a source only when one of them reads content written by others.
+  const sources = [...nodes.filter(n => !n.inherits && capsOfNode(n).includes('U')).map(n => n.id), ...inUse.filter(g => !ofRoutine(g)).map(granteeId),
     ...stores.filter(s => s.kind === 'mailbox' || s.kind === 'web' || (!opts.strict && synced(s))).map(s => s.id)];
   const leaving = new Map<string, string[]>();
   for (const e of sorted) if (e.type !== 'egress') { const to = leaving.get(e.from); if (to) to.push(e.to); else leaving.set(e.from, [e.to]); }
@@ -552,18 +617,19 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   const SHELL = ['Bash', 'PowerShell', 'Monitor', 'shell', 'runInTerminal'], EDIT = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'apply_patch', 'editFiles'];
   const MODE_KEY = /(?:defaultMode|permissionMode)$|^chat\.(?:tools\.(?:global\.)?autoApprove|defaultConfiguration\.approvals)$|^(?:approval_policy|sandbox_mode)$/;
   const approvalOf = (n: Node): Approval => {
-    const c = n.client, p = c.permissions, ev = [...(n.mode?.evidence ?? []), ...(p?.evidence ?? [])], mode = n.mode?.mode ?? p?.mode ?? 'unknown';
+    const c = n.client, p = n.rules ?? c.permissions, ev = [...(n.mode?.evidence ?? []), ...(p?.evidence ?? [])], mode = n.mode?.mode ?? p?.mode ?? 'unknown';
     const tools = n.parent && !n.inherits ? n.items.flatMap(it => it.tools ?? []) : null;
     const has = (names: string[]) => !tools || tools.some(t => names.includes(t));
     const concerns = (a: string) => { const t = ruleParts(a).tool; return !tools || !!mcpRule(a) || tools.includes(t) || (t === 'Bash' && tools.includes('Monitor')); };
-    const allow = (p?.allow ?? []).filter(a => concerns(a) && ![...(p?.deny ?? []), ...(p?.ask ?? [])].some(d => covers(d, a)));
+    const reviewed = mode === 'filtered' && ['claude-code', 'claude-account'].includes(c.kind);
+    const allow = (p?.allow ?? []).filter(a => concerns(a) && !(reviewed && setAside(a)) && ![...(p?.deny ?? []), ...(p?.ask ?? [])].some(d => covers(d, a)));
     const edits = has(EDIT) && (['bypass', 'auto', 'filtered', 'accept-edits'].includes(mode) || freeEdits(allow));
     const rules = allow.map(rule => ({ rule, e: allowEffect(rule, n.items, entries, edits) }));
     // A skill the model can start by itself opens the same way, as long as it is in use: some actions, never all. Where a
     // model reviews the actions it reviews the commands of a skill too.
     const bySkill = tools ? [] : grantedBy(snap, c, n.items, entries, edits).filter(x => !x.skill.only_user_starts)
       .flatMap(x => x.rules.filter(r => mode !== 'filtered' || !shellRule(r.rule)).map(r => ({ ...r, from: { file: x.skill.path ?? x.skill.id, key: 'allowed-tools', value: r.rule } })));
-    const modeEv = n.mode ? n.mode.evidence : ev.filter(e => MODE_KEY.test(e.key)), byDefault = !n.mode && !modeEv.length && p?.mode_source === 'default';
+    const modeEv = n.mode ? n.mode.evidence : ev.filter(e => MODE_KEY.test(e.key)), byDefault = n.mode ? !!n.mode.byDefault : !modeEv.length && p?.mode_source === 'default';
     // In a sandbox that only reads and has no network nothing is changed or sent without leaving it, and leaving it asks.
     const readOnly = c.kind === 'codex-cli' && networkRestricted(snap.host.os, c) && !outside(c, 'act') && c.sandbox?.filesystem?.allow_write?.length === 0;
     const side = (key: 'out' | 'act', cap: Cap): { state: ApprovalState; evidence: Approval['evidence'] } => {
@@ -603,7 +669,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       taint_path: origin.has(n.id) ? pathTo(n.id) : [], indirect_path: indirect(n.id),
       reads: readsOf(n), writes: writesOf(n), instruction_stores: n.instr, per_action_approval: approval.status === 'yes', approval, ...(confined(n) ? { confined: true as const } : {}),
       inherits: !!n.inherits, runs_on: n.runs_on ?? ['local'],
-      items: n.items.map(it => ({ id: it.id, name: it.name, entry: it.entry, caps: it.caps, source: it.source, ...(it.worst && it.caps.length ? { worst_case: true as const } : {}), ...(it.channels ? { channels: it.channels } : {}) })),
+      items: n.items.map(it => ({ id: it.id, name: it.name, entry: it.entry, caps: it.caps, source: it.source, ...((it.worst || it.source === 'trace') && it.caps.length ? { worst_case: true as const } : {}), ...(it.channels ? { channels: it.channels } : {}), ...(it.network ? { network: it.network } : {}) })),
     };
   });
 
@@ -679,14 +745,16 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
       // A sub-agent of the same platform that runs only inside it is the platform too (same session, same files).
       const own = (w: string) => { const x = agents.find(y => y.id === w); return !!x && x.parent === a.id && x.runs_on.every(r => r === 'local') && a.runs_on.every(r => r === 'local'); };
       const self = (w: string) => w === a.id || own(w) || (w === a.parent && a.inherits && a.runs_on.every(r => r === 'local'));
+      // What only the agent itself let in, and comes back to it through somebody else, is still the agent changing itself.
+      const others = spread(sources.filter(x => !self(x)));
       // Writers of the store itself, or of a folder synced with it (same remote repository).
       const peers = sorted.filter(e => e.type === 'syncs' && e.to === s).map(e => e.from);
-      const via = new Map(sorted.filter(e => e.type === 'writes' && [s, ...peers].includes(e.to) && !self(e.from) && origin.has(e.from)).map(e => [e.from, e.to]));
+      const via = new Map(sorted.filter(e => e.type === 'writes' && [s, ...peers].includes(e.to) && !self(e.from) && others.has(e.from)).map(e => [e.from, e.to]));
       // A writer found in the configuration is shown before one known only from the answers.
       const bad = uniq([...via.keys()]).sort((x, y) => Number(declaredSrc.has(x)) - Number(declaredSrc.has(y)));
       if (!bad.length) return [];
       const hop = via.get(bad[0])!;
-      return [{ agent: a.id, path: [...pathTo(bad[0]), ...(hop !== s ? [hop] : []), s, a.id], evidence: [s, ...bad],
+      return [{ agent: a.id, path: [...trace(others, bad[0]), ...(hop !== s ? [hop] : []), s, a.id], evidence: [s, ...bad],
         detail: `instruction store ${s} writable by ${bad.join(', ')}${[...via.values()].some(t => t !== s) ? ' (some through a folder synced with the same repository)' : ''}` }];
     })),
     'reachable-secret': () => (snap.secrets ?? []).filter(s => origin.has(s.client)).sort((a, b) => cmp(a.id, b.id))
@@ -707,10 +775,11 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
         const [client, kind, folder] = k.split('|');
         const store = storesAt([folder])[0];
         // A grant on a folder that no longer exists exposes nothing today: low, and the finding says why it still counts.
-        const gone = stores.find(s => s.id === store)?.missing === true;
+        // So does the permission of a routine that the account says is off, or no longer there.
+        const gone = stores.find(s => s.id === store)?.missing === true, left = gs.every(g => useOf(g) === 'left');
         return { agent: client, path: [...gs.map(granteeId), store ?? folder], evidence: gs.map(granteeId),
-          detail: `${gs.length} ${kind}${gs.length > 1 ? 's' : ''} can work on ${folder}: ${gs.map(g => g.grantee.ref).join(', ')}${gone ? '; the folder does not exist any more' : ''}`,
-          ...(gone ? { severity: 'low' as Severity } : {}) };
+          detail: `${gs.length} ${kind}${gs.length > 1 ? 's' : ''} can work on ${folder}: ${gs.map(g => g.grantee.ref).join(', ')}${gone ? '; the folder does not exist any more' : ''}${left ? '; the account says it is turned off or no longer there' : ''}`,
+          ...(gone || left ? { severity: 'low' as Severity } : {}) };
       });
     },
     'disabled-sandbox': () => snap.clients.filter(c => c.sandbox?.present && c.sandbox.enabled === false).sort((a, b) => cmp(a.id, b.id))
@@ -725,7 +794,8 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
         return { agent: x.client, path: [x.client, x.id], evidence: [x.id, x.file ?? ''], detail: `${x.name} (${x.kind}) in ${x.file ?? 'a configuration file'}${repo ? ', inside a git repository' : ''}`, ...(repo ? { severity: 'high' as Severity } : {}) }; }),
     // 2.4: a platform set to act without approval, proved by file and key.
     // The commands a model runs inside a running sandbox do not count: what leaves the sandbox asks a person.
-    'no-approval': () => agents.filter(a => (!a.parent || nodeOf(a.id)?.mode) && a.approval.status === 'no' && !(nodeOf(a.id)?.client.permissions?.mode === 'auto' && closedIn(nodeOf(a.id)!.client)))
+    // In a cloud routine nobody is there to ask, by its nature: it weighs on the severity of its other findings.
+    'no-approval': () => agents.filter(a => (!a.parent || (nodeOf(a.id)?.mode && !isRoutine.has(a.id))) && a.approval.status === 'no' && !(nodeOf(a.id)?.client.permissions?.mode === 'auto' && closedIn(nodeOf(a.id)!.client)))
       .map(a => ({ agent: a.id, path: [a.id], evidence: [a.id], detail: a.approval.evidence.map(e => `${e.key} = ${e.value}`).join('; ') })),
     // 2.4: MCP tools approved without asking.
     'auto-approved-mcp': () => snap.clients.filter(c => c.auto_approved_mcp?.length).sort((a, b) => cmp(a.id, b.id))
@@ -879,24 +949,32 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   /* Components ASCESA does not know (0.7): a second run without their worst case says what holds anyway. That is what
      counts, and it is taken from there with its path, evidence and severity: an unknown component neither hides a risk
      nor raises it. What only the first run finds exists at worst: it names the components it rests on. */
-  const sure = assumes && items.some(it => it.worst) ? assess(snap, catalog, rules, { inner: true, known: true }) : null;
+  const doubtful = assumes ? grants.filter(g => useOf(g) === 'trace') : [];
+  const sure = assumes && (doubtful.length || items.some(it => it.worst || it.source === 'trace')) ? assess(snap, catalog, rules, { inner: true, known: true }) : null;
+  // The accesses from the cloud a finding rests on that only a local file knows, named by their folders.
+  const doubtfulOf = (x: Finding) => doubtful.filter(g => [...x.path, ...x.evidence].includes(granteeId(g)));
+  const accessNames = (gs: Grant[]) => uniq(gs.flatMap(g => g.folders)).map(f => { const s = stores.find(y => y.location === f), n = s ? spaceName(s) : f; return L(`accesso dal cloud a ${n}`, `access from the cloud to ${n}`); });
   // The unknown components a finding rests on: those in its evidence, or, of a component with none there, those that let
   // content in or write a shared space.
   const worstItems = (x: Finding) => {
     const its = agents.filter(a => a.id === x.agent || x.path.includes(a.id) || x.evidence.includes(a.id)).map(a => a.items.filter(it => it.worst_case));
     const near = its.flatMap(l => { const named = l.filter(it => x.evidence.includes(it.id)); return named.length ? named : l.filter(it => it.caps.includes('U') || it.caps.includes('W')); });
-    return near.length ? near : its.flat().length ? its.flat() : agents.flatMap(a => a.items.filter(it => it.worst_case));
+    return near.length ? near : its.flat().length ? its.flat() : doubtfulOf(x).length ? [] : agents.flatMap(a => a.items.filter(it => it.worst_case));
   };
   if (sure) {
     const part = (a: AgentResult): KnownPart => ({ caps: a.caps, ingress: a.ingress, taint_path: a.taint_path, indirect_path: a.indirect_path, reads: a.reads, approval: a.approval, ...(a.confined ? { confined: a.confined } : {}) });
     agents.forEach((a, i) => { const k = part(sure.agents[i]); if (JSON.stringify(k) !== JSON.stringify(part(a))) a.known = k; });
     // The same finding in the two runs: same rule, component and thing to fix. Where the evidence is not the tools that
     // give a capability, it says which of them (a credential, a folder, a file).
-    const byTools = new Set((rules.rules as Rule[]).filter(r => ['direct-trifecta', 'indirect-trifecta', 'integrity', 'read-only-claim'].includes(r.check)).map(r => r.id));
+    const byTools = new Set((rules.rules as Rule[]).filter(r => ['direct-trifecta', 'indirect-trifecta', 'integrity', 'read-only-claim', 'folder-grant'].includes(r.check)).map(r => r.id));
     const same = (x: Finding) => [x.rule, x.agent, x.cause, byTools.has(x.rule) ? '' : x.evidence[0]].join('|');
     const holds = new Map(sure.findings.map(x => [same(x), x]));
     const more = findings.filter(x => { const k = holds.get(same(x)); if (k && k.path.join('>') !== x.path.join('>')) k.worst_path = x.path; return !k; });
-    for (const x of more) x.worst_case = uniq(worstItems(x).map(it => it.name));
+    for (const x of more) {
+      const its = worstItems(x), traces = uniq([...its.filter(it => it.source === 'trace').map(it => it.name), ...accessNames(doubtfulOf(x))]);
+      x.worst_case = uniq([...its.map(it => it.name), ...traces]);
+      if (traces.length) x.traces = traces;
+    }
     findings.splice(0, findings.length, ...sure.findings, ...more);
   }
   // 2.1 Controls: every rule on every subject it applies to. passed needs the subject to be visible in the configuration;
@@ -923,7 +1001,7 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     'unpinned-package': () => (servers.length ? servers.map(m => ({ subject: m.id, state: m.pinned !== undefined ? 'ok' as const : m.start_unread ? 'ne' as const : 'na' as const,
       ...(m.pinned !== undefined ? {} : { note: m.start_unread ? NO_PACKAGE : L('non è un pacchetto avviato da un gestore', 'not a package started by a package manager') }) })) : none(L('nessun server MCP configurato', 'no MCP server configured'))),
     'plaintext-credential': () => snap.clients.map(c => ({ subject: c.id, state: 'ok' as const })),
-    'no-approval': () => agents.filter(a => !a.parent || nodeOf(a.id)?.mode).map(a => ({ subject: a.id, state: a.approval.status === 'unverified' ? 'ne' as const : 'ok' as const, ...(a.approval.status === 'unverified' ? { note: L('nessun file imposta la modalità di approvazione', 'no file sets the approval mode') } : {}) })),
+    'no-approval': () => agents.filter(a => !a.parent || (nodeOf(a.id)?.mode && !isRoutine.has(a.id))).map(a => ({ subject: a.id, state: a.approval.status === 'unverified' ? 'ne' as const : 'ok' as const, ...(a.approval.status === 'unverified' ? { note: L('nessun file imposta la modalità di approvazione', 'no file sets the approval mode') } : {}) })),
     'auto-approved-mcp': () => snap.clients.map(c => ({ subject: c.id, state: (c.mcp_servers ?? []).length || c.auto_approved_mcp ? 'ok' as const : 'na' as const, ...((c.mcp_servers ?? []).length || c.auto_approved_mcp ? {} : { note: L('nessun server MCP', 'no MCP server') }) })),
     'no-owner': () => owned.map(o => ({ subject: o.id, state: ownersDeclared ? 'ok' as const : 'ne' as const, ...(ownersDeclared ? {} : { note: L('nessun responsabile dichiarato nel questionario', 'no owner declared in the questionnaire') }) })),
     'known-vulnerability': () => (local.length ? local.map(m => ({ subject: m.id, state: rules.advisories && m.package && m.version ? 'ok' as const : 'ne' as const,
@@ -959,7 +1037,8 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   for (const r of rules.rules as Rule[]) {
     const hits = findings.filter(x => x.rule === r.id), failed = new Set(hits.filter(x => !x.worst_case).map(x => failedOn(r, x)));
     // Only what an unknown component could do gives the finding: neither passed nor failed (0.8).
-    const open = new Set(hits.map(x => failedOn(r, x)).filter(s => !failed.has(s))), note = L('dipende da cosa fa un componente che ASCESA non conosce', 'it depends on what a component ASCESA does not know does');
+    const open = new Set(hits.map(x => failedOn(r, x)).filter(s => !failed.has(s))), note = hits.filter(x => x.worst_case).every(x => x.traces?.length === x.worst_case!.length)
+      ? L('dipende da un connettore o un accesso del cloud visto solo come traccia', 'it depends on a connector or an access from the cloud seen only as a trace') : L('dipende da cosa fa un componente che ASCESA non conosce', 'it depends on what a component ASCESA does not know does');
     for (const sub of subjects[r.check]()) {
       controls.push({ rule: r.id, subject: sub.subject, ...(failed.has(sub.subject) ? { outcome: 'failed' } : open.has(sub.subject) ? { outcome: 'not-evaluated', note }
         : { outcome: sub.state === 'ok' ? 'passed' : sub.state === 'na' ? 'not-applicable' : 'not-evaluated', ...(sub.note ? { note: sub.note } : {}) }) });
@@ -972,9 +1051,11 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
   findings.sort((a, b) => SEVERITY.indexOf(a.severity) - SEVERITY.indexOf(b.severity) || cmp(a.rule, b.rule) || cmp(a.id, b.id));
   // Known, not detected: a finding that would not exist without the questionnaire answers.
   // Declared needs (R4) and owners (R15) are answers too: findings resting on them are known, not detected.
-  if ((declaredSrc.size || snap.clients.some(c => c.declared_needs) || ownersDeclared) && !opts.inner) {
+  // So does a connector or an access from the cloud that only a trace shows, and the person confirmed.
+  const confirmedTraces = snap.clients.some(c => c.account_connectors?.some(k => k.evidence === 'declared')) || grants.some(g => g.grantee.kind !== 'other' && useOf(g) === 'said');
+  if ((declaredSrc.size || confirmedTraces || snap.clients.some(c => c.declared_needs) || ownersDeclared) && !opts.inner) {
     const bare: Snapshot = { ...snap, grants: (snap.grants ?? []).filter(g => g.grantee.kind !== 'other'), agents: (snap.agents ?? []).map(a => ({ ...a, declared: undefined, owner: undefined })), stores: (snap.stores ?? []).map(s => ({ ...s, declared: undefined })),
-      clients: snap.clients.map(c => ({ ...c, owner: undefined, declared_needs: undefined })) };
+      clients: snap.clients.map(c => ({ ...c, owner: undefined, declared_needs: undefined, declared_grants: undefined, ...(c.account_connectors ? { account_connectors: c.account_connectors.map(k => (k.evidence === 'declared' ? { ...k, evidence: 'trace' } : k)) } : {}) })) };
     const found = assess(bare, catalog, rules, { inner: true }).findings, keys = (xs: Finding[]) => new Set(xs.map(x => `${x.rule}|${x.agent}`));
     const detected = keys(found.filter(x => !x.worst_case)), atWorst = keys(found);
     findings.forEach(x => { if (!(x.worst_case ? atWorst : detected).has(`${x.rule}|${x.agent}`)) x.basis = 'declared'; });
@@ -989,19 +1070,28 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     for (const x of findings) {
       const involved = uniq([...(x.agent ? [x.agent] : []), ...x.path, ...x.evidence].filter(id => byId.has(id)));
       // Uncertain elements: those named in the evidence; for a component with none there, those that make it a source or a writer.
-      x.uncertain = involved.flatMap(id => {
+      const near = involved.flatMap(id => {
         const its = byId.get(id)!.items.filter(it => x.worst_case || !it.worst_case), named = its.filter(it => x.evidence.includes(it.id));
-        return (named.length ? named : its.filter(it => it.caps.includes('U') || it.caps.includes('W'))).filter(it => it.source !== 'config').map(it => ({ item: it.name, agent: id, source: it.source }));
+        return (named.length ? named : its.filter(it => it.caps.includes('U') || it.caps.includes('W'))).map(it => ({ id, it }));
       });
       x.confidence = !x.worst_case && strict.has(skey(x)) ? 'confirmed' : 'uncertain';
+      // What a routine reads and sends on the web rests on the network of its environment, more than on where its tools were read.
+      const byNet = x.confidence === 'uncertain' ? near.filter(({ it }) => it.network) : [];
+      x.uncertain = near.filter(({ it }) => (it.network ? byNet.length : it.source !== 'config')).map(({ id, it }) => ({ item: it.name, agent: id, source: it.network ? 'network' : it.source }));
+      for (const g of grants.filter(y => ['trace', 'said'].includes(useOf(y)) && y.grantee.kind !== 'other' && [...x.path, ...x.evidence].includes(granteeId(y)) && (x.worst_case || useOf(y) === 'said')))
+        for (const item of accessNames([g])) if (!x.uncertain.some(u => u.item === item)) x.uncertain.push({ item, agent: g.client, source: useOf(g) === 'said' ? 'declared' : 'trace' });
       const syncedOn = stores.filter(s => synced(s) && (x.path.includes(s.id) || x.evidence.includes(s.id)));
       // Two folders of the same remote repository next to each other in the path: say why one reaches the other.
       const storeById = (id: string) => stores.find(s => s.id === id);
       const viaRepo = x.path.slice(1).map((b, i) => [x.path[i], b]).filter(([a, b]) => sorted.some(e => e.type === 'syncs' && e.from === a && e.to === b))
         .map(([a, b]) => { const sa = storeById(a)!, sb = storeById(b)!, r = (sa.remotes ?? []).find(u => (sb.remotes ?? []).map(lc).includes(lc(u)));
           return L(`${spaceName(sa)} e ${spaceName(sb)} sono copie dello stesso repository${r ? ` (${r})` : ''}: quello che si scrive in una arriva nell’altra con la sincronizzazione (commit, push e pull). Se una delle due non si usa più, scollegala dal repository o cancellala.`, `${spaceName(sa)} and ${spaceName(sb)} are copies of the same repository${r ? ` (${r})` : ''}: what is written in one reaches the other when they are synced (commit, push and pull). If one of the two is no longer used, unlink it from the repository or delete it.`); });
+      // A routine writes in the repository, not in the folder of this computer.
+      const byRoutine = x.path.slice(1).map((b, i) => [x.path[i], b]).filter(([a, b]) => isRoutine.has(a) && storeById(b)?.kind === 'git-repo')
+        .map(([a, b]) => { const n = byId.get(a)!.name, s = spaceName(storeById(b)!); return L(`La routine «${n}» lavora su una copia del repository ${s}: quello che scrive arriva a chi lo usa, questo computer compreso, solo quando scarica le modifiche. Di solito le mette su un ramo a parte (claude/…), ma solo le regole del repository, che da qui non si vedono, le impediscono di scrivere sugli altri.`, `The routine “${n}” works on a copy of the repository ${s}: what it writes reaches whoever uses it, this computer included, only when the changes are pulled. It usually puts them on a branch of its own (claude/…), but only the rules of the repository, which cannot be seen from here, keep it from writing to the others.`); });
       x.assumptions = uniq([...involved.map(inherited).filter((s): s is string => !!s),
-        ...viaRepo,
+        ...viaRepo, ...byRoutine,
+        ...byNet.map(({ id }) => { const n = byId.get(id)!.name; return L(`Quello che la routine «${n}» legge e invia sul web dipende dalla rete del suo ambiente cloud, che ASCESA non vede. Di partenza raggiunge i siti di pacchetti, repository e servizi cloud, dove chiunque può aprire uno spazio. Se le hai dato un ambiente senza accesso alla rete, i suoi comandi non leggono e non inviano niente all’esterno.`, `What the routine “${n}” reads and sends on the web depends on the network of its cloud environment, which ASCESA does not see. At the start it reaches the sites of packages, repositories and cloud services, where anyone can open a space. If you gave it an environment with no access to the network, its commands neither read nor send anything outside.`); }),
         ...syncedOn.map(s => L(`${spaceName(s)} è una cartella sincronizzata con un servizio cloud: può scriverci chi la condivide. Va verificato con chi è condivisa, non dato per certo.`, `${spaceName(s)} is a folder synced with a cloud service: whoever shares it can write in it. Who it is shared with has to be checked, not taken for certain.`)),
         ...stores.filter(s => s.missing && (x.path.includes(s.id) || x.evidence.includes(s.id))).map(s => L(`La cartella ${spaceName(s)} non esiste più, ma la configurazione la nomina ancora: oggi non espone niente; se qualcuno crea una cartella con quel nome, il permesso torna valido. Togli il riferimento dalle impostazioni.`, `The folder ${spaceName(s)} no longer exists, but the configuration still names it: today it exposes nothing; if someone creates a folder with that name, the permission is valid again. Remove the reference from the settings.`))]);
       const unv = uniq(x.evidence.map(id => entryOfItem.get(id)).filter((e): e is string => !!e && !!entries.get(e) && entryState(entries.get(e)!, snap.collected_at) !== 'verified'));
@@ -1010,8 +1100,12 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
         const worstIts = worstItems(x), worstNames = x.worst_case;
         const WHAT: Record<Cap, string> = L({ U: 'legga contenuti scritti da altri', P: 'veda dati privati', E: 'invii dati all’esterno', W: 'scriva in spazi condivisi', A: 'compia azioni irreversibili' }, { U: 'read content written by other people', P: 'see private data', E: 'send data out', W: 'write in shared spaces', A: 'take irreversible actions' });
         const said = (n: string) => list(capsSorted(new Set(worstIts.filter(it => it.name === n).flatMap(it => it.caps))).map(c => WHAT[c]));
-        const inDraft = (n: string) => worstIts.some(it => it.name === n && it.entry);
-        x.assumptions = uniq([...x.assumptions, ...worstNames.map(n => inDraft(n)
+        const inDraft = (n: string) => worstIts.some(it => it.name === n && it.entry), once = (n: string) => worstIts.some(it => it.name === n && it.source === 'trace');
+        x.assumptions = uniq([...x.assumptions, ...worstNames.map(n => once(n)
+          ? L(`«${n}» si vede solo da una traccia: Claude Code lo ha usato almeno una volta da questo computer, ma i file non dicono se è ancora collegato all’account. Se non lo è più, questo rischio non c’è.`, `“${n}” is seen only through a trace: Claude Code used it at least once from this computer, but the files do not say whether it is still linked to the account. If it is not, this risk is not there.`)
+          : x.traces?.includes(n)
+          ? L(`«${n}»: il permesso è scritto nelle impostazioni dell’app, ma i file non dicono se la sessione o la routine che lo ha ricevuto esiste ancora. Se non esiste più, oggi non entra nessuno: il permesso va tolto lo stesso.`, `“${n}”: the permission is written in the settings of the app, but the files do not say whether the session or the routine that received it still exists. If it does not, nobody gets in today: the permission has to be removed anyway.`)
+          : inDraft(n)
           ? L(`«${n}» ha nel catalogo di ASCESA solo una bozza non ancora rivista: quello che la bozza esclude non è dato per certo, quindi si assume il caso peggiore, cioè che ${said(n)}. Il rischio reale può essere più basso: la revisione della voce lo chiarisce.`, `“${n}” has only a draft in the catalog of ASCESA, not reviewed yet: what the draft rules out is not taken for certain, so the worst case is assumed, that is that it can ${said(n)}. The real risk can be lower: the review of the entry will tell.`)
           : L(`«${n}» non è nel catalogo di ASCESA: si assume il caso peggiore, cioè che ${said(n)}. Il rischio reale può essere più basso: verifica cosa fa e proponi una voce per il catalogo.`, `“${n}” is not in the catalog of ASCESA: the worst case is assumed, that is that it can ${said(n)}. The real risk can be lower: find out what it does and propose an entry for the catalog.`))]);
       }
@@ -1041,13 +1135,14 @@ export function assess(snap: Snapshot, catalog: CatalogEntry[], rules: RuleSet, 
     c.entities = uniq([...c.entities, ...(x.agent ? [x.agent] : [])]);
     c.findings.push(x.id);
   }
-  for (const c of causes) if (c.findings.every(id => worst.has(id))) c.worst_case = true;
+  const onlyTraces = new Set(findings.filter(f => f.traces && f.traces.length === f.worst_case?.length).map(f => f.id));
+  for (const c of causes) if (c.findings.every(id => worst.has(id))) { c.worst_case = true; if (c.findings.every(id => onlyTraces.has(id))) c.traces = true; }
   causes.sort((a, b) => SEVERITY.indexOf(a.severity) - SEVERITY.indexOf(b.severity) || cmp(a.rule, b.rule) || cmp(a.id, b.id));
 
   const graphNodes: Result['graph']['nodes'] = [
     ...agents.map(a => ({ id: a.id, kind: 'agent' as const, label: a.name, ...(a.parent ? { parent: a.parent } : {}), tainted: origin.has(a.id) })),
     ...stores.map(s => ({ id: s.id, kind: 'store' as const, label: spaceName(s), tainted: origin.has(s.id) })),
-    ...grants.map(g => ({ id: granteeId(g), kind: 'grantee' as const, label: `${g.grantee.kind} ${g.grantee.ref}`, tainted: true })),
+    ...grants.filter(g => !ofRoutine(g)).map(g => ({ id: granteeId(g), kind: 'grantee' as const, label: `${g.grantee.kind} ${g.grantee.ref}`, tainted: origin.has(granteeId(g)) })),
     ...(sorted.some(e => e.type === 'egress') ? [{ id: INTERNET, kind: 'egress' as const, label: 'Internet', tainted: false }] : []),
   ];
   // Credentials an agent can read (R7) and accounts several agents act as (R8), as nodes of the graph (phase 6).

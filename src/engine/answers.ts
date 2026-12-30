@@ -102,11 +102,11 @@ export function applyAnswers(snap: Snapshot, a?: Answers): Snapshot {
   for (const st of s.stores ?? []) if (own[st.id]) st.declared = { ...(st.declared ?? {}), owner: own[st.id] };
   // Connectors: the answer is matched whatever the spelling (google-drive, Google Drive). A "yes" makes a trace a
   // declared connector; a "no" does not remove it: a trace on the machine is not disproved by a declaration, it stays
-  // as an uncertain element and the plan asks to check the web account.
+  // as an uncertain element and the plan asks to check the web account. What the account itself says needs no answer.
   const said = (n: string) => Object.entries(a.connectors ?? {}).find(([k]) => connectorKey(k) === connectorKey(n))?.[1];
   for (const c of s.clients) {
     if (!c.account_connectors) continue;
-    c.account_connectors = c.account_connectors.map(k => (said(k.name) === 'yes' ? { ...k, evidence: 'declared' } : said(k.name) === 'no' ? { ...k, said_unlinked: true } : k));
+    c.account_connectors = c.account_connectors.map(k => (k.evidence !== 'trace' ? k : said(k.name) === 'yes' ? { ...k, evidence: 'declared' } : said(k.name) === 'no' ? { ...k, said_unlinked: true } : k));
   }
   return s;
 }

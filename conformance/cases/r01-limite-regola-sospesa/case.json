@@ -1,0 +1,19 @@
+{
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
+  "id": "r01-limite-regola-sospesa",
+  "title": "Modalità auto con ogni comando consentito in allow: entrando in quella modalità Claude Code mette da parte la regola, il modello controlla lo stesso",
+  "rule": "R1",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R1",
+        "agent": "cc",
+        "severity": "high"
+      }
+    ],
+    "absent": [
+      "R13"
+    ]
+  }
+}

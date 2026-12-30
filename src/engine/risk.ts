@@ -29,19 +29,21 @@ export interface Risk {
   /* It would not exist without the worst case assumed for components not in the catalog: listed with its level, not
      counted in the level of the report; the report says what the level would be in the worst case. */
   worst_case?: true;
+  /* With worst_case: it rests only on traces of the cloud, which may be gone, not on a component nobody knows. */
+  traces?: true;
   /* A risk that exists anyway, and what the unknown components could change at worst: the level it would reach, when
      higher, and the causes they would add. Its values do not count them. */
   worst_case_level?: RiskLevel;
   worst_case_causes?: string[];
   /* How much the risk can be relied on (4): low when it rests only on uncertain causes, on the worst case of unknown
-     components or on experimental rules; medium when part of it rests on answers, on catalog entries not verified, on
+     components, on traces of the cloud or on experimental rules; medium when part of it rests on answers, on catalog entries not verified, on
      uncertain elements or on an approval that no file sets; high otherwise. Reasons as codes, explained in the report. */
   confidence: { level: 'high' | 'medium' | 'low'; reasons: ConfidenceReason[] };
   /* Leak risks: how the data can leave the component (2026-12-14), from the tools that send out. Information only:
      likelihood, consequence and level do not depend on it. */
   channels?: ExitChannel[];
 }
-export type ConfidenceReason = 'tentative' | 'worst-case' | 'experimental' | 'partly-uncertain' | 'declared' | 'unverified-catalog' | 'approval-unverified';
+export type ConfidenceReason = 'tentative' | 'worst-case' | 'trace' | 'experimental' | 'partly-uncertain' | 'declared' | 'unverified-catalog' | 'approval-unverified';
 export const LEVELS: RiskLevel[] = ['low', 'medium', 'high', 'critical'];
 export const levelOfScore = (s: number): RiskLevel => (s >= 12 ? 'critical' : s >= 8 ? 'high' : s >= 4 ? 'medium' : 'low');
 const SENS4 = ['credentials', 'third'], SENS3 = ['economic', 'personal'];
@@ -99,7 +101,9 @@ export function risks(snap: Snapshot, res: Result, opts: RiskOptions = {}): Risk
     return { ...r, ...(higher ? { worst_case_level: w.level } : {}), ...(more.length ? { worst_case_causes: more } : {}) };
   }), ...most.filter(r => !has.has(r.id)).map(r => {
     const first = r.confidence.reasons.filter(x => x === 'tentative'), rest = r.confidence.reasons.filter(x => x !== 'tentative');
-    return { ...r, worst_case: true as const, confidence: { level: 'low' as const, reasons: [...first, 'worst-case' as const, ...rest] } };
+    // What it rests on: components nobody knows, traces of the cloud, or both.
+    const cs = res.causes.filter(c => c.worst_case && r.causes.includes(c.id)), unknown = !cs.length || cs.some(c => !c.traces), traced = res.findings.some(f => f.traces && cs.some(c => c.findings.includes(f.id)));
+    return { ...r, worst_case: true as const, ...(unknown ? {} : { traces: true as const }), confidence: { level: 'low' as const, reasons: [...first, ...(unknown ? ['worst-case' as const] : []), ...(traced ? ['trace' as const] : []), ...rest] } };
   })].sort(byScore);
 }
 const byScore = (x: Risk, y: Risk) => y.score - x.score || (x.id < y.id ? -1 : 1);
@@ -172,7 +176,9 @@ function register(snap: Snapshot, res: Picture, opts: RiskOptions): Risk[] {
     } else if (g.kind === 'instructions') {
       const h = hops(fs[0].path.slice(0, -1));
       add(h <= 1 ? 'exposure-indirect-1' : 'exposure-indirect-2'); cap = 3;
-    } else if (g.kind === 'cloud') { add('exposure-cloud'); cap = 3; }
+    // A permission that today lets nobody in (the folder is gone, the routine is off) is only possible.
+    } else if (g.kind === 'cloud' && fs.every(f => f.severity === 'low')) add('exposure-latent');
+    else if (g.kind === 'cloud') { add('exposure-cloud'); cap = 3; }
     // Credentials of the home folder a platform uses (R21): as exposed as the platform that uses them.
     else if (g.kind === 'credential' && rules.has('R21') && a && a.ingress !== 'none') add(a.ingress === 'direct' ? 'exposure-direct' : 'exposure-indirect-1');
     else add('exposure-latent');
@@ -187,7 +193,9 @@ function register(snap: Snapshot, res: Picture, opts: RiskOptions): Risk[] {
     // from the cloud. Without it, a shell that can send data out raises the likelihood; with it, the shell has no
     // egress left (the catalog removes it), so what still sends out is not limited by the sandbox and nothing is
     // lowered. Without the catalog, any egress that does not come from an account connector counts as the shell's.
-    if (g.kind === 'leak' && others && a?.caps.includes('E') && !networkRestricted(snap.host.os, cl)) {
+    // The network of a cloud routine is a setting of its environment, which was not read: nothing is added.
+    const routine = !!a && (snap.agents ?? []).some(x => x.id === a.id && x.defined_by === 'routine');
+    if (g.kind === 'leak' && others && a?.caps.includes('E') && !routine && !networkRestricted(snap.host.os, cl)) {
       const cloud = new Set((cl?.account_connectors ?? []).map(x => x.name));
       const out = a.items.filter(it => it.caps.includes('E'));
       if (out.some(it => boxed ? boxed.has(it.entry ?? '') : !cloud.has(it.name))) add('no-network-sandbox');

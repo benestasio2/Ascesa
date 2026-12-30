@@ -242,7 +242,7 @@ test('first real use: grants question, comparison across versions, readable text
 test('pilot 07: credentials of cloud tools in the home folder, the identity the agents act with, names only', () => {
   const TOKEN = 'FAKE_KUBE_TOKEN_MUST_NOT_LEAK';
   const { h, snap } = home('macos', put => {
-    put('.claude/settings.json', { permissions: { allow: ['Bash'] } });
+    put('.claude/settings.json', { permissions: { defaultMode: 'default', allow: ['Bash'] } });
     put('.kube/config', ['apiVersion: v1', 'kind: Config', 'users:', '  - name: ops', '    user:', `      token: ${TOKEN}`,
       'contexts:', '  - name: prd-eu-admin', '    context:', '      user: ops', '  - name: dev', '    context:', '      user: ops', 'current-context: prd-eu-admin', ''].join('\n'));
     put('.docker/config.json', { auths: { 'registry.example': {} }, credsStore: 'osxkeychain' });

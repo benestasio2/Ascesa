@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "required": ["schema_version", "collector", "collected_at", "host", "clients", "coverage"],
   "properties": {
-    "schema_version": { "description": "0.2.0 adds optional fields and approval modes to 0.1.0; 0.3.0 adds fingerprints of the texts, what a skill lets run without asking and the addresses the sessions are sent to. The earlier ones are still read.", "enum": ["0.1.0", "0.2.0", "0.3.0"] },
+    "schema_version": { "description": "0.2.0 adds optional fields and approval modes to 0.1.0; 0.3.0 adds fingerprints of the texts, what a skill lets run without asking, the addresses the sessions are sent to and the state of the Claude account. The earlier ones are still read.", "enum": ["0.1.0", "0.2.0", "0.3.0"] },
     "collector": {
       "type": "object", "additionalProperties": false, "required": ["name", "version"],
       "properties": { "name": { "type": "string" }, "version": { "type": "string" } }
@@ -28,6 +28,15 @@
     "stores": { "type": "array", "items": { "$ref": "#/$defs/store" } },
     "grants": { "type": "array", "items": { "$ref": "#/$defs/grant" } },
     "secrets": { "type": "array", "items": { "$ref": "#/$defs/secret" } },
+    "cloud": {
+      "description": "The state of the Claude account, when the person had it collected (cloud.json): its date and what it covers. A part that is missing was not collected. Without it, what local files say of the cloud is a trace.",
+      "type": "object", "additionalProperties": false, "required": ["collected_at"],
+      "properties": {
+        "collected_at": { "type": "string", "format": "date-time" },
+        "routines": { "type": "object", "additionalProperties": false, "required": ["complete", "on", "off"], "properties": { "complete": { "description": "false: the list may be cut.", "type": "boolean" }, "on": { "type": "integer", "minimum": 0 }, "off": { "type": "integer", "minimum": 0 } } },
+        "connectors": { "type": "object", "additionalProperties": false, "required": ["complete", "connected"], "properties": { "complete": { "type": "boolean" }, "connected": { "type": "integer", "minimum": 0 } } }
+      }
+    },
     "credential_stores": { "description": "Credentials of cloud and developer tools in the home folder: whether they exist, whether values are written in the file, names of profiles, contexts or subscriptions. Never keys or tokens.", "type": "array", "items": { "$ref": "#/$defs/credential_store" } },
     "git": { "type": "object", "additionalProperties": false, "properties": { "trust_all_repositories": { "description": "safe.directory = * in the global git configuration.", "type": "boolean" } } },
     "identities": { "type": "array", "items": { "$ref": "#/$defs/identity" } },
@@ -130,7 +139,7 @@
           }
         },
         "account_connectors": {
-          "description": "Connectors of a web account that the client can use but that are not in its local configuration. trace = a local file shows they were connected once; declared = from the questionnaire; observed = seen live.",
+          "description": "Connectors of a web account that the client can use but that are not in its local configuration. trace = a local file shows they were connected once; declared = from the questionnaire; observed = linked, by the state of the account.",
           "type": "array",
           "items": {
             "type": "object", "additionalProperties": false, "required": ["name", "evidence"],
@@ -288,7 +297,9 @@
           "type": "object", "additionalProperties": false, "required": ["kind", "ref"],
           "properties": {
             "kind": { "enum": ["remote-session", "routine", "extension", "other"] },
-            "ref": { "description": "Identifier as written by the client (for example a routine id).", "type": "string" }
+            "ref": { "description": "Identifier as written by the client (for example a routine id).", "type": "string" },
+            "state": { "description": "Of a routine, by the state of the account: active, off (turned off) or gone (no longer there). Absent: only a local file says so.", "enum": ["active", "off", "gone"] },
+            "agent": { "description": "The routine it is, among the agents.", "$ref": "#/$defs/ref" }
           }
         },
         "folders": { "type": "array", "items": { "$ref": "#/$defs/path" } }
@@ -313,14 +324,17 @@
         "id": { "$ref": "#/$defs/id" },
         "client": { "$ref": "#/$defs/ref" },
         "name": { "type": "string" },
-        "defined_by": { "description": "subagent-file = a file the client loads as an agent (for example .claude/agents/*.md); skill = a skill; instruction = a section or file of instructions that defines a role.", "enum": ["subagent-file", "skill", "instruction"] },
+        "defined_by": { "description": "subagent-file = a file the client loads as an agent (for example .claude/agents/*.md); skill = a skill; instruction = a section or file of instructions that defines a role; routine = a cloud routine that is on, by the state of the account.", "enum": ["subagent-file", "skill", "instruction", "routine"] },
         "origin": { "description": "Who built it: user (the person, in their home), project (a repository, possibly written by others), plugin or extension (third party), managed (organisation policy), unknown.", "enum": ["user", "project", "plugin", "extension", "managed", "unknown"] },
         "path": { "$ref": "#/$defs/path" },
         "store": { "$ref": "#/$defs/ref" },
         "instructions": { "type": "array", "items": { "$ref": "#/$defs/ref" } },
         "skills": { "type": "array", "items": { "$ref": "#/$defs/ref" } },
         "tools": { "description": "Tools the agent is restricted to, when its definition lists them; absent, or a star = all the client's tools.", "type": "array", "items": { "type": "string" } },
-        "denied_tools": { "description": "Tools its definition takes away.", "type": "array", "items": { "type": "string" } },
+        "connectors": { "description": "Of a routine: the connectors linked to it.", "type": "array", "items": { "type": "string" } },
+        "repositories": { "description": "Of a routine: the spaces of the repositories it clones.", "type": "array", "items": { "$ref": "#/$defs/ref" } },
+        "allowed_tools": { "description": "Of a routine: what it does without the model that reviews its actions, as rules. It does not limit the other tools.", "type": "array", "items": { "type": "string" } },
+        "denied_tools": { "description": "Tools its definition takes away. Of a routine that clones one repository only: those denied in the settings kept in it, by the copy on this computer.", "type": "array", "items": { "type": "string" } },
         "permission_mode": { "$ref": "#/$defs/approval_mode" },
         "digest": { "description": "Short salted fingerprint of the definition: tells at the next scan that it changed.", "type": "string", "pattern": "^[0-9a-f]{16}$" },
         "claims_read_only": { "description": "The definition of the agent says it only reads (read-only, do not edit, sola lettura...). Compared with its tools: words are not a restriction.", "type": "boolean" },
@@ -329,7 +343,7 @@
         "provenance": { "description": "Plugin name@marketplace when the agent comes from a plugin.", "type": "string" },
         "runs_on": { "description": "Where the agent runs. local = inside its client on this machine; cloud-routine = a scheduled routine of the account; web-chat = a skill used in the web chat. Absent = local.", "type": "array", "uniqueItems": true, "items": { "enum": ["local", "cloud-routine", "web-chat"] } },
         "evidence": { "description": "Why the collector recognised it as an agent.", "type": "array", "uniqueItems": true,
-          "items": { "enum": ["subagent-file", "collection", "role-content", "role-section", "registry", "mentioned-in-instructions", "trigger-phrase", "skill-package", "skill-mentioned", "routine-mentioned"] } },
+          "items": { "enum": ["subagent-file", "collection", "role-content", "role-section", "registry", "mentioned-in-instructions", "trigger-phrase", "skill-package", "skill-mentioned", "routine-mentioned", "account-state"] } },
         "confidence": { "description": "recognised = at least two independent signals; possible = one signal, reported for confirmation and not assessed. Absent = recognised (for example a sub-agent file).", "enum": ["recognised", "possible"] }
       }
     },

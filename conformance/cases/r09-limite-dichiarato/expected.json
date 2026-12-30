@@ -1,0 +1,191 @@
+{
+  "$schema": "urn:ascesa:schema:conformance-expected:1.1.0",
+  "rules_version": "0.19.0",
+  "catalog_hash": "59b54193f9cef937ed5e18fad8d47ad2c3b5372e00a37eb1ca29a785b4314ff3",
+  "findings": [
+    {
+      "rule": "R9",
+      "agent": "cd",
+      "severity": "medium",
+      "basis": "declared",
+      "confidence": "uncertain"
+    }
+  ],
+  "causes": {
+    "R9": 1
+  },
+  "controls": [
+    {
+      "rule": "R1",
+      "subject": "cd",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R2",
+      "subject": "cd",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R3",
+      "subject": "cd",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R4",
+      "subject": "cd",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R5",
+      "subject": "cd",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R6",
+      "subject": "cd",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R7",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R8",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R9",
+      "subject": "cd",
+      "outcome": "failed"
+    },
+    {
+      "rule": "R10",
+      "subject": "cd",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R11",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R12",
+      "subject": "cd",
+      "outcome": "passed"
+    },
+    {
+      "rule": "R13",
+      "subject": "cd",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R14",
+      "subject": "cd",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R15",
+      "subject": "cd",
+      "outcome": "not-evaluated"
+    },
+    {
+      "rule": "R16",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R17",
+      "subject": "cd",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R18",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R19",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R20",
+      "subject": "cd",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R21",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R22",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R23",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R24",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R25",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R26",
+      "subject": "cd",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R27",
+      "subject": "cd",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R28",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R29",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R30",
+      "subject": "-",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R31",
+      "subject": "cd",
+      "outcome": "not-applicable"
+    },
+    {
+      "rule": "R32",
+      "subject": "cd",
+      "outcome": "not-evaluated"
+    }
+  ],
+  "risks": [
+    {
+      "id": "RK-cloud|notes",
+      "kind": "cloud",
+      "likelihood": 2,
+      "consequence": 2,
+      "score": 4,
+      "level": "medium",
+      "above": false
+    }
+  ],
+  "level": "medium"
+}

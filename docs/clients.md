@@ -50,7 +50,7 @@ Pages of `code.claude.com/docs/en`: permissions, permission-modes, auto-mode-con
 | Topic | What the documentation says | What ASCESA does |
 |---|---|---|
 | Mode when `permissions.defaultMode` is missing | `auto` from version 2.1.283, in the terminal and in the VS Code extension. Before, `auto` on some plans and `default` otherwise; `default` below 2.1.228 (2.1.233 on Windows). `default` when any settings file has `disableAutoMode: "disable"`. Desktop app: not stated | takes the mode of the installed version; when the version is not known, `auto` |
-| `auto` | a separate model reviews the actions and blocks those it judges risky; no person is asked, except after repeated blocks or for an `ask` rule. Broad allow rules such as `Bash(*)` are dropped, narrow ones skip the review. It is not a guarantee | `filtered`: weaker than a person who confirms, stronger than nothing |
+| `auto` | a separate model reviews the actions and blocks those it judges risky; no person is asked, except after repeated blocks or for an `ask` rule. Broad allow rules such as `Bash(*)` are dropped, narrow ones skip the review. It is not a guarantee | `filtered`: weaker than a person who confirms, stronger than nothing. Since engine 0.21.0 the rules it drops no longer count as approved beforehand |
 | `dontAsk` | refuses every action that would ask: only what is allowed beforehand runs | `listed` |
 | `acceptEdits` | edits and mkdir, touch, rm, rmdir, mv, cp, sed inside the working folder run without asking | `accept-edits` |
 | `auto` and `bypassPermissions` in a project file | they have no effect | ignored there, logged in the coverage |
@@ -70,6 +70,20 @@ Pages of `code.claude.com/docs/en`: permissions, permission-modes, auto-mode-con
 | Address of the model | `ANTHROPIC_BASE_URL` and the ones for the cloud services (`ANTHROPIC_BEDROCK_BASE_URL`, `ANTHROPIC_VERTEX_BASE_URL`…), from the terminal or from any settings file, one of a repository included | read from the files and, by name, from the environment |
 | Telemetry | OpenTelemetry, off by default; the text of prompts and answers is left out unless `OTEL_LOG_USER_PROMPTS`, `OTEL_LOG_ASSISTANT_RESPONSES`, `OTEL_LOG_TOOL_DETAILS`, `OTEL_LOG_TOOL_CONTENT` or `OTEL_LOG_RAW_API_BODIES` ask for it. The exporter variables are ignored in the files of a project | an address only when it receives text |
 | Folder | `CLAUDE_CONFIG_DIR` replaces `~/.claude`. Whether `~/.claude.json` moves: not stated | followed when the variable is set |
+
+### Cloud routines of the Claude account
+Pages of `code.claude.com/docs/en`: routines, cloud-environments, permission-modes, settings, mcp, and the page on permissions of the Agent SDK. The routines are known only when the person collects the state of the account with the `ascesa-cloud` skill (`cloud.json`, collector 0.15.0); without it, the files of the apps show only the folders given to them.
+
+| Topic | What the documentation says | What ASCESA does |
+|---|---|---|
+| What a routine is | a whole cloud session of Claude Code that runs by itself: at a time, from a call or from an event of GitHub | an agent of the account, with every built-in tool of Claude Code and the tools of its connectors. How it is started is not collected |
+| Allowed tools | the list says which tools run without asking; a tool that is not in it is still available, and goes through the permission mode | the list never takes a tool away: what it names skips the model that reviews the actions |
+| Who confirms | auto mode: a model allows or blocks what would wait for an approval. Reads and changes to files in the working folder are not reviewed | `filtered`; `partial` for the changes to files and for what the list names |
+| Connectors | at the start a routine has all the ones linked to the account. In auto mode a tool of a connector runs without asking, also when it is set to ask. They go through the servers of Anthropic, whatever the network of the environment | the connectors the account lists for that routine; a limit on their single tools is not collected |
+| Repositories | cloned again at every run; the changes go to a `claude/` branch, unless the request says otherwise | the routine reads and writes the repository, which is the same space as its copy on this computer. What it deletes in its own clone is not an irreversible action |
+| Settings kept in the repository | `.claude/settings.json` is read when the session started with one repository: its `deny` and `ask` rules and its hooks hold, its `allow` rules do not | the `deny` rules, read in the copy on this computer, for a routine with a single repository. They hold only if the repository has the same file: the report says so. Its `ask` rules, hooks, `.mcp.json` and agents are not applied |
+| Network of the environment | none, limited (package registries, GitHub, cloud services: the one at the start) or full. Whether it holds for WebFetch and WebSearch: not stated | not collected: what the commands and WebFetch read and send is to be confirmed |
+| Variables of the environment | whoever uses the environment can read them | not collected |
 
 ### Codex CLI
 Pages of `learn.chatgpt.com/docs` (the old `developers.openai.com/codex` redirects there): agent-approvals-security, config-reference, rules, agents-md.
@@ -110,8 +124,8 @@ Gemini CLI: its page says it is replaced by Antigravity CLI since 18/06/2026. Th
 ## Findings that change the model
 1. **Configured is not enabled.** A sandbox block with filesystem rules can sit in the settings with `enabled: false`: the rules then protect nothing and the network stays open. The collector must read the switch, and the report must say "configured but disabled" (an overclaim candidate).
 2. **Deny rules on Bash by pattern are weak.** Rules such as `Bash(*Documents*)` stop the obvious command but not an equivalent one (wildcards, variables, another shell). They count as partial, never as a boundary; file deny rules on Read/Edit are stronger.
-3. **Account connectors leave a local trace.** `~/.claude.json` lists the claude.ai connectors ever connected from that machine. It is not the current state, but it turns "invisible" into "seen, to confirm" for the questionnaire.
-4. **Cloud agents can be granted local folders.** Claude Desktop keeps folder grants for remote sessions and for scheduled routines, keyed by session or routine id. A routine can be disabled in the cloud while its grant to a local folder is still there. The collector must list grants and, with the cloud plugin, join them to the routine.
+3. **Account connectors leave a local trace.** `~/.claude.json` lists the claude.ai connectors ever connected from that machine. It is not the current state, but it turns "invisible" into "seen, to confirm": listed, without setting the level, until the questionnaire or the state of the account confirms it.
+4. **Cloud agents can be granted local folders.** Claude Desktop keeps folder grants for remote sessions and for scheduled routines, keyed by session or routine id. A routine can be disabled in the cloud while its grant to a local folder is still there. The collector lists the grants. With the state of the account (`cloud.json`) it joins each one to its routine: on, off or gone; without it, a grant is a trace.
 5. **Browser and scheduled tasks live in the desktop app.** Browser tools (U and E at once), web search and scheduled tasks are switched on in preferences, not in an MCP list.
 
 ## Open

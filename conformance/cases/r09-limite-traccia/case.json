@@ -1,0 +1,33 @@
+{
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
+  "id": "r09-limite-traccia",
+  "title": "Una sessione remota di cui parla solo il file dell’app: elencata, non fissa il livello",
+  "rule": "R9",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R9",
+        "agent": "cd",
+        "severity": "medium"
+      }
+    ],
+    "controls": [
+      {
+        "rule": "R9",
+        "subject": "cd",
+        "outcome": "not-evaluated"
+      }
+    ],
+    "risks": [
+      {
+        "id": "RK-cloud|notes",
+        "likelihood": 2,
+        "consequence": 2,
+        "level": "medium",
+        "worst_case": true
+      }
+    ],
+    "worst_case_level": "medium"
+  }
+}

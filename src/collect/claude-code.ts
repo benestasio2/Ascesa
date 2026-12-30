@@ -170,6 +170,7 @@ export function claudeCode(b: Builder) {
     const projSettings = projFiles.map(x => x.s);
     if (!projectRules.some(x => x.file === p)) projectRules.push({ file: p, deny: [], ask: [] });
     projFiles.forEach(({ file, s }) => { addPerms(obj(s.permissions), file, p); autoAll(s, file); b.settingsSecrets(id, s.env, file); });
+    b.sharedDeny.set(store, strs(obj(projFiles.find(x => x.file.endsWith('settings.json'))?.s.permissions).deny).map(r => ruleParts(r)).filter(r => !mcpRule(r.tool) && (!r.spec || /^\*+$/.test(r.spec))).map(r => r.tool));
     projFiles.forEach(({ file, s }) => hooks.push(...hooksFrom(b, file, s, 'project', { CLAUDE_PROJECT_DIR: p }), ...commandFieldsFrom(b, s, 'project', { CLAUDE_PROJECT_DIR: p })));
     projFiles.forEach(({ file, s }) => sends.push({ env: obj(s.env), file, scope: 'project' }));
     allSettings.push(...projSettings);
@@ -212,7 +213,8 @@ export function claudeCode(b: Builder) {
 
   // Connectors of the claude.ai account ever connected from this machine: a trace, not the current state.
   const noConnectors = settings.some(s => s.disableClaudeAiConnectors === true || /^(0|false)$/i.test(String(obj(s.env).ENABLE_CLAUDEAI_MCP_SERVERS ?? '')));
-  const ever = strs(state?.claudeAiMcpEverConnected).sort(), traces = noConnectors ? [] : ever.filter(n => !turnedOff(n));
+  b.connectorOff = n => noConnectors || turnedOff(n);
+  const ever = strs(state?.claudeAiMcpEverConnected).sort(), traces = ever.filter(n => !b.connectorOff(n));
   if (ever.length > traces.length) cov.log(SRC, statePath, 'skipped', `${ever.length - traces.length} account connectors turned off in the settings: not counted`);
   if (traces.length) client.account_connectors = traces.map(name => ({ name, evidence: 'trace' }));
   if (pending.length) client.pending_mcp = pending;

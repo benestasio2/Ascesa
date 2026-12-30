@@ -23,6 +23,11 @@ export class Builder {
   /* Addresses the content of the sessions is sent to, whole and in memory only: collect() keeps their host. */
   addresses: Address[] = [];
   address(a: Address) { if (a.url.trim()) this.addresses.push({ ...a, ...(a.file ? { file: tilde(this.env, a.file) } : {}) }); }
+  /* The tools a repository denies as a whole to every session of Claude Code, those of the cloud included, by space: from the
+     settings file kept in it, not from the one of this computer only. */
+  sharedDeny = new Map<string, string[]>();
+  /* Whether the settings of Claude Code turn off a connector of the account. */
+  connectorOff: (name: string) => boolean = () => false;
   /* Values of the credentials met while reading, in memory only: the last pass of collect() removes them from every text
      of the snapshot, wherever they ended up. Never written, never logged. */
   secretValues = new Set<string>();
@@ -184,14 +189,14 @@ function flagsOf(args: string[], env: Record<string, unknown>, headers: Record<s
   return ro ? ['read-only'] : [];
 }
 
-/* Remotes from .git/config: host and path only, user, password and query removed. */
+/* The address of a repository as it is kept: host and path only, user, password and query removed. */
+export const cleanRemote = (u: string) => u.trim().replace(/^[a-z+]+:\/\/(?:[^/]*@)?/i, '').replace(/^[^@/]+@([^:/]+):/, '$1/').replace(/[?#].*$/, '').replace(/\/+$/, '').replace(/\.git$/, '')
+  .split('/').map(p => (tokenShaped(p) ? MASK : p)).join('/');
+/* Remotes from .git/config. */
 function gitRemotes(dir: string): string[] | undefined {
   const cfg = join(dir, '.git', 'config');
   if (!isDir(join(dir, '.git')) || !exists(cfg)) return undefined;
   try {
-    return [...read(cfg).matchAll(/^\s*url\s*=\s*(\S+)/gm)].map(m => m[1])
-      .map(u => u.replace(/^[a-z+]+:\/\/(?:[^/]*@)?/i, '').replace(/^[^@/]+@([^:/]+):/, '$1/').replace(/[?#].*$/, '').replace(/\.git$/, ''))
-      .map(u => u.split('/').map(p => (tokenShaped(p) ? MASK : p)).join('/'))
-      .filter(u => !isAbsolute(u)).sort();
+    return [...read(cfg).matchAll(/^\s*url\s*=\s*(\S+)/gm)].map(m => cleanRemote(m[1])).filter(u => !isAbsolute(u)).sort();
   } catch { return []; }
 }

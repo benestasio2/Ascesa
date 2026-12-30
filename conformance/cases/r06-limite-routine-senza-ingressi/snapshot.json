@@ -1,0 +1,104 @@
+{
+  "schema_version": "0.1.0",
+  "collector": {
+    "name": "ascesa-conformance",
+    "version": "1.0.0"
+  },
+  "collected_at": "2026-11-01T09:00:00Z",
+  "host": {
+    "os": "windows"
+  },
+  "clients": [
+    {
+      "id": "cc",
+      "kind": "claude-code",
+      "config_files": [
+        "~/.claude/settings.json"
+      ],
+      "working_folders": [
+        "~/notes"
+      ],
+      "builtin_tools": [
+        "Edit",
+        "Read"
+      ],
+      "permissions": {
+        "mode": "accept-edits"
+      },
+      "sandbox": {
+        "present": false,
+        "enabled": null
+      },
+      "instructions": [
+        "ins"
+      ]
+    },
+    {
+      "id": "claude-account",
+      "kind": "claude-account",
+      "label": "Claude account (cloud)",
+      "config_files": []
+    }
+  ],
+  "coverage": {
+    "searched": [],
+    "not_covered": []
+  },
+  "agents": [
+    {
+      "id": "digest",
+      "client": "claude-account",
+      "name": "digest",
+      "defined_by": "routine",
+      "origin": "user",
+      "runs_on": [
+        "cloud-routine"
+      ],
+      "allowed_tools": [
+        "Read",
+        "Write"
+      ],
+      "connectors": [],
+      "repositories": [
+        "notes"
+      ],
+      "evidence": [
+        "account-state"
+      ],
+      "confidence": "recognised",
+      "denied_tools": [
+        "Bash",
+        "WebFetch",
+        "WebSearch"
+      ]
+    }
+  ],
+  "cloud": {
+    "collected_at": "2026-10-31T09:00:00Z",
+    "routines": {
+      "complete": true,
+      "on": 1,
+      "off": 0
+    }
+  },
+  "stores": [
+    {
+      "id": "notes",
+      "kind": "git-repo",
+      "location": "~/notes",
+      "remotes": [
+        "github.com/someone/notes"
+      ]
+    }
+  ],
+  "instructions": [
+    {
+      "id": "ins",
+      "client": "cc",
+      "kind": "claude-md",
+      "scope": "project",
+      "path": "~/notes/CLAUDE.md",
+      "store": "notes"
+    }
+  ]
+}

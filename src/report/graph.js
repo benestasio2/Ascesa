@@ -152,9 +152,9 @@ window.ascesaGraph = function () {
         copy(L('Riepilogo copiato.', 'Summary copied.'), L('Copia non riuscita: apri «Cosa invii» e copia a mano il contenuto esatto.', 'The copy did not work: open “What you send” and copy the exact content by hand.'));
       } else if (b.dataset.contrib === 'download') {
         const url = URL.createObjectURL(new Blob([text + '\n'], { type: 'application/json;charset=utf-8' }));
-        const a = Object.assign(document.createElement('a'), { href: url, download: 'contributo.json' });
+        const a = Object.assign(document.createElement('a'), { href: url, download: 'contribution.json' });
         document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-        say(L('File contributo.json scaricato.', 'File contributo.json downloaded.'));
+        say(L('File contribution.json scaricato.', 'File contribution.json downloaded.'));
       } else if (b.dataset.contrib === 'issue') {
         // Issue form of the repository, with the summary already in its field. GitHub accepts addresses up to about
         // 8000 characters: a longer summary is copied and the form opens empty, to paste it into.
@@ -177,16 +177,15 @@ window.ascesaGraph = function () {
   const nodes = {}, edges = [];
   const sevOf = id => D.findings.filter(f => f.agent === id).map(f => f.severity).sort((x, y) => D.sevOrder.indexOf(x) - D.sevOrder.indexOf(y))[0];
   const gmap = {};
-  const grantees = D.graph.nodes.filter(n => n.kind === 'grantee');
+  const grantees = D.graph.nodes.filter(n => n.kind === 'grantee' && D.access[n.id]);
   for (const g of grantees) {
-    const targets = D.graph.edges.filter(e => e.from === g.id).map(e => e.to).sort().join(',');
-    const kind = g.label.split(' ')[0];
-    const key = 'gg:' + kind + ':' + targets;
+    const a = D.access[g.id], targets = D.graph.edges.filter(e => e.from === g.id).map(e => e.to).sort().join(',');
+    const key = 'gg:' + a.kind + ':' + a.says + ':' + targets;
     gmap[g.id] = key;
-    nodes[key] = nodes[key] || { id: key, kind: 'grantee', n: 0, gkind: kind, refs: [] };
-    nodes[key].n++; nodes[key].refs.push(g.label.split(' ').slice(1).join(' '));
+    nodes[key] = nodes[key] || { id: key, kind: 'grantee', n: 0, gkind: a.kind, names: a.names, says: a.says, refs: [] };
+    nodes[key].n++; nodes[key].refs.push(a.ref);
   }
-  for (const k in nodes) { const g = nodes[k]; g.label = g.n + ' ' + (g.gkind === 'routine' ? 'routine cloud' : g.gkind === 'remote-session' ? (g.n > 1 ? 'sessioni remote' : 'sessione remota') : g.gkind === 'other' ? 'altri scrittori (conosciuto)' : g.gkind); g.tainted = true; }
+  for (const k in nodes) { const g = nodes[k]; g.label = g.gkind === 'other' ? g.names[0] : g.n + ' ' + g.names[g.n > 1 ? 1 : 0]; g.tainted = true; }
   // Credentials of the same component in one node (phase 6): what matters is that it can read them.
   const secrets = D.graph.nodes.filter(n => n.kind === 'secret');
   for (const x of secrets) {
@@ -213,12 +212,11 @@ window.ascesaGraph = function () {
     return (cs.length ? CHN.filter(c => cs.includes(c)) : ['unknown']).map(exitId);
   };
   if (nodes.internet) {
-    const EXN = { web: 'Web', message: 'Messaggi a persone', share: 'Condivisione e pubblicazione' };
     edges.filter(e => e.to === 'internet' && e.type === 'egress').forEach(e => {
       const xs = exitsOf(e.from);
       // The edge stays when a channel is not known; the others are added.
       if (!xs.includes('internet')) edges.splice(edges.indexOf(e), 1);
-      xs.filter(x => x !== 'internet').forEach(x => { if (!nodes[x]) nodes[x] = { id: x, kind: 'egress', label: EXN[x.slice(5)] || 'Internet', tainted: false }; addE(e.from, x, 'egress'); });
+      xs.filter(x => x !== 'internet').forEach(x => { if (!nodes[x]) nodes[x] = { id: x, kind: 'egress', label: D.exitIt[x.slice(5)] || 'Internet', tainted: false }; addE(e.from, x, 'egress'); });
     });
     if (!edges.some(e => e.to === 'internet')) delete nodes.internet;
   }
@@ -232,7 +230,7 @@ window.ascesaGraph = function () {
     const sev = n.kind === 'agent' ? sevOf(n.id) : null;
     return (n.kind === 'agent' ? (A[n.id].parent ? L('agente su ', 'agent on ') + name(A[n.id].parent) : (D.products && D.products[n.id]) || L('piattaforma', 'platform')) + (sev ? ' · ' + D.sevIt[sev].toLowerCase() : '')
       : n.kind === 'store' ? (n.tainted ? L('raggiungibile da contenuti non fidati', 'within reach of untrusted content') : L('spazio', 'space'))
-      : n.kind === 'grantee' ? L('accesso dal cloud', 'access from the cloud') : n.kind === 'source' ? L('pagine web, email, file', 'web pages, email, files')
+      : n.kind === 'grantee' ? n.says : n.kind === 'source' ? L('pagine web, email, file', 'web pages, email, files')
       : n.kind === 'secret' ? (n.tainted ? L('leggibile da un componente esposto', 'readable by an exposed component') : L('credenziale leggibile', 'readable credential'))
       : n.kind === 'identity' ? L('account usato da più agenti', 'account used by more than one agent') : ({ 'exit:web': L('richieste a qualsiasi indirizzo', 'requests to any address'), 'exit:message': L('email, chat, commenti, inviti', 'email, chat, comments, invitations'), 'exit:share': L('permessi, link pubblici, pubblicazione', 'permissions, public links, publishing') }[n.id] || L('invio all’esterno, canale non noto', 'sending data out, unknown channel'))) + (alone(n) ? L(' · lavora da solo, senza nessuno davanti allo schermo', ' · works alone, with nobody in front of the screen') : '');
   };
@@ -407,7 +405,7 @@ window.ascesaGraph = function () {
     const gt = $('gtypes');
     if (gt) {
       gt.replaceChildren();
-      const lab = document.createElement('span'); lab.className = 'small'; lab.textContent = 'Relazioni:'; gt.append(lab);
+      const lab = document.createElement('span'); lab.className = 'small'; lab.textContent = L('Relazioni:', 'Relations:'); gt.append(lab);
       Object.keys(ET).filter(k => all.some(e => kindOf(e) === k)).forEach(k => {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'gtype ' + k; b.setAttribute('aria-pressed', String(!off.has(k)));
         const s = document.createElementNS(NS, 'svg'); s.setAttribute('width', '22'); s.setAttribute('height', '8'); s.setAttribute('aria-hidden', 'true'); el('line', { x1: 1, y1: 4, x2: 21, y2: 4, class: 'ge ' + k }, s);
@@ -485,7 +483,7 @@ window.ascesaGraph = function () {
     if (lens && (lens.kind === 'path' || lens.kind === 'paths')) {
       const p = D.paths.find(x => lens.kind === 'path' ? x.id === lens.id : lens.ids.includes(x.id));
       return `${D.ruleIt[p.rule] || p.rule}: ${p.nodes.map(x => name(gm(x))).join(' → ')}.` + (p.entry.length ? L(` Entra con ${list(p.entry.map(itemName))}.`, ` It gets in with ${list(p.entry.map(itemName))}.`) : '') + (p.exit.length ? L(` Esce con ${list(p.exit.map(itemName))}.`, ` It gets out with ${list(p.exit.map(itemName))}.`) : '')
-        + (p.counted ? '' : L(` Non conta nel livello: ${p.experimental ? 'la regola è sperimentale' : 'poggia sul caso peggiore di un componente sconosciuto'}.`, ` It does not count in the level: ${p.experimental ? 'the rule is experimental' : 'it rests on the worst case of an unknown component'}.`));
+        + (p.counted ? '' : L(` Non conta nel livello: ${p.why}.`, ` It does not count in the level: ${p.why}.`));
     }
     if (lens && lens.kind === 'choke') {
       const c = D.chokes.find(x => x.id === lens.id), n = D.paths.filter(p => p.counted).length;

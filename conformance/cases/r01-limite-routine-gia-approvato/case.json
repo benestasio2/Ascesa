@@ -1,0 +1,19 @@
+{
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
+  "id": "r01-limite-routine-gia-approvato",
+  "title": "La stessa routine con WebFetch nel suo elenco: nemmeno il modello controlla l’invio, critica",
+  "rule": "R1",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R1",
+        "agent": "digest",
+        "severity": "critical"
+      }
+    ],
+    "absent": [
+      "R13"
+    ]
+  }
+}

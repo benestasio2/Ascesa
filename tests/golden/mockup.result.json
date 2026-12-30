@@ -3,8 +3,8 @@
     "engine_version": "0.21.0",
     "rules_version": "0.19.0",
     "snapshot_hash": "aed4360f8a5f669e9fda158f103e0ab7163ddfe6b3559052cdd8d24f9546e1e8",
-    "catalog_hash": "c4e19f7f092bd4daf803ca036a29f7d2dd2fa037051f3795147fc074bb4493e0",
-    "rules_hash": "fd11d041669684ff7b95404994f1a36419a7a4ef6baa21b9ea42ba7d98d5cdba"
+    "catalog_hash": "59b54193f9cef937ed5e18fad8d47ad2c3b5372e00a37eb1ca29a785b4314ff3",
+    "rules_hash": "d970a0e1f28aaafc18e3cee617418442c2125d2c56a624dead6d55c95584115a"
   },
   "agents": [
     {
@@ -597,7 +597,7 @@
         "OWASP ASI01",
         "OWASP ASI02"
       ],
-      "basis": "detected",
+      "basis": "declared",
       "confidence": "uncertain",
       "uncertain": [
         {
@@ -664,7 +664,7 @@
         "OWASP ASI07",
         "OWASP ASI08"
       ],
-      "basis": "detected",
+      "basis": "declared",
       "confidence": "uncertain",
       "uncertain": [
         {
@@ -702,7 +702,7 @@
         "OWASP ASI07",
         "OWASP ASI08"
       ],
-      "basis": "detected",
+      "basis": "declared",
       "confidence": "uncertain",
       "uncertain": [
         {
@@ -974,7 +974,7 @@
       "key": "claude-desktop",
       "severity": "critical",
       "confidence": "uncertain",
-      "basis": "detected",
+      "basis": "declared",
       "entities": [
         "claude-desktop"
       ],
@@ -1017,7 +1017,7 @@
       "key": "cursor",
       "severity": "critical",
       "confidence": "uncertain",
-      "basis": "detected",
+      "basis": "declared",
       "entities": [
         "cursor"
       ],
@@ -1031,7 +1031,7 @@
       "key": "claude-desktop",
       "severity": "critical",
       "confidence": "uncertain",
-      "basis": "detected",
+      "basis": "declared",
       "entities": [
         "claude-desktop"
       ],

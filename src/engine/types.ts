@@ -45,12 +45,19 @@ export interface Instruction { id: string; client: string; path: string; store?:
    fingerprint of the text (here and on the other elements), to tell at the next scan that it changed. */
 export interface Skill { id: string; client: string; name: string; source?: string; provenance?: string; path?: string; store?: string; signals?: string[]; allowed_tools?: string[]; only_user_starts?: true; digest?: string }
 export interface SubAgent { id: string; client: string; name: string; defined_by: string; origin: string; path?: string; store?: string; instructions?: string[]; skills?: string[]; tools?: string[]; denied_tools?: string[]; permission_mode?: string; claims_read_only?: boolean; signals?: string[]; digest?: string; provenance?: string; nickname?: string; runs_on?: ('local' | 'cloud-routine' | 'web-chat')[]; evidence?: string[]; confidence?: 'recognised' | 'possible'; owner?: string;
+  /* Of a cloud routine (defined_by routine), from the state of the account: its connectors, the spaces of the repositories
+     it clones at every run, and what it does without the model that reviews its actions, as rules. It has every tool of
+     Claude Code: that list does not limit it. denied_tools: those the settings of its only repository take away, by the
+     copy on this computer. */
+  connectors?: string[]; repositories?: string[]; allowed_tools?: string[];
   /* From the questionnaire, for agents whose tools are not visible from the machine. */
   declared?: { untrusted_input?: boolean; sources?: string[]; partial?: boolean; writes?: string[] } }
 export interface Store { id: string; kind: string; label?: string; location: string; remotes?: string[]; missing?: boolean; credential_files?: string[]; stale_days?: number;
   /* From the questionnaire (never from the collector): only the user writes here; kinds of data it holds. */
   declared?: { only_me?: boolean; data?: string[]; owner?: string; visibility?: 'public' | 'private' } }
-export interface Grant { id: string; client: string; grantee: { kind: string; ref: string }; folders: string[] }
+/* state and agent: what the state of the account says of the routine (on, off, no longer there) and its element. Without
+   them the grant is a trace: a local file says it, and nobody knows whether the session or the routine still exists. */
+export interface Grant { id: string; client: string; grantee: { kind: string; ref: string; state?: 'active' | 'off' | 'gone'; agent?: string }; folders: string[] }
 export interface Secret { id: string; name: string; kind: string; client: string; mcp_server?: string; file?: string }
 export interface Identity { id: string; kind: string; label?: string }
 
@@ -62,6 +69,9 @@ export interface Snapshot {
   agents?: SubAgent[]; mcp_servers?: McpServer[]; instructions?: Instruction[]; skills?: Skill[];
   stores?: Store[]; grants?: Grant[]; secrets?: Secret[]; identities?: Identity[];
   credential_stores?: CredentialStore[]; git?: { trust_all_repositories?: boolean };
+  /* The state of the Claude account, when the person had it collected (cloud.json): its date and what it covers. A part
+     that is missing was not collected; complete false: the list may miss something. */
+  cloud?: { collected_at: string; routines?: { complete: boolean; on: number; off: number }; connectors?: { complete: boolean; connected: number } };
   coverage: unknown;
 }
 

@@ -108,7 +108,8 @@ export function questionnaire(snap: Snapshot, res: Result, given: QuestionTable,
   const sel: Record<string, (t: Template) => void> = {
     'folder-grant': t => {
       const groups = new Map<string, number>();
-      (snap.grants ?? []).filter(g => g.grantee.kind !== 'other').forEach(g => g.folders.forEach(f => groups.set(`${g.client}|${f}`, (groups.get(`${g.client}|${f}`) ?? 0) + 1)));
+      // The access of a routine that is no longer there needs no question.
+      (snap.grants ?? []).filter(g => g.grantee.kind !== 'other' && g.grantee.state !== 'gone').forEach(g => g.folders.forEach(f => groups.set(`${g.client}|${f}`, (groups.get(`${g.client}|${f}`) ?? 0) + 1)));
       for (const [k, n] of [...groups].sort()) {
         const folder = k.slice(k.indexOf('|') + 1), st = stores.find(s => s.location === folder);
         add(t, 'finding', [st?.id ?? folder], { name: (st ? spaceName(st) : folder), n }, { id: `${t.id}:${k}`, key: [...t.key, k] });
@@ -122,7 +123,8 @@ export function questionnaire(snap: Snapshot, res: Result, given: QuestionTable,
     }),
     'connector-trace': t => [...new Set(snap.clients.flatMap(c => (c.account_connectors ?? []).filter(k => k.evidence === 'trace').map(k => k.name)))].sort()
       .forEach(n => add(t, 'uncertainty', [`conn:${n}`], { name: n }, { priority: worstOf(snap.clients.filter(c => (c.account_connectors ?? []).some(k => k.name === n)).map(c => c.id)) * 10 + RANK.uncertainty })),
-    'cloud-agent': t => res.agents.filter(a => a.runs_on.some(r => r !== 'local')).forEach(a => { if (t.options !== 'stores' || storeOpts.length) add(t, 'uncertainty', [a.id], { name: a.name }); }),
+    // Not the routines whose tools the state of the account lists.
+    'cloud-agent': t => res.agents.filter(a => a.runs_on.some(r => r !== 'local') && !(snap.agents ?? []).some(x => x.id === a.id && x.defined_by === 'routine')).forEach(a => { if (t.options !== 'stores' || storeOpts.length) add(t, 'uncertainty', [a.id], { name: a.name }); }),
     'possible-agent': t => res.possible_agents.forEach(p => add(t, 'uncertainty', [p.id], { name: p.name })),
     'store': t => stores.forEach(s => add(t, 'asset', [s.id], { name: spaceName(s), location: s.location })),
     'synced-store': t => stores.filter(s => s.remotes?.length).forEach(s => add(t, 'asset', [s.id], { name: spaceName(s), location: s.location })),

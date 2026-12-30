@@ -26,7 +26,7 @@ export interface Contribution {
   findings: { rule: string; total: number; uncertain: number }[];
   questionnaire: { level: string; questions: { q: string; known: number; blind: number; overclaim: number; underclaim: number; forgotten: number; unverifiable: number }[] } | null;
   /* Version 2. Is the level of ASCESA well calibrated: level, level from confirmed risks, risks by level and by confidence. */
-  risk?: { level: string | null; tentative: boolean; confirmed: string | null; by_level: Record<string, number>; by_confidence: Record<string, number>; worst_case: number; experimental: number };
+  risk?: { level: string | null; tentative: boolean; confirmed: string | null; by_level: Record<string, number>; by_confidence: Record<string, number>; worst_case: number; experimental: number; traces?: number };
   /* How much a connector seen only as a trace on the machine is worth: traces confirmed, denied or not known by the answers. */
   connector_traces?: { traces: number; confirmed: number; denied: number; unknown: number; not_in_answers: number; declared_without_trace: number };
   /* Grants of folders to remote sessions and cloud routines: how many are leftovers on folders that no longer exist. */
@@ -119,7 +119,7 @@ export function contributionOf(snap: Snapshot, res: Result, an: Analysis, answer
       .map(rule => ({ rule, total: res.findings.filter(f => f.rule === rule).length, uncertain: res.findings.filter(f => f.rule === rule && f.confidence === 'uncertain').length })),
     questionnaire: answered ? { level: answers?.meta?.level ?? 'targeted', questions: qs } : null,
     risk: { level: rk.level, tentative: rk.tentative, confirmed: rk.confirmed, by_level: count(an.risks.map(r => r.level)), by_confidence: count(an.risks.map(r => r.confidence.level)),
-      worst_case: rk.worst_case, experimental: rk.experimental },
+      worst_case: an.risks.filter(r => r.worst_case && !r.traces).length, experimental: rk.experimental, traces: an.risks.filter(r => r.traces).length },
     connector_traces: { traces: traces.length, confirmed: traces.filter(k => answerOf(k) === 'yes').length, denied: traces.filter(k => answerOf(k) === 'no').length,
       unknown: traces.filter(k => answerOf(k) === 'unknown').length, not_in_answers: traces.filter(k => answerOf(k) === undefined).length,
       declared_without_trace: said.filter(k => !traces.includes(k) && answerOf(k) === 'yes').length },
@@ -169,7 +169,7 @@ export function aggregateContributions(list: Contribution[]): string {
       `| Rischi per livello | ${['critical', 'high', 'medium', 'low'].map(k => sum(rc.map(c => c.risk!.by_level), k)).join(' | ')} |`, '',
       '| | Alta | Media | Bassa |', '|---|---|---|---|',
       `| Rischi per affidabilità | ${['high', 'medium', 'low'].map(k => sum(rc.map(c => c.risk!.by_confidence), k)).join(' | ')} |`, '',
-      `Rischi da componenti sconosciuti: ${rc.reduce((t, c) => t + c.risk!.worst_case, 0)}; da regole sperimentali: ${rc.reduce((t, c) => t + c.risk!.experimental, 0)}.`, '');
+      `Rischi da componenti sconosciuti: ${rc.reduce((t, c) => t + c.risk!.worst_case, 0)}; da tracce del cloud: ${rc.reduce((t, c) => t + (c.risk!.traces ?? 0), 0)}; da regole sperimentali: ${rc.reduce((t, c) => t + c.risk!.experimental, 0)}.`, '');
   }
   const kc = cs.filter(c => c.connector_traces);
   if (kc.length) {

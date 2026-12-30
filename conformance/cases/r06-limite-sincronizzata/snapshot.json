@@ -70,8 +70,9 @@
       "id": "g1",
       "client": "cc",
       "grantee": {
-        "kind": "remote-session",
-        "ref": "s1"
+        "kind": "routine",
+        "ref": "trig_x",
+        "state": "active"
       },
       "folders": [
         "~/old/notes"

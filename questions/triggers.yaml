@@ -101,14 +101,14 @@ questions:
     on: folder-grant
     text: "{name}: gli accessi cloud su questa cartella servono ancora?"
     why: "Perché abbiamo trovato {n} permessi che lasciano lavorare sessioni remote o routine su {name}."
-    effect: "Se non servono più, la revoca passa in cima al piano; se servono, il rilievo resta ed è segnato come accesso voluto."
+    effect: "Se non servono più, la revoca passa in cima al piano; se servono, l’accesso conta come confermato da te ed è segnato come voluto."
     input: tri
     key: [grants_needed]
     controls: [CC-03]
     en:
       text: "{name}: is the cloud access to this folder still needed?"
       why: "Because we found {n} permissions that let remote sessions or routines work on {name}."
-      effect: "If it is no longer needed, revoking it goes to the top of the plan; if it is, the finding stays and is marked as access you want."
+      effect: "If it is no longer needed, revoking it goes to the top of the plan; if it is, the access counts as confirmed by you and is marked as wanted."
   - id: store-writers
     trigger: finding
     on: instruction-store
@@ -143,14 +143,14 @@ questions:
     on: connector-trace
     text: "{name}: è ancora collegato?"
     why: "Perché sul computer c’è solo la traccia di un collegamento passato a {name}."
-    effect: "Se è ancora collegato, passa da traccia a collegamento confermato da te. Se non lo è più, resta come traccia, perché dal computer non si può verificare: il piano ti dice di controllarlo nelle impostazioni dell’account."
+    effect: "Se è ancora collegato, passa da traccia a collegamento confermato da te. Se non lo è più, resta come traccia, che non conta nel livello, perché dal computer non si può verificare: il piano ti dice di controllarlo nelle impostazioni dell’account."
     input: tri
     key: [connectors, "{name}"]
     controls: [CC-01, CC-06]
     en:
       text: "{name}: is it still linked?"
       why: "Because on the computer there is only the trace of a past link to {name}."
-      effect: "If it is still linked, it goes from a trace to a link you confirmed. If it is not, it stays as a trace, because the computer cannot show it: the plan tells you to check it in the settings of the account."
+      effect: "If it is still linked, it goes from a trace to a link you confirmed. If it is not, it stays as a trace, which does not count in the level, because the computer cannot show it: the plan tells you to check it in the settings of the account."
   - id: cloud-agent-sources
     trigger: uncertainty
     on: cloud-agent

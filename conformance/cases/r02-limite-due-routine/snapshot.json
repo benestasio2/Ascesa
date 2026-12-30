@@ -1,0 +1,94 @@
+{
+  "schema_version": "0.1.0",
+  "collector": {
+    "name": "ascesa-conformance",
+    "version": "1.0.0"
+  },
+  "collected_at": "2026-11-01T09:00:00Z",
+  "host": {
+    "os": "windows"
+  },
+  "clients": [
+    {
+      "id": "claude-account",
+      "kind": "claude-account",
+      "label": "Claude account (cloud)",
+      "config_files": []
+    }
+  ],
+  "coverage": {
+    "searched": [],
+    "not_covered": []
+  },
+  "agents": [
+    {
+      "id": "digest",
+      "client": "claude-account",
+      "name": "digest",
+      "defined_by": "routine",
+      "origin": "user",
+      "runs_on": [
+        "cloud-routine"
+      ],
+      "allowed_tools": [
+        "Read",
+        "WebSearch",
+        "Write"
+      ],
+      "connectors": [],
+      "repositories": [
+        "notes"
+      ],
+      "evidence": [
+        "account-state"
+      ],
+      "confidence": "recognised"
+    },
+    {
+      "id": "mailer",
+      "client": "claude-account",
+      "name": "mailer",
+      "defined_by": "routine",
+      "origin": "user",
+      "runs_on": [
+        "cloud-routine"
+      ],
+      "allowed_tools": [
+        "Read"
+      ],
+      "connectors": [
+        "claude.ai Gmail"
+      ],
+      "repositories": [
+        "notes"
+      ],
+      "evidence": [
+        "account-state"
+      ],
+      "confidence": "recognised",
+      "denied_tools": [
+        "Bash",
+        "WebFetch",
+        "WebSearch"
+      ]
+    }
+  ],
+  "cloud": {
+    "collected_at": "2026-10-31T09:00:00Z",
+    "routines": {
+      "complete": true,
+      "on": 2,
+      "off": 0
+    }
+  },
+  "stores": [
+    {
+      "id": "notes",
+      "kind": "git-repo",
+      "location": "https://github.com/someone/notes",
+      "remotes": [
+        "github.com/someone/notes"
+      ]
+    }
+  ]
+}

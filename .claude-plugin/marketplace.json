@@ -1,0 +1,12 @@
+{
+  "name": "ascesa",
+  "owner": { "name": "Andrea Polizzi" },
+  "description": "The skill of ASCESA, a self-assessment of the AI agents on your computer.",
+  "plugins": [
+    {
+      "name": "ascesa",
+      "source": "./skills/ascesa-cloud",
+      "description": "ascesa-cloud: copies the state of your Claude account (routines and connectors) into a file that ASCESA reads offline. You start it; it only lists and changes nothing."
+    }
+  ]
+}

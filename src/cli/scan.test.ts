@@ -53,6 +53,31 @@ describe('the scan command', { concurrency: true }, () => {
     assert.equal(wrong.status, 2); assert.match(wrong.stderr, /--lang takes it or en/);
   }));
 
+  test('the state of the account: taken from the folder or from --cloud, left out with the reason when it cannot be used', () => inHome({ ...CLAUDE, '.claude/settings.json': { permissions: { defaultMode: 'default', deny: ['WebFetch', 'WebSearch', 'Bash', 'PowerShell', 'Monitor'] } }, '.claude.json': { claudeAiMcpEverConnected: ['claude.ai Gmail'] } }, async ({ out, put, run, json }) => {
+    const state = (more = {}) => ({ schema_version: '1.0.0', collected_at: new Date(Date.now() - 3_600_000).toISOString(), connectors: { complete: true, items: [{ name: 'Gmail', state: 'connected' }] }, ...more });
+    // Nothing collected: Gmail is a trace, and the terminal says what it could change.
+    const none = await run();
+    assert.equal(none.status, 0, none.stderr);
+    assert.match(none.stdout, /1 trace of the cloud to confirm: if it still holds the level would be \w+\. To confirm the traces: the questionnaire of the report, or the ascesa-cloud skill/);
+    // Named on purpose: copied in the folder, where the next scan finds it by itself.
+    const file = put('elsewhere/cloud.json', state());
+    for (const r of [await run('--cloud', file), await run()]) {
+      assert.equal(r.status, 0, r.stderr);
+      assert.match(r.stdout, /State of the Claude account of \d+ \w+ \d{4}, collected with the ascesa-cloud skill: 1 connector linked \(cloud\.json\)/);
+      assert.doesNotMatch(r.stdout, /to confirm/);
+      const snap = json('snapshot.json') as { cloud: unknown; coverage: { searched: { location: string }[] } };
+      assert.ok(snap.cloud && snap.coverage.searched.some(x => x.location === 'cloud.json'));
+    }
+    // One that cannot be used: in the folder it is left out, named on purpose it stops the scan.
+    put('uscita/cloud.json', state({ routines: { complete: true, items: [{ id: 'trig_1', name: 'x', enabled: true, allowed_tools: [], connectors: [], repositories: [], prompt: 'never here' }] } }));
+    const bad = await run();
+    assert.equal(bad.status, 0, bad.stderr);
+    assert.match(bad.stdout, /cloud\.json not used: not in the format of the skill: \/routines\/items\/0 has a field that is not accepted, "prompt"/);
+    assert.equal((json('snapshot.json') as { cloud?: unknown }).cloud, undefined);
+    const wrong = await run('--cloud', join(out, 'cloud.json'));
+    assert.equal(wrong.status, 1); assert.match(wrong.stderr, /cloud\.json: not used, not in the format of the skill/);
+  }));
+
   test('a level is a minimum when something was not read, and the terminal says what', () => inHome({ ...CLAUDE, '.codex/config.toml': 'approval_policy = [', '.cursor/mcp.json': { mcpServers: {} } }, async ({ run }) => {
     const r = await run();
     assert.equal(r.status, 0, r.stderr);

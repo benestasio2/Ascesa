@@ -1,0 +1,26 @@
+{
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
+  "id": "r09-limite-dichiarato",
+  "title": "Lo stesso accesso, che la persona dice necessario: conta, come dichiarato",
+  "rule": "R9",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R9",
+        "agent": "cd",
+        "severity": "medium",
+        "basis": "declared"
+      }
+    ],
+    "risks": [
+      {
+        "id": "RK-cloud|notes",
+        "likelihood": 2,
+        "consequence": 2,
+        "level": "medium"
+      }
+    ],
+    "level": "medium"
+  }
+}

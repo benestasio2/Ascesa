@@ -41,7 +41,7 @@ Exposure points (one per risk):
 | `exposure-indirect-2` | 1 | two or more intermediate steps |
 | `exposure-cloud` | 2 | folder granted to the cloud (R9) |
 | `exposure-address` | 3 | a file of a project or a plugin sends the content of the sessions to an address of someone else (R32, high): no attack is needed, it happens at every session |
-| `exposure-latent` | 1 | all the other scenarios, among them an address chosen by the user or in the terminal (R32, medium) when no other cause opens the leak |
+| `exposure-latent` | 1 | all the other scenarios, among them an address chosen by the user or in the terminal (R32, medium) when no other cause opens the leak, and a folder nobody can reach today with the permission that is left (R9, low: the folder is gone, or the routine is off or gone) |
 | (none) | 0 | R17, R22 or R27 alone on a component no untrusted content reaches |
 
 Intermediate steps = length of the contamination path minus 2, at least 1.
@@ -55,7 +55,7 @@ Settings, for `leak`, `integrity` and `instructions`:
 | `approval-no` | +1 | everything can run without asking |
 | `approval-partial` | +0.5 | some actions run without asking |
 | `approval-unverified` | +0.5 | the configuration does not say |
-| `approval-filtered` | −0.5 | a model reviews the actions and asks a person only for some |
+| `approval-filtered` | −0.5 | a model reviews the actions and asks a person only for some; in a cloud routine, nobody |
 | `approval-yes` | −1 | a person confirms each action |
 | `sandbox-confined` | −1 | `integrity` only: all the irreversible actions are commands, and a running sandbox keeps them in the work folder without network |
 | `no-network-sandbox` | +1 | `leak` only: the shell sends data out because the network is not restricted (no sandbox, sandbox off, network open, or Claude Code on native Windows) |
@@ -74,7 +74,7 @@ The confirmation is worked out twice: before data can leave (`leak`) and before 
 |---|---|---|
 | asks before each action; plan; refuses what is not allowed beforehand | yes | yes |
 | edits files without asking | yes | partial |
-| a model reviews the actions (Claude Code auto, VS Code assisted) | filtered | filtered, or partial when it can edit files |
+| a model reviews the actions (Claude Code auto, VS Code assisted, a cloud routine) | filtered | filtered, or partial when it can edit files |
 | the model runs commands without asking (Codex on-request); never asks | no | no |
 
 An allow rule has two weights, for data that leaves and for irreversible actions: 0 none, 1 some commands with a known effect, 2 anything. The table of the programs is in `src/engine/permissions.ts`.
@@ -90,6 +90,7 @@ An allow rule has two weights, for data that leaves and for irreversible actions
 
 - A rule of weight 2 cancels the confirmation: the state is no when the rule is read in a file, unverified otherwise. A rule of weight 1 makes it partial.
 - A skill can list in its own file the tools it uses without asking (`allowed-tools`). While it is in use these count like rules of weight 1, whatever they are, because the permission ends with the skill: the confirmation becomes partial, never no. Only the skills the model can start by itself count; a `deny` or `ask` rule of the settings that covers the tool comes first. Where a model reviews the actions, it reviews the commands of the skills too.
+- In the auto mode of Claude Code, and in a cloud routine, the rules that mode sets aside do not count: every command (`Bash(*)`), an interpreter with any code (`Bash(python:*)`), what runs the scripts of a package.
 - `deny` and `ask` rules win over `allow`: an allow they cover does not count. An `ask` rule on every tool that sends data (or acts) gives a confirmation in the modes that do not ask, except the one that never asks.
 - A rule on the tools of an MCP server or account connector counts 1 when the catalog marks the tool with E (or A) or does not list it; a rule on the whole server (`mcp__<server>`, `mcp__<server>__*`; claude.ai connectors are written `mcp__claude_ai_<Name>`) when the server has the capability. "Always allow" choices made in an app window are not in local files and are declared as not covered.
 - Commands that run the code of the project (`npm test`, `make`) weigh 0, or 1 on irreversible actions when the agent can rewrite that code without asking.
@@ -141,13 +142,17 @@ A risk is **experimental** when all its causes come from experimental rules (rul
 A risk is **worst case** when it would not exist without a component that is not in the catalog. An unknown MCP server or account connector gets the worst plausible capabilities: a local server runs with the user's permissions (U, P, E, A, and W where it writes a shared space); a remote server reads and sends over the network (U, E); a connector also reaches the account's data (U, P, E). The result is computed twice, without these capabilities and with them:
 
 - **What holds without them counts.** Its findings, their severity and the values of its risks are the ones of the first run: an unknown component neither hides a risk nor raises one.
-- **What only the second run gives is assumed.** The findings are uncertain and name the component (`worst_case`). Their risks stay in the register with their level, marked "componente sconosciuto", but are left out of the report level and of the count above the threshold, like experimental ones.
+- **What only the second run gives is assumed.** The findings are uncertain and name the component (`worst_case`). Their risks stay in the register with their level, marked "unknown component", but are left out of the report level and of the count above the threshold, like experimental ones.
 
 A risk that exists anyway says beside its level the one it would reach at worst (`worst_case_level`) and the causes the unknown components would add (`worst_case_causes`). Next to the report level the report names the unknown components and the level it would reach if they did their worst (`risk.worst_case_level`, null when it would not change). What the configuration says of the component itself is read, not assumed, and counts: a folder given to it, a package without a fixed version, a credential in its settings. In the result, `known` holds the values of a platform or agent without the unknown components, when they would change them. Unknown built-in tools and features get no capability (R5 only).
 
+**Traces of the cloud.** What lives in the cloud and only a file of this computer mentions is a trace: a connector a platform used once, a folder given to a session or to a routine. It may be gone, so it is treated like an unknown component. What holds without it counts; what needs it is listed with its level, marked "trace to confirm" (`traces`), out of the report level and of the count above the threshold. It counts when the questionnaire confirms it (basis declared) or when the state of the account does (basis detected).
+
+**State of the account** (`cloud.json`, optional, see `formats.md`). It is used for 30 days from its date. A connector it lists as linked counts; one that a complete list does not name, or that has to sign in again, does not. A routine that is on is an agent with all the tools of Claude Code and of its connectors (`docs/clients.md`). The network of its environment is not collected, so what its commands and WebFetch read and send is uncertain (`network`): a finding that needs it is to be confirmed. A folder given to a routine that is off or gone is a permission nobody uses today: R9 is low, and nobody writes in that folder because of it.
+
 **Common controls.** A deviation on a common control, and a gap on a norm, follow the same rule: only a cause that counts in the level is one. Causes of experimental rules, and causes that only an unknown component gives, are listed beside the control as to be verified (`to_verify`); without other evidence or an answer the control is not evaluated.
 
-**Confidence of each risk** (`confidence`, assessment schema 1.4.0) says how much a risk can be relied on; it does not change the level. **Low** when the risk is to be confirmed (all its causes uncertain), worst case or experimental. **Medium** when only part of it is uncertain: some cause is uncertain, some finding rests on questionnaire answers (basis declared) or on catalog entries not verified, or the approval is not read in a file: unknown, or the default of the platform (`approval-unverified`). **High** otherwise. The reasons are kept as codes (`tentative`, `worst-case`, `experimental`, `partly-uncertain`, `declared`, `unverified-catalog`, `approval-unverified`) and explained in the register.
+**Confidence of each risk** (`confidence`, assessment schema 1.4.0) says how much a risk can be relied on; it does not change the level. **Low** when the risk is to be confirmed (all its causes uncertain), worst case, a trace or experimental. **Medium** when only part of it is uncertain: some cause is uncertain, some finding rests on questionnaire answers (basis declared) or on catalog entries not verified, or the approval is not read in a file: unknown, or the default of the platform (`approval-unverified`). **High** otherwise. The reasons are kept as codes (`tentative`, `worst-case`, `trace`, `experimental`, `partly-uncertain`, `declared`, `unverified-catalog`, `approval-unverified`) and explained in the register.
 
 ## 5. Knowledge index (0-100)
 

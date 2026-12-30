@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { readCloud } from '../collect/cloud.ts';
 import { collect } from '../collect/collect.ts';
 import { CASES } from '../conformance/cases.ts';
 import { homeEnv } from '../conformance/levels.ts';
@@ -20,7 +21,7 @@ import { redaction } from './redact.ts';
 import { sarif } from './sarif.ts';
 
 const N = { company: 'Rossibianchi', client: 'Clienteverdi', person: 'Mariotto', host: 'intranetrossi', project: 'fusionealfa', agent: 'contrattista', skill: 'offertario', plugin: 'plugingiallo', market: 'mercatonero', command: 'lanciarazzi',
-  secret: 'segretissimo', hook: 'ganciorosso', folder: 'armadioverde', context: 'contestoblu', image: 'immaginaria', connector: 'Connettorino', status: 'barrastato', site: 'dominiolungo', file: 'filetto', owner: 'responsabilina', old: 'vecchiotto', gate: 'cancellorosa', log: 'registrone' };
+  secret: 'segretissimo', hook: 'ganciorosso', folder: 'armadioverde', context: 'contestoblu', image: 'immaginaria', connector: 'Connettorino', status: 'barrastato', site: 'dominiolungo', file: 'filetto', owner: 'responsabilina', old: 'vecchiotto', gate: 'cancellorosa', log: 'registrone', routine: 'Mattutina', repo: 'archiviolungo' };
 const ID = { salt: 'sale', username: 'mario' };
 const up = (s: string) => s.toUpperCase(), lo = (s: string) => s.toLowerCase();
 const home = (extra: Record<string, unknown> = {}): Record<string, unknown> => ({
@@ -52,9 +53,16 @@ const home = (extra: Record<string, unknown> = {}): Record<string, unknown> => (
   '.codex/config.toml': `approval_policy = "on-request"\n[mcp_servers.cx-${N.client}]\ncommand = "npx"\nargs = ["-y", "mcp-remote", "https://mcp.${N.host}.example.com/sse"]\n[profiles.${N.company}]\nmodel = "x"\n`,
   '.codex/rules/default.rules': `prefix_rule(pattern = ["${N.command}", "x"], decision = "allow")\n`, '.cursor/mcp.json': { mcpServers: { [`cur-${N.client}`]: { url: `https://mcp.${N.host}.example.com/sse?token=finto` } } },
 });
+/* The state of the account (cloud.json): a routine on a repository of its own, one on the project of this computer that was
+   given its folder, one turned off. */
+const account = (os: Os) => ({ schema_version: '1.0.0', collected_at: '2026-12-29T09:00:00Z', connectors: { complete: true, items: [{ name: 'Gmail', state: 'connected' }, { name: `${N.connector} CRM`, state: 'connected' }] },
+  routines: { complete: true, items: [
+    { id: `rout_${N.client}`, name: `${N.routine} ${os}`, enabled: true, allowed_tools: ['Read', `Bash(${N.command} *)`, `mcp__claude_ai_${N.connector}_CRM__send_${lo(N.client)}`], connectors: [`${N.connector}-CRM`, 'Gmail'], repositories: [`https://github.com/${N.company}/${N.project}`] },
+    { id: 'trig_2', name: `${N.routine} due`, enabled: true, allowed_tools: [], connectors: [], repositories: [`https://github.com/${N.company}/${N.repo}`] },
+    { id: 'trig_3', name: `${N.routine} tre`, enabled: false, allowed_tools: [], connectors: [], repositories: [] }] } });
 /* § in the files is the home folder, by its whole path. */
 const USER: Record<Os, string> = { windows: 'AppData/Roaming', macos: 'Library/Application Support', linux: '.config' };
-function scan(os: Os, extra?: Record<string, unknown>, files: Record<string, unknown> = {}): Snapshot {
+function scan(os: Os, extra?: Record<string, unknown>, files: Record<string, unknown> = {}, cloud: unknown = account(os)): Snapshot {
   const h = mkdtempSync(join(tmpdir(), 'ascesa-red-'));
   try {
     for (const [rel, v] of Object.entries({ ...home(extra), ...files })) {
@@ -62,7 +70,9 @@ function scan(os: Os, extra?: Record<string, unknown>, files: Record<string, unk
       mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, (typeof v === 'string' ? v : JSON.stringify(v)).split('§').join(h.replace(/\\/g, '/')));
     }
     mkdirSync(join(h, 'lavoro', N.folder), { recursive: true });
-    return collect(homeEnv(h, os), 'sale', new Date('2026-12-29T10:00:00Z')) as unknown as Snapshot;
+    const now = new Date('2026-12-29T10:00:00Z'), state = join(h, 'cloud.json');
+    if (cloud) writeFileSync(state, JSON.stringify(cloud));
+    return collect(homeEnv(h, os), 'sale', now, cloud ? readCloud(state, now) : undefined) as unknown as Snapshot;
   } finally { rmSync(h, { recursive: true, force: true }); }
 }
 const answersOf = (s: Snapshot): Answers => { const project = `~/lavoro/${N.project}`, first = evaluate(s, { version: 2, context: { use: 'personal' } } as Answers);
@@ -93,8 +103,9 @@ const facts = (e: ReturnType<typeof evaluate>) => { const n = (xs: string[]) => 
   knowledge: [e.an.knowledge.score, e.an.knowledge.states], questions: e.an.questionnaire?.questions.length }; };
 
 test('the assessment without the names is the same: findings, risks, plan, decisions, comparison with the previous scan', () => {
+  // The previous scan did not have the state of the account: connectors and accesses were traces.
   const s = scan('windows'), a = answersOf(s), before = scan('windows', { [`${N.old}-uno`]: { command: 'npx', args: ['-y', `${N.old}-mcp`] }, interno: { command: 'npx', args: ['-y', `@${lo(N.company)}/mcp-paghe-vecchio`] } },
-    { '{user}/Claude/claude_desktop_config.json': { mcpServers: {}, preferences: { routineFolderGrants: { [`rout_${N.old}`]: { folders: [`§/lavoro/${N.folder}`] } } } }, [`lavoro/${N.project}/CLAUDE.md`]: `# y\nUsa \`~/lavoro/${N.folder}\`.\n` });
+    { '{user}/Claude/claude_desktop_config.json': { mcpServers: {}, preferences: { routineFolderGrants: { [`rout_${N.old}`]: { folders: [`§/lavoro/${N.folder}`] } } } }, [`lavoro/${N.project}/CLAUDE.md`]: `# y\nUsa \`~/lavoro/${N.folder}\`.\n` }, null);
   const e0 = evaluate(before, a), prev = prevOf(e0.res, '2026-12-01T10:00:00Z', e0.an, before);
   const real = evaluate(s, a, undefined, { prev }), red = evaluate(s, a, ID, { prev });
   assert.ok(real.an.diff!.resolved.length && real.an.diff!.components!.length && real.an.diff!.texts!.length && Object.keys(real.an.treatment.decisions).some(k => k.startsWith('cause:')), 'the comparison has something to say');

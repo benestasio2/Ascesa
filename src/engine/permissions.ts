@@ -165,6 +165,15 @@ function command(ts: string[], edits: boolean): RuleEffect {
 export const ruleParts = (rule: string): { tool: string; spec?: string } => { const m = /^\s*([^()\s]+)\s*(?:\(([\s\S]*)\))?\s*$/.exec(rule); return m ? { tool: m[1], ...(m[2] !== undefined ? { spec: m[2].trim() } : {}) } : { tool: rule }; };
 const SHELL_TOOLS = /^(?:Bash|PowerShell|Monitor|Shell|runInTerminal)$/i, EDIT_TOOLS = /^(?:Edit|Write|MultiEdit|NotebookEdit|apply_patch|editFiles)$/i, FETCH_TOOLS = /^(?:WebFetch|fetch)$/i;
 export const shellRule = (rule: string) => SHELL_TOOLS.test(ruleParts(rule).tool);
+/* The rules Claude Code sets aside in the mode where a model reviews the actions (its documentation, 2026-12-30): any
+   command, an interpreter with free arguments, the scripts of a package manager. The model reviews those commands too; the
+   other rules still skip it. */
+export const setAside = (rule: string): boolean => {
+  if (!shellRule(rule)) return false;
+  const ts = (ruleParts(rule).spec ?? '*').replace(/:\*$/, ' *').split(/\s+/).filter(Boolean), name = NAME((ts[0] ?? '*').replace(/\*+$/, ''));
+  const after = (from: number) => ts.slice(from).every(isStar) && ts[ts.length - 1].includes('*');
+  return !ts.length || (!name && after(1)) || (INTERPRETERS.has(name) && after(1)) || (/^(?:npm|pnpm|yarn|bun)$/.test(name) && /^run(?:-script)?\**$/.test(ts[1] ?? '') && after(2));
+};
 /* An allow on edits that reaches the code of the project: with no path, or a path that starts from a wildcard. */
 export const freeEdits = (allow: string[]) => allow.some(a => { const { tool, spec } = ruleParts(a); return EDIT_TOOLS.test(tool) && (!spec || /^(?:\.?\/{0,2})?\*/.test(spec)); });
 

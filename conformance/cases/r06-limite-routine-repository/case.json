@@ -1,0 +1,19 @@
+{
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
+  "id": "r06-limite-routine-repository",
+  "title": "Una routine che legge il web scrive nel repository che tiene le istruzioni di Claude Code: conta per lui, non per la routine che cambia le proprie",
+  "rule": "R6",
+  "kind": "boundary",
+  "expect": {
+    "present": [
+      {
+        "rule": "R6",
+        "agent": "cc",
+        "severity": "high"
+      }
+    ],
+    "causes": {
+      "R6": 1
+    }
+  }
+}

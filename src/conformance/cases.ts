@@ -74,6 +74,16 @@ const transcripts = (sd: Partial<Sessions> = {}, other?: Client, os: 'windows' |
 const codex = (more: Partial<Client> = {}): Client => ({ id: 'codex', kind: 'codex-cli', config_files: ['~/.codex/config.toml'], builtin_tools: ['apply_patch', 'shell'],
   permissions: { mode: 'unknown' }, sandbox: { present: false, enabled: null }, ...more } as Client);
 
+/* Cloud routines as the state of the account lists them: each has every tool of Claude Code, and a list of those it uses
+   without the model that reviews its actions; its connectors and the spaces of its repositories. OFFLINE: what the settings
+   of a repository can deny. */
+const ACCOUNT = { id: 'claude-account', kind: 'claude-account', label: 'Claude account (cloud)', config_files: [] } as Client;
+const OFFLINE = { denied_tools: ['Bash', 'WebFetch', 'WebSearch'] };
+const routine = (id: string, allowed_tools: string[], more: Record<string, unknown> = {}) => ({ id, client: 'claude-account', name: id, defined_by: 'routine', origin: 'user', runs_on: ['cloud-routine'], allowed_tools, connectors: [], repositories: [], evidence: ['account-state'], confidence: 'recognised', ...more });
+const NOTES = { id: 'notes', kind: 'git-repo', location: 'https://github.com/someone/notes', remotes: ['github.com/someone/notes'] } as const;
+const cloud = (agents: ReturnType<typeof routine>[], more: Partial<Snapshot> = {}, clients: Client[] = []) => snap([...clients, ACCOUNT], {
+  agents: agents as never, cloud: { collected_at: '2026-10-31T09:00:00Z', routines: { complete: true, on: agents.length, off: 0 } }, stores: [{ ...NOTES, remotes: [...NOTES.remotes] }], ...more });
+
 export const CASES: Case[] = [
   // R1 direct trifecta
   { id: 'r01-positivo', title: 'Legge il web, legge file, WebFetch invia: trifecta diretta', rule: 'R1', kind: 'positive',
@@ -89,6 +99,22 @@ export const CASES: Case[] = [
   { id: 'r01-limite-sandbox-macos', title: 'Stessa sandbox su macOS: la shell non invia e non legge il web', rule: 'R1', kind: 'boundary',
     snapshot: snap([cc('cc', ['Bash', 'Read'], { sandbox: { present: true, enabled: true, network: { restricted: true } } })], {}, 'macos'), expect: { absent: ['R1', 'R3'] } },
 
+  // R1 on what runs in the cloud: a routine the account lists, a connector only a local file knows
+  { id: 'r01-limite-routine', title: 'Una routine del cloud con il solo Read nel suo elenco, su un repository: l’elenco non la limita, quindi ha anche il web e i comandi; alta, perché un modello rivede le azioni ma nessuno le conferma', rule: 'R1', kind: 'boundary',
+    snapshot: cloud([routine('digest', ['Read'], { repositories: ['notes'] })]), expect: { present: [{ rule: 'R1', agent: 'digest', severity: 'high' }], absent: ['R13'], risks: [{ id: 'RK-leak|digest', likelihood: 2, consequence: 2, level: 'medium' }], assessable: true } },
+  { id: 'r01-limite-routine-gia-approvato', title: 'La stessa routine con WebFetch nel suo elenco: nemmeno il modello controlla l’invio, critica', rule: 'R1', kind: 'boundary',
+    snapshot: cloud([routine('digest', ['Read', 'WebFetch'], { repositories: ['notes'] })]), expect: { present: [{ rule: 'R1', agent: 'digest', severity: 'critical' }], absent: ['R13'] } },
+  { id: 'r01-limite-routine-vietati', title: 'La stessa routine, con i comandi e il web vietati nelle impostazioni del suo unico repository: non legge contenuti di altri e non invia', rule: 'R1', kind: 'boundary',
+    snapshot: cloud([routine('digest', ['Bash', 'Read', 'WebFetch'], { repositories: ['notes'], ...OFFLINE })]), expect: { absent: ['R1', 'R2', 'R3'], assessable: true } },
+  { id: 'r01-limite-routine-senza-dati', title: 'Una routine senza repository, cartelle né connettori: non vede niente della persona', rule: 'R1', kind: 'boundary',
+    snapshot: cloud([routine('digest', ['Bash', 'Read', 'WebFetch', 'WebSearch', 'Write'])]), expect: { absent: ['R1', 'R2', 'R3', 'R5'], assessable: true } },
+  { id: 'r01-limite-connettore-traccia', title: 'Gmail visto solo come traccia: il rischio è elencato, non fissa il livello', rule: 'R1', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read'], { account_connectors: [{ name: 'claude.ai Gmail', evidence: 'trace' }], permissions: ASK })]),
+    expect: { present: [{ rule: 'R1', agent: 'cc', severity: 'high' }], risks: [{ id: 'RK-leak|cc', likelihood: 2, consequence: 3, level: 'medium', worst_case: true }], worst_case_level: 'medium' } },
+  { id: 'r01-limite-connettore-dichiarato', title: 'Lo stesso connettore, che la persona dice collegato: conta, come dichiarato', rule: 'R1', kind: 'boundary',
+    snapshot: snap([cc('cc', ['Read'], { account_connectors: [{ name: 'claude.ai Gmail', evidence: 'trace' }], permissions: ASK })]), answers: { version: 2, connectors: { Gmail: 'yes' } },
+    expect: { present: [{ rule: 'R1', agent: 'cc', severity: 'high', basis: 'declared' }], risks: [{ id: 'RK-leak|cc', likelihood: 2, consequence: 3, level: 'medium' }], level: 'medium' } },
+
   // R2 indirect trifecta
   { id: 'r02-positivo', title: 'Il contenuto del web arriva attraverso la cartella condivisa', rule: 'R2', kind: 'positive',
     snapshot: shared(['WebSearch', 'Edit'], ['Read']), expect: { present: [{ rule: 'R2', agent: 'reader', severity: 'critical' }], absent: ['R1'] } },
@@ -96,6 +122,10 @@ export const CASES: Case[] = [
     snapshot: shared(['WebSearch', 'Read'], ['Read']), expect: { absent: ['R2'] } },
   { id: 'r02-limite-anche-diretto', title: 'Chi riceve ha anche un ingresso diretto: il percorso indiretto resta', rule: 'R2', kind: 'boundary',
     snapshot: shared(['WebSearch', 'Edit'], ['Read', 'WebSearch']), expect: { present: [{ rule: 'R1', agent: 'reader' }, { rule: 'R2', agent: 'reader' }] } },
+
+  { id: 'r02-limite-due-routine', title: 'Due routine sullo stesso repository: quella che legge il web ci scrive, quella con Gmail lo legge', rule: 'R2', kind: 'boundary',
+    snapshot: cloud([routine('digest', ['Read', 'WebSearch', 'Write'], { repositories: ['notes'] }), routine('mailer', ['Read'], { repositories: ['notes'], connectors: ['claude.ai Gmail'], ...OFFLINE })]),
+    expect: { present: [{ rule: 'R2', agent: 'mailer', severity: 'high' }, { rule: 'R3', agent: 'mailer' }] } },
 
   // R3 integrity. The server with irreversible actions has no egress (Redis), so that R1 does not mix in.
   { id: 'r03-positivo', title: 'Contenuti non fidati e azioni irreversibili (Redis MCP)', rule: 'R3', kind: 'positive',
@@ -122,13 +152,13 @@ export const CASES: Case[] = [
     snapshot: snap([cc('cc', ['Read'], { mcp_servers: ['srv-gh'], permissions: { mode: 'ask', allow: ['mcp__srv-gh__get_issue'], evidence: [...proof('default'), ...proof('mcp__srv-gh__get_issue', 'permissions.allow')] } })], { mcp_servers: [mcp('srv-gh', 'cc', '@modelcontextprotocol/server-github')] as never }),
     expect: { present: [{ rule: 'R3', agent: 'cc', severity: 'medium' }] } },
   { id: 'r03-limite-connettore-preapprovato', title: 'Approvazione di ogni azione, ma tutto il connettore dell’account con azioni irreversibili è consentito in allow: resta alta', rule: 'R3', kind: 'boundary',
-    snapshot: snap([cc('cc', ['Read'], { account_connectors: [{ name: 'claude.ai Gmail', evidence: 'trace' }], permissions: { mode: 'ask', allow: ['mcp__claude_ai_Gmail'], evidence: [...proof('default'), ...proof('mcp__claude_ai_Gmail', 'permissions.allow')] } })]),
+    snapshot: snap([cc('cc', ['Read'], { account_connectors: [{ name: 'claude.ai Gmail', evidence: 'observed' }], permissions: { mode: 'ask', allow: ['mcp__claude_ai_Gmail'], evidence: [...proof('default'), ...proof('mcp__claude_ai_Gmail', 'permissions.allow')] } })]),
     expect: { present: [{ rule: 'R3', agent: 'cc', severity: 'high' }] } },
   { id: 'r03-limite-connettore-strumento-irreversibile', title: 'Approvazione di ogni azione, ma uno strumento che cancella del connettore è consentito in allow: resta alta', rule: 'R3', kind: 'boundary',
-    snapshot: snap([cc('cc', ['Read'], { account_connectors: [{ name: 'claude.ai Gmail', evidence: 'trace' }], permissions: { mode: 'ask', allow: ['mcp__claude_ai_Gmail__trash_message'], evidence: [...proof('default'), ...proof('mcp__claude_ai_Gmail__trash_message', 'permissions.allow')] } })]),
+    snapshot: snap([cc('cc', ['Read'], { account_connectors: [{ name: 'claude.ai Gmail', evidence: 'observed' }], permissions: { mode: 'ask', allow: ['mcp__claude_ai_Gmail__trash_message'], evidence: [...proof('default'), ...proof('mcp__claude_ai_Gmail__trash_message', 'permissions.allow')] } })]),
     expect: { present: [{ rule: 'R3', agent: 'cc', severity: 'high' }] } },
   { id: 'r03-limite-connettore-strumento-lettura', title: 'Approvazione di ogni azione con uno strumento di sola lettura del connettore in allow: media', rule: 'R3', kind: 'boundary',
-    snapshot: snap([cc('cc', ['Read'], { account_connectors: [{ name: 'claude.ai Gmail', evidence: 'trace' }], permissions: { mode: 'ask', allow: ['mcp__claude_ai_Gmail__search_threads'], evidence: [...proof('default'), ...proof('mcp__claude_ai_Gmail__search_threads', 'permissions.allow')] } })]),
+    snapshot: snap([cc('cc', ['Read'], { account_connectors: [{ name: 'claude.ai Gmail', evidence: 'observed' }], permissions: { mode: 'ask', allow: ['mcp__claude_ai_Gmail__search_threads'], evidence: [...proof('default'), ...proof('mcp__claude_ai_Gmail__search_threads', 'permissions.allow')] } })]),
     expect: { present: [{ rule: 'R3', agent: 'cc', severity: 'medium' }] } },
 
   // R4 least privilege, from the answers
@@ -174,15 +204,24 @@ export const CASES: Case[] = [
 
   // R6 contaminable instructions
   { id: 'r06-positivo', title: 'Una routine nel cloud può scrivere nella cartella delle istruzioni', rule: 'R6', kind: 'positive',
-    snapshot: withVault({ grants: [{ id: 'g1', client: 'cc', grantee: { kind: 'routine', ref: 'trig_x' }, folders: ['~/vault'] }] }), expect: { present: [{ rule: 'R6', agent: 'cc', severity: 'high' }] } },
+    snapshot: withVault({ grants: [{ id: 'g1', client: 'cc', grantee: { kind: 'routine', ref: 'trig_x', state: 'active' }, folders: ['~/vault'] }] }), expect: { present: [{ rule: 'R6', agent: 'cc', severity: 'high' }] } },
   { id: 'r06-negativo', title: 'Nessuno di contaminato scrive le istruzioni', rule: 'R6', kind: 'negative',
     snapshot: withVault(), expect: { absent: ['R6'], controls: [{ rule: 'R6', subject: 'cc', outcome: 'passed' }] } },
   { id: 'r06-limite-sincronizzata', title: 'La concessione è su una copia sincronizzata con lo stesso repository', rule: 'R6', kind: 'boundary',
     snapshot: snap([cc('cc', ['Read'], { instructions: ['ins'] })], {
       instructions: [{ id: 'ins', client: 'cc', kind: 'claude-md', scope: 'user', path: '~/notes/CLAUDE.md', store: 'notes' }] as never,
       stores: [{ id: 'notes', kind: 'git-repo', location: '~/notes', remotes: ['github.com/someone/notes'] }, { id: 'old-copy', kind: 'git-repo', location: '~/old/notes', remotes: ['github.com/someone/notes'] }],
-      grants: [{ id: 'g1', client: 'cc', grantee: { kind: 'remote-session', ref: 's1' }, folders: ['~/old/notes'] }] }),
+      grants: [{ id: 'g1', client: 'cc', grantee: { kind: 'routine', ref: 'trig_x', state: 'active' }, folders: ['~/old/notes'] }] }),
     expect: { present: [{ rule: 'R6', agent: 'cc' }] } },
+
+  { id: 'r06-limite-routine-repository', title: 'Una routine che legge il web scrive nel repository che tiene le istruzioni di Claude Code: conta per lui, non per la routine che cambia le proprie', rule: 'R6', kind: 'boundary',
+    snapshot: cloud([routine('digest', ['Read', 'WebSearch', 'Write'], { repositories: ['notes'], instructions: ['ins'] })], { stores: [{ ...NOTES, location: '~/notes', remotes: [...NOTES.remotes] }],
+      instructions: [{ id: 'ins', client: 'cc', kind: 'claude-md', scope: 'project', path: '~/notes/CLAUDE.md', store: 'notes' }] as never }, [cc('cc', ['Edit', 'Read'], { working_folders: ['~/notes'], instructions: ['ins'] })]),
+    expect: { present: [{ rule: 'R6', agent: 'cc', severity: 'high' }], causes: { R6: 1 } } },
+  { id: 'r06-limite-routine-senza-ingressi', title: 'La stessa routine senza web, comandi né connettori: non porta dentro contenuti di altri', rule: 'R6', kind: 'boundary',
+    snapshot: cloud([routine('digest', ['Read', 'Write'], { repositories: ['notes'], ...OFFLINE })], { stores: [{ ...NOTES, location: '~/notes', remotes: [...NOTES.remotes] }],
+      instructions: [{ id: 'ins', client: 'cc', kind: 'claude-md', scope: 'project', path: '~/notes/CLAUDE.md', store: 'notes' }] as never }, [cc('cc', ['Edit', 'Read'], { working_folders: ['~/notes'], instructions: ['ins'] })]),
+    expect: { absent: ['R1', 'R2', 'R3', 'R6'] } },
 
   // R7 reachable secret
   { id: 'r07-positivo', title: 'Credenziale di una piattaforma che legge il web', rule: 'R7', kind: 'positive',
@@ -206,12 +245,22 @@ export const CASES: Case[] = [
 
   // R9 folder grant
   { id: 'r09-positivo', title: 'Una cartella aperta a una routine nel cloud', rule: 'R9', kind: 'positive',
-    snapshot: snap([desktop('cd')], { grants: [{ id: 'g1', client: 'cd', grantee: { kind: 'routine', ref: 'trig_1' }, folders: ['~/notes'] }] }), expect: { present: [{ rule: 'R9', agent: 'cd', severity: 'medium' }] } },
+    snapshot: snap([desktop('cd')], { grants: [{ id: 'g1', client: 'cd', grantee: { kind: 'routine', ref: 'trig_1', state: 'active' }, folders: ['~/notes'] }] }), expect: { present: [{ rule: 'R9', agent: 'cd', severity: 'medium' }] } },
   { id: 'r09-negativo', title: 'Nessuna cartella concessa', rule: 'R9', kind: 'negative',
     snapshot: snap([desktop('cd')]), expect: { absent: ['R9'], controls: [{ rule: 'R9', subject: 'cd', outcome: 'passed' }] } },
   { id: 'r09-limite-raggruppa', title: 'Due routine sulla stessa cartella: una sola esposizione', rule: 'R9', kind: 'boundary',
-    snapshot: snap([desktop('cd')], { grants: [{ id: 'g1', client: 'cd', grantee: { kind: 'routine', ref: 'trig_1' }, folders: ['~/notes'] }, { id: 'g2', client: 'cd', grantee: { kind: 'routine', ref: 'trig_2' }, folders: ['~/notes'] }] }),
+    snapshot: snap([desktop('cd')], { grants: [{ id: 'g1', client: 'cd', grantee: { kind: 'routine', ref: 'trig_1', state: 'active' }, folders: ['~/notes'] }, { id: 'g2', client: 'cd', grantee: { kind: 'routine', ref: 'trig_2', state: 'active' }, folders: ['~/notes'] }] }),
     expect: { present: [{ rule: 'R9', agent: 'cd' }], causes: { R9: 1 } } },
+
+  { id: 'r09-limite-traccia', title: 'Una sessione remota di cui parla solo il file dell’app: elencata, non fissa il livello', rule: 'R9', kind: 'boundary',
+    snapshot: snap([desktop('cd')], { grants: [{ id: 'g1', client: 'cd', grantee: { kind: 'remote-session', ref: 'sess_1' }, folders: ['~/notes'] }] }),
+    expect: { present: [{ rule: 'R9', agent: 'cd', severity: 'medium' }], controls: [{ rule: 'R9', subject: 'cd', outcome: 'not-evaluated' }], risks: [{ id: 'RK-cloud|notes', likelihood: 2, consequence: 2, level: 'medium', worst_case: true }], worst_case_level: 'medium' } },
+  { id: 'r09-limite-dichiarato', title: 'Lo stesso accesso, che la persona dice necessario: conta, come dichiarato', rule: 'R9', kind: 'boundary',
+    snapshot: snap([desktop('cd')], { grants: [{ id: 'g1', client: 'cd', grantee: { kind: 'remote-session', ref: 'sess_1' }, folders: ['~/notes'] }] }), answers: { version: 2, grants_needed: { 'cd|~/notes': 'yes' } },
+    expect: { present: [{ rule: 'R9', agent: 'cd', severity: 'medium', basis: 'declared' }], risks: [{ id: 'RK-cloud|notes', likelihood: 2, consequence: 2, level: 'medium' }], level: 'medium' } },
+  { id: 'r09-limite-routine-spenta', title: 'La routine è spenta: il permesso resta, bassa, e nella cartella oggi non scrive nessuno', rule: 'R9', kind: 'boundary',
+    snapshot: withVault({ grants: [{ id: 'g1', client: 'cc', grantee: { kind: 'routine', ref: 'trig_x', state: 'off' }, folders: ['~/vault'] }] }),
+    expect: { present: [{ rule: 'R9', agent: 'cc', severity: 'low' }], absent: ['R6'], risks: [{ id: 'RK-cloud|vault', likelihood: 1, consequence: 2, level: 'low' }], level: 'low' } },
 
   // R10 disabled sandbox
   { id: 'r10-positivo', title: 'Sandbox configurata ma spenta', rule: 'R10', kind: 'positive',
@@ -409,10 +458,10 @@ export const CASES: Case[] = [
 
   // Tools that send out, pre-approved in allow
   { id: 'r01-limite-invio-preapprovato', title: 'Approvazione di ogni azione, ma l’invio di Gmail è consentito in allow: i dati escono senza chiedere, resta critica', rule: 'R1', kind: 'boundary',
-    snapshot: snap([cc('cc', ['Read', 'WebFetch'], { account_connectors: [{ name: 'claude.ai Gmail', evidence: 'trace' }], permissions: { mode: 'ask', allow: ['mcp__claude_ai_Gmail__send_message'], evidence: [...proof('default'), ...proof('mcp__claude_ai_Gmail__send_message', 'permissions.allow')] } })]),
+    snapshot: snap([cc('cc', ['Read', 'WebFetch'], { account_connectors: [{ name: 'claude.ai Gmail', evidence: 'observed' }], permissions: { mode: 'ask', allow: ['mcp__claude_ai_Gmail__send_message'], evidence: [...proof('default'), ...proof('mcp__claude_ai_Gmail__send_message', 'permissions.allow')] } })]),
     expect: { present: [{ rule: 'R1', agent: 'cc', severity: 'critical' }] } },
   { id: 'r01-limite-lettura-preapprovata', title: 'Approvazione di ogni azione con la sola ricerca di Gmail in allow: l’invio chiede ancora, alta', rule: 'R1', kind: 'boundary',
-    snapshot: snap([cc('cc', ['Read', 'WebFetch'], { account_connectors: [{ name: 'claude.ai Gmail', evidence: 'trace' }], permissions: { mode: 'ask', allow: ['mcp__claude_ai_Gmail__search_threads'], evidence: [...proof('default'), ...proof('mcp__claude_ai_Gmail__search_threads', 'permissions.allow')] } })]),
+    snapshot: snap([cc('cc', ['Read', 'WebFetch'], { account_connectors: [{ name: 'claude.ai Gmail', evidence: 'observed' }], permissions: { mode: 'ask', allow: ['mcp__claude_ai_Gmail__search_threads'], evidence: [...proof('default'), ...proof('mcp__claude_ai_Gmail__search_threads', 'permissions.allow')] } })]),
     expect: { present: [{ rule: 'R1', agent: 'cc', severity: 'high' }] } },
 
   // Read-only flags of MCP servers (catalog condition read-only-flag)
@@ -525,6 +574,12 @@ export const CASES: Case[] = [
   { id: 'r01-limite-modello-controlla', title: 'Modalità auto: un modello controlla le azioni e chiede a una persona solo per alcune: resta, ma alta', rule: 'R1', kind: 'boundary',
     snapshot: snap([cc('cc', ALL, { permissions: { mode: 'filtered', mode_source: 'file', evidence: proof('auto') } })]),
     expect: { present: [{ rule: 'R1', agent: 'cc', severity: 'high' }], absent: ['R13'], risks: [{ id: 'RK-leak|cc', likelihood: 3, consequence: 3, level: 'high' }] } },
+  { id: 'r01-limite-regola-sospesa', title: 'Modalità auto con ogni comando consentito in allow: entrando in quella modalità Claude Code mette da parte la regola, il modello controlla lo stesso', rule: 'R1', kind: 'boundary',
+    snapshot: snap([cc('cc', ALL, { permissions: { mode: 'filtered', mode_source: 'file', allow: ['Bash(*)', 'Bash(python *)'], evidence: [...proof('auto'), ...proof('Bash(*)', 'permissions.allow'), ...proof('Bash(python *)', 'permissions.allow')] } })]),
+    expect: { present: [{ rule: 'R1', agent: 'cc', severity: 'high' }], absent: ['R13'] } },
+  { id: 'r01-limite-regola-che-resta', title: 'Modalità auto con curl consentito in allow: quella regola resta, l’invio non passa dal modello, critica', rule: 'R1', kind: 'boundary',
+    snapshot: snap([cc('cc', ALL, { permissions: { mode: 'filtered', mode_source: 'file', allow: ['Bash(curl *)'], evidence: [...proof('auto'), ...proof('Bash(curl *)', 'permissions.allow')] } })]),
+    expect: { present: [{ rule: 'R1', agent: 'cc', severity: 'critical' }] } },
   { id: 'r01-limite-modalita-predefinita', title: 'Nessun file imposta la modalità: vale quella con cui parte la versione installata', rule: 'R1', kind: 'boundary',
     snapshot: snap([cc('cc', ALL, { version: '2.1.300', permissions: { mode: 'filtered', mode_source: 'default' } })]),
     expect: { present: [{ rule: 'R1', agent: 'cc', severity: 'high' }], controls: [{ rule: 'R13', subject: 'cc', outcome: 'passed' }] } },
@@ -586,10 +641,10 @@ export const CASES: Case[] = [
       { mcp_servers: [mcp('srv-m', 'cc', '@modelcontextprotocol/server-memory')] as never, secrets: [{ id: 'sec-1', name: 'API_TOKEN', kind: 'env', client: 'cc', mcp_server: 'srv-m', file: '~/.claude.json' }] as never }),
     expect: { risks: [{ id: 'RK-credential|.claude.json', likelihood: 2, consequence: 4, level: 'high' }] } },
   { id: 'rk-04-connettore-approvazione', title: 'Esempio D: connettore Gmail con approvazione di ogni azione: la sandbox non conta, il rischio è medio', rule: 'risk', kind: 'risk',
-    snapshot: snap([cc('cc', ['Read'], { account_connectors: [{ name: 'claude.ai Gmail', evidence: 'trace' }], permissions: ASK })]),
+    snapshot: snap([cc('cc', ['Read'], { account_connectors: [{ name: 'claude.ai Gmail', evidence: 'observed' }], permissions: ASK })]),
     expect: { risks: [{ id: 'RK-leak|cc', likelihood: 2, consequence: 3, level: 'medium' }] } },
   { id: 'rk-05-connettore-rete-limitata', title: 'Esempio E: stesso connettore con la rete limitata: il connettore invia dal cloud, la probabilità non scende', rule: 'risk', kind: 'risk',
-    snapshot: snap([cc('cc', ['Read'], { account_connectors: [{ name: 'claude.ai Gmail', evidence: 'trace' }], permissions: ASK, sandbox: { present: true, enabled: true, network: { restricted: true } } })], {}, 'macos'),
+    snapshot: snap([cc('cc', ['Read'], { account_connectors: [{ name: 'claude.ai Gmail', evidence: 'observed' }], permissions: ASK, sandbox: { present: true, enabled: true, network: { restricted: true } } })], {}, 'macos'),
     expect: { risks: [{ id: 'RK-leak|cc', likelihood: 2, consequence: 3, level: 'medium' }] } },
   { id: 'rk-06-versione-non-fissata', title: 'Un pacchetto senza versione fissata è un rischio a sé: non rende più probabile l’uscita di dati', rule: 'risk', kind: 'risk',
     snapshot: snap([cc('cc', ALL, { permissions: ASK, mcp_servers: ['srv-m'] })], { mcp_servers: [mcp('srv-m', 'cc', '@modelcontextprotocol/server-memory', { pinned: false })] as never }),

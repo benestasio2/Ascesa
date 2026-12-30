@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ascesa.dev/schemas/pilot-results/1.0.0",
+  "$id": "urn:ascesa:schema:pilot-results:1.0.0",
   "title": "ASCESA pilot study results",
   "description": "Aggregated results of the pilot study (docs/pilota/formato-risultati.md). Participant codes only: no names, paths, identifiers or free text that could identify someone. The author's own environment (known to the tool) is marked and kept out of the estimates. License: CC BY-SA 4.0.",
   "type": "object",
   "additionalProperties": false,
   "required": ["$schema", "protocol_version", "ascesa_version", "period", "sample", "participants", "by_rule", "estimates", "defects"],
   "properties": {
-    "$schema": { "const": "https://ascesa.dev/schemas/pilot-results/1.0.0" },
+    "$schema": { "const": "urn:ascesa:schema:pilot-results:1.0.0" },
     "protocol_version": { "type": "string" },
     "ascesa_version": { "type": "string" },
     "period": { "type": "object", "additionalProperties": false, "required": ["from", "to"], "properties": { "from": { "type": "string", "format": "date" }, "to": { "type": "string", "format": "date" } } },

@@ -31,7 +31,7 @@ Questo documento è il risultato di ASCESA, un assessment auto-eseguito e basato
 - Scansione: 2026-11-12 19:30 UTC, sistema macOS.
 - Profilo: uso personale; questionario: mirato.
 - Piattaforme: nome518415 nomea7fadd, nome518415 note; agenti costruiti dentro: 0; spazi (cartelle, repository, database): 2.
-- Versioni: motore 0.20.0, regole 0.18.1, report 0.28.0.
+- Versioni: motore 0.20.0, regole 0.18.1, report 0.28.1.
 
 ## Rischio generale
 
@@ -1681,9 +1681,9 @@ Per ogni file letto: impronta SHA-256, data di modifica e le sole chiavi usate c
 | ~/projects/cartella-a7fadd: dati contenuti | nessuno |
 | Gmail: ancora collegato | sì |
 
-- **Versioni**: motore 0.20.0 · regole 0.18.1 · controlli 0.5.0 · report 0.28.0 · collettore 0.5.0
+- **Versioni**: motore 0.20.0 · regole 0.18.1 · controlli 0.5.0 · report 0.28.1 · collettore 0.5.0
 
-- **Impronte SHA-256**: snapshot raccolto 3c5bc02f5f28698e… · catalogo 5aff92e2f8719818… · regole 18b4da5d2471ff48… · archivio vulnerabilità 8f4b4ab4d5c9c38c… · controlli 396f3e662136b7be… · domande e1f09f2969ed7e9e… · risposte 1e55fd6fe7cd6c93… · file letti con impronta: 4, elencati nell’appendice delle evidenze. Impronte complete in assessment.json.
+- **Impronte SHA-256**: snapshot raccolto 3c5bc02f5f28698e… · catalogo c4e19f7f092bd4da… · regole 18b4da5d2471ff48… · archivio vulnerabilità 8f4b4ab4d5c9c38c… · controlli 396f3e662136b7be… · domande e1f09f2969ed7e9e… · risposte f3f62b7fd12fa62c… · file letti con impronta: 4, elencati nell’appendice delle evidenze. Impronte complete in assessment.json.
 
 - **Nota**: ASCESA è un assessment auto-eseguito e basato sulla configurazione: descrive ciò che la configurazione consente, non ciò che è stato osservato. Gli indicatori di compliance sono letture tecniche, non pareri legali. Stesso snapshot, stesso catalogo e stesse regole danno sempre questo risultato. Il report è un file locale: non contiene segreti e non invia dati. Ogni nome scelto da te o dalla tua azienda (cartelle, repository, account, agenti, server, indirizzi, pacchetti privati) è sostituito da un segnaposto stabile, per esempio nome1a2b3c; restano i nomi pubblici.
 

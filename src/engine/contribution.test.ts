@@ -125,7 +125,7 @@ test('contribution 2: risk, connector traces, grants and plan decisions are coun
   const { Ajv2020 } = await import('ajv/dist/2020.js');
   const ok = new Ajv2020({ allErrors: true, strict: true }).compile(JSON.parse(readFileSync(join(root, 'schemas', 'contribution.schema.json'), 'utf8')));
   assert.ok(ok(c), JSON.stringify(ok.errors?.slice(0, 2)));
-  // A version 1 contribution (without the new parts) is still valid and still joined.
+  // A version 1 contribution (without the new parts, and with the name of the format as an address) is still valid and still joined.
   const { risk: _r, connector_traces: _k, grants: _g, plan: _p, ...rest } = c;
   const v1 = { ...rest, $schema: 'https://ascesa.dev/schemas/contribution/1', schema_version: 1 as const, env: 'ba9876543210' };
   assert.ok(ok(v1), JSON.stringify(ok.errors?.slice(0, 2)));

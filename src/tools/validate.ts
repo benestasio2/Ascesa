@@ -6,6 +6,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { parse } from 'yaml';
+import { schemaName } from '../engine/schema-name.ts';
 import type { CatalogEntry } from '../engine/types.ts';
 import { dueSoon, WARN_DAYS } from './review.ts';
 
@@ -134,7 +135,7 @@ for (const f of walk(join(root, 'examples')).filter(x => x.endsWith('.json') && 
   const where = relative(root, f), data = JSON.parse(readFileSync(f, 'utf8'));
   if (f.endsWith('.answers.json') && !answersOk(data)) fail(where, errs(answersOk.errors));
   if (f.endsWith('.prev.json') && !prevOk(data)) fail(where, errs(prevOk.errors));
-  if (f.endsWith('.history.json') && !historyOk(Array.isArray(data) ? { $schema: 'https://ascesa.dev/schemas/history/1.0.0', schema_version: '1.0.0', entries: data } : data)) fail(where, errs(historyOk.errors));
+  if (f.endsWith('.history.json') && !historyOk(Array.isArray(data) ? { $schema: schemaName('history', '1.0.0'), schema_version: '1.0.0', entries: data } : data)) fail(where, errs(historyOk.errors));
 }
 {
   const { buildReport } = await import('../report/build.ts');

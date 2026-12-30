@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
   "id": "r30-limite-disattivate",
   "title": "Trascrizioni disattivate nelle impostazioni",
   "rule": "R30",

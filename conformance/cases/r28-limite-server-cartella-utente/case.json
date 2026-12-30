@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
   "id": "r28-limite-server-cartella-utente",
   "title": "Claude Desktop con un server filesystem sulla cartella utente e fetch: raggiunge le trascrizioni",
   "rule": "R28",

@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
   "id": "r29-positivo",
   "title": "La cartella delle sessioni è dentro OneDrive",
   "rule": "R29",

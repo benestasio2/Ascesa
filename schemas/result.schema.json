@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ascesa.dev/schemas/result/1.3.0",
+  "$id": "urn:ascesa:schema:result:1.3.0",
   "title": "ASCESA result",
   "description": "Output of the engine (result.json): components with their capabilities, the data-flow graph, findings grouped by cause. Deterministic: same snapshot, catalog and rules give the same result. License: CC BY-SA 4.0.",
   "type": "object",
   "additionalProperties": false,
   "required": ["meta", "agents", "possible_agents", "graph", "findings", "causes", "not_evaluated", "controls", "notes", "summary"],
   "properties": {
-    "$schema": { "description": "In result.json written next to the report.", "enum": ["https://ascesa.dev/schemas/result/1.0.0", "https://ascesa.dev/schemas/result/1.1.0", "https://ascesa.dev/schemas/result/1.2.0", "https://ascesa.dev/schemas/result/1.3.0"] },
+    "$schema": { "type": "string", "pattern": "^(urn:ascesa:schema:result:|https://ascesa\\.dev/schemas/result/)1\\.[0-3]\\.0$", "description": "The name of this format. Files written up to 0.8.0 carry it as a web address: only a name, nothing is there." },
     "schema_version": { "description": "1.1.0 adds optional fields (experimental rules), 1.2.0 credentials and shared accounts in the graph, 1.3.0 the approval before data leaves and before an irreversible action; files written with an earlier version stay valid.", "enum": ["1.0.0", "1.1.0", "1.2.0", "1.3.0"] },
     "meta": {
       "description": "Versions and fingerprints of what produced the result.",

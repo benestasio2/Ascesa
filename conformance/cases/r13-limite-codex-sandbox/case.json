@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
   "id": "r13-limite-codex-sandbox",
   "title": "Codex esegue comandi senza chiedere, dentro una sandbox senza rete: quello che ne esce chiede",
   "rule": "R13",

@@ -8,10 +8,11 @@ import { analyse } from '../engine/analysis.ts';
 import { applyAnswers } from '../engine/answers.ts';
 import type { Answers } from '../engine/answers.ts';
 import { assess } from '../engine/engine.ts';
+import { schemaName } from '../engine/schema-name.ts';
 import type { Expect } from './cases.ts';
 import type { Advisories, CatalogEntry, Malicious, RuleSet, Snapshot } from '../engine/types.ts';
 
-export const EXPECTED_SCHEMA = 'https://ascesa.dev/schemas/conformance-expected/1.1.0';
+export const EXPECTED_SCHEMA = schemaName('conformance-expected', '1.1.0');
 
 export interface Expected {
   $schema: string; rules_version: string; catalog_hash: string;

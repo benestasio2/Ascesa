@@ -3,9 +3,10 @@ import { createHash, createPrivateKey, createPublicKey, sign, verify } from 'nod
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { root } from '../engine/load.ts';
+import { schemaName } from '../engine/schema-name.ts';
 
-export const SIGNATURE_SCHEMA = 'https://ascesa.dev/schemas/signature/1.0.0';
-export const MANIFEST_SCHEMA = 'https://ascesa.dev/schemas/manifest/1.0.0';
+export const SIGNATURE_SCHEMA = schemaName('signature', '1.0.0');
+export const MANIFEST_SCHEMA = schemaName('manifest', '1.0.0');
 /* What a release publishes besides the code: the data a report depends on. */
 export const PUBLISHED = ['catalog', 'rules', 'advisories', 'controls', 'questions', 'schemas'];
 

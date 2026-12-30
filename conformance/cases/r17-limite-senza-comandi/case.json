@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
   "id": "r17-limite-senza-comandi",
   "title": "La piattaforma non può eseguire comandi: il testo non basta",
   "rule": "R17",

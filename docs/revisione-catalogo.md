@@ -177,15 +177,16 @@ Alla prossima revisione:
   Grafana, JetBrains, Kubernetes, MarkItDown, MongoDB, Neo4j, Paper Search, Perplexity, Wikipedia, YouTube Transcript):
   si rivedono come voci proprie.
 
-Tre voci già riviste da guardare per prime, perché la documentazione letta per le immagini dice altro:
+Tre voci già riviste sono state corrette il 30/12/2026 sul codice dei pacchetti (0.8.1), dopo la revisione della persona:
+aspettano la sua conferma, e la nota nella voce lo dice.
 
-| Voce | Oggi nel catalogo | Nella documentazione |
+| Voce | Prima | Nel codice del pacchetto |
 |---|---|---|
-| mcp-obsidian | nomi dei tool senza prefisso (`delete_file`) | nomi con il prefisso `obsidian_` |
-| mcp-tavily | nomi con il trattino (`tavily-extract`) | nomi con il trattino basso (`tavily_extract`) |
-| mcp-git | `git_reset` irreversibile (A) | toglie i file dall'area di stage, senza toccare quelli su disco |
+| mcp-obsidian (0.2.3) | nomi dei tool senza prefisso (`delete_file`) | nomi con il prefisso `obsidian_`, e sette tool in più: sei leggono, `obsidian_put_content` scrive |
+| mcp-tavily (0.2.22) | nomi con il trattino (`tavily-extract`); `tavily-map` senza uscita | nomi con il trattino basso; `tavily_map` riceve un indirizzo come `tavily_extract` (E); `tavily_research` è nuovo |
+| mcp-git (2026.12.25) | `git_reset` irreversibile (A) | toglie i file dall'area di stage, senza toccare quelli su disco; `git_diff_summary` è nuovo |
 
-Con un nome diverso da quello vero, un permesso o un divieto su quel tool non viene riconosciuto.
+Con un nome diverso da quello vero, un permesso o un divieto su quel tool non veniva riconosciuto.
 
 ## Calendario delle revisioni
 

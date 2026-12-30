@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ascesa.dev/schemas/previous/1.3.0",
+  "$id": "urn:ascesa:schema:previous:1.3.0",
   "title": "ASCESA previous scan",
   "description": "prev.json: what the next scan needs of this one to compare (causes, risks, knowledge items, inventory). Comparison only: present before or new, same, lower or higher values, no longer present. License: CC BY-SA 4.0.",
   "type": "object",
   "additionalProperties": false,
   "required": ["causes"],
   "properties": {
-    "$schema": { "enum": ["https://ascesa.dev/schemas/previous/1.0.0", "https://ascesa.dev/schemas/previous/1.1.0", "https://ascesa.dev/schemas/previous/1.2.0", "https://ascesa.dev/schemas/previous/1.3.0"] },
+    "$schema": { "type": "string", "pattern": "^(urn:ascesa:schema:previous:|https://ascesa\\.dev/schemas/previous/)1\\.[0-3]\\.0$", "description": "The name of this format. Files written up to 0.8.0 carry it as a web address: only a name, nothing is there." },
     "schema_version": { "description": "1.1.0 adds optional fields (experimental rules); 1.2.0 and 1.3.0 are the versions of the result it goes with; files written with an earlier version stay valid.", "enum": ["1.0.0", "1.1.0", "1.2.0", "1.3.0"] },
     "at": { "type": "string" },
     "versions": { "description": "Engine, rules and catalog of that scan: a different version changes the result with the same configuration.", "type": "object", "additionalProperties": false, "required": ["engine", "rules", "catalog"],

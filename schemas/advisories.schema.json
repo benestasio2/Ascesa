@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ascesa.dev/schemas/advisories/1",
+  "$id": "urn:ascesa:schema:advisories:1",
   "title": "ASCESA archive of known vulnerabilities",
   "description": "Advisories of the packages named in the catalog, shipped with the tool and updated only on purpose (npm run advisories:update). The report always declares the date of the archive. No addresses: an id is enough to look an advisory up.",
   "type": "object", "additionalProperties": false,

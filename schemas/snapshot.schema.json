@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ascesa.dev/schemas/snapshot/0.2.0",
+  "$id": "urn:ascesa:schema:snapshot:0.2.0",
   "title": "ASCESA snapshot",
   "description": "What a collector saw on one machine: configuration only, never data handled by the agents, never secret values. Facts, not judgements: trust, capabilities and risk are added by the engine from the catalog and the questionnaire. Paths use forward slashes and start with ~ for the user's home.",
   "type": "object",

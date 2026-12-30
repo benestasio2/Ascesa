@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
   "id": "r01-positivo",
   "title": "Legge il web, legge file, WebFetch invia: trifecta diretta",
   "rule": "R1",

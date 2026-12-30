@@ -17,7 +17,8 @@ if (!files.length) { console.error('usage: npm run aggregate -- <summary.json | 
 const paths = files.flatMap(f => (statSync(f).isDirectory() ? readdirSync(f).filter(n => n.endsWith('.json')).sort().map(n => join(f, n)) : [f]));
 const docs = paths.map(f => JSON.parse(readFileSync(f, 'utf8')) as { $schema?: string; schema_version?: number });
 // Contributions of version 1 and 2: the parts added by version 2 are joined only from the contributions that carry them.
-const isContribution = (d: { $schema?: string }) => /^https:\/\/ascesa\.dev\/schemas\/contribution\/[12]$/.test(d.$schema ?? '');
+// Up to 0.8.0 the name of the format was written as a web address.
+const isContribution = (d: { $schema?: string }) => /^(urn:ascesa:schema:contribution:|https:\/\/ascesa\.dev\/schemas\/contribution\/)[12]$/.test(d.$schema ?? '');
 const contributions = docs.filter(isContribution) as Contribution[];
 if (contributions.length) { const md = join(dirname(out), 'contributi.md'); writeFileSync(md, aggregateContributions(contributions) + '\n'); console.log(md); }
 const all = docs.filter(d => !isContribution(d) && d.schema_version === 1) as unknown as Summary[];

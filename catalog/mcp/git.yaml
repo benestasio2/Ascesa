@@ -5,21 +5,19 @@ match:
   packages: ["mcp-server-git"]
 capabilities: ["P"]
 tools:
-  - names: ["git_status", "git_diff", "git_diff_staged", "git_diff_unstaged", "git_log", "git_show", "git_branch", "git_remote"]
+  - names: ["git_status", "git_diff", "git_diff_staged", "git_diff_unstaged", "git_diff_summary", "git_log", "git_show", "git_branch", "git_remote"]
     capabilities: ["P"]
-  - names: ["git_add", "git_commit", "git_create_branch", "git_checkout", "git_merge"]
+  - names: ["git_add", "git_commit", "git_create_branch", "git_checkout", "git_merge", "git_reset"]
     capabilities: ["P"]
-  - names: ["git_reset"]
-    capabilities: ["P", "A"]
 conditions:
   - when: writes-shared-store
     add: ["W"]
     tools: ["git_add", "git_commit", "git_create_branch", "git_checkout", "git_merge", "git_reset"]
-notes: "Local repository only; pushing is not among its tools."
+notes: "Local repository only; pushing is not among its tools. git_reset only unstages: it leaves the files as they are, so it is not irreversible. This and git_diff_summary were corrected on 2026-12-30 on the code of the package: after the review, to be confirmed by the reviewer."
 reviewed: 2026-12-11
 status: reviewed
 reviewer: "Andrea Polizzi"
 source:
-  kind: documentation
-  name: "README of the PyPI package mcp-server-git"
-  version: "2026.12.11"
+  kind: code
+  name: "PyPI package mcp-server-git"
+  version: "2026.12.25"

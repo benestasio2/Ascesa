@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ascesa.dev/schemas/rules/0.3.0",
+  "$id": "urn:ascesa:schema:rules:0.3.0",
   "title": "ASCESA rules",
   "description": "Rules applied by the engine. Each rule names a check from a closed list implemented in code; texts are ours, frameworks only by identifier. License: CC BY-SA 4.0.",
   "type": "object",

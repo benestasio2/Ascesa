@@ -42,6 +42,20 @@ test('7.1: history.json as an object with its schema; plain lists of earlier ver
   assert.equal(historyEntries({ nothing: true }), undefined);
 });
 
+/* 0.8.1: up to 0.8.0 the name of a format was an address, on a domain that never belonged to the project. */
+test('a file format has a name, not an address, and the files written up to 0.8.0 are still valid', () => {
+  const schemas = readdirSync(join(root, 'schemas')).map(f => [f.replace('.schema.json', ''), JSON.parse(readFileSync(join(root, 'schemas', f), 'utf8'))] as const);
+  for (const [n, s] of schemas) assert.match(s.$id, new RegExp(`^urn:ascesa:schema:${n}:[\\d.]+$`), n);
+  for (const [n, s] of schemas.filter(([n]) => ['answers', 'assessment', 'history', 'previous', 'result', 'contribution', 'summary'].includes(n))) {
+    const ok = new RegExp(s.properties.$schema.pattern, 'u'), v = s.$id.split(':').pop();
+    assert.ok(ok.test(s.$id) && ok.test(`https://ascesa.dev/schemas/${n}/${v}`), n);
+    assert.ok(!ok.test(`https://example.com/schemas/${n}/${v}`) && !ok.test(`https://ascesa.dev/schemas/${n}/9`), n);
+  }
+  const { doc, html } = buildReport(loadSnapshot(join(root, 'examples', 'mockup.snapshot.json')), ex('mockup.answers.json'));
+  assert.equal(doc.$schema, `urn:ascesa:schema:assessment:${doc.schema_version}`);
+  assert.ok(!html.includes('ascesa.dev') && !JSON.stringify(doc).includes('ascesa.dev'));
+});
+
 test('7.10: Ed25519 signature: valid, bound to the key given, broken by any change of the file', () => {
   const dir = mkdtempSync(join(tmpdir(), 'ascesa-sig-'));
   try {

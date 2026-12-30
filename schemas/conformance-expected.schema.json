@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ascesa.dev/schemas/conformance-expected/1.1.0",
+  "$id": "urn:ascesa:schema:conformance-expected:1.1.0",
   "title": "ASCESA conformance expected result",
   "description": "expected.json of a conformance case: the result of the reference implementation, with the rules version and the catalog fingerprint it was computed with. Finding ids are left out: they are an implementation detail. Arrays are in the order of the reference implementation; compare them as sets when the order is not part of the specification. License: CC BY-SA 4.0.",
   "type": "object",
   "additionalProperties": false,
   "required": ["$schema", "rules_version", "catalog_hash", "findings", "causes", "controls", "risks", "level"],
   "properties": {
-    "$schema": { "enum": ["https://ascesa.dev/schemas/conformance-expected/1.0.0", "https://ascesa.dev/schemas/conformance-expected/1.1.0"] },
+    "$schema": { "enum": ["urn:ascesa:schema:conformance-expected:1.0.0", "urn:ascesa:schema:conformance-expected:1.1.0"] },
     "rules_version": { "type": "string" },
     "catalog_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
     "findings": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["rule", "agent", "severity", "basis", "confidence"],

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ascesa.dev/schemas/contribution/2",
+  "$id": "urn:ascesa:schema:contribution:2",
   "title": "ASCESA anonymous contribution",
   "description": "What helps to improve ASCESA, from one scan: versions, unknown packages, coverage, uncertain items, findings per rule, questionnaire discrepancies per question; from version 2 also the risk by level and confidence, connector traces against the answers, folder grants and plan decisions per rule, all as counts. Version 1 contributions stay valid. No names of folders, files, accounts, projects, servers or agents, no paths, no answers. Never written by the scan: the report shows it and the person copies, sends or downloads it.",
   "type": "object",
@@ -10,7 +10,7 @@
     "counts": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } }
   },
   "properties": {
-    "$schema": { "enum": ["https://ascesa.dev/schemas/contribution/1", "https://ascesa.dev/schemas/contribution/2"] },
+    "$schema": { "type": "string", "pattern": "^(urn:ascesa:schema:contribution:|https://ascesa\\.dev/schemas/contribution/)[12]$", "description": "The name of this format. Files written up to 0.8.0 carry it as a web address: only a name, nothing is there." },
     "schema_version": { "enum": [1, 2] },
     "env": { "type": "string", "pattern": "^[0-9a-f]{12}$", "description": "Anonymous id of the computer, from the local salt: two scans of the same computer count once." },
     "date": { "type": "string", "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$" },

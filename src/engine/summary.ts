@@ -5,6 +5,7 @@
 import type { Analysis } from './analysis.ts';
 import type { Answers } from './answers.ts';
 import type { Result } from './engine.ts';
+import { schemaName } from './schema-name.ts';
 import type { Snapshot } from './types.ts';
 
 export interface Summary {
@@ -22,7 +23,7 @@ export function summaryOf(snap: Snapshot, res: Result, an: Analysis, answers: An
   const ctl = res.controls;
   const answered = !!answers && Object.keys(answers).some(k => k !== 'version' && k !== 'meta');
   return {
-    $schema: 'https://ascesa.dev/schemas/summary/1', schema_version: 1, env, date: at.slice(0, 10), profile: answers?.context?.use ?? 'unknown',
+    $schema: schemaName('summary', 1), schema_version: 1, env, date: at.slice(0, 10), profile: answers?.context?.use ?? 'unknown',
     questionnaire: !answered ? 'none' : answers?.meta?.level ?? 'targeted',
     counts: { platforms: res.agents.filter(a => !a.parent).length, agents: res.agents.filter(a => a.parent).length, spaces: (snap.stores ?? []).length },
     risk: { level: an.risk.level, above: an.risks.filter(r => r.above).length,

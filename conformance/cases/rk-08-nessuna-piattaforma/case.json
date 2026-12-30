@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
   "id": "rk-08-nessuna-piattaforma",
   "title": "Nessuna piattaforma trovata: non c’è niente da valutare, non è «nessun rischio»",
   "rule": "risk",

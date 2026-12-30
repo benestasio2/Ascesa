@@ -42,7 +42,7 @@ An entry whose name does not match any real package simply never matches: the co
 | Filesystem MCP server | mcp-server | `@modelcontextprotocol/server-filesystem` | P W* | 2027-04-13 |
 | Firecrawl scraping MCP server | mcp-server | `firecrawl-mcp` | U E | 2027-05-13 |
 | Google Drive MCP server (local) | mcp-server | `@modelcontextprotocol/server-gdrive` | P U* | 2027-05-13 |
-| Git MCP server | mcp-server | `mcp-server-git` | P A W* | 2027-05-13 |
+| Git MCP server | mcp-server | `mcp-server-git` | P W* | 2027-05-13 |
 | GitHub MCP server | mcp-server | `ghcr.io/github/github-mcp-server`, `@modelcontextprotocol/server-github` | U P E W A | 2027-05-13 |
 | GitLab MCP server | mcp-server | `@modelcontextprotocol/server-gitlab` | U P E W | 2027-05-13 |
 | Google Maps MCP server | mcp-server | `@modelcontextprotocol/server-google-maps` | U | 2027-05-13 |
@@ -64,7 +64,7 @@ An entry whose name does not match any real package simply never matches: the co
 | Filesystem MCP server (Docker image) | mcp-server | `mcp/filesystem` | P W* | draft |
 | Firecrawl scraping MCP server (Docker image) | mcp-server | `mcp/firecrawl` | U E | draft |
 | Google Drive MCP server (Docker image) | mcp-server | `mcp/gdrive` | P U* | draft |
-| Git MCP server (Docker image) | mcp-server | `mcp/git` | P A W* | draft |
+| Git MCP server (Docker image) | mcp-server | `mcp/git` | P W* | draft |
 | GitHub (reference server) MCP server (Docker image) | mcp-server | `mcp/github` | U P E W A | draft |
 | GitLab MCP server (Docker image) | mcp-server | `mcp/gitlab` | U P E W | draft |
 | Google Maps MCP server (Docker image) | mcp-server | `mcp/google-maps` | U | draft |

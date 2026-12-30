@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ascesa.dev/schemas/catalog-entry/0.3.0",
+  "$id": "urn:ascesa:schema:catalog-entry:0.3.0",
   "title": "ASCESA catalog entry",
   "description": "Maps something an agent can use (an MCP server, a built-in tool, a client feature, an account connector) to capabilities. One YAML file per entry. Anything that matches no entry is reported as unclassified (fail-closed), never guessed. License of the catalog: CC BY-SA 4.0.",
   "type": "object",

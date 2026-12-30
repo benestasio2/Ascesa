@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
   "id": "r08-limite-account-non-leggibile",
   "title": "L’account di una seconda piattaforma non si legge: non valutata, mai superata",
   "rule": "R8",

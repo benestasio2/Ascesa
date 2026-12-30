@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
   "id": "r13-limite-codex-regola",
   "title": "Codex nella sandbox, con una regola che fa girare git push fuori senza chiedere",
   "rule": "R13",

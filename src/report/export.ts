@@ -7,10 +7,10 @@ import type { ControlSet } from '../engine/controls.ts';
 import { canonical } from '../engine/engine.ts';
 import type { Result } from '../engine/engine.ts';
 import type { QuestionTable } from '../engine/questions.ts';
+import { schemaName } from '../engine/schema-name.ts';
 import { sha256 } from '../engine/sha256.ts';
 import type { RuleSet, Snapshot } from '../engine/types.ts';
 
-export const SCHEMA_BASE = 'https://ascesa.dev/schemas';
 export const ASSESSMENT_SCHEMA_VERSION = '1.7.0';
 /* Version of the files written next to the report (7.1): result, previous scan, history. */
 export const FILE_SCHEMA_VERSION = '1.3.0';
@@ -43,7 +43,7 @@ export interface Assessment {
 export function assessmentOf(snap: Snapshot, res: Result, an: Analysis, rules: RuleSet, controls: ControlSet, questions: QuestionTable,
   answers: Answers | undefined, reportVersion: string, redacted = false): Assessment {
   return {
-    $schema: `${SCHEMA_BASE}/assessment/${ASSESSMENT_SCHEMA_VERSION}`, schema_version: ASSESSMENT_SCHEMA_VERSION,
+    $schema: schemaName('assessment', ASSESSMENT_SCHEMA_VERSION), schema_version: ASSESSMENT_SCHEMA_VERSION,
     versions: { engine: res.meta.engine_version, rules: res.meta.rules_version, controls: an.compliance?.version ?? null, questions: questions.version, report: reportVersion,
       collector: (snap as { collector?: { version?: string } }).collector?.version ?? null },
     integrity: integrityOf(snap, res, rules, controls, questions, answers), redacted, result: res, analysis: an,
@@ -51,7 +51,7 @@ export function assessmentOf(snap: Snapshot, res: Result, an: Analysis, rules: R
 }
 
 /* The other files written next to the report carry their schema too (7.1). */
-export const withSchema = <T extends object>(name: string, data: T) => ({ $schema: `${SCHEMA_BASE}/${name}/${FILE_SCHEMA_VERSION}`, schema_version: FILE_SCHEMA_VERSION, ...data });
+export const withSchema = <T extends object>(name: string, data: T) => ({ $schema: schemaName(name, FILE_SCHEMA_VERSION), schema_version: FILE_SCHEMA_VERSION, ...data });
 /* history.json: an object with its schema since 1.0.0; plain lists of earlier versions are still read. */
 export const historyFile = <T>(entries: T[]) => withSchema('history', { entries });
 export const historyEntries = <T>(x: unknown): T[] | undefined => (Array.isArray(x) ? x as T[] : x && typeof x === 'object' && Array.isArray((x as { entries?: unknown }).entries) ? (x as { entries: T[] }).entries : undefined);

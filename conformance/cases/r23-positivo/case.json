@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
   "id": "r23-positivo",
   "title": "File .env in un progetto fermo da un anno, raggiunto dalla piattaforma",
   "rule": "R23",

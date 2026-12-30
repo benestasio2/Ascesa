@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
   "id": "r28-limite-nessuna-sessione",
   "title": "Nessuna trascrizione né cronologia: niente da leggere",
   "rule": "R28",

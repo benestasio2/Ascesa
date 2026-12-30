@@ -26,7 +26,7 @@ Each component has its own version, written in the report and in `assessment.jso
 | Catalog | `catalog/` (one entry per file, with status, source and review date) | per entry |
 | Common controls and norms | `controls/` | 0.5.0 |
 | Questions | `questions/triggers.yaml` | 0.2.2 |
-| Report | `src/report/render.ts` (`REPORT_VERSION`) | 0.28.0 |
+| Report | `src/report/render.ts` (`REPORT_VERSION`) | 0.28.1 |
 | File schemas | `schemas/` | 1.3.0 (assessment 1.7.0, snapshot 0.2.0, catalog entry 0.3.0, rules 0.3.0) |
 
 ### Versioning policy
@@ -41,7 +41,7 @@ Versions 0.x may still change at every minor; version 1.0 of each component fixe
 
 ## How to cite
 
-> Polizzi, A. ASCESA: an evidence-based exposure self-assessment for AI agents. Version 0.8.0, specification 1.0. https://github.com/benestasio2/Ascesa
+> Polizzi, A. ASCESA: an evidence-based exposure self-assessment for AI agents. Version 0.8.1, specification 1.0. https://github.com/benestasio2/Ascesa
 
 For a result, also cite the SHA-256 fingerprints in `assessment.json` (`integrity`): they identify exactly the snapshot, catalog, rules and answers used. Data for reference managers in `CITATION.cff`.
 

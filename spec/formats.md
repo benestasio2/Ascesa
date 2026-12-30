@@ -1,6 +1,6 @@
 # File formats 1.0
 
-Every file written by ASCESA carries `$schema` (the address of the schema with its version) and `schema_version`. The schemas are in `schemas/` (JSON Schema 2020-12) and are checked with `npm run validate`. Data keys are in English and stable; the texts shown to the user are in Italian. License of the schemas: CC BY-SA 4.0.
+Every file written by ASCESA carries `$schema` (the name of the schema with its version: a name, not an address, so nothing is ever downloaded; files written up to 0.8.0 carry an older name and are still read) and `schema_version`. The schemas are in `schemas/` (JSON Schema 2020-12) and are checked with `npm run validate`. Data keys are in English and stable; the texts shown to the user are in Italian. License of the schemas: CC BY-SA 4.0.
 
 | File | Schema | Content |
 |---|---|---|

@@ -2,6 +2,23 @@
 
 Versions by component. Same snapshot, catalog and rules give the same result.
 
+## Package 0.8.1 (2026-12-30)
+Two corrections. On the same computer the level is the one of 0.8.0, unless you use the Git, Obsidian or Tavily servers.
+
+Report 0.28.1; engine, rules, controls and questions as in 0.8.0.
+
+- **The file formats have a name, not an address** (`urn:ascesa:schema:answers:2`). Up to 0.8.0 the name was written as a
+  web address, on a domain that never belonged to the project. ASCESA never contacted it, but some editors look for a schema at
+  the address they find in a file, and anybody could have registered it. Files that carry the old name are still read.
+- **Catalog: three entries corrected on the code of the packages**, after the review of the person and waiting for their
+  confirmation (the note of each entry says so).
+  - `mcp-obsidian`: the tools are called `obsidian_…`; with the names of the README a permission or a ban on one of them was
+    not recognised. Seven more tools.
+  - `tavily-mcp`: names with an underscore; `tavily_map` reads the address it is given, so data can leave in it, like
+    `tavily_extract`; `tavily_research` added.
+  - `mcp-server-git`: `git_reset` only unstages, so it is not irreversible; `git_diff_summary` added. The draft of the Docker image
+    `mcp/git` follows.
+
 ## Package 0.8.0 (2026-12-29)
 A report that reads at first glance. On the same computer the level is the one of 0.7, unless a server starts from a
 Docker image the catalog did not know; the plan and the common controls can change. Summary: `RELEASE-NOTES.md`.

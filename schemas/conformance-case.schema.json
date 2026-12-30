@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ascesa.dev/schemas/conformance-case/1.1.0",
+  "$id": "urn:ascesa:schema:conformance-case:1.1.0",
   "title": "ASCESA conformance case",
   "description": "case.json of a conformance case: the intent written by hand. An implementation conforms when its result keeps every requirement here and reproduces expected.json. License: CC BY-SA 4.0.",
   "type": "object",
   "additionalProperties": false,
   "required": ["$schema", "id", "title", "rule", "kind", "expect"],
   "properties": {
-    "$schema": { "enum": ["https://ascesa.dev/schemas/conformance-case/1.0.0", "https://ascesa.dev/schemas/conformance-case/1.1.0"] },
+    "$schema": { "enum": ["urn:ascesa:schema:conformance-case:1.0.0", "urn:ascesa:schema:conformance-case:1.1.0"] },
     "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
     "title": { "type": "string" },
     "rule": { "description": "The rule the case is about, or risk for the worked examples of the method.", "type": "string", "pattern": "^(R[0-9]+|risk)$" },

@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
   "id": "r05-limite-caso-peggiore-connettore",
   "title": "Connettore sconosciuto: si assume che legga contenuti di altri e dati dell’account e possa inviare",
   "rule": "R5",

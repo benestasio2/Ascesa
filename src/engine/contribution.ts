@@ -10,6 +10,7 @@
    decisions by rule. No question is asked for it: everything comes from the scan and from answers already given. */
 import type { Analysis } from './analysis.ts';
 import { connectorKey } from './engine.ts';
+import { schemaName } from './schema-name.ts';
 import type { Answers } from './answers.ts';
 import type { Result } from './engine.ts';
 import type { CatalogEntry, Snapshot } from './types.ts';
@@ -105,7 +106,7 @@ export function contributionOf(snap: Snapshot, res: Result, an: Analysis, answer
   }
   const rk = an.risk;
   return {
-    $schema: 'https://ascesa.dev/schemas/contribution/2', schema_version: 2, env,
+    $schema: schemaName('contribution', 2), schema_version: 2, env,
     date: String((snap as { collected_at?: string }).collected_at ?? '').slice(0, 10),
     versions: { ascesa: versions.ascesa, engine: res.meta.engine_version, rules: res.meta.rules_version, report: versions.report, catalog: res.meta.catalog_hash.slice(0, 12) },
     os: snap.host.os,

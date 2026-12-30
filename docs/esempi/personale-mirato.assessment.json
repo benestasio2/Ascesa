@@ -1,23 +1,23 @@
 {
-  "$schema": "https://ascesa.dev/schemas/assessment/1.7.0",
+  "$schema": "urn:ascesa:schema:assessment:1.7.0",
   "schema_version": "1.7.0",
   "versions": {
     "engine": "0.20.0",
     "rules": "0.18.1",
     "controls": "0.5.0",
     "questions": "0.2.2",
-    "report": "0.28.0",
+    "report": "0.28.1",
     "collector": "0.5.0"
   },
   "integrity": {
     "algorithm": "sha256",
     "snapshot": "3c5bc02f5f28698e7445fea5448d865ac8568d95bf5c679e1dfe09aacfc7f43d",
-    "catalog": "5aff92e2f8719818387abf0bd12ea5a5ee3d819d76f01bac6008640ed39e5309",
+    "catalog": "c4e19f7f092bd4daf803ca036a29f7d2dd2fa037051f3795147fc074bb4493e0",
     "rules": "18b4da5d2471ff48ec1218e7bc7e854b177007e7d63fbd09a1669ee977056142",
     "advisories": "8f4b4ab4d5c9c38ce8d6819590d60d04c859fed5eb8efcf5f717324703c88326",
     "controls": "396f3e662136b7be1088a1df321331579dd7a920444cfaed8451c42cc394b203",
     "questions": "e1f09f2969ed7e9ebe74de55671cca98a645df525ef6020e2abfa39d8d7312ca",
-    "answers": "1e55fd6fe7cd6c93cf29f063030e911723136a294f40d8233b02c344423b18fd",
+    "answers": "f3f62b7fd12fa62cb8feddeaa060520f96f7765e0cf48b0661fd46ca4b707ef0",
     "files_read": 4
   },
   "redacted": false,
@@ -26,7 +26,7 @@
       "engine_version": "0.20.0",
       "rules_version": "0.18.1",
       "snapshot_hash": "990d6299b15d5b613847a40a304df93db362cdcbb7da2d90f225ff16bb17a8dd",
-      "catalog_hash": "5aff92e2f8719818387abf0bd12ea5a5ee3d819d76f01bac6008640ed39e5309",
+      "catalog_hash": "c4e19f7f092bd4daf803ca036a29f7d2dd2fa037051f3795147fc074bb4493e0",
       "rules_hash": "18b4da5d2471ff48ec1218e7bc7e854b177007e7d63fbd09a1669ee977056142"
     },
     "agents": [

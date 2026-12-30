@@ -1,3 +1,18 @@
+# ASCESA 0.8.1: release notes
+
+```
+npx ascesa@latest
+```
+
+**Two corrections. The level of your computer changes only if you use the MCP servers of Git, Obsidian or Tavily.**
+
+## What changed
+
+- **The files ASCESA writes no longer name a web address that is not ours.** Each file says which format it has, and up to 0.8.0 that name looked like an address (`https://ascesa.dev/…`). ASCESA never contacted it, and nothing was there; but some editors look for it when you open the file, and anybody could have registered it. Now it is only a name. You do not have to do anything: older files still load. If you open an older one in an editor and it offers to download a schema, say no.
+- **Three servers are described as they really are.** The tools of `mcp-obsidian` and `tavily-mcp` had names a little different from the real ones, so a permission or a ban on one of them was not recognised. The Git server no longer counts `git_reset` as irreversible: it only unstages.
+
+Report 0.28.1; engine, rules, controls and questions as in 0.8.0. Details in `CHANGELOG.md`.
+
 # ASCESA 0.8.0: release notes
 
 ```

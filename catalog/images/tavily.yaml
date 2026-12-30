@@ -5,9 +5,9 @@ match:
   packages: [mcp/tavily]
 capabilities: [U]
 tools:
-  - names: [tavily_search, tavily_map, tavily_research]
+  - names: [tavily_search, tavily_research]
     capabilities: [U]
-  - names: [tavily_extract, tavily_crawl]
+  - names: [tavily_extract, tavily_crawl, tavily_map]
     capabilities: [U, E]
     channels: [web]
 notes: Same server as mcp-tavily.
@@ -15,7 +15,7 @@ criteria:
   U: Results are written by anyone.
   E: "Reads the address it is given: data can leave in the address itself."
 refs: [OWASP ASI01]
-reviewed: 2026-12-29
+reviewed: 2026-12-30
 status: draft
 source:
   kind: documentation

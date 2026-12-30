@@ -5,17 +5,17 @@ match:
   packages: ["tavily-mcp"]
 capabilities: ["U"]
 tools:
-  - names: ["tavily-search", "tavily-map"]
+  - names: ["tavily_search", "tavily_research"]
     capabilities: ["U"]
-  - names: ["tavily-extract", "tavily-crawl"]
+  - names: ["tavily_extract", "tavily_crawl", "tavily_map"]
     capabilities: ["U", "E"]
     channels: [web]
 refs: ["OWASP ASI01"]
-notes: "Results are written by anyone; the query itself leaves the machine. tavily-extract and tavily-crawl read the URLs they are given: data can leave in the URL itself."
+notes: "Results are written by anyone; the query itself leaves the machine. tavily_extract, tavily_crawl and tavily_map read the URL they are given: data can leave in the URL itself. Corrected on 2026-12-30 on the code of the package (names with an underscore, tavily_map takes a URL, tavily_research is new): after the review, to be confirmed by the reviewer."
 reviewed: 2026-12-11
 status: reviewed
 reviewer: "Andrea Polizzi"
 source:
-  kind: documentation
-  name: "README of the npm package tavily-mcp"
+  kind: code
+  name: "npm package tavily-mcp"
   version: "0.2.22"

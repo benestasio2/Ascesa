@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
   "id": "r04-limite-senza-risposte",
   "title": "Senza risposte la regola è non valutata, mai superata",
   "rule": "R4",

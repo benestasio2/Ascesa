@@ -5,7 +5,7 @@ Da verificare su una copia autorizzata di ciascuna norma: numerazione, edizione 
 Il testo delle norme non è riprodotto. «Fonte pubblica»: controllo automatico di numerazione e titoli (campo `check` in `controls/norms.yaml`), che non sostituisce la verifica sul testo ufficiale. Quando un riferimento è verificato, aggiorna `verified` in `controls/norms.yaml`
 e compila la scheda di revisione in `controls/reviews/`.
 
-Generato da `npm run refs-doc` (controlli 0.4.0).
+Generato da `npm run refs-doc` (controlli 0.5.0).
 
 ## GDPR
 
@@ -15,6 +15,7 @@ Edizione: Regolamento (UE) 2016/679. Verificato sul testo ufficiale: 2026-11-28.
 |---|---|---|---|---|
 | Art. 5(1)(c) | Minimizzazione dei dati | CC-03, CC-11 | ✓ ufficiale | ✓ |
 | Art. 5(1)(d) | Esattezza dei dati | CC-18 | ✓ ufficiale | ✓ |
+| Art. 5(1)(e) | Limitazione della conservazione | CC-24 | ✓ ufficiale | ✓ |
 | Art. 5(1)(f) | Integrità e riservatezza | CC-07 | ✓ ufficiale | ✓ |
 | Art. 13-14 | Informazioni alle persone interessate | CC-20 | ✓ ufficiale | ✓ |
 | Art. 25 | Protezione dei dati fin dalla progettazione e per impostazione predefinita | CC-03 | ✓ ufficiale | ✓ |

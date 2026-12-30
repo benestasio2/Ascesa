@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
   "id": "r06-limite-sincronizzata",
   "title": "La concessione è su una copia sincronizzata con lo stesso repository",
   "rule": "R6",

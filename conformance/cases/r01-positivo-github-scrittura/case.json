@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/conformance-case/1.1.0",
+  "$schema": "urn:ascesa:schema:conformance-case:1.1.0",
   "id": "r01-positivo-github-scrittura",
   "title": "Lo stesso server GitHub senza la sola lettura: legge issue, vede codice privato e scrive",
   "rule": "R1",

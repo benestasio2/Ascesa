@@ -1,5 +1,5 @@
 {
-  "$schema": "https://ascesa.dev/schemas/answers/2",
+  "$schema": "urn:ascesa:schema:answers:2",
   "version": 2,
   "meta": {
     "date": "2026-11-12",
